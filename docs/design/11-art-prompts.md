@@ -2,21 +2,20 @@
 
 Dec 11, 2026 · @Mrithyunjay Jagannath Halinge
 
-How to paint Xoria's concept art with free tools (MJ, 11 Dec 2026: free tools only). The land prompts live in one place, the Art bible tab of the Xoria design doc (section Land prompts), and a land with a land sheet has a fuller brief in its sheet's concept sketch line. This doc holds only how to run them and the few prompts that aren't there: the key art, the borders, the sky with Mirrow, villager sheets and marks.
+How to paint Xoria's concept art with open models MJ runs (MJ, 11 Dec 2026: free tools only; 12 Dec 2026: open models only). The land prompts live in one place, the Art bible tab of the Xoria design doc (section Land prompts), and a land with a land sheet has a fuller brief in its sheet's concept sketch line. This doc holds only how to run them and the few prompts that aren't there: the key art, the borders, the sky with Mirrow, villager sheets and marks.
 
 ## Which tool for which piece
 
 | Piece | Tool | Why |
 | --- | --- | --- |
-| Key art, the sky with the giants and Mirrow, store art | ChatGPT free plan (GPT Image) | The best quality, and it takes reference pictures. About 2 images a day. OpenAI's terms give you the images and allow commercial use |
+| Key art, the sky with the giants and Mirrow, store art | Z-Image-Turbo on MJ's Mac, steered by hand in Draw Things or run with mflux | The pieces that set the look, so MJ steers them closely; Apache 2.0 licence |
 | The nine lands, borders, villager sheets, marks, textures | Z-Image-Turbo pooled across MJ's Mac, Kaggle and other free GPUs (see Pooling free GPUs) | Volume: several free runners at once, Apache 2.0 licence, and the art agent can script it with mflux and notebooks |
-| Quick ideas before a real piece | Gemini free plan (Nano Banana 2) | Fast for trying layouts. Free images carry a visible AI mark and download at 1K, so they are never final art |
 
-The two chats and the Draw Things app need a person at the keyboard; mflux on the Mac and the cloud notebooks can be scripted.
+Only open models MJ runs make Xoria's pictures (MJ, 12 Dec 2026). ChatGPT, Gemini and Cloudflare's FLUX.1 schnell are not used, not even for drafts or ideas. The Draw Things app needs a person at the keyboard; mflux on the Mac and the cloud notebooks can be scripted.
 
 ## Running Z-Image-Turbo
 
-- **Setup:** on MJ's Mac (16 GB or more), either the free Draw Things app with Z-Image-Turbo picked from its model list, or mflux, which the art agent can script. For mflux, install uv, run `uv tool install --upgrade mflux`, then for example `mflux-generate-z-image-turbo --prompt "..." --width 1344 --height 768 --steps 9 --seed 42 -q 8 --output pine-wood.png`. Use `-q 8`, or `-q 4` if memory runs short, and close other apps while it runs. On Kaggle and Colab, a notebook with a T4 GPU running ComfyUI or diffusers does the same job; Pooling free GPUs below says which runner does what.
+- **Setup:** on MJ's Mac (16 GB or more), either the free Draw Things app with Z-Image-Turbo picked from its model list, or mflux, which the art agent can script. For mflux, install uv, run `uv tool install --upgrade mflux`, then for example `mflux-generate-z-image-turbo --prompt "..." --width 1344 --height 768 --steps 9 --seed 42 -q 8 --output pine-wood.png`. Use `-q 8`, or `-q 4` if memory runs short. On the Mac, run it in model mode (`tools/model-mode.sh` in the omniship-labs tools folder), which needs other apps closed and caps a run at 20 GB. On Kaggle and Colab, a notebook with a T4 GPU running ComfyUI or diffusers does the same job; Pooling free GPUs below says which runner does what.
 - **Settings:** 8 or 9 steps, guidance 0. There is no negative prompt, so say what you want instead of what you don't ("sharp focus", not "no blur").
 - **Build every prompt the same way:** the Art bible's shared line and view words, then the piece's prompt, then the closing line below. Long, detailed prompts work best; raise the text limit to 1024 tokens if a prompt gets cut off. Don't shorten the shared line between pieces, because that is what keeps the nine lands one painted world.
 - **Size:** about one megapixel: wide landscape for lands and borders, square for marks, tall for single villagers. Upscale the picked picture afterwards.
@@ -35,24 +34,22 @@ Run Z-Image-Turbo on several free services at once, so the work never waits on o
 | Google Colab free | One T4, with limits Google doesn't publish, sessions up to 12 hours | Overflow: borders and textures, with the same notebook as Kaggle | Can cut a session short when it's busy |
 | Modal Starter | $30 of compute a month | Scripted runs by the art agent, and training the style LoRA | Use past $30 is billed, so check how it bills before starting |
 | Lightning AI free | One-time starter credits for new accounts, roughly 50 to 80 GPU hours | One LoRA training run | Credits don't renew; the free Studio restarts every 4 hours |
-| Cloudflare Workers AI free | 10,000 units a day, roughly 170 square pictures at 4 steps (my estimate) | Quick drafts and plain textures with FLUX.1 schnell (Apache 2.0) | A different model with a different look, so never final land art; stops at the daily limit instead of charging |
 
 Left out: Hugging Face ZeroGPU (5 GPU minutes a day), Paperspace's free GPU (too old and small), SageMaker Studio Lab (closed to new users) and Databricks Free Edition (non-commercial use only).
 
-**Who owns the pictures:** MJ, or no one. Z-Image-Turbo and FLUX.1 schnell are Apache 2.0 and claim nothing; OpenAI's terms give ChatGPT images to you; Modal's terms say outputs are the customer's; Google's terms say it won't claim content you generate, which covers Colab and Gemini. Kaggle's and Lightning AI's terms pages couldn't be read on 11 Dec 2026, so read both before using them.
+**Who owns the pictures:** MJ, or no one. Z-Image-Turbo is Apache 2.0 and claims nothing; Modal's terms say outputs are the customer's; Google's terms say it won't claim content you generate, which covers Colab. Kaggle's and Lightning AI's terms pages couldn't be read on 11 Dec 2026, so read both before using them.
 
-## Running ChatGPT and Gemini
+## Key art, the sky and store art
 
-- **Paint the key art first, in ChatGPT.** Once MJ approves it, attach it as the style to match, along with the piece's sketch.
-- **One picture at a time,** to stretch the free allowance, then refine with short edits ("more mist behind the trees", "make the fields brighter").
-- **Size:** the widest landscape size offered.
-- **Gemini only for ideas:** try a layout there, then paint the real piece in ChatGPT or Z-Image-Turbo.
-- **Mood references:** attach one or two paintings from the Art bible's Public domain references beside the sketch, in ChatGPT or as a starting picture in Draw Things. Blend them; never copy one.
+- **Paint the key art first,** on MJ's Mac. Once MJ approves it, it is the style every later piece is checked against, and its seed and prompt are reused.
+- **Steer by hand:** start from the sketch as the input picture, then change a few words and rerun the same seed rather than starting over.
+- **Size:** the widest landscape size about one megapixel allows, then upscale.
+- **Mood references:** use one or two paintings from the Art bible's Public domain references as a starting picture in Draw Things or mflux. Blend them; never copy one.
 - **Check each pick** against the review list at the end before it goes to MJ.
 
 ## Closing line
 
-Paste this last in every prompt, in all three tools. It says what to paint rather than what to avoid, because Z-Image-Turbo has no negative prompt.
+Paste this last in every prompt. It says what to paint rather than what to avoid, because Z-Image-Turbo has no negative prompt.
 
 ```
 A pure painting with every surface plain and unmarked, in an original style of its own. Pure cool blue and warm amber appear only in the two players' marks and the giants; the land keeps its own colours. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A gentle, friendly, peaceful mood.
@@ -60,7 +57,7 @@ A pure painting with every surface plain and unmarked, in an original style of i
 
 ## 1. Key art: the title screen
 
-The one picture that sells the game. Paint it first, in ChatGPT.
+The one picture that sells the game. Paint it first, on MJ's Mac.
 
 ```
 A vast square world of nine lands, three by three, seen from high in the sky at a slant, at the edge of the clouds. Each land is a clearing split into nine flat fields by thin paths, like a small game board set into the landscape, and the borders between lands blend into each other: snow drifting into pine wood, scrap fences turning into hedges, waterfall spray turning into surf. Around the world, tall snowy peaks along the north rim and rolling hills fading into golden haze. In the sky above, two enormous gentle giants made of cloud lean over the world: one tinted cool blue, one tinted warm amber, soft and see-through, faces only suggested. The blue giant reaches down and a warm beam of light falls on one field in the centre land. A small dark storm cloud sits at the edge of the sky watching, with one blue and one amber glint for eyes. Tiny villagers on the paths look up. Leave calm sky across the top third for the logo, added later.
@@ -90,7 +87,7 @@ Every land has four villagers, named and described on its board and, where it ha
 Character sheet of one small, round, knee-high villager from Xoria: [description]. Front, side and back views on a plain soft background, plus three small poses: cheering, pointing up at the sky, and asleep sitting down. Same simple body as the rest of the villagers, big head, face only suggested.
 ```
 
-## 5. The sky: the giants and Mirrow (in ChatGPT)
+## 5. The sky: the giants and Mirrow
 
 ```
 The sky above Xoria at the edge of the clouds. Two enormous, gentle giants made of cloud rise from a bank of cumulus: Ixen the Blue, softly tinted cool blue, reaching one arm down so a warm beam of light falls through the clouds onto a field far below; and Olu the Amber, softly tinted warm amber, waiting with arms folded and a patient smile only suggested. Both are soft and partly see-through, so the sky shows through them. Between them, smaller and lower, sits Mirrow, the Watcher: a small, curious dark storm cloud with a faint flicker of lightning inside and one blue and one amber glint for eyes. Far below, a tiny field with villagers pointing up.

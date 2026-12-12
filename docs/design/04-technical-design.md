@@ -7,7 +7,7 @@ How Xoria is built, for the lead developer. Owner: the lead developer, Claude Co
 **Godot 4.7, scripted in GDScript.**
 
 - **Open source (MIT licence),** so it sits well under the org's AGPL-3.0 rule.
-- **Ships to the web,** so a web export deploys to GitHub Pages like project-template, murmur and envdock, with an `omniship-project.json` for the org homepage. Desktop, iOS, Android and headset exports come from the same project.
+- **Ships to the web,** so a web export deploys to GitHub Pages like project-template, murmur and envdock, with an `omniship-project.json` for the org homepage. As in murmur and envdock, `project.config.json` is the editable source of the project's facts, and the deploy writes `omniship-project.json` next to the web export. Desktop, iOS, Android and headset exports come from the same project.
 - **Camera and feel built in:** camera nodes, tweens, particles, a UI theme system and a visual scene editor.
 - **Testable in CI:** Godot runs headless in GitHub Actions with a test framework.
 - **GDScript, not C#,** because C# web export is not yet in a stable Godot release.
@@ -44,9 +44,9 @@ xoria/
   assets/audio/<land>/  sounds (Audio track)
   art/             Blender and texture sources, with art/audio/ for the Audio track (Godot skips it)
   tests/           test suites for core/ and net/, with tests/ai/ for the Computer players track
-  tools/           design-beacon theme export, asset checks, manifest
+  tools/           design-beacon theme export, asset checks, the script that writes omniship-project.json
   .github/workflows/  build.yml (tests on every PR), deploy.yml (web to Pages), release.yml (store and desktop builds)
-  project.config.json, AGENTS.md, README.md, LICENSE (AGPL-3.0), LICENSING.md
+  project.config.json (the project's facts for the homepage manifest), AGENTS.md, README.md, LICENSE (AGPL-3.0), LICENSING.md
 ```
 
 Each folder belongs to one of the four tracks in the Production plan tab, and anything not marked belongs to the Game track, so each track's Claude Code session edits only its own folders.
@@ -69,7 +69,7 @@ Title, Setup, then a loop of Choosing, Confirming, Placing, Land won or tied, an
 - **No stutter:** the search runs on a worker thread on desktop and phones, and in small slices each frame in the web build, which has no threads.
 - **Time budgets, Default, to confirm:** Casual 50 ms, Strong 300 ms, Expert and Mirrow 1.5 s on desktop and 1 s on a phone.
 - **Seeds:** every level takes a random seed, so tests can replay a game exactly.
-- **Mirrow's profile:** a small file in the save folder with plain counts: first moves, lands chosen when free to play anywhere, the lands you send it to, and your usual reply in positions seen before. In Expert's search Mirrow plays your usual reply where it has one, more often as it learns (**Default, to confirm:** from never to 7 times in 10 over your first 10 games). Forget deletes the file. Plain counts mean it learns from the first game and costs almost nothing on a phone.
+- **Mirrow's profile:** Mirrow always uses Expert's search. A new profile gets a shorter time budget, so it plays about as well as Strong, and the budget grows to Expert's as it learns. The profile is a small file in the save folder with plain counts: first moves, lands chosen when free to play anywhere, the lands you send it to, and your usual reply in positions seen before. In Expert's search Mirrow plays your usual reply where it has one, more often as it learns (**Default, to confirm:** from never to 7 times in 10 over your first 10 games). Forget deletes the file. Plain counts mean it learns from the first game and costs almost nothing on a phone.
 - **Master level, later:** a small network trained by self-play guides MCTS. A few megabytes, run in the Rust core through an ONNX runtime such as tract, which also builds for the web.
 
 ## World and rendering
@@ -117,7 +117,7 @@ The protocol:
 
 ## Theme, logo and fonts
 
-Colours and the reading font come from design-beacon: a script in tools/ turns its tokens into a Godot theme at build time, so the UI holds no raw colour values and System, Light and Dark match the org's other apps. The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
+Colours and the reading font come from design-beacon: a script in tools/ turns its tokens into a Godot theme at build time, so the UI holds no raw colour values and System, Light and Dark match the org's other apps. The export needs Node on the Mac and a GitHub token with `read:packages` for the org's package registry; setting those up is MJ's step when issue G16 starts. The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
 
 ## Performance budgets
 
@@ -168,7 +168,6 @@ Headsets come after the first release, but adding them must not mean reworking t
 
 ## Open technical questions
 
-- GUT or gdUnit4 for tests.
 - Whether Expert fits its time budget in GDScript on the web, or needs the Rust core.
 - Whether the Compatibility renderer carries enough of the look on the web, or the web build gets a simpler profile.
 - Whether the OpenXR Vendors plugin supports Meta's shared spatial anchors.

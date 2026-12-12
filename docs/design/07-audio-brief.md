@@ -50,15 +50,14 @@ Every sound and note must be MJ's or no one's (MJ, 11 Dec 2026). Use only what y
 
 | Source | Use it for | Who owns the result |
 | --- | --- | --- |
-| ACE-Step 1.5 (MIT), on MJ's Mac | The main theme and its land versions, title and win music | MJ. Its makers allow commercial use and claim nothing; they say it was trained on licensed, public domain and royalty-free music |
-| Stable Audio 3 Small-SFX and Small (Stability Community License) | Placing sounds, stings, villager murmurs, the giants, Mirrow, flight air, short ambient beds | MJ. The licence says you own the outputs. Free while yearly revenue stays under US$1M |
-| Kenney sound packs (CC0) | Screen taps and confirm sounds | No one: public domain, no credit needed |
+| ACE-Step 1.5 (MIT), on MJ's Mac | The main theme and its land versions, title and win music, plus placing sounds, stings, villager murmurs, the giants, Mirrow, flight air and short ambient beds | MJ. Its makers allow commercial use and claim nothing; they say it was trained on licensed, public domain and royalty-free music |
+| Kenney sound packs (CC0) | Screen taps, confirm sounds, and one-shots ACE-Step can't make well | No one: public domain, no credit needed |
 | Freesound, CC0 filter only | Field recordings for ambient loops: wind, water, birds, insects | No one: CC0 |
 | Public domain music | Folk tunes and old melodies to rework into land themes | The tune is no one's, but a recording has its own copyright: use only recordings marked public domain or CC0 (check each one, Musopen's included), or play the tune with ACE-Step |
 
-Not used, because someone else keeps ownership or adds conditions: Freesound sounds under CC BY or NC, the Sonniss GDC bundle (licensed, not given), Pixabay Music (can trigger copyright claims on videos), Incompetech's free route (needs credit), BBC Sound Effects (commercial use needs a separate licence) and any "royalty-free" track whose maker keeps the copyright.
+Not used, because someone else keeps ownership or adds conditions: Stable Audio (its free licence stops at US$1M a year; MJ, 12 Dec 2026), Freesound sounds under CC BY or NC, the Sonniss GDC bundle (licensed, not given), Pixabay Music (can trigger copyright claims on videos), Incompetech's free route (needs credit), BBC Sound Effects (commercial use needs a separate licence) and any "royalty-free" track whose maker keeps the copyright.
 
-**Where it runs:** MJ's Mac first. ACE-Step 1.5 has a Mac version and needs under 4 GB; Stable Audio 3 Small-SFX is built for laptops, but check it runs on the Mac before relying on it. Kaggle and Colab take batches of ambient loops and music takes, and Modal can train a small ACE-Step LoRA on the approved main theme so every land version stays one tune. Keep the prompt, seed and model of every kept sound in `art/audio/`, so its origin can be shown later.
+**Where it runs:** MJ's Mac first, in model mode (`tools/model-mode.sh`, other apps closed, 20 GB cap). ACE-Step 1.5 has a Mac version and needs under 4 GB with its language model off or on the CPU. Kaggle and Colab take batches of ambient loops and music takes, and Modal can train a small ACE-Step LoRA on the approved main theme so every land version stays one tune. Keep the prompt, seed and model of every kept sound in `art/audio/`, so its origin can be shown later.
 
 ## Delivery
 

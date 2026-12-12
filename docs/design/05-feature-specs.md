@@ -32,8 +32,8 @@ One short brief per feature of the first release, in the shape studios use: what
 
 - **Player gets:** a mark built from the land's own material, rising out of the ground in about a second, with villagers cheering.
 - **Rules:** the player's colour seam stays visible on every material, so a mark reads at a glance.
-- **Depends on:** 2 and the land's art.
-- **Done when:** every land has its cross and ring, and both read from the play view on a phone.
+- **Depends on:** 2. Play mode 1 uses grey marks; each land's own marks come with its issue in the Land art epic.
+- **Done when:** the grey cross and ring read from the play view in play mode 1, and then, per land through the Land art epic, every land has its cross and ring and both read from the play view on a phone.
 
 ## 5. Winning or tying a land
 
@@ -41,11 +41,11 @@ One short brief per feature of the first release, in the shape studios use: what
 - **Rules:** about two and a half seconds, then the flight. In the pirate cove a win also calms the sea.
 - **Edge cases:** the move that wins a land also wins the game (the game win plays instead).
 - **Depends on:** 1 and 4.
-- **Done when:** every land has its win and tie, and none blocks input for longer than its animation.
+- **Done when:** the grey win and tie play in play mode 1, and then, per land through the Land art epic, every land has its win and tie; none blocks input for longer than its animation.
 
 ## 6. Game over
 
-- **Player gets:** the winning three lands joined by light, the giants reacting, and Rematch, Replay and Menu.
+- **Player gets:** the winning three lands joined by light, the giants reacting, and Rematch and Menu. A Replay button appears only once replay exists (feature 11).
 - **Edge cases:** a draw; the other player leaves during nearby play.
 - **Depends on:** 5.
 - **Done when:** each ending reaches this screen and Rematch starts a clean game with the other player first.
@@ -55,7 +55,7 @@ One short brief per feature of the first release, in the shape studios use: what
 - **Player gets:** two people on one device, taking turns.
 - **Rules:** the screen shows whose turn it is; undo takes back one move.
 - **Depends on:** 1 to 6.
-- **Done when:** a full game plays from title to rematch on desktop, web and phone.
+- **Done when:** a full game plays from title to rematch on the web and desktop. The same check on a phone comes at alpha, with the phone builds.
 
 ## 8. Computer opponents
 
@@ -68,7 +68,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 9. Mirrow, the computer that learns from you
 
 - **Player gets:** an opponent that learns their habits and plays them back, a little better each time.
-- **Rules:** learns from every finished game on the device; starts at Strong's level and blends in what it learned over the first 10 games (**Default, to confirm**); keeps games close.
+- **Rules:** learns from every finished game on the device and keeps games close. It always uses Expert's search; a new profile thinks for a shorter time, so it plays about as well as Strong, and its time budget grows as it learns, blending in what it learned over the first 10 games (**Default, to confirm**).
 - **States:** new (nothing learned yet), learning, settled; Settings shows how many games it has learned from and has Forget.
 - **Edge cases:** games against Mirrow itself count; a game left unfinished doesn't; forgetting mid-game takes effect from the next game.
 - **Depends on:** 8.
@@ -86,7 +86,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 11. Undo, history and replay
 
 - **Player gets:** undo in local and computer games, a move list, and a replay of a finished game.
-- **Rules:** no undo in nearby play.
+- **Rules:** no undo in nearby play. Undo comes with play mode 1; replay is low priority in play mode 2 and first on the cut list, and Game over shows no Replay button until it exists.
 - **Depends on:** 1.
 - **Done when:** undo after a land win restores the land exactly, marks and all.
 
