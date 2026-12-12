@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xoria: Ultimate Tic Tac Toe</title>
+<meta name="description" content="Ultimate tic-tac-toe across nine lands of one living, painted 3D world. Free and open source.">
+<meta property="og:title" content="Xoria: Ultimate Tic Tac Toe">
+<meta property="og:description" content="Ultimate tic-tac-toe across nine lands of one living, painted 3D world. Free and open source.">
+<meta property="og:image" content="screens/title-desktop.png">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #2E2620; --muted: #6B5E52; --cream: #FFF6EA; --blue: #1E7BFF; --orange: #FF7A1A; --glass: rgba(255,255,255,.62); }
+  * { box-sizing: border-box; }
+  html { background: #F3E6D3; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); background: linear-gradient(180deg, #FFF6EA 0%, #F3E6D3 100%);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55; }
+  main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; }
+  header { display: flex; align-items: center; gap: 16px; }
+  header img { width: 64px; height: 64px; }
+  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.02em; }
+  h1 .x { color: var(--blue); } h1 .o { color: var(--orange); }
+  .tag { margin: 4px 0 0; color: var(--muted); font-size: 1.1rem; }
+  .pitch { font-size: 1.25rem; max-width: 46rem; margin: 32px 0 24px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px; }
+  .btn { display: inline-block; padding: .75rem 1.5rem; border-radius: 999px; font-weight: 600; text-decoration: none; }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.ghost { background: var(--glass); color: var(--ink); border: 1px solid rgba(46,38,32,.15); }
+  .shots { display: grid; grid-template-columns: 3.4fr 1fr; gap: 16px; align-items: end; }
+  .shots .hero { grid-column: 1 / -1; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 12px 40px rgba(46,38,32,.18); display: block; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 48px 0; }
+  .card { background: var(--glass); border: 1px solid rgba(46,38,32,.08); border-radius: 20px; padding: 20px; backdrop-filter: blur(8px); }
+  .card h2 { font-size: 1.05rem; margin: 0 0 6px; }
+  .card p { margin: 0; color: var(--muted); }
+  .press { margin: 0 0 40px; }
+  .press h2 { font-size: 1.3rem; }
+  .press dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0 0 12px; }
+  .press dt { font-weight: 600; } .press dd { margin: 0; color: var(--muted); }
+  .press a { color: var(--blue); }
+  footer { color: var(--muted); font-size: .9rem; border-top: 1px solid rgba(46,38,32,.12); padding-top: 20px; }
+  footer a { color: inherit; }
+  @media (max-width: 720px) { .shots { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="mark.svg" alt="">
+    <div>
+      <h1><span class="x">X</span><span class="o">o</span>ria</h1>
+      <p class="tag">Ultimate Tic Tac Toe</p>
+    </div>
+  </header>
+
+  <p class="pitch">Ultimate tic-tac-toe played across nine lands of one living 3D world, painted in one style with a flavour for each land, with two cloud giants as the players. Free, open source, and it plays anywhere, offline.</p>
+
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/omniship-labs/xoria/releases">Download from Releases</a>
+    <a class="btn ghost" href="https://github.com/omniship-labs/xoria">Source on GitHub</a>
+  </div>
+
+  <section class="shots" aria-label="Screenshots">
+    <figure class="hero">
+      <img src="screens/title-desktop.png" alt="Xoria title screen: the nine-land board with Play and Explore buttons" loading="lazy" width="1280" height="800">
+      <figcaption>Title screen</figcaption>
+    </figure>
+    <figure>
+      <img src="screens/new-game-desktop.png" alt="New game screen: who you're playing, who starts, and optional rules" loading="lazy" width="1280" height="800">
+      <figcaption>New game</figcaption>
+    </figure>
+    <figure>
+      <img src="screens/title-phone.png" alt="Xoria title screen on a phone" loading="lazy" width="780" height="1688">
+      <figcaption>On a phone</figcaption>
+    </figure>
+  </section>
+
+  <section class="cards">
+    <div class="card"><h2>Nine lands, one world</h2><p>Each small board is a land with its own flavour, and the world reacts to every move.</p></div>
+    <div class="card"><h2>Pure rules</h2><p>Classic ultimate tic-tac-toe, with optional rules you can switch on.</p></div>
+    <div class="card"><h2>Play your way</h2><p>Two players on one device first, then computer opponents and nearby play.</p></div>
+    <div class="card"><h2>Free and open</h2><p>AGPL-3.0 code, made by omniship-labs. Desktop and web builds ship on GitHub Releases.</p></div>
+  </section>
+
+  <section class="press" id="press">
+    <h2>Press kit</h2>
+    <dl>
+      <dt>Name</dt><dd>Xoria: Ultimate Tic Tac Toe</dd>
+      <dt>Developer</dt><dd>omniship-labs</dd>
+      <dt>Status</dt><dd>In development; test builds on GitHub Releases</dd>
+      <dt>Platforms</dt><dd>Windows, macOS, Linux and web first; iOS and Android at the first release; Meta Quest and Apple Vision Pro after</dd>
+      <dt>Price</dt><dd>Free</dd>
+      <dt>Licence</dt><dd>Code under AGPL-3.0; art and sound owned by the project or CC0</dd>
+      <dt>Engine</dt><dd>Godot 4.7</dd>
+    </dl>
+    <p>Logo: <a href="mark.svg" download>mark.svg</a> · Screenshots: <a href="screens/title-desktop.png" download>title</a>, <a href="screens/new-game-desktop.png" download>new game</a>, <a href="screens/title-phone.png" download>phone</a> · Key art: coming with the painted lands</p>
+  </section>
+
+  <footer>
+    In development. Screenshots show grey placeholder lands until the painted art arrives.
+    · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSE">AGPL-3.0 licence and source</a>
+    · <a href="https://omniship.dev/">omniship-labs</a>
+  </footer>
+</main>
+</body>
+</html>

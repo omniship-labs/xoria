@@ -5,7 +5,7 @@ Usage: python3 tools/web/write_manifest.py <site-dir>
 
 project.config.json is the editable source of Xoria's facts (same contract as
 murmur, envdock and eyeread). This writes <site-dir>/omniship-project.json and
-copies the brand mark to <site-dir>/mark.svg, which the manifest points at.
+copies the brand mark (site/mark.svg) to <site-dir>/mark.svg, which the manifest points at.
 """
 import json
 import os
@@ -39,7 +39,9 @@ def main() -> None:
         "mark": f"{href}/mark.svg",
     }
     (site / "omniship-project.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    shutil.copyfile(ROOT / "tools" / "web" / "mark.svg", site / "mark.svg")
+    mark = ROOT / "site" / "mark.svg"
+    if (site / "mark.svg").resolve() != mark.resolve():
+        shutil.copyfile(mark, site / "mark.svg")
     print(f"Wrote {site / 'omniship-project.json'}")
 
 
