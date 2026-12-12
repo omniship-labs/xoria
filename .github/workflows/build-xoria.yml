@@ -40,6 +40,14 @@ on:
         required: false
         type: boolean
         default: true
+      ref:
+        description: >-
+          Commit to build. Empty means the commit that started the run. The
+          workflow's own scripts always come from that commit; only the game
+          project is taken from ref (visual.yml uses this for the PR's base).
+        required: false
+        type: string
+        default: ''
       retention-days:
         description: How long to keep the artifact.
         required: false
@@ -49,6 +57,9 @@ on:
       version:
         description: The version that was stamped.
         value: ${{ jobs.export.outputs.version }}
+      built:
+        description: true when there was something to export (false at a commit without export_presets.cfg).
+        value: ${{ jobs.export.outputs.built }}
 
 permissions:
   contents: read
@@ -78,18 +89,39 @@ jobs:
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
+      built: ${{ steps.presets.outputs.found }}
+    env:
+      PROJECT_DIR: ${{ inputs.ref != '' && 'project' || '.' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
+      - name: Check out the project at ${{ inputs.ref }}
+        if: inputs.ref != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          path: project
+
+      - name: Check for export presets
+        id: presets
+        run: |
+          if [ -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No export_presets.cfg at this commit, so there is nothing to build."
+          fi
+
       - name: Find latest stable version
         id: latest
-        if: inputs.version == ''
+        if: steps.presets.outputs.found == 'true' && inputs.version == ''
         uses: ./.github/actions/latest-stable-version
 
       - name: Resolve version
         id: version
+        if: steps.presets.outputs.found == 'true'
         env:
           GIVEN: ${{ inputs.version }}
           BASE: ${{ steps.latest.outputs.version }}
@@ -97,23 +129,28 @@ jobs:
           if [ -n "$GIVEN" ]; then
             VERSION="$GIVEN"
           else
-            VERSION="${BASE}-dev.${GITHUB_RUN_NUMBER}.$(git rev-parse --short=7 HEAD)"
+            VERSION="${BASE}-dev.${GITHUB_RUN_NUMBER}.$(git -C "$PROJECT_DIR" rev-parse --short=7 HEAD)"
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Building Xoria $VERSION (${{ inputs.channel }})" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: ./.github/actions/setup-godot
+        if: steps.presets.outputs.found == 'true'
         with:
           version: ${{ env.GODOT_VERSION }}
           templates: 'true'
 
       - name: Stamp version
-        run: python3 tools/ci/stamp_version.py "${{ steps.version.outputs.version }}"
+        if: steps.presets.outputs.found == 'true'
+        run: python3 tools/ci/stamp_version.py "${{ steps.version.outputs.version }}" "$PROJECT_DIR/project.godot"
 
       - name: Import project
-        run: godot --headless --import --path . || true
+        if: steps.presets.outputs.found == 'true'
+        run: godot --headless --import --path "$PROJECT_DIR" || true
 
       - name: Export
+        if: steps.presets.outputs.found == 'true'
+        working-directory: ${{ env.PROJECT_DIR }}
         env:
           TARGETS: ${{ inputs.targets }}
         run: |
@@ -135,10 +172,13 @@ jobs:
           fi
 
       - name: Signing
+        if: steps.presets.outputs.found == 'true'
         run: |
           echo "::notice::Unsigned build: macOS is ad-hoc signed and Windows is unsigned. See the header of build-xoria.yml."
 
       - name: Package
+        if: steps.presets.outputs.found == 'true'
+        working-directory: ${{ env.PROJECT_DIR }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
           TARGETS: ${{ inputs.targets }}
@@ -152,10 +192,12 @@ jobs:
             (cd build/linux && zip -q "../../dist/xoria-${VERSION}-linux-x86_64.zip" Xoria.x86_64)
           fi
           ls -la dist
+          if [ "$PROJECT_DIR" != "." ]; then mv dist "$GITHUB_WORKSPACE/dist"; cd "$GITHUB_WORKSPACE"; fi
           { echo; echo '| File | Size |'; echo '| --- | --- |'; } >> "$GITHUB_STEP_SUMMARY"
           for f in dist/*; do echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"; done
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.presets.outputs.found == 'true'
         with:
           name: xoria-${{ inputs.channel }}
           path: dist/*

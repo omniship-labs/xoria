@@ -1,0 +1,15 @@
+{
+  "name": "xoria-visual-tests",
+  "private": true,
+  "type": "module",
+  "description": "Screenshot tests of Xoria's web build (see README.md here).",
+  "scripts": {
+    "test": "playwright test",
+    "compare": "node compare.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "pixelmatch": "^7.1.0",
+    "pngjs": "^7.0.0"
+  }
+}
