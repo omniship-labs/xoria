@@ -51,9 +51,10 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 **The play view.** While you play, the camera looks straight down on the land you must play in, so every field is easy to read and tap.
 
-**The drone flight.** Between turns the camera flies like a drone: it lifts off and tilts toward the next land, sweeps low over the border with the two giants in view, then drops in and turns to face straight down again.
+**The drone flight.** Between turns the camera flies like a drone at the height of the people living there: it dips down from above the land just played, levelling out and turning to face the next land, flies level at villager eye height (about 2 to 3 m) across the land and over the low border, then rises over the next land and turns to face straight down again, north up. You see each land from the ground, as its villagers do.
 
-- About two seconds a flight (**Default, to confirm**). A tap or click during the flight eases it quickly into its stop. A setting turns flights off and cuts straight to the next land.
+- About 3 seconds between neighbouring lands and about 4 seconds corner to corner. The flight is one smooth curve that slows to rest exactly on the play view, with nothing snapping on arrival. A tap or click during the flight eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight to the next land.
+- Today the drone flies a straight line between the lands. Once the land models exist, a land can give its own route in and out, along its lanes, rivers or over its bridges (the Import format in the repo's docs has the format).
 - When the next player may play anywhere, including the first move of a game, the camera rises to show the whole world instead of flying to one land.
 - The game itself never moves the camera: it says the turn changed, and the camera rig flies.
 
