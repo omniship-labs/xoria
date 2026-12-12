@@ -55,7 +55,7 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 - Headset-ready from the first sprint: the world is one real-scale scene, the game never moves the camera, and input arrives as a ray. A pull request that breaks these isn't merged.
 - Code is AGPL-3.0. The web build uses the export without threads.
 - UI colours and reading font come from `@omniship-labs/design-beacon` tokens, never raw values. Almendra is only for the logo, titles and big moments, at 24 px or above.
-- Free tools only. **Every asset is MJ's or no one's:** outputs of open models MJ runs, CC0 or public domain. Nothing under CC BY, NC or terms where someone else keeps rights. Record each asset's source and licence in `LICENSING.md`.
+- Free tools only. **Every asset is MJ's or no one's:** outputs of open models MJ runs, CC0 or public domain. Nothing under CC BY, NC or terms where someone else keeps rights. Record each asset's source and licence in `LICENSING.md`. Fonts are the exception: open source fonts (such as SIL OFL) or fonts free to use with attribution, credited in `LICENSING.md`.
 
 ## Things that will trip you up
 

@@ -13,7 +13,15 @@ Third-party code shipped in this repo:
 
 ## Assets
 
-The rule (`AGENTS.md`): every asset is MJ's or no one's. Outputs of open models MJ runs, CC0 or public domain. Nothing under CC BY, NC, or terms where someone else keeps rights. Fonts under the SIL Open Font Licence are pending a decision (setup plan, design contradiction 2).
+The rule (`AGENTS.md`): every asset is MJ's or no one's. Outputs of open models MJ runs, CC0 or public domain. Nothing under CC BY, NC, or terms where someone else keeps rights. Fonts are the exception: open source fonts (such as the SIL Open Font Licence) or fonts free to use with attribution, with the licence and credit recorded in the Fonts table below (MJ, 12 Dec).
+
+### Fonts
+
+| Font | Path | Licence | Attribution | Source |
+| --- | --- | --- | --- | --- |
+| Almendra (not yet added) | `assets/ui/` once added | SIL OFL 1.1 | Almendra by Ana Sanfelippo | https://fonts.google.com/specimen/Almendra |
+
+### Other assets
 
 Record every asset here when it is added, with enough to show its origin later (for generated assets: model, prompt file, seed).
 
