@@ -6,7 +6,7 @@
 #            generated from merged pull requests
 #
 # Nothing goes public until you edit and publish that draft. Publishing it
-# starts pages.yml, which puts its web build at https://omniship-labs.github.io/xoria/
+# starts pages.yml, which puts its web build at https://omniship.dev/xoria/
 name: Release stable
 
 on:
@@ -91,7 +91,7 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
-            Play in the browser: https://omniship-labs.github.io/xoria/ (live once this Release is published).
+            Play in the browser: https://omniship.dev/xoria/ (live once this Release is published).
 
             Desktop builds are unsigned: on macOS, right-click Xoria and choose Open the first time; on Windows, choose More info, then Run anyway.
           files: dist/*

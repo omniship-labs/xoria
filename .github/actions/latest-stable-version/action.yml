@@ -26,7 +26,7 @@ runs:
         EXCLUDE: ${{ inputs.exclude }}
       run: |
         LATEST_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' \
-          | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+          | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } \
           | { grep -vxF "${EXCLUDE:-__none__}" || true; } \
           | sort -V | tail -n1)
         VERSION="${LATEST_TAG#v}"
