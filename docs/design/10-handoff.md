@@ -78,22 +78,27 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 12 Dec | The game is built one play mode at a time, starting with local play on one device, then the computer, Explore, nearby play and later headsets |
 | 12 Dec | The first Claude Code session only organises and sets up the work (installing the tools, repo, CI, labels, epics, milestones, issues and a project board) and writes no game code |
 | 12 Dec | Fonts must be open source (such as the SIL Open Font Licence) or free to use with attribution; their licence and credit are recorded in LICENSING.md |
+| 12 Dec | The repo is omniship-labs/xoria (private), work is tracked in GitHub issues with a project board, and the design lives in the repo's docs/design folder |
+| 12 Dec | Art and sound come only from open models MJ runs, plus CC0 or public domain. ChatGPT, Gemini, Cloudflare's FLUX.1 schnell and Stable Audio are out: key art, the sky and store art move to Z-Image-Turbo, and one-shot sounds and ambient beds move to ACE-Step and CC0 packs |
+| 12 Dec | Hunyuan3D is dropped. 3D starting shapes come from TRELLIS.2 through the trellis-mac port on MJ's Mac, in model mode (20 GB cap); Meta's DINOv3 licence, which it uses, is accepted. RMBG-2.0 (CC BY-NC) is not used, because input pictures already have transparent backgrounds |
+| 12 Dec | Play mode 1 runs on grey meshes only. All land art is one Land art epic, one issue per land with its borders, marks and win looks, plus one Game task that puts every land into the grid. This replaces the two finished lands in the vertical slice |
+| 12 Dec | Play mode 1 is done when a full game plays on the web and desktop; the phone check comes at alpha with the phone builds |
+| 12 Dec | Replay is low priority in play mode 2 and first on the cut list; Game over hides the Replay button until replay exists |
+| 12 Dec | Mirrow always uses Expert's search; a new profile thinks for a shorter time, playing about as well as Strong, and the budget grows as it learns |
+| 12 Dec | project.config.json is the editable source of the project's facts, and the web deploy writes omniship-project.json next to the export for the org homepage, as murmur and envdock do |
 
 ## Open questions
 
-- Repo name (default `xoria`) and when to create it.
 - The giants' names.
 - Platform order for the first release: web first, then the phone apps (default), or phones first.
 - Domain: xoria.game or xoria.gg, to check at a registrar.
 - Whether lands stay looks-only, or later change play.
-- Where work is tracked: GitHub issues (default) or beads. Not both, as two trackers drift apart.
-- Whether the design moves into the repo's docs folder once the repo exists (default), with this doc kept as a snapshot.
-- Kaggle's and Lightning AI's terms for a game that will be sold, how Modal bills past its free $30, and whether Hunyuan3D 2.1 fits Kaggle's free GPUs: to check before relying on them.
+- Kaggle's and Lightning AI's terms for a game that will be sold, and how Modal bills past its free $30: to check before relying on them.
 
 ## Handing it over
 
-1. Open Claude Code on MJ's Mac and give it the setup prompt from the handoff bundle (every tab as markdown, a starter AGENTS.md and one prompt per session). The first session only organises and sets up the work, and writes no game code (MJ, 12 Dec 2026). It starts by installing the free tools every track needs, after MJ's yes: git, the GitHub CLI, Godot 4.7 with export templates, the test framework, the Godot and Blender MCP servers, Blender, Draw Things or mflux, and ACE-Step 1.5.
+1. Open Claude Code on MJ's Mac and give it the setup prompt from the handoff bundle (every tab as markdown, a starter AGENTS.md and one prompt per session). The first session only organises and sets up the work, and writes no game code (MJ, 12 Dec 2026). It starts by installing the free tools every track needs, after MJ's yes: git, the GitHub CLI, Godot 4.7 with export templates, the test framework, the Godot and Blender MCP servers, Blender, Draw Things or mflux, ACE-Step 1.5 and trellis-mac.
 2. It reads At a glance, this tab and the Production plan, reports anything that contradicts itself, and shows MJ the plan: four track labels and epics, one milestone per play mode, and every feature brief, stage and acceptance check as issues, marked with their priority and what they depend on.
 3. Once MJ says yes to the plan and the repo, it creates the repo with the layout in the Technical design tab, the starter AGENTS.md, the design tabs under docs, and a CI check that runs the headless tests, then the labels, epics, milestones, issues and a project board ordered by priority. Then it stops.
-4. Start the vertical slice, stage 2 in the Production plan, with play mode 1, local play on one device: the Game and Graphics sessions first, then Computer players once the rules core merges, then Audio at alpha. One issue per pull request, and MJ merges each one.
+4. Start the vertical slice, stage 2 in the Production plan, with play mode 1, local play on one device, on grey meshes: the Game and Graphics sessions first, then Computer players once the rules core merges, then Audio at alpha. One issue per pull request, and MJ merges each one.
 5. Record any change in the decision log first, then update the tab it touches, then the issues.
