@@ -1,0 +1,94 @@
+# Import format for lands and marks
+
+How a land or a set of marks made in Blender goes into the game. The Game track owns this file and the Graphics track builds to it (issue #13). The look and the budgets are in `design/02-art-bible.md`, "Making the art in Blender"; this file is the contract the code relies on. Anything marked **Default, to confirm** can still change: ask on a Game track issue before building around a different choice.
+
+## Where things go
+
+| What | Source (Godot skips it) | Export the game loads |
+| --- | --- | --- |
+| A land | `art/<land>/<land>.blend` | `assets/art/<land>/<land>.glb` |
+| A land's marks | `art/<land>/<land>_marks.blend` (or inside the land's .blend) | `assets/art/<land>/<land>_marks.glb` |
+
+`<land>` is one of these keys, numbered as the rules core numbers lands (top left to bottom right). **Default, to confirm.**
+
+| Land | Key | Place on the board |
+| --- | --- | --- |
+| 0 | `pine_wood` | Top left |
+| 1 | `snowy_ridge` | Top centre |
+| 2 | `cliff_falls` | Top right |
+| 3 | `rust_wastes` | Middle left |
+| 4 | `village_green` | Centre |
+| 5 | `pirate_cove` | Middle right |
+| 6 | `blossom_hills` | Bottom left |
+| 7 | `autumn_grove` | Bottom centre |
+| 8 | `standing_stones` | Bottom right |
+
+The keys are for files and the team only; the game never shows place names.
+
+## Units and axes
+
+- 1 Blender unit is 1 metre, as in Godot. A field is 4 m across, a land 12 m, the board 36 m, a mark about 3 m wide.
+- North is the top of the play view. In Blender that is **+Y**; the glTF exporter (with **+Y Up** on) turns it into Godot's **-Z**. East is +X in both.
+- Apply rotation and scale before every export (Object > Apply > All Transforms), so every object comes in at scale 1.
+
+## A land
+
+The game builds the world under one node, `World/Board`, in metres. Each land sits under `Board/Lands` as a node named `Land0` to `Land8`, placed at the land's centre. In play mode 1 every `LandN` is a grey placeholder built in code (`game/world/world.gd`) with nine empties named `field_0` to `field_8`. A land's .glb replaces that placeholder: the game puts the .glb's root where `LandN` was, under the same name. The code that loads them is still to come on the Game track; it relies on everything below.
+
+**Origin.** The land's origin is its centre, on the ground at height 0. Keep everything that belongs to the land inside the 12 m by 12 m square around it (x and y from -6 to 6 in Blender).
+
+**Field empties.** Add an empty at each field centre, named exactly `field_0` to `field_8`, top left to bottom right. They must sit at these positions, within 5 cm:
+
+| Empty | Blender (X, Y, Z) | Godot, relative to the land (x, y, z) |
+| --- | --- | --- |
+| `field_0` | (-4, 4, 0) | (-4, 0, -4) |
+| `field_1` | (0, 4, 0) | (0, 0, -4) |
+| `field_2` | (4, 4, 0) | (4, 0, -4) |
+| `field_3` | (-4, 0, 0) | (-4, 0, 0) |
+| `field_4` | (0, 0, 0) | (0, 0, 0) |
+| `field_5` | (4, 0, 0) | (4, 0, 0) |
+| `field_6` | (-4, -4, 0) | (-4, 0, 4) |
+| `field_7` | (0, -4, 0) | (0, 0, 4) |
+| `field_8` | (4, -4, 0) | (4, 0, 4) |
+
+The empties are children of the land's root (or of a raft, below), not of other objects, and carry no rotation or scale.
+
+**Ground.** Shape the ground freely, but keep each field's middle flat and clear at height 0 in a circle about 3.4 m across, since marks are placed at height 0 and are about 3 m wide. Keep every outer edge of the land at height 0 so neighbours meet without a step (**Default, to confirm**). Lanes, paths and walls follow the field lines exactly: x and y = ±2 inside the land, and ±6 at its edges.
+
+**Picking needs no collision.** Fields are picked by position, so lands have no collision meshes. A flat mesh over the lanes whose name ends in `-navmesh` becomes the villagers' navigation mesh.
+
+**Materials.** One shared palette texture or vertex colours, not a large texture per object. A material whose name ends in `-vcol` makes Godot use the vertex colours. Switch backface culling on in each material. Only the marks' seams and the rune stones glow (emission); nothing else emits.
+
+**Leave out** lights, cameras and a world or sky: the game owns the light, the sky and the camera. Leave out animation for lands; things that move (water, grass, swaying) are done in the engine.
+
+**Drone route (optional).** Between turns the drone dips down and flies level at about 2.4 m, a villager's eye height, from one land to the next. Today it flies a straight line between land centres. A land may add its own route in and out, so the drone follows a lane, a river or crosses a bridge: empties named `route_0`, `route_1` and so on, in flying order from the land's edge toward its centre, at the height to fly (about 2 to 3 m), all inside the land's square and clear of anything taller. The game reads them in `flight_route` in `game/camera/camera_rig.gd` and flies the curve through them (**Default, to confirm**: empties or a single curve named `route`, and whether one route serves both entering and leaving).
+
+**Pirate cove rafts.** Each raft is its own object named `raft_0` to `raft_8`, with its origin at its field's position from the table above, on the water line at height 0, and that field's `field_N` empty as its child at the raft's origin. The game moves each raft with the same wave function as the water shader, so the marks and taps ride with it (**Default, to confirm**).
+
+## A land's marks
+
+One .glb per land holds one cross and one ring in that land's material. The game places a copy on each field that is played.
+
+- Two root empties named `cross` and `ring`. Each one's origin is the mark's centre on the ground, with nothing else at the root.
+- Under each, the pieces, each a separate object named `piece_0`, `piece_1` and so on, with its **pivot at the centre of its base**. The game raises the pieces out of the ground one by one in that order, so number them in the order they should rise (the centre first reads well for the cross).
+- Under each, one thin strip running between the pieces, a little lower than them so it shows in the gaps, named `seam` with a material named `seam`. The game replaces that material's colour: cool blue for the cross, warm amber for the ring, unshaded. Model it in any colour.
+- The same footprint in every land: the whole mark inside a circle about 3 m across, centred on its origin, so it fits a field with room around it. The cross reads as an X from straight above (two diagonal bars, not dots), the ring as a closed ring.
+- 50 to 150 triangles per piece. No animation: the rise, the dust and the ring of light are made in the engine and shared by every land.
+- Leave out the glow on the ground; the game adds it.
+
+The grey marks in play mode 1 (`game/marks/marks.gd`) follow these same names, so a land's marks drop in where they are.
+
+## Exporting
+
+- File > Export > glTF 2.0, format **glTF Binary (.glb)**, **+Y Up** on, **Apply Modifiers** on, Animation off (on only for rigged files such as villagers).
+- One .glb per land and one per land's marks. Commit the .blend in `art/` and the .glb in `assets/art/`, so teammates and CI don't need Blender.
+- Godot builds the lower-detail versions on import; don't model them for lands.
+- Never fix things in the imported scene in Godot. Fix them in Blender and export again.
+
+## Checking a land before its pull request
+
+1. Open it in Godot next to a 1 m test cube and a grey placeholder land: it is 12 m across, and its `field_0` to `field_8` sit on the placeholder's.
+2. The field middles are flat at height 0 and clear of props; the edges meet the neighbouring lands' height.
+3. From straight above at the play zoom, the fields and a placed mark stay readable.
+4. Triangles stay inside the budget in the Art bible; nothing but seams and rune stones glows.
+5. The source and licence of everything in it are recorded in `LICENSING.md`.
