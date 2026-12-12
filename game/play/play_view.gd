@@ -29,6 +29,7 @@ var locked := false
 ## Keyboard cursor on the 9 by 9 grid.
 var cursor_cell := Vector2i(4, 4)
 
+var _instant_next_view := false
 var _ghost: Node3D
 var _cursor: Node3D
 var _shake: Tween
@@ -80,6 +81,7 @@ func set_locked(on: bool) -> void:
 func _on_started(b: XoriaBoard) -> void:
 	marks.sync_to(b)
 	world.reset_lands()
+	_instant_next_view = true
 
 
 func _on_move_played(move: int, player: int, _b: XoriaBoard) -> void:
@@ -100,12 +102,15 @@ func _on_turn_changed(b: XoriaBoard) -> void:
 
 
 ## Asks the rig for the view this turn needs: the sent land, or the whole world.
+## A new game cuts straight there; every later turn flies.
 func show_turn_view(b: XoriaBoard) -> void:
+	var instant := _instant_next_view
+	_instant_next_view = false
 	if b.may_play_anywhere():
-		rig.view_world()
+		rig.view_world(instant)
 		cursor_cell = Vector2i(4, 4)
 	else:
-		rig.view_land(b.sent_to)
+		rig.view_land(b.sent_to, instant)
 		cursor_cell = G.grid_cell(R.move_of(b.sent_to, 4))
 
 
@@ -121,7 +126,7 @@ func pick(origin: Vector3, direction: Vector3) -> int:
 
 
 func _on_pointed(origin: Vector3, direction: Vector3) -> void:
-	if locked or session == null or board().is_over() or picking_land():
+	if locked or session == null or board().is_over() or rig.is_flying() or picking_land():
 		return
 	var mv := pick(origin, direction)
 	if session.is_legal(mv):
@@ -131,6 +136,10 @@ func _on_pointed(origin: Vector3, direction: Vector3) -> void:
 
 
 func _on_selected(origin: Vector3, direction: Vector3, from_touch: bool) -> void:
+	# A tap or click during the flight skips to its end (even while locked).
+	if rig.is_flying():
+		rig.skip_flight()
+		return
 	if locked or session == null or board().is_over():
 		return
 	var mv := pick(origin, direction)
@@ -241,6 +250,11 @@ func _build_cursor() -> Node3D:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if session == null or not event.pressed:
+		return
+	# Any key skips the flight.
+	if rig.is_flying():
+		rig.skip_flight()
+		get_viewport().set_input_as_handled()
 		return
 	var k: int = event.keycode
 	match k:
