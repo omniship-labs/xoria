@@ -1,0 +1,175 @@
+# Technical design
+
+How Xoria is built, for the lead developer. Owner: the lead developer, Claude Code (Production plan tab). Everything marked **Default, to confirm** is the lead developer's call.
+
+## Engine
+
+**Godot 4.7, scripted in GDScript.**
+
+- **Open source (MIT licence),** so it sits well under the org's AGPL-3.0 rule.
+- **Ships to the web,** so a web export deploys to GitHub Pages like project-template, murmur and envdock, with an `omniship-project.json` for the org homepage. Desktop, iOS, Android and headset exports come from the same project.
+- **Camera and feel built in:** camera nodes, tweens, particles, a UI theme system and a visual scene editor.
+- **Testable in CI:** Godot runs headless in GitHub Actions with a test framework.
+- **GDScript, not C#,** because C# web export is not yet in a stable Godot release.
+
+| Engine weighed | Why not |
+| --- | --- |
+| Bevy (Rust) | Pre-1.0 with breaking changes most releases and no visual editor |
+| Unity | Closed source with a history of licence changes; poor fit for an AGPL org |
+| Defold | Smaller community, Lua, less room to grow in 3D |
+| Phaser (JS) | A framework, not a full engine; too little 3D depth |
+
+**Escape hatch for speed:** if Expert or Mirrow is too slow in GDScript on the web, the rules and search move to Rust through godot-rust as a native extension, reusing the org's Rust from eyeread. It waits until a measurement says it is needed.
+
+## Architecture
+
+Three layers, and each one only calls the layer below it.
+
+1. **core/**: the rules and the computer players, in plain GDScript classes with no nodes or scenes. It runs headless, and nearly every test lives here.
+2. **game/**: the scenes (world, camera, marks, villagers, sound and screens). One GameSession object holds the current game, asks core whether a move is legal, and tells the scenes what changed.
+3. **net/**: nearby play, behind one transport interface, so the game never knows whether the other player is on Wi-Fi, Bluetooth or a browser.
+
+## Repo layout
+
+**Default, to confirm:** a repo named `xoria`.
+
+```
+xoria/
+  project.godot, export_presets.cfg
+  core/            rules.gd, board.gd, record.gd
+  core/ai/         beginner.gd, minimax.gd, mcts.gd, mirrow.gd, profile.gd (Computer players track)
+  game/            world/, camera/, marks/, villagers/, ui/, audio/
+  net/             transport.gd, enet_lan.gd, ws_host.gd, webrtc.gd, ble/
+  assets/art/<land>/    glTF exported from Blender (Graphics track)
+  assets/audio/<land>/  sounds (Audio track)
+  art/             Blender and texture sources, with art/audio/ for the Audio track (Godot skips it)
+  tests/           test suites for core/ and net/, with tests/ai/ for the Computer players track
+  tools/           design-beacon theme export, asset checks, manifest
+  .github/workflows/  build.yml (tests on every PR), deploy.yml (web to Pages), release.yml (store and desktop builds)
+  project.config.json, AGENTS.md, README.md, LICENSE (AGPL-3.0), LICENSING.md
+```
+
+Each folder belongs to one of the four tracks in the Production plan tab, and anything not marked belongs to the Game track, so each track's Claude Code session edits only its own folders.
+
+## Game state
+
+- **Board:** each small board is two 9-bit numbers, one per player. The big board keeps a 9-entry list of who owns each land (nobody, cross, ring or tied) and the land the next player is sent to, or any.
+- **Move:** a number from 0 to 80 (land times 9 plus field).
+- **Wins:** a 512-entry table says whether a 9-bit pattern holds three in a row, so every win check is one lookup.
+- **Applying a move** returns a new state and pushes the move on a history list, so undo just pops it.
+- **Game record:** the rule toggles plus the list of moves. The same record serves saves, replays, nearby play and Mirrow's learning, so there is one format to test.
+
+## Turn flow
+
+Title, Setup, then a loop of Choosing, Confirming, Placing, Land won or tied, and Flight, until Game over. Input is locked while a mark is placed and while a land-win plays, apart from a tap that speeds up the flight. The computer starts thinking as the flight begins, so most of its thinking is hidden behind it.
+
+## Computer players
+
+- **One interface:** every level answers think(state, time budget) with a move.
+- **No stutter:** the search runs on a worker thread on desktop and phones, and in small slices each frame in the web build, which has no threads.
+- **Time budgets, Default, to confirm:** Casual 50 ms, Strong 300 ms, Expert and Mirrow 1.5 s on desktop and 1 s on a phone.
+- **Seeds:** every level takes a random seed, so tests can replay a game exactly.
+- **Mirrow's profile:** a small file in the save folder with plain counts: first moves, lands chosen when free to play anywhere, the lands you send it to, and your usual reply in positions seen before. In Expert's search Mirrow plays your usual reply where it has one, more often as it learns (**Default, to confirm:** from never to 7 times in 10 over your first 10 games). Forget deletes the file. Plain counts mean it learns from the first game and costs almost nothing on a phone.
+- **Master level, later:** a small network trained by self-play guides MCTS. A few megabytes, run in the Rust core through an ONNX runtime such as tract, which also builds for the web.
+
+## World and rendering
+
+- **Renderers:** Forward+ on desktop, Mobile on phones and headsets, Compatibility (WebGL 2) on the web. The art must look right in Compatibility first, since most people see the web build first.
+- **The painted look:** one shared material for terrain, props and villagers, with a brush-stroke texture and soft shading, and a palette per land mixed at the borders by the land map. A painted sky dome and layered height fog give the depth; the fog thins straight above the land in play so fields stay crisp. No full-screen effects, so every build shows the same world.
+- **Terrain:** one mesh for the board and a lower-detail ring beyond it. A land map texture stores which land each point belongs to; the art blend, the sound blend and the villagers' land all read it. The grid lines are drawn by the ground's own shader.
+- **Picking a field** is maths, not physics: a ray meets the ground, or in the pirate cove the raft under it at its current position, and the point gives the field.
+- **Marks:** one scene per land, built from its material, with a shared rising and settling animation.
+- **Grass, trees and props:** MultiMesh instances, culled by land. The region in focus draws at full detail and distant parts use simpler versions.
+- **Villagers:** simple steering on each land's navigation mesh, with a cap of 40 on phones and 120 on desktop (**Default, to confirm**).
+- **Pirate cove waves:** a water shader sums two or three slow waves, and the same wave function in GDScript sets each raft's height and tilt every frame, so what you see and what you tap agree. Reduced motion sets the waves to zero.
+- **Ultra on desktop:** a setting for graphics cards with ray tracing (NVIDIA RTX 20 series or newer, AMD RDNA2 or newer, Intel Arc) on the Forward+ renderer. It adds soft shadows, reflections in wet paths and water, and bounce light, such as gold light glowing through pine needles. Godot 4.7 has only the low-level Vulkan ray tracing groundwork, so until a stable release ships ready-made effects, Ultra uses Godot's own bounce lighting (SDFGI), screen-space reflections and volumetric fog, and the ray-traced versions arrive later as a normal engine upgrade. NVIDIA's experimental path-tracing build of Godot is not used. The web, phones and headsets never use ray tracing, and Ultra is the one exception to the no-full-screen-effects rule.
+
+## Camera
+
+- **The rig** has a target, height and pitch, and three states: play (straight down), flight (a curve from the current land to the next, sped up by a tap or skipped by the setting) and free flight (Explore mode, and drifting during the other side's turn).
+- **The camera touches the world** during flights and free flight. It carries an invisible sphere about 2 m wide (**Default, to confirm**). Grass, crops and reeds bend in their shader by reading the sphere's position, which costs nothing per blade. Light props near it (lanterns, flags, bushes, leaves) are physics bodies it pushes, only within about 15 m of the camera so phones stay in budget. Rafts get a push on top of their wave motion, fed into the tap maths so taps still land. On water the sphere draws into a ripple texture for a wake and spray. Below the water line the camera switches to underwater fog and a blue-green tint in the shared material, bubble particles, light shafts and a low-pass filter on the sound, none of it a full-screen effect. In a headset each hand carries the same sphere.
+- **Free flight** runs from a floor about 0.5 m above the ground, grass and water to a ceiling high enough to frame all nine lands and the horizon, out to the edge of the outer ring (**Default, to confirm**). The floor follows terrain and props softly, so the drone never lands or clips. Explore runs the world, villagers and weather with no GameSession. Photo mode pauses the world's time, not the renderer, and saves the frame. Drifting during the other side's turn is clamped to the current land and returns along a short curve when input unlocks.
+
+## Nearby play
+
+Which link the game uses depends on the two devices, as the Nearby play board on the canvas shows:
+
+- **App and app on the same Wi-Fi:** Godot's ENet over UDP, with a UDP broadcast so devices find each other. iOS asks for local network access, and broadcast discovery needs a multicast permission from Apple, so the code is the fallback.
+- **App and app with no shared Wi-Fi:** Bluetooth LE, or Apple's Multipeer Connectivity and Google's Nearby Connections, through small native plugins.
+- **A browser joins an app:** the host app serves the web build on the local network and the browser plays over a WebSocket, no internet needed. The host shows the address, the code and a QR code that opens both.
+- **A browser joins by Bluetooth:** Web Bluetooth, in Chrome and Edge only. A browser can't host over Bluetooth.
+- **A browser hosts, or two browsers play:** a WebRTC data channel over the Wi-Fi. A tiny relay swaps connection details when there is internet; offline, each device scans the other's QR code.
+- **A browser can't** search the local network or reach a raw socket, so it always joins by the code, a QR code or Bluetooth.
+
+The protocol:
+
+- **Transport:** host, join with a code, send, receive and peer-left, with one adapter per link above.
+- **Messages:** hello (game version, rule toggles, seat), move, ack, resign, rematch and ping. The host checks every move against core, so a bad message can't break a game.
+- **Versions:** if the two devices run different rule versions, the older one is asked to update.
+- **Codes:** a 4-character code of letters and digits, such as K7RM, and a QR code holding the address and the code.
+- **Dropped links:** both sides keep the game for 60 seconds (**Default, to confirm**). The move list is the truth, so rejoining replays it.
+
+## Saves and settings
+
+- Everything lives in Godot's user folder, which is browser storage on the web.
+- The current game saves after every move and resumes on launch.
+- Settings: theme (System, Light, Dark), camera flight on or off, sound and music levels, vibration, reduced motion, the rule toggles, and Mirrow's games with Forget.
+
+## Theme, logo and fonts
+
+Colours and the reading font come from design-beacon: a script in tools/ turns its tokens into a Godot theme at build time, so the UI holds no raw colour values and System, Light and Dark match the org's other apps. The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
+
+## Performance budgets
+
+**Default, to confirm:**
+
+| Budget | Desktop | Mid-range phone | Web on a laptop | Quest 3 |
+| --- | --- | --- | --- | --- |
+| Frames a second at the play view | 60 | 30 | 30 | 72 at least, 90 aimed for |
+| Triangles on screen | 80,000 | 30,000 | 30,000 | 100,000 for both eyes |
+| Draw calls | 600 | 200 | 200 | 150 |
+| Memory | 1.5 GB | 600 MB | 500 MB |  |
+| Time to the title screen | 5 s | 8 s | 10 s |  |
+| Download | Under 300 MB | Under 150 MB | Under 40 MB to start |  |
+
+## Testing and CI
+
+- GitHub Actions runs the tests headless on every pull request and blocks the merge when they fail.
+- On main it exports the web build and deploys it to GitHub Pages with the org's project manifest. Store and desktop builds come from release tags.
+- **Tests that must exist:** every rules edge case in section 1 of the Game design tab; each computer level beating the one below in a seeded match of 100 games; Mirrow picking up a scripted habit within 5 games; game records surviving a save and load; the nearby play messages over a fake transport; and tap picking on a swaying raft.
+- Scenes, art and feel are checked by hand on real devices, and a pull request says plainly when they haven't been.
+
+## Licence and stores
+
+The code is AGPL-3.0 like the rest of the org. AGPL and Apple's App Store terms clash, so the iOS and Vision Pro apps need the same dual-licence setup eyeread has. The web, desktop and Android builds are fine as they are. The web build uses Godot's export without threads, which runs on GitHub Pages with no special server headers.
+
+## Built ready for headsets
+
+Headsets come after the first release, but adding them must not mean reworking the game or changing engines. The first release follows these rules from the first sprint, and a pull request that breaks one is not merged.
+
+- **Same engine:** Godot 4.7 runs Meta Quest and Android XR headsets through OpenXR.
+- **The world is one scene at real scale:** the board is built in metres under one root node, and nothing in it depends on where the camera is. The headset build only scales that node and puts it on a table.
+- **The camera stays out of the game:** GameSession never moves the camera; it says the turn changed. In a headset the same signal lights a trail to the next land, and the view never moves.
+- **Input arrives as a ray:** game code gets "point along this ray" and "select", never mouse or touch positions, so mouse, touch, controllers and hands all feed one field picker.
+- **Screens can live in the world:** menus and the in-game bar are Control scenes that also render on a panel in 3D, with no layout that needs the whole screen.
+- **No full-screen effects,** and the art works in the Mobile renderer as well as Compatibility.
+- **Sized for the headset:** each land has a lower-detail version inside the Quest budget.
+- **Sound in 3D:** marks, villagers and land sounds play from where they happen.
+- **A headset check from day one:** a small XR test scene puts the real board on a table and runs on a Quest 3 at every stage.
+
+## Headsets and phone AR
+
+- **Meta Quest:** Godot's OpenXR support with the Godot OpenXR Vendors plugin (version 5 needs Godot 4.6 or later) gives passthrough, hand tracking, the room's tables and walls, and spatial anchors. The build is an Android export for the Meta Horizon Store. The board goes on the table from the room setup, else on a detected flat surface, else in front of the player at table height, and is saved as an anchor. A pinch is the click. Mobile renderer with foveated rendering, dynamic resolution and Application SpaceWarp.
+- **Two Quests at one table:** Meta's shared spatial anchors, if the vendors plugin exposes them; until then each headset places its own board and nearby play keeps the games in step.
+- **Apple Vision Pro:** Godot 4.8 (a release candidate in December 2026) runs games natively on visionOS in full, mixed and progressive immersion with the Mobile renderer and hand tracking. Moving from 4.7 to 4.8 is a normal minor upgrade. Immersive sound uses Apple's PHASE through a plugin, and a window beside other apps uses the GodotRealityKit plugin. Until Godot can find a real table on visionOS, the board sits in front of the player at table height.
+- **Phone AR:** Android through the GodotVR ARCore plugin, which is early; iOS needs a native ARKit plugin, since Godot 4 has no maintained one. Plugin work beside the game, not a rework.
+- **Order:** Quest, then Vision Pro, then phone AR.
+- **Testing:** the rules and AI tests don't change; everything in a headset is checked by hand on the device.
+
+## Open technical questions
+
+- GUT or gdUnit4 for tests.
+- Whether Expert fits its time budget in GDScript on the web, or needs the Rust core.
+- Whether the Compatibility renderer carries enough of the look on the web, or the web build gets a simpler profile.
+- Whether the OpenXR Vendors plugin supports Meta's shared spatial anchors.
+- Whether Godot can find a real table on visionOS.

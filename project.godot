@@ -1,0 +1,18 @@
+; Engine configuration file.
+; Xoria: Ultimate Tic Tac Toe
+
+config_version=5
+
+[application]
+
+config/name="Xoria: Ultimate Tic Tac Toe"
+config/features=PackedStringArray("4.7")
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"

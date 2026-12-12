@@ -1,0 +1,98 @@
+# Handoff
+
+How game studios document a design and hand it to the people who build it, and how Xoria follows that. This tab owns the acceptance checks, the decision log and the open questions.
+
+## How studios do it
+
+- **One living set of documents.** The game design document (GDD) starts as a concept and grows with the game. It is updated whenever the build changes, and split into parts so each person keeps their own part current.
+- **A document per craft.** Beside the GDD, studios keep an art bible (visual rules and asset specs), a story bible (world, characters, tone), a technical design (engine, architecture, budgets) and a production plan.
+- **A one-page overview first.** Pitch, pillars, audience and platforms on one page, so anyone can check a decision against it.
+- **Specs a builder can check.** Each feature gets a short brief: what the player gets, the rules, states and edge cases, what it depends on, and acceptance checks.
+- **A decision log.** What was decided and why, so settled questions stay settled.
+- **Docs linked to tickets.** Each feature links to its tracked issues, so a design change shows which work it touches.
+- **Stages.** Prototype, vertical slice (one small part finished to final quality), alpha (every feature in), beta (all content in, then fixing and polish), and release.
+- **A walkthrough to hand off.** The designer walks the builders through the documents and mockups, and questions get answered in the documents, not in side chats.
+
+Sources: [Game design document, Wikipedia](https://en.wikipedia.org/wiki/Game_design_document) and [The living GDD real studios use, allo.io](https://allo.io/blog/en/game-design-document-template/).
+
+## Xoria's document set
+
+Each fact lives in one tab, and the others point to it.
+
+| Document | Where | Owns | Owner |
+| --- | --- | --- | --- |
+| One-page overview | At a glance, top of the Game design tab | Pitch, pillars, platforms | MJ |
+| Game design (GDD) | Game design tab | Rules, modes, camera, the world, villagers, computer opponents | MJ |
+| Art bible | Art bible tab | The style, flavours, logo and type, Blender steps, land prompts, asset specs | Art lead, an AI agent (Production plan tab) |
+| Story bible | Story bible tab | Backstory, the lands' people, the giants, words we use | MJ |
+| Land sheets | Land sheets tab, and one board per land on the canvas | Each land's mood, work, goofing, animals, camera touch and villagers | MJ |
+| Technical design | Technical design tab | Engine, architecture, repo, nearby play, budgets, headset build, licence | Lead developer, Claude Code (Production plan tab) |
+| UX and mockups | UX spec tab, and the Xoria visuals and UX canvas | Screens, flows, controls, words on screen, headset UX | MJ |
+| Feature specs | Feature specs tab | One brief per feature | MJ and the lead developer |
+| Audio brief | Audio brief tab | Every sound and the music | Audio designer, an AI agent (Production plan tab) |
+| Production plan | Production plan tab | Team, tracks, play modes, priorities, dependencies, stages, risks, cuts | MJ and the lead developer |
+| Decisions and open questions | This tab | Acceptance checks, decision log, open questions | MJ |
+
+## Acceptance checks for the first release
+
+- **Rules:** every edge case in section 1 of the Game design tab has a test, and the headless test run passes in CI.
+- **Readability:** in every land and on every border, a tester can find the land to play in, the open fields and each mark in under a second from the play view, on a phone.
+- **Look:** the world matches the shared style and each land its flavour in the Art bible, every border fades over its band with no hard line, and every land holds up at ground level in Explore.
+- **Computer:** each level beats the one below most of the time; Mirrow picks up a scripted habit within 5 games; Expert answers within its time budget on a mid-range phone.
+- **Nearby play:** two phones, or a phone and a browser, find each other and finish a game with no internet.
+- **Speed:** the performance budgets in the Technical design tab hold.
+- **Privacy:** Mirrow's saved games never leave the device, and forgetting them clears them.
+- **Headset-ready:** the rules under Built ready for headsets in the Technical design tab hold, and the XR test scene runs on a Quest 3.
+
+## Decision log
+
+Decisions that stand, all by MJ. Anything replaced has been taken out of the tabs.
+
+| Date | Decision |
+| --- | --- |
+| 10 Dec | Mockups and design first; someone else builds the game |
+| 10 Dec | A 3D world where the nine lands touch and blend, with tall mountains as borders only in some places |
+| 11 Dec | Top-down play camera with a drone flight between turns |
+| 11 Dec | Engine: Godot 4.7 |
+| 11 Dec | World named Xoria; title Xoria: Ultimate Tic Tac Toe |
+| 11 Dec | The first release ships computer players, including Mirrow, the Watcher, who learns from your games (name suggested by Claude) |
+| 11 Dec | A pirate cove whose raft fields sway on the waves |
+| 11 Dec | Each handoff document gets its own tab |
+| 11 Dec | One shared painterly style in the manner of fantasy concept art, with a light flavour for each land, because nine full styles made the map look patchy |
+| 11 Dec | Headsets come after the first release with no rework or engine change, in the order Meta Quest, Apple Vision Pro, phone AR |
+| 11 Dec | Explore mode in the first release: drone flight low or high, no walking, with a photo mode; every land polished at ground level |
+| 11 Dec | A desktop Ultra setting for ray tracing, on top of a look that works without it |
+| 11 Dec | Lands are written up one at a time in the Land sheets tab, each with work, goofing, animals, a concept sketch, a story and four villagers |
+| 11 Dec | Ice masons live on the snowy ridge |
+| 11 Dec | The village green and the river plains merge into one village green; the new land is the blossom hills of cherry and almond orchards |
+| 11 Dec | The camera touches the world (grass, water, light props) on drone flights between lands and in Explore; there is no opening flight behind the falls |
+| 11 Dec | Story shots show example lands, since every game visits the lands in a different order |
+| 11 Dec | Xoria gets a logo and its own display font, Almendra (MJ's pick), shown on the canvas's Brand tab |
+| 11 Dec | AI agents build Xoria with free tools only, assigned to each role in the Production plan tab; MJ merges and approves |
+| 11 Dec | Play and Play nearby merge into one Play button; New game offers a friend nearby |
+| 11 Dec | Free art and audio run on MJ's Mac first, pooled with Kaggle and other free GPU tiers |
+| 11 Dec | Every asset is MJ's or no one's: outputs of open models MJ runs, CC0 or public domain. Tools whose free outputs someone else keeps rights in, such as Meshy's CC BY models, are out |
+| 11 Dec | Public domain painters, Raja Ravi Varma among them, are references to blend from, never to copy |
+| 11 Dec | The build runs in Claude Code on MJ's existing Claude plan |
+| 12 Dec | The work splits into four tracks, Game, Computer players, Graphics and Audio, each with its own folders, label, epic and Claude Code session, a priority and what it depends on |
+| 12 Dec | The game is built one play mode at a time, starting with local play on one device, then the computer, Explore, nearby play and later headsets |
+| 12 Dec | The first Claude Code session only organises and sets up the work (installing the tools, repo, CI, labels, epics, milestones, issues and a project board) and writes no game code |
+
+## Open questions
+
+- Repo name (default `xoria`) and when to create it.
+- The giants' names.
+- Platform order for the first release: web first, then the phone apps (default), or phones first.
+- Domain: xoria.game or xoria.gg, to check at a registrar.
+- Whether lands stay looks-only, or later change play.
+- Where work is tracked: GitHub issues (default) or beads. Not both, as two trackers drift apart.
+- Whether the design moves into the repo's docs folder once the repo exists (default), with this doc kept as a snapshot.
+- Kaggle's and Lightning AI's terms for a game that will be sold, how Modal bills past its free $30, and whether Hunyuan3D 2.1 fits Kaggle's free GPUs: to check before relying on them.
+
+## Handing it over
+
+1. Open Claude Code on MJ's Mac and give it the setup prompt from the handoff bundle (every tab as markdown, a starter AGENTS.md and one prompt per session). The first session only organises and sets up the work, and writes no game code (MJ, 12 Dec 2026). It starts by installing the free tools every track needs, after MJ's yes: git, the GitHub CLI, Godot 4.7 with export templates, the test framework, the Godot and Blender MCP servers, Blender, Draw Things or mflux, and ACE-Step 1.5.
+2. It reads At a glance, this tab and the Production plan, reports anything that contradicts itself, and shows MJ the plan: four track labels and epics, one milestone per play mode, and every feature brief, stage and acceptance check as issues, marked with their priority and what they depend on.
+3. Once MJ says yes to the plan and the repo, it creates the repo with the layout in the Technical design tab, the starter AGENTS.md, the design tabs under docs, and a CI check that runs the headless tests, then the labels, epics, milestones, issues and a project board ordered by priority. Then it stops.
+4. Start the vertical slice, stage 2 in the Production plan, with play mode 1, local play on one device: the Game and Graphics sessions first, then Computer players once the rules core merges, then Audio at alpha. One issue per pull request, and MJ merges each one.
+5. Record any change in the decision log first, then update the tab it touches, then the issues.

@@ -1,0 +1,145 @@
+# Feature specs
+
+One short brief per feature of the first release, in the shape studios use: what the player gets, the rules, states and edge cases, what it depends on, and how to check it is done. Each brief becomes one or more tracked issues once the repo exists. Screens with no brief of their own (Title, New game, Menu) are built from the UX spec. Owner: MJ, with the lead developer.
+
+## 1. Rules core
+
+- **Player gets:** ultimate tic-tac-toe that always plays by the rules in section 1 of the Game design tab.
+- **Rules:** sending, winning and tying lands, being sent to a closed land, winning and drawing the game, and the three rule toggles, all off by default.
+- **Edge cases:** the very first move; a move that wins a land and sends to a closed land in the same turn; the last open field on the board; a game won while lands are still open.
+- **Depends on:** nothing.
+- **Done when:** every edge case has a test and the headless test run passes in CI.
+
+## 2. Play view and choosing a field
+
+- **Player gets:** the land to play in seen from straight above, glowing in their colour, with fields easy to tap on a phone.
+- **Rules:** a first tap or a hover shows a see-through mark and lights the land it would send the other player to; a second tap or click places it. When the player may play anywhere, every open land glows.
+- **States:** your turn, their turn, the computer thinking, play anywhere, input locked during animations.
+- **Edge cases:** tapping a closed or full field does nothing and gives a soft shake; tapping a different field moves the preview there.
+- **Depends on:** 1.
+- **Done when:** a tester finds the land and the open fields in under a second on a phone, and no tap ever places a mark without the confirm step.
+
+## 3. Drone flight between turns
+
+- **Player gets:** a short flight to the next land, about two seconds (**Default, to confirm**), that shows where the game is going.
+- **Rules:** it lifts off, tilts toward the next land, sweeps over the border and settles straight above it. A tap or click skips to the end. A setting turns flights off and cuts straight there.
+- **Camera touch:** the drone touches the world on the way, as section 3 of the Game design tab describes; the Technical design tab's Camera section has the build.
+- **Edge cases:** the first move of the game, or a send to any land (the camera rises to show the whole world and the player picks a land); the next land is the same land; reduced motion is on (a fade instead of a flight, no dips).
+- **Depends on:** 2.
+- **Done when:** a skipped flight lands on the same view as a finished one, and turning flights off never leaves the camera between lands.
+
+## 4. Placing a mark
+
+- **Player gets:** a mark built from the land's own material, rising out of the ground in about a second, with villagers cheering.
+- **Rules:** the player's colour seam stays visible on every material, so a mark reads at a glance.
+- **Depends on:** 2 and the land's art.
+- **Done when:** every land has its cross and ring, and both read from the play view on a phone.
+
+## 5. Winning or tying a land
+
+- **Player gets:** the winning line lights up, the small marks sink and one great mark rises over the land; a tied land fades to grey.
+- **Rules:** about two and a half seconds, then the flight. In the pirate cove a win also calms the sea.
+- **Edge cases:** the move that wins a land also wins the game (the game win plays instead).
+- **Depends on:** 1 and 4.
+- **Done when:** every land has its win and tie, and none blocks input for longer than its animation.
+
+## 6. Game over
+
+- **Player gets:** the winning three lands joined by light, the giants reacting, and Rematch, Replay and Menu.
+- **Edge cases:** a draw; the other player leaves during nearby play.
+- **Depends on:** 5.
+- **Done when:** each ending reaches this screen and Rematch starts a clean game with the other player first.
+
+## 7. Local two players
+
+- **Player gets:** two people on one device, taking turns.
+- **Rules:** the screen shows whose turn it is; undo takes back one move.
+- **Depends on:** 1 to 6.
+- **Done when:** a full game plays from title to rematch on desktop, web and phone.
+
+## 8. Computer opponents
+
+- **Player gets:** Beginner, Casual, Strong and Expert, from learning the rules to hard to beat.
+- **Rules:** methods and feel as in section 6 of the Game design tab. The giant shows the computer thinking.
+- **Edge cases:** the player undoes during the computer's turn (undo takes back both moves); the app goes to the background mid-think (thinking resumes on return).
+- **Depends on:** 1.
+- **Done when:** each level beats the one below most of the time in seeded matches, and Expert answers within its time budget on a mid-range phone.
+
+## 9. Mirrow, the computer that learns from you
+
+- **Player gets:** an opponent that learns their habits and plays them back, a little better each time.
+- **Rules:** learns from every finished game on the device; starts at Strong's level and blends in what it learned over the first 10 games (**Default, to confirm**); keeps games close.
+- **States:** new (nothing learned yet), learning, settled; Settings shows how many games it has learned from and has Forget.
+- **Edge cases:** games against Mirrow itself count; a game left unfinished doesn't; forgetting mid-game takes effect from the next game.
+- **Depends on:** 8.
+- **Done when:** Mirrow picks up a scripted habit within 5 games in a test, and its saved games never leave the device.
+
+## 10. Nearby play
+
+- **Player gets:** two devices near each other play with no account and no internet.
+- **Rules:** one device hosts and shows a code and a QR code; the other joins. The host checks every move.
+- **States:** looking, connected, reconnecting, the other player left, versions differ.
+- **Edge cases:** the link drops for under a minute (the game resumes); a browser joins an app; iOS asks for local network access.
+- **Depends on:** 1 to 7.
+- **Done when:** two phones, and a phone and a browser, find each other and finish a game with no internet.
+
+## 11. Undo, history and replay
+
+- **Player gets:** undo in local and computer games, a move list, and a replay of a finished game.
+- **Rules:** no undo in nearby play.
+- **Depends on:** 1.
+- **Done when:** undo after a land win restores the land exactly, marks and all.
+
+## 12. Save and resume
+
+- **Player gets:** a game picks up where it was left, even after the app is closed.
+- **Depends on:** 1 and the game record.
+- **Done when:** closing the app at any moment and reopening it shows the same position.
+
+## 13. Settings and themes
+
+- **Player gets:** theme (System, Light, Dark), camera flight, sound and music, vibration, reduced motion and the rule toggles.
+- **Done when:** every setting survives a restart and every screen follows the theme.
+
+## 14. Villagers
+
+- **Player gets:** small villagers who live in each land, gather round new marks and react to wins, with the work, goofing and quirks in section 5 of the Game design tab and each land's sheet.
+- **Rules:** they never stand on a field the player is choosing, and they never hide a mark from the play view.
+- **Done when:** a tester can always see every field and mark with villagers present.
+
+## 15. Pirate cove rafts
+
+- **Player gets:** a cove whose raft fields rise and tilt on the waves, and a sea that calms when a giant wins it.
+- **Rules:** the camera rides the shared swell, the hovered field steadies, and taps are matched to where each raft is now (see Rafts that sway in section 4 of the Game design tab).
+- **Edge cases:** reduced motion stills the waves; a tap at the moment a raft moves still picks the field under the finger.
+- **Depends on:** 2 and 4.
+- **Done when:** a test taps every field at many moments of the swell and always picks the right one, and testers on phones never mis-tap there more than in other lands.
+
+## 16. Explore mode and photo mode
+
+- **Player gets:** free drone flight over all nine lands from the title, with no game, and a photo mode to frame and save a shot.
+- **Rules:** flies from just above the ground to high over the whole map; never lands, no walking; the camera touches the world as on flights. Controls as in the UX spec.
+- **Edge cases:** flying into a roof, rock or tree (the drone rises softly over it); the map edge or the ceiling (it slows and stops softly); drifting during the other side's turn in a game (clamped to the current land, eases back on your turn).
+- **Depends on:** 3 and every land's ground-level art.
+- **Done when:** a tester flies every land low and high without clipping, the frame rate holds the budget, and a photo saves on every platform.
+
+## 17. Meta Quest mixed reality (after the first release)
+
+- **Player gets:** Xoria as a living diorama on their own table, played with their hands, or from a cloud above it in full VR.
+- **Rules:** the controls and comfort rules in the UX spec's In a headset section; the view never moves by itself.
+- **States:** placing the board, playing, board lost (the anchor can't be found), hands not seen, passthrough off.
+- **Edge cases:** no table in the room setup (place it in front of the player at table height); the player walks away mid-game (the board stays and the game waits); a guest on a phone joins through nearby play.
+- **Depends on:** 1 to 10.
+- **Done when:** a full game plays on a Quest 3 with hands only, the frame rate never drops below 72, the board comes back in the same place after the headset sleeps, and testers report no discomfort after three games.
+
+## 18. Apple Vision Pro (after Quest)
+
+- **Player gets:** the same tabletop game on Vision Pro, with hand tracking.
+- **Depends on:** 17 and Godot 4.8.
+- **Done when:** a full game plays with hands only and the board stays in place.
+
+## 19. Phone AR (after Vision Pro)
+
+- **Player gets:** the same tabletop board through a phone's camera.
+- **Depends on:** 17, and an ARCore plugin on Android and an ARKit plugin on iOS that work with the Godot version the game uses then.
+- **Done when:** the board stays put on a real table while the phone moves round it, and every field can be tapped.

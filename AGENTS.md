@@ -1,0 +1,65 @@
+# Working on Xoria
+
+For people and coding agents working in this repo. Xoria: Ultimate Tic Tac Toe is ultimate tic-tac-toe played across nine lands of one living, painted 3D world, built in Godot 4.7 with GDScript. The design is in `docs/design/`, starting with "At a glance" at the top of `01-game-design.md`.
+
+## Where things live
+
+| Question | File in `docs/design/` |
+| --- | --- |
+| Rules, modes, camera, the world | `01-game-design.md` |
+| The look, logo, type, art pipeline, asset specs | `02-art-bible.md`, `11-art-prompts.md` |
+| Story, the lands' people, names we use | `03-story-bible.md`, `09-land-sheets.md` |
+| Engine, architecture, repo layout, nearby play, budgets, headsets, licence | `04-technical-design.md` |
+| One brief per feature, with acceptance checks | `05-feature-specs.md` |
+| Every screen and flow | `06-ux-spec.md` |
+| Sound and music | `07-audio-brief.md` |
+| Team, tracks, play modes, priorities, dependencies, stages, risks, cuts | `08-production-plan.md` |
+| Acceptance checks, decision log, open questions | `10-handoff.md` |
+
+Each fact lives in one file and the others point to it. The mockups are on MJ's canvas "Xoria visuals and UX" (tabs Story, Gameplay, Lands, Brand); ask MJ for a screenshot of a board when a screen's look matters.
+
+## Where the work is tracked
+
+GitHub issues. Each of the four tracks in `08-production-plan.md` is a label with its own epic, and each play mode is a milestone. Every feature brief, stage goal and acceptance check is an issue with its track's label, its play mode's milestone, its priority and the issues it depends on. (Beads is the alternative MJ may choose; never run both.) A pull request says on its issue what's done, what's left, and what was only checked by hand or not yet seen working.
+
+## Tracks
+
+Each track runs in its own Claude Code session and edits only its own folders, so two sessions never touch the same files.
+
+| Track | Priority | Owns | Waits for |
+| --- | --- | --- | --- |
+| Game | 1 | `core/` except `core/ai/`, `game/`, `net/`, `tools/`, `.github/`, their tests | Nothing |
+| Computer players | 2 | `core/ai/`, `tests/ai/` | The rules core from Game |
+| Graphics | 2 | `assets/art/`, `art/` except `art/audio/` | Game's import format for lands and marks |
+| Audio | 3 | `assets/audio/`, `art/audio/` | Alpha, and Game's sound hooks |
+
+- Work on the highest-priority open issue of your track whose dependencies are merged.
+- Need another track's code or interface changed? Open an issue on that track and wait; don't edit its folders.
+- Play modes come in order: 1 local play on one device, 2 against the computer, 3 Explore and photo mode, 4 nearby play, 5 headsets after the first release. Don't start a mode's issues before the one it depends on works.
+
+## Rules for every change
+
+- **One issue per pull request,** opened as a draft. MJ reviews and merges; never push to `main`.
+- **Tests are required.** Logic lives in `core/` (plain GDScript, no nodes) and is tested headless. CI runs the tests on every pull request and must stay green. Never skip, disable or loosen a test to get a change through.
+- **Scenes, art and feel** are checked by hand on real devices. Until someone has, say so plainly in the pull request.
+- **Change a decision in `10-handoff.md` first,** then the file it touches, then the issues.
+- **Ask MJ** before anything that costs money, publishes, creates a repo or account, or accepts terms.
+
+## Decisions already made (don't reopen without MJ)
+
+- Godot 4.7, GDScript (not C#). Rust through godot-rust only if a measurement says the computer players are too slow on the web.
+- Three layers: `core/` (rules and computer players), `game/` (scenes), `net/` (nearby play behind one transport). Each calls only the layer below.
+- Play camera looks straight down on one land; a drone flight carries it to the next land between turns. Explore mode is drone flight only, no walking, with a photo mode.
+- One shared painterly style with a light flavour per land. No full-screen effects (desktop Ultra is the one exception). The look must work in the Compatibility renderer first, since the web build is seen first.
+- Cross is always cool blue, ring always warm amber. Place names are for the team only; the game never shows them.
+- Headset-ready from the first sprint: the world is one real-scale scene, the game never moves the camera, and input arrives as a ray. A pull request that breaks these isn't merged.
+- Code is AGPL-3.0. The web build uses the export without threads.
+- UI colours and reading font come from `@omniship-labs/design-beacon` tokens, never raw values. Almendra is only for the logo, titles and big moments, at 24 px or above.
+- Free tools only. **Every asset is MJ's or no one's:** outputs of open models MJ runs, CC0 or public domain. Nothing under CC BY, NC or terms where someone else keeps rights. Record each asset's source and licence in `LICENSING.md`.
+
+## Things that will trip you up
+
+- The web build has no threads: the computer players think in small slices each frame there.
+- A browser can't search the local network, so it always joins nearby play by code, QR code or Bluetooth.
+- Pirate cove rafts sway: field picking uses the same wave function as the water shader, so taps still land.
+- `npm install` for design-beacon needs a GitHub token with `read:packages` for the org's GitHub Packages registry.

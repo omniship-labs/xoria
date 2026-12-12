@@ -1,0 +1,91 @@
+# UX spec
+
+Every screen, what it holds, how players move between them, and the states each must handle. The canvas shows the look; this tab is the list a builder checks off, and it owns the controls and the words on screen. Owner: MJ.
+
+## Screens
+
+| Screen | What it holds | Mockup board |
+| --- | --- | --- |
+| Title | The world from high above, the Xoria logo, Play, Explore, Settings | Title screen; Brand tab |
+| New game | Who to play (someone on this device, the computer or a friend nearby), opponent level, who starts, rule toggles | New game |
+| Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
+| Flight | The drone flight; a tap skips it | Drone flight frames |
+| Menu | Resume, Restart, Rules, Settings, Leave game | Menu |
+| Game over | The winning line of lands, Rematch, Replay, Menu | Game over, with a draw and a player leaving |
+| A friend nearby | Host or Join; the code and QR code; looking and connected | Nearby play |
+| Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
+| Settings | Theme, camera flight, sound and music, vibration, reduced motion, rule toggles, Mirrow's games and Forget | Settings |
+| Replay | Step through a finished game | Later |
+
+## How players move between screens
+
+1. Title, then Play, then New game, then the Play view.
+2. Title, then Play, then New game with A friend nearby, then Host or Join, then the Play view.
+3. Play view, then Game over, then Rematch (back to the Play view) or Menu (back to the Title).
+4. The menu button opens Menu from the Play view at any time; closing it resumes.
+5. Opening the app with a saved game shows Continue above Play on the Title.
+
+**Explore mode:** the Explore button on the Title opens free flight with only a Back button and a camera button for photo mode on screen.
+
+- **Desktop:** WASD or the arrow keys to fly, the mouse to look, Space and Shift to rise and sink, scroll to change speed.
+- **Phone:** one thumb drags to fly, the other to look, pinch to rise and sink.
+- **Controller:** left stick to fly, right stick to look, the triggers to rise and sink.
+- **Photo mode:** pauses the world, hides the buttons, and saves to the photo library or downloads on the web.
+- **Edges:** near the ground the drone glides at its lowest height and rises softly over rocks, roofs and trees, and it never lands. At the top or at the outer edge it slows and stops softly, with no wall or message.
+- **During a game:** dragging while the other side plays lets you drift around the current land; on your turn the camera eases back by itself.
+
+## States every screen must handle
+
+- **Loading:** the world fades in; buttons wait until it can play.
+- **The computer thinking:** the computer's giant gathers a small storm; input stays open for camera moves only.
+- **Reconnecting:** a quiet banner, Reconnecting, with a count; the board stays visible.
+- **The other player left:** Waiting for the other player, then Leave game after a minute.
+- **Versions differ:** Update to play together, on the older device.
+- **No local network permission (iOS):** one line on what to allow, with a button that opens Settings.
+- **Play anywhere:** on the first move and whenever a send lands on a closed land, every open land glows and the camera rises to show the whole world.
+
+## Controls
+
+| Action | Mouse | Touch | Keyboard |
+| --- | --- | --- | --- |
+| Pan | Drag | One-finger drag | Arrows or WASD |
+| Zoom | Wheel | Pinch | Plus and minus |
+| Preview a field | Hover | First tap | Arrows move a cursor between fields |
+| Place | Click | Second tap | Enter or Space |
+| Cancel | Right click or Esc | Tap outside | Esc |
+| Zoom to a land | Double-click | Double-tap | Number keys 1 to 9 |
+| Whole board | Double-click empty space | Double-tap empty space | 0 |
+| Recentre | Middle click | Two-finger tap | C |
+| Skip flight | Click | Tap | Any key |
+
+## Layout
+
+- **Phone portrait** is the main layout: the land fills the width, the giants sit above it, and controls sit in the bottom third within thumb reach.
+- **Phone landscape and desktop:** the land sits in the middle, the giants at the sides, and controls along one edge.
+- Controls stay inside the safe areas around notches and rounded corners.
+- Touch targets are at least 44 points, and every field at the play zoom is bigger than that.
+
+## Words on screen
+
+Short labels that say what a button does, like Place, Rematch or Explore. Lands carry no names during play. The Rules screen in the menu shows the rules in five short illustrated steps. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
+
+## Accessibility
+
+- Cross and ring differ in shape as well as colour, so the game works for colour-blind players; a high-contrast option thickens the colour seams.
+- Reduced motion turns flights into fades, stills the pirate cove waves and calms the villagers.
+- Text follows the device's text size, within limits that keep the layout.
+- Every action works from the keyboard on desktop.
+- Vibration can be turned off.
+
+## In a headset
+
+- **Start:** the headset finds a table, or asks the player to point at one, and the board rises out of it.
+- **Menus** float on a small panel at the near edge of the table, within reach, and fold away during play.
+- **Controls:** point and pinch to preview, pinch again to place, pinch in empty air to cancel. Grab the board with both hands to turn it or pull to scale it. Controllers use the pointer and trigger.
+- **Next land:** a trail of light and a lifted, glowing land, never a moving view.
+- **Comfort:** a seated mode lowers the board to lap height; full VR keeps a fixed horizon.
+- **Text** is large and kept to a word or two, since it is harder to read in a headset.
+
+## Boards still to draw on the canvas
+
+The states above and Xoria on a table in a headset, so the builder has a picture for every screen.
