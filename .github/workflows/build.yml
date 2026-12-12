@@ -2,7 +2,7 @@
 #   1. GUT tests.
 #   2. A web build (artifact xoria-test, playable after unzipping).
 # Nothing is hosted (MJ: no hosting until 1.0.0). Desktop test builds come
-# from the daily glimpse prerelease (glimpse.yml).
+# from the nightly prerelease (nightly.yml).
 name: build
 
 on:

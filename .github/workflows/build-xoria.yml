@@ -3,7 +3,7 @@
 #
 # Only callable via workflow_call (same shape as eyeread.in's build-app.yml):
 #   test     → build.yml, on every PR and push to main (usually web only)
-#   glimpse  → glimpse.yml, the daily test prerelease
+#   nightly  → nightly.yml, the daily test prerelease
 #   stable   → release.yml, on a vX.Y.Z tag
 #
 # Every target exports on one Linux runner: Godot builds web, macOS, Windows
@@ -15,14 +15,14 @@
 # Signing: none yet. macOS builds are ad-hoc signed (Gatekeeper asks on first
 # open), Windows builds are unsigned (SmartScreen asks). When an Apple
 # Developer ID or Windows signing account exists, add its secrets to the
-# `release` and `glimpse` environments and wire the signing step here.
+# `release` and `nightly` environments and wire the signing step here.
 name: Build Xoria (reusable)
 
 on:
   workflow_call:
     inputs:
       channel:
-        description: test, glimpse or stable.
+        description: test, nightly or stable.
         required: true
         type: string
       version:

@@ -1,11 +1,11 @@
-# Glimpse: the daily desktop test build, as a GitHub prerelease.
+# Nightly: the daily desktop test build, as a GitHub prerelease.
 #
 # Runs at 03:00 UTC (skipped when main hasn't changed since the last
-# successful glimpse) or on demand from the Actions tab. Each run gets its own
-# tag, glimpse-v<latest stable>-<YYYYMMDD-HHMMSS>, because immutable releases
-# never let a tag be reused. Only the newest 3 glimpse Releases are kept; the
-# tags stay for history. Same design as eyeread.in's glimpse.yml.
-name: Release glimpse
+# successful nightly) or on demand from the Actions tab. Each run gets its own
+# tag, nightly-v<latest stable>-<YYYYMMDD-HHMMSS>, because immutable releases
+# never let a tag be reused. Only the newest 3 nightly Releases are kept; the
+# tags stay for history. Same design as eyeread.in's daily prerelease workflow.
+name: Release nightly
 
 on:
   schedule:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: glimpse
+  group: nightly
   cancel-in-progress: true
 
 permissions:
@@ -35,16 +35,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Skip if main hasn't changed since the last glimpse
+      - name: Skip if main hasn't changed since the last nightly
         id: check
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          LAST_SHA=$(gh run list --repo "${{ github.repository }}" --workflow glimpse.yml \
+          LAST_SHA=$(gh run list --repo "${{ github.repository }}" --workflow nightly.yml \
             --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
           if [ "$LAST_SHA" = "${{ github.sha }}" ]; then
-            echo "No commits on main since the last glimpse ($LAST_SHA), skipping."
+            echo "No commits on main since the last nightly ($LAST_SHA), skipping."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           else
             echo "should_run=true" >> "$GITHUB_OUTPUT"
@@ -60,15 +60,15 @@ jobs:
         if: steps.check.outputs.should_run != 'false'
         run: |
           BASE="${{ steps.latest.outputs.version }}"
-          echo "version=${BASE}-glimpse.$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
-          echo "tag=glimpse-v${BASE}-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
+          echo "version=${BASE}-nightly.$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
+          echo "tag=nightly-v${BASE}-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
 
   build:
     needs: stamp
     if: needs.stamp.outputs.should_run != 'false'
     uses: ./.github/workflows/build-xoria.yml
     with:
-      channel: glimpse
+      channel: nightly
       version: ${{ needs.stamp.outputs.version }}
       targets: all
       retention-days: 3
@@ -79,21 +79,21 @@ jobs:
     if: needs.stamp.outputs.should_run != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: glimpse
+    environment: nightly
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: xoria-glimpse
+          name: xoria-nightly
           path: dist
 
-      - name: Create the glimpse prerelease as a draft
+      - name: Create the nightly prerelease as a draft
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           tag_name: ${{ needs.stamp.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Xoria glimpse ${{ needs.stamp.outputs.version }}
+          name: Xoria nightly ${{ needs.stamp.outputs.version }}
           prerelease: true
           # Immutable releases lock assets once published, so attach them to
           # a draft first and publish in the next step.
@@ -111,14 +111,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release edit "${{ needs.stamp.outputs.tag }}" --repo "${{ github.repository }}" --draft=false
 
-      - name: Prune old glimpse releases
+      - name: Prune old nightly releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Keep the 3 newest glimpse Releases; tags are kept (never --cleanup-tag).
+          # Keep the 3 newest nightly Releases; tags are kept (never --cleanup-tag).
           OLD_TAGS=$(gh release list --repo "${{ github.repository }}" --limit 100 \
             --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | startswith("glimpse-"))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName')
+            --jq '[.[] | select(.tagName | startswith("nightly-"))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName')
           for tag in $OLD_TAGS; do
             echo "Pruning $tag"
             gh release delete "$tag" --repo "${{ github.repository }}" --yes || true
