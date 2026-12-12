@@ -1,0 +1,102 @@
+# Deploy GitHub Pages through GitHub Actions (no gh-pages branch).
+#
+# An Actions deploy replaces the whole site, so every run rebuilds all of it:
+#   /xoria/        web build from the latest published stable Release
+#                  (a placeholder page until v0.1.0 exists)
+#   /xoria/next/   web build from the latest push to main
+#   omniship-project.json + mark.svg for the org homepage
+#
+# Runs when build.yml finishes on main (called with next-from-this-run), when
+# a Release is published by hand, or from the Actions tab.
+name: Deploy Pages
+
+on:
+  workflow_call:
+    inputs:
+      next-from-this-run:
+        description: Take /next/ from this run's xoria-test artifact.
+        required: false
+        type: boolean
+        default: false
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Site root from the latest stable Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p site dl/stable
+          TAG=$(gh release list --repo "$REPO" --exclude-drafts --exclude-pre-releases --limit 20 \
+            --json tagName --jq '[.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))][0].tagName // ""')
+          if [ -n "$TAG" ] && gh release download "$TAG" --repo "$REPO" --pattern 'xoria-*-web.zip' --dir dl/stable; then
+            unzip -q dl/stable/*.zip -d site
+            echo "Root: $TAG" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cp tools/web/placeholder.html site/index.html
+            echo "Root: placeholder (no stable release yet)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Main build from this run
+        if: inputs.next-from-this-run
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: xoria-test
+          path: dl/next
+
+      - name: Main build from the latest main run
+        if: ${{ !inputs.next-from-this-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          RUN_ID=$(gh run list --repo "$REPO" --workflow build.yml --branch main --event push \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId // ""')
+          if [ -z "$RUN_ID" ] || ! gh run download "$RUN_ID" --repo "$REPO" --name xoria-test --dir dl/next; then
+            echo "::warning::No main web build found (artifacts last 30 days); /next/ is left out this time."
+          fi
+
+      - name: Put the site together
+        run: |
+          if ls dl/next/xoria-*-web.zip >/dev/null 2>&1; then
+            mkdir -p site/next
+            unzip -q dl/next/xoria-*-web.zip -d site/next
+            echo "Next: $(basename dl/next/xoria-*-web.zip)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          python3 tools/web/write_manifest.py site
+          touch site/.nojekyll
+          find site -maxdepth 2 | sort
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
