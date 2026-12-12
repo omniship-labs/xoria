@@ -77,6 +77,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 12 Dec | The work splits into four tracks, Game, Computer players, Graphics and Audio, each with its own folders, label, epic and Claude Code session, a priority and what it depends on |
 | 12 Dec | The game is built one play mode at a time, starting with local play on one device, then the computer, Explore, nearby play and later headsets |
 | 12 Dec | The first Claude Code session only organises and sets up the work (installing the tools, repo, CI, labels, epics, milestones, issues and a project board) and writes no game code |
+| 12 Dec | Fonts must be open source (such as the SIL Open Font Licence) or free to use with attribution; their licence and credit are recorded in LICENSING.md |
 
 ## Open questions
 
