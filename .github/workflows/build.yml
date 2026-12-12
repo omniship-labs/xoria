@@ -1,8 +1,8 @@
 # Test pipeline: on every pull request and push to main.
 #   1. GUT tests.
 #   2. A web build (artifact xoria-test, playable after unzipping).
-#   3. On main only: deploy that build to GitHub Pages at /xoria/next/.
-# Desktop test builds come from the daily glimpse prerelease (glimpse.yml).
+# Nothing is hosted (MJ: no hosting until 1.0.0). Desktop test builds come
+# from the daily glimpse prerelease (glimpse.yml).
 name: build
 
 on:
@@ -45,16 +45,5 @@ jobs:
       channel: test
       targets: web
       run-tests: false
-      retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+      retention-days: 7
 
-  pages:
-    needs: web
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages.yml
-    with:
-      next-from-this-run: true
