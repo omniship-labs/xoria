@@ -12,9 +12,12 @@ extends Node3D
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
 
-const CROSS_COLOUR := Color(0.24, 0.52, 0.95)
-const RING_COLOUR := Color(1.0, 0.66, 0.2)
-const PIECE_GREY := Color(0.78, 0.78, 0.8)
+## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
+const CROSS_COLOUR := Color("55c8ff")
+const RING_COLOUR := Color("ffa04d")
+const PIECE_GREY := Color(0.8, 0.78, 0.75)
+## Placing a mark takes about a second (Game design, Placing a mark).
+const RISE_SECONDS := 1.0
 
 var _marks := {}
 static var _piece_mat: StandardMaterial3D
@@ -101,8 +104,6 @@ static func build(player: int, ghost: bool = false) -> Node3D:
 	if not ghost:
 		# The seam: a thin strip of the player's colour running between the
 		# pieces, a little lower than them so it shows in the gaps.
-		var seam := MeshInstance3D.new()
-		seam.name = "seam"
 		if player == R.CROSS:
 			var holder := Node3D.new()
 			for angle in [PI / 4, -PI / 4]:
@@ -117,6 +118,8 @@ static func build(player: int, ghost: bool = false) -> Node3D:
 			holder.name = "seam"
 			root.add_child(holder)
 		else:
+			var seam := MeshInstance3D.new()
+			seam.name = "seam"
 			var t := TorusMesh.new()
 			t.inner_radius = 1.0
 			t.outer_radius = 1.2
@@ -148,7 +151,9 @@ static func build(player: int, ghost: bool = false) -> Node3D:
 
 
 ## Puts a mark on a field and returns it. Replaces any mark already there.
-func place(move: int, player: int) -> Node3D:
+## With animate, the pieces rise out of the ground one by one, throwing up
+## dust, and the mark settles with a soft ring of light (about a second).
+func place(move: int, player: int, animate: bool = false) -> Node3D:
 	remove(move)
 	var mark := build(player)
 	mark.position = G.field_center(move)
@@ -156,7 +161,101 @@ func place(move: int, player: int) -> Node3D:
 	mark.set_meta("player", player)
 	add_child(mark)
 	_marks[move] = mark
+	if animate:
+		rise(mark)
 	return mark
+
+
+## The shared rise animation: every land's marks use it, since their pieces
+## are separate objects with the pivot at the base (Art bible, step 7).
+func rise(mark: Node3D) -> void:
+	var pieces: Array[Node3D] = []
+	for c in mark.get_children():
+		if c.name.begins_with("piece_"):
+			pieces.append(c)
+	var seam := mark.get_node_or_null("seam") as Node3D
+	var glow := mark.get_node_or_null("glow") as Node3D
+	var tween := mark.create_tween()
+	tween.set_parallel(true)
+	var stagger := 0.35 / maxf(pieces.size() - 1, 1)
+	for i in pieces.size():
+		var piece := pieces[i]
+		var rest := piece.position
+		piece.position = rest - Vector3(0, 0.9, 0)
+		piece.scale = Vector3(0.6, 0.2, 0.6)
+		tween.tween_property(piece, "position", rest, 0.5).set_delay(i * stagger) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(piece, "scale", Vector3.ONE, 0.45).set_delay(i * stagger) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if seam:
+		seam.scale = Vector3(1, 0.01, 1) * seam.scale
+		var seam_rest := Vector3(1, 2.2, 1) if mark.name == "Ring" else Vector3.ONE
+		tween.tween_property(seam, "scale", seam_rest, 0.3).set_delay(0.6)
+	if glow:
+		glow.scale = Vector3(0.2, 1, 0.2)
+		tween.tween_property(glow, "scale", Vector3.ONE, 0.4).set_delay(0.6)
+	_dust(mark)
+	var settle := mark.create_tween()
+	settle.tween_interval(RISE_SECONDS * 0.8)
+	settle.tween_callback(func() -> void: _ring_of_light(mark))
+
+
+func _dust(mark: Node3D) -> void:
+	var p := CPUParticles3D.new()
+	p.name = "dust"
+	p.one_shot = true
+	p.amount = 40
+	p.lifetime = 0.9
+	p.explosiveness = 0.8
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = 1.3
+	p.emission_ring_inner_radius = 0.6
+	p.emission_ring_height = 0.1
+	p.direction = Vector3.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.5
+	p.gravity = Vector3(0, -3, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.25, 0.25)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = Color(0.75, 0.72, 0.68, 0.6)
+	q.material = m
+	p.mesh = q
+	mark.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
+func _ring_of_light(mark: Node3D) -> void:
+	if not is_instance_valid(mark):
+		return
+	var ring := MeshInstance3D.new()
+	ring.name = "settle_ring"
+	var t := TorusMesh.new()
+	t.inner_radius = 1.4
+	t.outer_radius = 1.55
+	t.rings = 32
+	ring.mesh = t
+	ring.position.y = 0.05
+	ring.scale = Vector3(1, 0.05, 1)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var c := colour_of(mark.get_meta("player", R.CROSS))
+	m.albedo_color = c
+	ring.material_override = m
+	mark.add_child(ring)
+	var tw := ring.create_tween().set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(1.5, 0.05, 1.5), 0.6)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.6)
+	tw.chain().tween_callback(ring.queue_free)
 
 
 func mark_at(move: int) -> Node3D:
