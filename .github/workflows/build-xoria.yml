@@ -40,14 +40,6 @@ on:
         required: false
         type: boolean
         default: true
-      ref:
-        description: >-
-          Commit to build. Empty means the commit that started the run. The
-          workflow's own scripts always come from that commit; only the game
-          project is taken from ref (visual.yml uses this for the PR's base).
-        required: false
-        type: string
-        default: ''
       retention-days:
         description: How long to keep the artifact.
         required: false
@@ -91,18 +83,11 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       built: ${{ steps.presets.outputs.found }}
     env:
-      PROJECT_DIR: ${{ inputs.ref != '' && 'project' || '.' }}
+      PROJECT_DIR: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Check out the project at ${{ inputs.ref }}
-        if: inputs.ref != ''
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref }}
-          path: project
 
       - name: Check for export presets
         id: presets
@@ -192,7 +177,6 @@ jobs:
             (cd build/linux && zip -q "../../dist/xoria-${VERSION}-linux-x86_64.zip" Xoria.x86_64)
           fi
           ls -la dist
-          if [ "$PROJECT_DIR" != "." ]; then mv dist "$GITHUB_WORKSPACE/dist"; cd "$GITHUB_WORKSPACE"; fi
           { echo; echo '| File | Size |'; echo '| --- | --- |'; } >> "$GITHUB_STEP_SUMMARY"
           for f in dist/*; do echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"; done
 
