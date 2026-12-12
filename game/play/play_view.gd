@@ -1,0 +1,312 @@
+class_name XoriaPlayView
+extends Node
+## The play view and choosing a field (issue #15, feature 2).
+##
+## The land to play in glows in the mover's colour and the others dim. A hover
+## or a first tap shows a see-through mark and lights the land that move would
+## send the other player to; a click or a second tap places it. When the
+## player may play anywhere, every open land glows and the camera shows the
+## whole world: a tap there picks a land, then a field.
+##
+## The play view asks the camera rig for views; GameSession never does.
+
+signal menu_requested
+## Input locked or unlocked (while a mark is placed or a land is won).
+signal lock_changed(locked: bool)
+
+const R = preload("res://core/rules.gd")
+const G = preload("res://game/world/board_geometry.gd")
+const P = preload("res://game/world/field_picker.gd")
+
+@export var world: XoriaWorld
+@export var rig: XoriaCameraRig
+@export var ray_input: XoriaRayInput
+
+var session: XoriaGameSession
+var marks: XoriaMarks
+var preview_move := -1
+var locked := false
+## Keyboard cursor on the 9 by 9 grid.
+var cursor_cell := Vector2i(4, 4)
+
+var _ghost: Node3D
+var _cursor: Node3D
+var _shake: Tween
+
+
+func _ready() -> void:
+	marks = XoriaMarks.new()
+	marks.name = "MarkSet"
+	world.marks.add_child(marks)
+	_cursor = _build_cursor()
+	world.effects.add_child(_cursor)
+	_cursor.visible = false
+	ray_input.pointed.connect(_on_pointed)
+	ray_input.selected.connect(_on_selected)
+	ray_input.cancelled.connect(cancel_preview)
+	ray_input.dragged.connect(func(rel: Vector2) -> void: rig.pan_pixels(rel))
+	ray_input.zoomed.connect(func(steps: float) -> void: rig.zoom_steps(steps))
+
+
+## Hooks a session to the view. The view follows its signals from then on.
+func attach(s: XoriaGameSession) -> void:
+	if session != null:
+		for sig in ["started", "move_played", "turn_changed", "undone"]:
+			for c in session.get_signal_connection_list(sig):
+				if c["callable"].get_object() == self:
+					session.disconnect(sig, c["callable"])
+	session = s
+	session.started.connect(_on_started)
+	session.move_played.connect(_on_move_played)
+	session.turn_changed.connect(_on_turn_changed)
+	session.undone.connect(_on_undone)
+
+
+func board() -> XoriaBoard:
+	return session.board()
+
+
+func set_locked(on: bool) -> void:
+	if locked == on:
+		return
+	locked = on
+	if on:
+		cancel_preview()
+	lock_changed.emit(on)
+
+
+# --- Session events ------------------------------------------------------------
+
+func _on_started(b: XoriaBoard) -> void:
+	marks.sync_to(b)
+	world.reset_lands()
+
+
+func _on_move_played(move: int, player: int, _b: XoriaBoard) -> void:
+	cancel_preview()
+	marks.place(move, player)
+
+
+func _on_undone(_move: int, b: XoriaBoard) -> void:
+	marks.sync_to(b)
+	for land in 9:
+		world.set_land_owner(land, b.land_owner[land])
+
+
+func _on_turn_changed(b: XoriaBoard) -> void:
+	cancel_preview()
+	world.set_playable(b.playable_lands(), b.to_move)
+	show_turn_view(b)
+
+
+## Asks the rig for the view this turn needs: the sent land, or the whole world.
+func show_turn_view(b: XoriaBoard) -> void:
+	if b.may_play_anywhere():
+		rig.view_world()
+		cursor_cell = Vector2i(4, 4)
+	else:
+		rig.view_land(b.sent_to)
+		cursor_cell = G.grid_cell(R.move_of(b.sent_to, 4))
+
+
+# --- Choosing a field ----------------------------------------------------------
+
+## True when the camera shows the whole world and the player must pick a land first.
+func picking_land() -> bool:
+	return rig.view == XoriaCameraRig.View.WORLD and board().may_play_anywhere()
+
+
+func pick(origin: Vector3, direction: Vector3) -> int:
+	return P.pick(origin, direction, world.board.global_transform)
+
+
+func _on_pointed(origin: Vector3, direction: Vector3) -> void:
+	if locked or session == null or board().is_over() or picking_land():
+		return
+	var mv := pick(origin, direction)
+	if session.is_legal(mv):
+		set_preview(mv)
+	elif preview_move >= 0 and mv != preview_move:
+		cancel_preview()
+
+
+func _on_selected(origin: Vector3, direction: Vector3, from_touch: bool) -> void:
+	if locked or session == null or board().is_over():
+		return
+	var mv := pick(origin, direction)
+	if mv < 0:
+		cancel_preview() # a tap outside cancels
+		return
+	choose(mv, from_touch)
+
+
+## The two-step choice. A first tap previews; tapping the previewed field, or a
+## click after a hover, places it. A closed or full field gives a soft shake.
+func choose(mv: int, needs_confirm: bool) -> void:
+	if picking_land():
+		var land := R.land_of(mv)
+		if board().is_land_open(land):
+			rig.view_land(land)
+			cursor_cell = G.grid_cell(R.move_of(land, 4))
+		else:
+			shake_at(mv)
+		return
+	if not session.is_legal(mv):
+		shake_at(mv)
+		return
+	if needs_confirm and preview_move != mv:
+		set_preview(mv)
+		return
+	place(mv)
+
+
+func place(mv: int) -> void:
+	cancel_preview()
+	session.play(mv)
+
+
+func set_preview(mv: int) -> void:
+	if mv == preview_move:
+		return
+	cancel_preview()
+	preview_move = mv
+	var b := board()
+	_ghost = XoriaMarks.build(b.to_move, true)
+	_ghost.position = G.field_center(mv) + Vector3(0, 0.05, 0)
+	world.effects.add_child(_ghost)
+	_show_cursor(mv)
+	# Light the land this move would send the other player to.
+	var next := b.play(mv)
+	if next == null or next.is_over():
+		world.clear_send_preview()
+	elif next.sent_to == R.ANY_LAND:
+		world.set_send_preview(R.ANY_LAND, next.playable_lands())
+	else:
+		world.set_send_preview(next.sent_to)
+
+
+func cancel_preview() -> void:
+	preview_move = -1
+	if _ghost:
+		_ghost.queue_free()
+		_ghost = null
+	if _cursor:
+		_cursor.visible = false
+	if world:
+		world.clear_send_preview()
+
+
+## A soft shake on a field that can't be played.
+func shake_at(mv: int) -> void:
+	_show_cursor(mv)
+	var base := G.field_center(mv) + Vector3(0, 0.06, 0)
+	if _shake and _shake.is_valid():
+		_shake.kill()
+	_shake = create_tween()
+	for i in 4:
+		var side := 0.25 if i % 2 == 0 else -0.25
+		_shake.tween_property(_cursor, "position", base + Vector3(side, 0, 0), 0.05)
+	_shake.tween_property(_cursor, "position", base, 0.05)
+	_shake.tween_callback(func() -> void:
+		if preview_move < 0:
+			_cursor.visible = false)
+
+
+func _show_cursor(mv: int) -> void:
+	_cursor.position = G.field_center(mv) + Vector3(0, 0.06, 0)
+	_cursor.visible = true
+
+
+func _build_cursor() -> Node3D:
+	var root := Node3D.new()
+	root.name = "FieldCursor"
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1, 1, 1, 0.9)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in 4:
+		var bar := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		var horizontal := i < 2
+		box.size = Vector3(3.7, 0.06, 0.15) if horizontal else Vector3(0.15, 0.06, 3.7)
+		bar.mesh = box
+		bar.material_override = mat
+		var o := 1.85 if i % 2 == 0 else -1.85
+		bar.position = Vector3(0, 0, o) if horizontal else Vector3(o, 0, 0)
+		root.add_child(bar)
+	return root
+
+
+# --- Keyboard ------------------------------------------------------------------
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if session == null or not event.pressed:
+		return
+	var k: int = event.keycode
+	match k:
+		KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
+			move_cursor({KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1),
+				KEY_LEFT: Vector2i(-1, 0), KEY_RIGHT: Vector2i(1, 0)}[k])
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			if not locked and not board().is_over():
+				var mv := G.move_at_cell(cursor_cell)
+				if preview_move == mv:
+					place(mv)
+				elif session.is_legal(mv):
+					set_preview(mv)
+				else:
+					shake_at(mv)
+		KEY_ESCAPE:
+			if preview_move >= 0:
+				cancel_preview()
+			else:
+				menu_requested.emit()
+		KEY_0, KEY_KP_0:
+			rig.view_world()
+		KEY_C:
+			rig.recentre()
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+			rig.zoom_steps(1.0)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			rig.zoom_steps(-1.0)
+		KEY_W:
+			rig.pan_pixels(Vector2(0, 40))
+		KEY_S:
+			rig.pan_pixels(Vector2(0, -40))
+		KEY_A:
+			rig.pan_pixels(Vector2(40, 0))
+		KEY_D:
+			rig.pan_pixels(Vector2(-40, 0))
+		_:
+			if k >= KEY_1 and k <= KEY_9:
+				zoom_to_land(k - KEY_1)
+			elif k >= KEY_KP_1 and k <= KEY_KP_9:
+				zoom_to_land(k - KEY_KP_1)
+			else:
+				return
+	get_viewport().set_input_as_handled()
+
+
+func zoom_to_land(land: int) -> void:
+	rig.view_land(land)
+	cursor_cell = G.grid_cell(R.move_of(land, 4))
+
+
+## Arrow keys move a cursor between fields. It stays in the land to play in,
+## or roams the board when the player may play anywhere.
+func move_cursor(step: Vector2i) -> void:
+	if locked or board().is_over():
+		return
+	var lo := Vector2i.ZERO
+	var hi := Vector2i(8, 8)
+	var b := board()
+	if not b.may_play_anywhere():
+		lo = G.grid_cell(R.move_of(b.sent_to, 0))
+		hi = lo + Vector2i(2, 2)
+	cursor_cell = (cursor_cell + step).clamp(lo, hi)
+	var mv := G.move_at_cell(cursor_cell)
+	if session.is_legal(mv):
+		set_preview(mv)
+	else:
+		cancel_preview()
+		_show_cursor(mv)

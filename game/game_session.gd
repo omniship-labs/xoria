@@ -1,0 +1,94 @@
+class_name XoriaGameSession
+extends RefCounted
+## Holds the current game, asks core whether a move is legal, and tells the
+## scenes what changed (Technical design, Architecture). It never touches the
+## camera or any node: it only emits signals.
+##
+## Seats: on one device two people share the screen as Player 1 and Player 2.
+## Cross always moves first, so a rematch swaps the seats' marks and the other
+## player starts.
+
+const R = preload("res://core/rules.gd")
+
+signal started(board: XoriaBoard)
+## A mark went down. The board is the position after the move.
+signal move_played(move: int, player: int, board: XoriaBoard)
+## The move closed a land: won (owner R.CROSS / R.RING, line = 9-bit pattern of
+## the three fields) or tied (owner R.TIED, line 0).
+signal land_closed(land: int, owner: int, line: int, board: XoriaBoard)
+## The game ended: winner R.CROSS, R.RING or R.TIED (a draw).
+signal game_ended(winner: int, winning_lands: int, board: XoriaBoard)
+## The next player may move. The camera and the play view react to this.
+signal turn_changed(board: XoriaBoard)
+signal undone(move: int, board: XoriaBoard)
+
+var record: XoriaRecord = XoriaRecord.new_game()
+## The mark each seat plays: seat_marks[0] is Player 1's.
+var seat_marks: Array[int] = [R.CROSS, R.RING]
+var games_played := 0
+
+
+func board() -> XoriaBoard:
+	return record.board()
+
+
+## Starts a new game. first_seat (0 or 1) plays cross and moves first.
+func start(first_seat: int = 0) -> void:
+	record = XoriaRecord.new_game()
+	if first_seat == 0:
+		seat_marks = [R.CROSS, R.RING]
+	else:
+		seat_marks = [R.RING, R.CROSS]
+	started.emit(board())
+	turn_changed.emit(board())
+
+
+## A clean game with the other player first.
+func rematch() -> void:
+	games_played += 1
+	start(seat_of(R.RING))
+
+
+## Which seat (0 or 1) plays a mark.
+func seat_of(player: int) -> int:
+	return seat_marks.find(player)
+
+
+func seat_to_move() -> int:
+	return seat_of(board().to_move)
+
+
+func is_legal(move: int) -> bool:
+	return board().is_legal(move)
+
+
+## Plays a move for whoever's turn it is. Returns false for an illegal move.
+func play(move: int) -> bool:
+	var before := board()
+	var player := before.to_move
+	if not record.play(move):
+		return false
+	var after := board()
+	move_played.emit(move, player, after)
+	var land := R.land_of(move)
+	if after.land_owner[land] != before.land_owner[land]:
+		land_closed.emit(land, after.land_owner[land], after.winning_line_in(land), after)
+	if after.is_over():
+		game_ended.emit(after.winner, after.winning_lands, after)
+	else:
+		turn_changed.emit(after)
+	return true
+
+
+func can_undo() -> bool:
+	return record.can_undo()
+
+
+## Takes back one move (local and computer games only).
+func undo() -> bool:
+	var mv := record.undo()
+	if mv < 0:
+		return false
+	undone.emit(mv, board())
+	turn_changed.emit(board())
+	return true
