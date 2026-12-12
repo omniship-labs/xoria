@@ -21,6 +21,8 @@ const GREAT_SCALE := 3.2
 @export var marks: XoriaMarks
 
 var _great := {}
+## Tweens on this node that point at marks; killed when the board resets.
+var _tweens: Array[Tween] = []
 
 
 ## Plays a land's win. Returns how long it takes.
@@ -36,20 +38,23 @@ func play_win(land: int, owner: int, line: int) -> float:
 			if m:
 				_flash(m, XoriaMarks.colour_of(owner))
 	# The small marks sink, then the great mark rises.
-	var t := create_tween().set_parallel(true)
+	var t := _track(create_tween().set_parallel(true))
 	for f in 9:
 		var m := marks.mark_at(R.move_of(land, f))
 		if m:
 			var rest := m.position
 			t.tween_property(m, "position", rest - Vector3(0, 1.2, 0), 0.6).set_delay(0.7)
 			t.tween_callback(func() -> void:
-				m.visible = false
-				m.position = rest).set_delay(1.3)
+				if is_instance_valid(m):
+					m.visible = false
+					m.position = rest).set_delay(1.3)
 	var great := _place_great(land, owner)
 	great.visible = false
-	var rise := create_tween()
+	var rise := _track(create_tween())
 	rise.tween_interval(1.1)
 	rise.tween_callback(func() -> void:
+		if not is_instance_valid(great):
+			return
 		great.visible = true
 		marks.rise(great)
 		_column(G.land_center(land), XoriaMarks.colour_of(owner)))
@@ -73,6 +78,10 @@ func play_game_line(winning_lands: int, owner: int) -> void:
 ## Makes the land results match a board exactly, with no animation: after
 ## undo, a load or a new game.
 func sync_to(board: XoriaBoard) -> void:
+	for tw in _tweens:
+		if tw.is_valid():
+			tw.kill()
+	_tweens.clear()
 	for land in _great.keys():
 		_great[land].queue_free()
 	_great.clear()
@@ -87,6 +96,12 @@ func sync_to(board: XoriaBoard) -> void:
 				if m:
 					m.visible = false
 			_place_great(land, owner)
+
+
+func _track(t: Tween) -> Tween:
+	_tweens = _tweens.filter(func(x: Tween) -> bool: return x.is_valid())
+	_tweens.append(t)
+	return t
 
 
 func great_mark(land: int) -> Node3D:

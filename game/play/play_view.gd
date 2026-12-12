@@ -13,6 +13,12 @@ extends Node
 signal menu_requested
 ## Input locked or unlocked (while a mark is placed or a land is won).
 signal lock_changed(locked: bool)
+## The ending has played; Game over can show. winner is R.CROSS, R.RING or R.TIED.
+signal game_over_ready(winner: int, winning_lands: int)
+
+## Game over waits this long after the last move, so the ending can play.
+const GAME_WIN_SECONDS := 3.2
+const DRAW_SECONDS := 1.6
 
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
@@ -35,6 +41,9 @@ var _instant_next_view := false
 ## turn's view waits. Seconds left, and the turn that waits.
 var _hold := 0.0
 var _pending_turn: XoriaBoard
+var _game_over_in := 0.0
+var _game_over_args := []
+var _end_tween: Tween
 var _ghost: Node3D
 var _cursor: Node3D
 var _shake: Tween
@@ -62,7 +71,7 @@ func _ready() -> void:
 ## Hooks a session to the view. The view follows its signals from then on.
 func attach(s: XoriaGameSession) -> void:
 	if session != null:
-		for sig in ["started", "move_played", "land_closed", "turn_changed", "undone"]:
+		for sig in ["started", "move_played", "land_closed", "game_ended", "turn_changed", "undone"]:
 			for c in session.get_signal_connection_list(sig):
 				if c["callable"].get_object() == self:
 					session.disconnect(sig, c["callable"])
@@ -70,6 +79,7 @@ func attach(s: XoriaGameSession) -> void:
 	session.started.connect(_on_started)
 	session.move_played.connect(_on_move_played)
 	session.land_closed.connect(_on_land_closed)
+	session.game_ended.connect(_on_game_ended)
 	session.turn_changed.connect(_on_turn_changed)
 	session.undone.connect(_on_undone)
 
@@ -114,6 +124,32 @@ func _on_land_closed(land: int, owner: int, line: int, b: XoriaBoard) -> void:
 	hold_for(seconds)
 
 
+## The game ended (issue #19). A win: the last land's win plays, the camera
+## rises to the whole world and the winning three lands are joined by light.
+## A draw: the last land fades to grey. Then Game over shows.
+func _on_game_ended(winner: int, winning_lands: int, b: XoriaBoard) -> void:
+	set_locked(true)
+	_pending_turn = null
+	world.set_playable([] as Array[int], winner)
+	var last := b.moves[-1]
+	var land := R.land_of(last)
+	var seconds := DRAW_SECONDS
+	if winner == R.TIED:
+		if b.land_owner[land] == R.TIED:
+			land_results.play_tie(land)
+	else:
+		if b.land_owner[land] == winner:
+			land_results.play_win(land, winner, b.winning_line_in(land))
+		seconds = GAME_WIN_SECONDS
+		_end_tween = create_tween()
+		_end_tween.tween_interval(1.2)
+		_end_tween.tween_callback(func() -> void:
+			rig.view_world()
+			land_results.play_game_line(winning_lands, winner))
+	_game_over_in = seconds
+	_game_over_args = [winner, winning_lands]
+
+
 ## Locks input and holds the next turn for at least this long.
 func hold_for(seconds: float) -> void:
 	_hold = maxf(_hold, seconds)
@@ -121,6 +157,11 @@ func hold_for(seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _game_over_in > 0.0:
+		_game_over_in -= delta
+		if _game_over_in <= 0.0:
+			_game_over_in = 0.0
+			game_over_ready.emit(_game_over_args[0], _game_over_args[1])
 	if _hold <= 0.0:
 		return
 	_hold -= delta
@@ -137,7 +178,19 @@ func _process(delta: float) -> void:
 func release_hold() -> void:
 	_hold = 0.0
 	_pending_turn = null
+	_game_over_in = 0.0
+	if _end_tween and _end_tween.is_valid():
+		_end_tween.kill()
 	set_locked(false)
+
+
+## Plays out whatever is waiting at once (used by tests and by skipping).
+func finish_now() -> void:
+	if _game_over_in > 0.0:
+		_game_over_in = 0.0001
+		_process(0.001)
+	elif _hold > 0.0:
+		_process(_hold + 0.001)
 
 
 func _on_undone(_move: int, b: XoriaBoard) -> void:

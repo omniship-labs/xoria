@@ -18,12 +18,22 @@ enum View { PLAY, WORLD, FREE }
 
 @export var world: XoriaWorld
 @export var vfov := 50.0
-## Gap below the land, as a share of the screen height, kept free for the
-## controls in phone portrait (UX spec, Layout).
-@export var portrait_bottom_share := 0.22
+## In phone portrait (UX spec, Layout; canvas board PhoneTop) the player
+## chips and the overview map take this much of the top, and the confirm bar,
+## the menu and the round buttons this much of the bottom, in UI pixels.
+@export var portrait_top_px := 212.0
+@export var portrait_bottom_px := 196.0
 ## In landscape and on desktop the controls bar along the bottom edge is about
 ## this tall (UI pixels); the land and the world sit above it, never under it.
-@export var landscape_controls_px := 110.0
+@export var landscape_controls_px := 104.0
+## The player chips and the overview map along the top edge are about this
+## tall (UI pixels) in landscape and on desktop.
+@export var top_controls_px := 172.0
+## Room kept free at the bottom (UI pixels) while a taller panel sits there in
+## place of the controls, such as Game over, so the lands stay in view above it.
+var extra_bottom_px := 0.0
+## The same along the top, such as Game over's headline.
+var extra_top_px := 0.0
 
 @onready var camera: Camera3D = $Camera3D
 @onready var fade_rect: ColorRect = $Fade/Rect
@@ -84,16 +94,22 @@ func aspect() -> float:
 
 ## The share of the screen height kept free at the bottom for the controls.
 func bottom_share() -> float:
-	if aspect() < 0.8:
-		return portrait_bottom_share
 	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	return clampf(landscape_controls_px / maxf(h, 1.0), 0.0, 0.3)
+	var band := portrait_bottom_px if aspect() < 0.8 else landscape_controls_px
+	return clampf(maxf(band, extra_bottom_px) / maxf(h, 1.0), 0.0, 0.5)
+
+
+## The share of the screen height kept free at the top for the controls.
+func top_share() -> float:
+	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	var band := portrait_top_px if aspect() < 0.8 else top_controls_px
+	return clampf(maxf(band, extra_top_px) / maxf(h, 1.0), 0.0, 0.4)
 
 
 ## The pose that looks straight down on a square of the board, centred in the
 ## space above the controls.
 func _fit_pose(center: Vector3, side: float, margin: float) -> Dictionary:
-	var fit := M.fit_above_band(side, vfov, aspect(), margin, bottom_share())
+	var fit := M.fit_above_band(side, vfov, aspect(), margin, bottom_share(), top_share())
 	return {"target": center + Vector3(0, 0, fit.y), "distance": fit.x, "pitch": -90.0}
 
 
