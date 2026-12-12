@@ -1,0 +1,252 @@
+class_name XoriaWorld
+extends Node3D
+## The world at real scale (issue #12). One root node; the board is built in
+## metres under Board, and nothing in it depends on where the camera is, so a
+## headset build only scales Board and puts it on a table.
+##
+## Play mode 1 uses grey placeholders for every land. A land scene from the
+## Graphics track replaces a placeholder under Board/Lands, keeping its
+## field_0 to field_8 markers (see docs/import-format.md).
+
+const R = preload("res://core/rules.gd")
+const G = preload("res://game/world/board_geometry.gd")
+const GROUND_SHADER := preload("res://game/world/ground.gdshader")
+
+## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
+const CROSS_COLOUR := Color("55c8ff")
+const RING_COLOUR := Color("ffa04d")
+
+@onready var board: Node3D = $Board
+@onready var lands: Node3D = $Board/Lands
+@onready var marks: Node3D = $Board/Marks
+@onready var effects: Node3D = $Board/Effects
+
+var _ground_material: ShaderMaterial
+var _land_state: PackedVector4Array
+var _land_map: ImageTexture
+
+
+func _ready() -> void:
+	# A low, warm golden sun from the south-west, so the light rakes across
+	# the board and the shadows are long and soft.
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.rotation_degrees = Vector3(-32.0, -140.0, 0.0)
+	_land_state.resize(9)
+	_land_map = make_land_map()
+	_build_ground()
+	_build_placeholder_lands()
+	_build_outer_ring()
+	_push_state()
+
+
+## The land map: one pixel per metre over the board, red = land / 8. The art
+## blend, the sound blend and the villagers' land all read it later.
+static func make_land_map() -> ImageTexture:
+	var size := int(G.BOARD_SIZE)
+	var img := Image.create(size, size, false, Image.FORMAT_R8)
+	for z in size:
+		for x in size:
+			var p := Vector3(x + 0.5 - G.HALF_BOARD, 0.0, z + 0.5 - G.HALF_BOARD)
+			var land := G.land_at_point(p)
+			img.set_pixel(x, z, Color(land / 8.0, 0, 0))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_ground() -> void:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(G.BOARD_SIZE, G.BOARD_SIZE)
+	_ground_material = ShaderMaterial.new()
+	_ground_material.shader = GROUND_SHADER
+	_ground_material.set_shader_parameter("land_map", _land_map)
+	_ground_material.set_shader_parameter("cross_colour", CROSS_COLOUR)
+	_ground_material.set_shader_parameter("ring_colour", RING_COLOUR)
+	var ground := MeshInstance3D.new()
+	ground.name = "Ground"
+	ground.mesh = mesh
+	ground.material_override = _ground_material
+	board.add_child(ground)
+	board.move_child(ground, 0)
+
+
+## A grey placeholder per land: a Node3D at the land's centre with field_0 to
+## field_8 markers, the same shape a land scene from Blender has.
+func _build_placeholder_lands() -> void:
+	var wall_mat := StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.34, 0.32, 0.3)
+	for land in 9:
+		var node := Node3D.new()
+		node.name = "Land%d" % land
+		node.position = G.land_center(land)
+		lands.add_child(node)
+		for field in 9:
+			var marker := Marker3D.new()
+			marker.name = "field_%d" % field
+			marker.position = G.field_center(R.move_of(land, field)) - node.position
+			node.add_child(marker)
+	# Low walls along the land borders and the board edge, so the 3 by 3 of
+	# lands reads from high up.
+	for i in 4:
+		var offset := -G.HALF_BOARD + i * G.LAND_SIZE
+		for horizontal in [true, false]:
+			var wall := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(G.BOARD_SIZE + 0.5, 0.35, 0.4) if horizontal \
+				else Vector3(0.4, 0.35, G.BOARD_SIZE + 0.5)
+			wall.mesh = box
+			wall.material_override = wall_mat
+			wall.position = Vector3(0, 0.175, offset) if horizontal else Vector3(offset, 0.175, 0)
+			wall.name = "Wall%s%d" % ["H" if horizontal else "V", i]
+			lands.add_child(wall)
+
+
+## The world past the board: a lower, plain ring of land with grey hills and
+## trees, several times the board's width, so the world feels bigger.
+func _build_outer_ring() -> void:
+	var outer := MeshInstance3D.new()
+	outer.name = "OuterRing"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(400, 400)
+	outer.mesh = plane
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.3, 0.3, 0.29)
+	mat.roughness = 1.0
+	outer.material_override = mat
+	outer.position.y = -0.05
+	add_child(outer)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 1.6
+	cone.height = 5.0
+	cone.radial_segments = 6
+	var tree_mat := StandardMaterial3D.new()
+	tree_mat.albedo_color = Color(0.27, 0.29, 0.28)
+	cone.material = tree_mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cone
+	var transforms: Array[Transform3D] = []
+	while transforms.size() < 500:
+		var p := Vector3(rng.randf_range(-150, 150), 0, rng.randf_range(-150, 150))
+		if absf(p.x) < G.HALF_BOARD + 3 and absf(p.z) < G.HALF_BOARD + 3:
+			continue
+		var s := rng.randf_range(0.6, 1.6)
+		var t := Transform3D(Basis().scaled(Vector3(s, s, s)), p + Vector3(0, 2.5 * s, 0))
+		transforms.append(t)
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var trees := MultiMeshInstance3D.new()
+	trees.name = "Trees"
+	trees.multimesh = mm
+	add_child(trees)
+
+	# Grey mountains on the horizon, north rim tallest.
+	var mountain_mat := StandardMaterial3D.new()
+	mountain_mat.albedo_color = Color(0.5, 0.53, 0.58)
+	for i in 28:
+		var a := TAU * i / 28.0
+		var m := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.0
+		c.bottom_radius = rng.randf_range(18, 30)
+		var north := 1.0 + maxf(0.0, -cos(a)) * 0.8
+		c.height = rng.randf_range(25, 45) * north
+		c.radial_segments = 5
+		m.mesh = c
+		m.material_override = mountain_mat
+		m.position = Vector3(sin(a) * 170, c.height * 0.5 - 2, -cos(a) * 170)
+		add_child(m)
+
+
+# --- Land signals ------------------------------------------------------------
+
+func _push_state() -> void:
+	if _ground_material:
+		_ground_material.set_shader_parameter("land_state", _land_state)
+
+
+## How long the land glow takes to fade from one turn to the next.
+@export var glow_fade_seconds := 0.2
+var _glow_tween: Tween
+
+
+## Glow on the lands the player may play in, in that player's colour; the
+## others dim. Pass an empty list to clear.
+func set_playable(lands_open: Array[int], player: int) -> void:
+	var colour := CROSS_COLOUR if player == R.CROSS else RING_COLOUR
+	_ground_material.set_shader_parameter("glow_colour", colour)
+	# The glow and the dimming fade in over glow_fade_seconds, never pop.
+	var start: Array[Vector2] = []
+	var goal: Array[Vector2] = []
+	for land in 9:
+		var v := _land_state[land]
+		var on := lands_open.has(land)
+		start.append(Vector2(v.x, v.w))
+		goal.append(Vector2(1.0 if on else 0.0, 0.0 if on or lands_open.is_empty() else 1.0))
+	if _glow_tween and _glow_tween.is_valid():
+		_glow_tween.kill()
+	var blend := func(k: float) -> void:
+		for land in 9:
+			var g: Vector2 = start[land].lerp(goal[land], k)
+			_land_state[land].x = g.x
+			_land_state[land].w = g.y
+		_push_state()
+	if glow_fade_seconds <= 0.0 or not is_inside_tree():
+		blend.call(1.0)
+		return
+	blend.call(0.0)
+	_glow_tween = create_tween()
+	_glow_tween.tween_method(blend, 0.0, 1.0, glow_fade_seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Lights the land a previewed move would send the other player to, or every
+## open land when it would free them (-1 clears, R.ANY_LAND marks all).
+func set_send_preview(land: int, open_lands: Array[int] = []) -> void:
+	for l in 9:
+		var v := _land_state[l]
+		if land == R.ANY_LAND:
+			v.y = 1.0 if open_lands.has(l) else 0.0
+		else:
+			v.y = 1.0 if l == land else 0.0
+		_land_state[l] = v
+	_push_state()
+
+
+func clear_send_preview() -> void:
+	set_send_preview(-2)
+
+
+## Owner of a land for its tint: R.NONE, R.CROSS, R.RING or R.TIED.
+func set_land_owner(land: int, owner: int) -> void:
+	var v := _land_state[land]
+	v.z = float(owner)
+	_land_state[land] = v
+	_push_state()
+
+
+func get_land_state(land: int) -> Vector4:
+	return _land_state[land]
+
+
+func reset_lands() -> void:
+	for l in 9:
+		_land_state[l] = Vector4.ZERO
+	_push_state()
+
+
+func set_reduced_motion(on: bool) -> void:
+	_ground_material.set_shader_parameter("time_scale", 0.0 if on else 1.0)
+
+
+## A field's centre in world space (follows Board's scale and placement).
+func field_world_position(move: int) -> Vector3:
+	return board.global_transform * G.field_center(move)
+
+
+func land_world_position(land: int) -> Vector3:
+	return board.global_transform * G.land_center(land)
