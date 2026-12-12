@@ -1,0 +1,94 @@
+class_name XoriaRayInput
+extends Node
+## Input arrives as a ray (Technical design, Built ready for headsets). This
+## node turns mouse and touch into "point along this ray" and "select", so
+## game code never sees a screen position. Controllers and hands feed the same
+## signals later.
+##
+## Touch: a first tap points (preview), a second tap on the same field selects.
+## That confirm step lives in the play view; here a tap is point + select.
+
+signal pointed(origin: Vector3, direction: Vector3)
+signal selected(origin: Vector3, direction: Vector3)
+signal cancelled
+## A drag on empty space, in pixels, for camera panning.
+signal dragged(relative: Vector2)
+signal zoomed(steps: float)
+
+@export var camera: Camera3D
+
+## Pixels a press may move and still count as a tap or click.
+const TAP_SLOP := 12.0
+
+var _press_pos := Vector2.ZERO
+var _pressed := false
+var _dragging := false
+var _touches := {}
+var _pinch_start := 0.0
+
+
+func ray_from_screen(pos: Vector2) -> Array:
+	if camera == null:
+		return []
+	return [camera.project_ray_origin(pos), camera.project_ray_normal(pos)]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if camera == null:
+		return
+	if event is InputEventMouseMotion:
+		if _pressed and not _touches.size():
+			if not _dragging and event.position.distance_to(_press_pos) > TAP_SLOP:
+				_dragging = true
+			if _dragging:
+				dragged.emit(event.relative)
+				return
+		_emit_point(event.position)
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					_pressed = true
+					_dragging = false
+					_press_pos = event.position
+				else:
+					if _pressed and not _dragging:
+						var r := ray_from_screen(event.position)
+						pointed.emit(r[0], r[1])
+						selected.emit(r[0], r[1])
+					_pressed = false
+					_dragging = false
+			MOUSE_BUTTON_RIGHT:
+				if event.pressed:
+					cancelled.emit()
+			MOUSE_BUTTON_WHEEL_UP:
+				if event.pressed:
+					zoomed.emit(1.0)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed:
+					zoomed.emit(-1.0)
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+			if _touches.size() == 2:
+				_pinch_start = _pinch_distance()
+		else:
+			_touches.erase(event.index)
+	elif event is InputEventScreenDrag:
+		_touches[event.index] = event.position
+		if _touches.size() == 2:
+			var d := _pinch_distance()
+			if _pinch_start > 0.0 and absf(d - _pinch_start) > 20.0:
+				zoomed.emit((d - _pinch_start) / 60.0)
+				_pinch_start = d
+
+
+func _pinch_distance() -> float:
+	var pts := _touches.values()
+	return (pts[0] as Vector2).distance_to(pts[1])
+
+
+func _emit_point(pos: Vector2) -> void:
+	var r := ray_from_screen(pos)
+	if r.size() == 2:
+		pointed.emit(r[0], r[1])
