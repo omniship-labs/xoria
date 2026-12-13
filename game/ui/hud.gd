@@ -218,10 +218,20 @@ static func consequence(session: XoriaGameSession, move: int) -> String:
 		return ""
 	if next.is_over():
 		return "Ends the game"
-	var who := "Player %d" % (session.seat_of(next.to_move) + 1)
+	var who := seat_name(session, session.seat_of(next.to_move), false)
 	if next.sent_to == R.ANY_LAND:
 		return "%s may play anywhere" % who
 	return "Sends %s to %s" % [who, LAND_WORDS[next.sent_to]]
+
+
+## A seat's name: "Player 1" and "Player 2" on one device; against the
+## computer "You" and "The computer" (lower case inside a sentence).
+static func seat_name(session: XoriaGameSession, seat: int, capital: bool = true) -> String:
+	if not session.is_vs_computer():
+		return "Player %d" % (seat + 1)
+	if seat == session.computer_seat:
+		return "The computer" if capital else "the computer"
+	return "You" if capital else "you"
 
 
 ## Shows the confirm bar for a chosen move, or hides it (move -1).
@@ -238,7 +248,8 @@ func turn_text() -> String:
 
 
 ## Shows the state of a game: whose turn, whether undo can be used, the moves.
-func refresh(session: XoriaGameSession, locked: bool) -> void:
+## thinking: the computer is thinking about its move.
+func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) -> void:
 	var b := session.board()
 	map.board = b
 	var over := b.is_over()
@@ -246,17 +257,27 @@ func refresh(session: XoriaGameSession, locked: bool) -> void:
 		var mark := session.seat_marks[seat]
 		var status := "Waiting"
 		var active := false
+		var is_computer := seat == session.computer_seat
 		if over:
 			status = "Draw" if b.winner == R.TIED else ("Wins" if b.winner == mark else "")
 			active = b.winner == mark
 		elif b.to_move == mark:
-			status = "Your move"
+			status = "Thinking" if is_computer else "Your move"
 			active = true
+		chips[seat].name_label.text = seat_name(session, seat)
+		chips[seat].set_portrait(XoriaPortraits.for_level(session.computer_level) if is_computer else null)
 		chips[seat].show_state(mark, status, active)
+		chips[seat].set_thinking(is_computer and thinking and not over)
 	if over:
-		_turn_text = "Draw" if b.winner == R.TIED else "Player %d wins" % (session.seat_of(b.winner) + 1)
+		if b.winner == R.TIED:
+			_turn_text = "Draw"
+		elif session.is_vs_computer():
+			_turn_text = "The computer wins" if session.seat_of(b.winner) == session.computer_seat \
+				else "You win"
+		else:
+			_turn_text = "Player %d wins" % (session.seat_of(b.winner) + 1)
 	else:
-		_turn_text = "Player %d" % (session.seat_of(b.to_move) + 1)
+		_turn_text = seat_name(session, session.seat_of(b.to_move))
 	undo_button.disabled = locked or not session.can_undo() or over
 	recentre_button.disabled = over
 	if over or locked:
@@ -265,7 +286,7 @@ func refresh(session: XoriaGameSession, locked: bool) -> void:
 	for i in b.moves.size():
 		var mv := b.moves[i]
 		var who := R.CROSS if i % 2 == 0 else R.RING
-		var idx := move_list.add_item("%d.  Player %d  %s" % [i + 1, session.seat_of(who) + 1, describe(mv)])
+		var idx := move_list.add_item("%d.  %s  %s" % [i + 1, seat_name(session, session.seat_of(who)), describe(mv)])
 		move_list.set_item_custom_fg_color(idx, PAL.colour_of(who))
 	if move_list.item_count > 0:
 		move_list.ensure_current_is_visible()
@@ -283,6 +304,10 @@ class _Chip:
 	var name_label: Label
 	var status_label: Label
 	var _box: StyleBoxFlat
+	var _pulse: Tween
+	var thinking := false
+	## The computer player's picture, when there is one (XoriaPortraits).
+	var portrait: TextureRect
 
 	func _init(s: int) -> void:
 		seat = s
@@ -321,14 +346,45 @@ class _Chip:
 		status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		words.add_child(name_label)
 		words.add_child(status_label)
+		portrait = TextureRect.new()
+		portrait.custom_minimum_size = Vector2(48, 48)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		portrait.visible = false
 		if seat == 1:
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			row.add_child(portrait)
 			row.add_child(words)
 			row.add_child(circle)
 		else:
 			row.add_child(circle)
 			row.add_child(words)
+			row.add_child(portrait)
+
+	## Shows a picture of the player, or hides it (null).
+	func set_portrait(tex: Texture2D) -> void:
+		portrait.texture = tex
+		portrait.visible = tex != null
+
+	## The computer thinking: its glow gathers and fades like a small storm
+	## building (UX spec), until its mark goes down. The giant's own storm
+	## comes with the giants' art.
+	func set_thinking(on: bool) -> void:
+		if on == thinking:
+			return
+		thinking = on
+		if _pulse:
+			_pulse.kill()
+			_pulse = null
+		if on:
+			_pulse = create_tween().set_loops()
+			_pulse.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_pulse.tween_property(_box, "shadow_size", 34, 0.7)
+			_pulse.tween_property(_box, "shadow_size", 14, 0.7)
+		else:
+			_box.shadow_size = 22 if _box.get_border_width(SIDE_LEFT) == 2 else 18
 
 	func show_state(mark: int, status: String, active: bool) -> void:
 		var col := XoriaPalette.colour_of(mark)

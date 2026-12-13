@@ -6,3 +6,4 @@ export/
 build/
 # OS
 .DS_Store
+.mcp/

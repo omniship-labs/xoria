@@ -1,9 +1,9 @@
 class_name XoriaNewGameScreen
 extends Control
 ## New game: who you're playing, who starts and the rule toggles (UX spec,
-## mockup "New game"). Play mode 1 offers two players on this device; the
-## computer (play mode 2), a friend nearby (play mode 4) and the rule toggles
-## (issue #9) show but wait. The computer's levels show with play mode 2.
+## mockup "New game"). Two players on this device, or the computer (play mode
+## 2, issue #41) with its level cards, Mirrow among them; a friend nearby
+## (play mode 4) and the rule toggles (issue #9) show but wait.
 
 signal start_pressed(first_seat: int)
 signal back_pressed
@@ -14,8 +14,28 @@ const RULES := [
 	["Swap rule", "After the first cross, the other player may swap sides"],
 ]
 
+## The level cards: name, line under it, and the level.
+const LEVELS := [
+	["Beginner", "Learning the rules", XoriaComputerLevels.Level.BEGINNER],
+	["Casual", "A relaxed game", XoriaComputerLevels.Level.CASUAL],
+	["Strong", "Plays to win", XoriaComputerLevels.Level.STRONG],
+	["Expert", "Rarely slips", XoriaComputerLevels.Level.EXPERT],
+	["Mirrow", "Learns from your games", XoriaComputerLevels.Level.MIRROW],
+]
+const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
+const SEAT_WORDS_COMPUTER := ["You", "The computer"]
+
 ## 0 or 1 for that player, or -1 to toss a coin.
 var _first_seat := 0
+## True when playing the computer.
+var vs_computer := false
+## The chosen XoriaComputerLevels.Level (Strong, as on the mockup).
+var level: int = XoriaComputerLevels.Level.STRONG
+var level_cards: Array[Button] = []
+var who_segments: Array = []
+var _level_head: Control
+var _level_row: BoxContainer
+var _level_gap: Control
 var _seat_buttons: Array[Button] = []
 var start_button: Button
 var back_button: Button
@@ -77,13 +97,27 @@ func _init() -> void:
 	col.add_child(XoriaUI.section("Who are you playing"))
 	var who := XoriaUI.segmented(["Two players on this device", "The computer", "A friend nearby"])
 	_who = who
-	var who_segments: Array = who.get_meta("segments")
-	who_segments[1].disabled = true
-	who_segments[1].tooltip_text = "Comes with play mode 2"
+	who_segments = who.get_meta("segments")
+	who_segments[0].pressed.connect(func() -> void: set_vs_computer(false))
+	who_segments[1].pressed.connect(func() -> void: set_vs_computer(true))
 	who_segments[2].disabled = true
 	who_segments[2].tooltip_text = "Comes with nearby play"
 	col.add_child(who)
 	col.add_child(_gap(8))
+
+	# The computer's levels, shown only when playing the computer.
+	_level_head = XoriaUI.section("Computer level")
+	col.add_child(_level_head)
+	_level_row = BoxContainer.new()
+	_level_row.add_theme_constant_override("separation", 10)
+	var group := ButtonGroup.new()
+	for entry in LEVELS:
+		var card := _level_card(entry[0], entry[1], entry[2], group)
+		_level_row.add_child(card)
+		level_cards.append(card)
+	col.add_child(_level_row)
+	_level_gap = _gap(8)
+	col.add_child(_level_gap)
 
 	col.add_child(XoriaUI.section("Who starts"))
 	var seats := XoriaUI.segmented(["Player 1", "Player 2", "Toss a coin"])
@@ -100,6 +134,7 @@ func _init() -> void:
 			_seat_buttons.append(b)
 	col.add_child(seats)
 	_show_seat_marks()
+	set_vs_computer(false)
 	col.add_child(_gap(8))
 
 	var rules_head := HBoxContainer.new()
@@ -179,8 +214,105 @@ func set_portrait(on: bool) -> void:
 	_title.add_theme_font_size_override("font_size", 36 if on else 44)
 	(_who.get_meta("row") as BoxContainer).vertical = on
 	(_seats.get_meta("row") as BoxContainer).vertical = on
+	_level_row.vertical = on
 	_grid.columns = 1 if on else 3
 	_grid.add_theme_constant_override("v_separation", 12 if on else 0)
+
+
+## Two people on this device, or the computer with its level cards.
+func set_vs_computer(on: bool) -> void:
+	vs_computer = on
+	who_segments[1 if on else 0].button_pressed = true
+	_level_head.visible = on
+	_level_row.visible = on
+	_level_gap.visible = on
+	var words: Array = SEAT_WORDS_COMPUTER if on else SEAT_WORDS_LOCAL
+	for seat in _seat_buttons.size():
+		_seat_buttons[seat].text = "     " + words[seat]
+		_seat_buttons[seat].resized.emit() # re-centre the mark icon
+
+
+func set_level(lv: int) -> void:
+	level = lv
+	for i in LEVELS.size():
+		if LEVELS[i][2] == lv:
+			level_cards[i].button_pressed = true
+
+
+## A level card: a rounded tile with the level's name and a line under it; the
+## chosen one is cream. Mirrow has its own name type and an amber edge.
+func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -> Button:
+	var mirrow := lv == XoriaComputerLevels.Level.MIRROW
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = group
+	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_stretch_ratio = 1.35 if mirrow else 1.0
+	b.custom_minimum_size = Vector2(0, 64)
+	b.button_pressed = lv == level
+	var edge := Color(XoriaPalette.RING, 0.5) if mirrow else XoriaPalette.TRACK_EDGE
+	var normal := _card_box(Color(0, 0, 0, 0.25), edge)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", _card_box(Color(0, 0, 0, 0.38), edge))
+	b.add_theme_stylebox_override("pressed", _card_box(XoriaPalette.PRIMARY, XoriaPalette.PRIMARY))
+	b.add_theme_stylebox_override("hover_pressed", _card_box(XoriaPalette.PRIMARY_HOVER, XoriaPalette.PRIMARY))
+	b.add_theme_stylebox_override("disabled", normal)
+	b.add_theme_stylebox_override("focus", _card_box(Color(0, 0, 0, 0), XoriaPalette.FOCUS))
+	var words := VBoxContainer.new()
+	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", 2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head: Label
+	if mirrow:
+		head = XoriaUI.title(name_text, 24)
+	else:
+		head = XoriaUI.label(name_text, 15, XoriaPalette.CREAM, 600)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var sub := XoriaUI.label(line, 13, Color(XoriaPalette.CREAM, 0.8))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var tex := XoriaPortraits.for_level(lv)
+	if tex:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.custom_minimum_size = Vector2(56, 56)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.add_child(pic)
+		b.custom_minimum_size.y = 64 + 60
+	words.add_child(head)
+	words.add_child(sub)
+	b.add_child(words)
+	var head_off := Color("ffc58f") if mirrow else XoriaPalette.CREAM
+	var paint := func(on: bool) -> void:
+		head.add_theme_color_override("font_color", XoriaPalette.INK if on else head_off)
+		sub.add_theme_color_override("font_color",
+			Color(XoriaPalette.INK if on else XoriaPalette.CREAM, 0.8))
+	b.toggled.connect(func(on: bool) -> void:
+		paint.call(on)
+		if on:
+			level = lv)
+	paint.call(b.button_pressed)
+	return b
+
+
+func _card_box(fill: Color, edge: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(16)
+	box.corner_detail = 8
+	box.content_margin_left = 10
+	box.content_margin_right = 10
+	box.content_margin_top = 12
+	box.content_margin_bottom = 12
+	box.anti_aliasing = true
+	return box
 
 
 func _gap(h: float) -> Control:

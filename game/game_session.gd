@@ -26,6 +26,11 @@ var record: XoriaRecord = XoriaRecord.new_game()
 ## The mark each seat plays: seat_marks[0] is Player 1's.
 var seat_marks: Array[int] = [R.CROSS, R.RING]
 var games_played := 0
+## Against the computer (play mode 2): the computer always sits in seat 1 and
+## the person in seat 0. -1 means two people share this device.
+var computer_seat := -1
+## The computer's level (XoriaComputerLevels.Level) when computer_seat is 1.
+var computer_level := 0
 
 
 func board() -> XoriaBoard:
@@ -80,15 +85,58 @@ func play(move: int) -> bool:
 	return true
 
 
+func is_vs_computer() -> bool:
+	return computer_seat >= 0
+
+
+## Two people on one device: whatever level was picked before is dropped.
+func set_local() -> void:
+	computer_seat = -1
+
+
+## The computer plays seat 1 at this level from the next start().
+func set_computer(level: int) -> void:
+	computer_seat = 1
+	computer_level = level
+
+
+func is_computer_turn() -> bool:
+	var b := board()
+	return is_vs_computer() and not b.is_over() and seat_to_move() == computer_seat
+
+
 func can_undo() -> bool:
+	if is_vs_computer():
+		return undo_steps() > 0
 	return record.can_undo()
 
 
-## Takes back one move (local and computer games only).
+## How many moves one Undo takes back. Against the computer Undo goes back to
+## the person's last move: their move and the computer's answer, or only their
+## move while the computer is still thinking (feature 8). 0 when the person
+## hasn't moved yet.
+func undo_steps() -> int:
+	if not is_vs_computer():
+		return 1 if record.can_undo() else 0
+	var moves := board().moves
+	var human := seat_marks[1 - computer_seat]
+	# Moves alternate cross, ring: move i was played by cross when i is even.
+	for i in range(moves.size() - 1, -1, -1):
+		var who := R.CROSS if i % 2 == 0 else R.RING
+		if who == human:
+			return moves.size() - i
+	return 0
+
+
+## Takes back one move in a local game, or back to the person's last move
+## against the computer (local and computer games only).
 func undo() -> bool:
-	var mv := record.undo()
-	if mv < 0:
+	var steps := undo_steps()
+	if steps <= 0:
 		return false
+	var mv := -1
+	for i in steps:
+		mv = record.undo()
 	undone.emit(mv, board())
 	turn_changed.emit(board())
 	return true

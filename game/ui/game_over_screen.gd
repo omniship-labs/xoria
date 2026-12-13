@@ -119,6 +119,10 @@ func set_portrait(on: bool) -> void:
 	(map.get_parent() as HBoxContainer).add_theme_constant_override("separation", 16 if on else 26)
 
 
+## The seats' names: Player 1 and 2, or You and The computer (set by main).
+var seat_names: Array = ["Player 1", "Player 2"]
+
+
 ## Shows the result. seat is the winning seat (0 or 1), or -1 for a draw.
 ## board is the final position, for the map and the winning line, and
 ## next_seat the seat (0 or 1) that starts the rematch.
@@ -131,13 +135,15 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 		if lands_won.size() == 2 and (lands_won[0] > 0 or lands_won[1] > 0):
 			detail_label.text += " Lands won: %d to %d." % [lands_won[0], lands_won[1]]
 	else:
-		result_label.text = "[center][color=#%s]Player %d[/color] wins[/center]" % [
-			PAL.colour_of(winner).to_html(false), seat + 1]
+		var who: String = seat_names[seat]
+		result_label.text = "[center][color=#%s]%s[/color] %s[/center]" % [
+			PAL.colour_of(winner).to_html(false), who, "win" if who == "You" else "wins"]
 		var where := ""
 		if board != null:
 			where = LINES.get(board.winning_lands, "")
 		detail_label.text = "Three lands in a row%s, joined by light" % (", " + where if where != "" else "")
-	note_label.text = "Player %d goes first next time" % (next_seat + 1)
+	var first: String = seat_names[next_seat]
+	note_label.text = "%s %s first next time" % [first, "go" if first == "You" else "goes"]
 
 
 func on_shown() -> void:
