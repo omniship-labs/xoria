@@ -8,6 +8,7 @@ var title: XoriaTitleScreen
 var new_game: XoriaNewGameScreen
 var menu: XoriaMenuScreen
 var rules: XoriaRulesScreen
+var settings: XoriaSettingsScreen
 var game_over: XoriaGameOverScreen
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
 var hud: XoriaHud
@@ -15,6 +16,8 @@ var current: Control
 var in_game := false
 ## Where Rules goes back to.
 var _rules_return: Control
+## Where Settings goes back to.
+var _settings_return: Control
 
 
 func _init() -> void:
@@ -28,14 +31,16 @@ func _init() -> void:
 	new_game = XoriaNewGameScreen.new()
 	menu = XoriaMenuScreen.new()
 	rules = XoriaRulesScreen.new()
+	settings = XoriaSettingsScreen.new()
 	game_over = XoriaGameOverScreen.new()
 	hud = XoriaHud.new()
 	hud.visible = false
 	add_child(hud)
-	for s in [title, new_game, menu, rules, game_over]:
+	for s in [title, new_game, menu, rules, settings, game_over]:
 		s.visible = false
 		add_child(s)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
+	settings.back_pressed.connect(func() -> void: show_screen(_settings_return))
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
@@ -57,13 +62,13 @@ func _fit_to_window() -> void:
 	if tall == portrait and is_node_ready():
 		return
 	portrait = tall
-	for s in [title, new_game, menu, rules, game_over, hud]:
+	for s in [title, new_game, menu, rules, settings, game_over, hud]:
 		s.set_portrait(tall)
 
 
 ## Shows one screen (or none, for the play view).
 func show_screen(screen: Control) -> void:
-	for s in [title, new_game, menu, rules, game_over]:
+	for s in [title, new_game, menu, rules, settings, game_over]:
 		s.visible = s == screen
 	current = screen
 	hud.visible = in_game and (screen == null)
@@ -74,6 +79,11 @@ func show_screen(screen: Control) -> void:
 func show_rules(return_to: Control) -> void:
 	_rules_return = return_to
 	show_screen(rules)
+
+
+func show_settings(return_to: Control) -> void:
+	_settings_return = return_to
+	show_screen(settings)
 
 
 func hide_all() -> void:

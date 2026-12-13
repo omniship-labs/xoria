@@ -2,12 +2,13 @@ class_name XoriaTitleScreen
 extends Control
 ## Title: the world from high above, the Xoria logo at the top, and one glass
 ## bar at the bottom with Play, Explore and Settings (UX spec, mockup "Title
-## screen"). Explore comes with play mode 3 and Settings with issue #23, so
-## both show but wait until then.
+## screen"). Explore comes with play mode 3, so it shows but waits until then.
 
 signal play_pressed
+signal settings_pressed
 
 var play_button: Button
+var settings_button: Button
 var _top: MarginContainer
 var _bottom: MarginContainer
 var _explore: Button
@@ -47,8 +48,10 @@ func _init() -> void:
 	_explore = explore
 	explore.custom_minimum_size.x = 140
 	explore.tooltip_text = "Comes with Explore mode"
-	var settings := XoriaUI.icon_button(XoriaIcon.GEAR, "Settings come with the settings screen", false)
+	var settings := XoriaUI.icon_button(XoriaIcon.GEAR, "Settings")
+	settings_button = settings
 	settings.custom_minimum_size = Vector2(52, 52)
+	settings.pressed.connect(func() -> void: settings_pressed.emit())
 	for b in [play_button, explore, settings]:
 		row.add_child(b)
 

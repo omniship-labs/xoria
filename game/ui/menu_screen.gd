@@ -7,6 +7,7 @@ extends Control
 signal resume_pressed
 signal restart_pressed
 signal rules_pressed
+signal settings_pressed
 signal leave_pressed
 
 var resume_button: Button
@@ -58,8 +59,8 @@ func _init() -> void:
 	restart.pressed.connect(func() -> void: restart_pressed.emit())
 	var rules := XoriaUI.button("Rules", true, false, 52)
 	rules.pressed.connect(func() -> void: rules_pressed.emit())
-	var settings := XoriaUI.button("Settings", false, false, 52)
-	settings.tooltip_text = "Comes with the settings screen"
+	var settings := XoriaUI.button("Settings", true, false, 52)
+	settings.pressed.connect(func() -> void: settings_pressed.emit())
 	var leave := XoriaUI.button("Leave game", true, false, 52)
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
 	for b in [resume_button, restart, rules, settings, leave]:
