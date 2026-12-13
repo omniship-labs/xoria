@@ -1,0 +1,224 @@
+class_name XoriaAIState
+extends RefCounted
+## A fast, changeable position for the computer players' searches.
+##
+## XoriaBoard copies itself on every move, which keeps play and undo simple but
+## is too slow for a search that looks at thousands of positions. This state
+## plays a move in place with make() and takes it back with unmake(), and keeps
+## the lands each player has won as 9-bit patterns so a game win is one lookup.
+## It follows exactly the same rules as XoriaBoard (tests/ai/test_ai_state.gd
+## checks that over many random games).
+
+const R = preload("res://core/rules.gd")
+
+## Per land, the 9-bit pattern of cross marks and of ring marks.
+var cross: PackedInt32Array
+var ring: PackedInt32Array
+## Per land: R.NONE (open), R.CROSS, R.RING or R.TIED.
+var land_owner: PackedInt32Array
+## Lands won by cross, lands won by ring, and every closed land (won or tied).
+var cross_lands: int = 0
+var ring_lands: int = 0
+var closed_lands: int = 0
+var sent_to: int = R.ANY_LAND
+var to_move: int = R.CROSS
+var winner: int = R.NONE
+## Moves played since the position was built, and how to take each back.
+var ply: int = 0
+var _undo: PackedInt32Array
+
+## For each 9-bit pattern, the empty cells that would complete a line in it.
+static var completions: PackedInt32Array = _build_completions()
+## For each 9-bit pattern, how many cells are set.
+static var popcount: PackedByteArray = _build_popcount()
+
+
+func _init() -> void:
+	cross.resize(9)
+	ring.resize(9)
+	land_owner.resize(9)
+
+
+static func _build_completions() -> PackedInt32Array:
+	var table := PackedInt32Array()
+	table.resize(512)
+	for pattern in 512:
+		var mask := 0
+		for line in R.LINES:
+			var have: int = pattern & line
+			if have != line and _bits(have) == 2:
+				mask |= line & ~pattern
+		table[pattern] = mask
+	return table
+
+
+static func _build_popcount() -> PackedByteArray:
+	var table := PackedByteArray()
+	table.resize(512)
+	for pattern in 512:
+		table[pattern] = _bits(pattern)
+	return table
+
+
+static func _bits(pattern: int) -> int:
+	var n := 0
+	while pattern:
+		pattern &= pattern - 1
+		n += 1
+	return n
+
+
+static func from_board(board: XoriaBoard) -> XoriaAIState:
+	var s := XoriaAIState.new()
+	s.cross = board.cross_bits.duplicate()
+	s.ring = board.ring_bits.duplicate()
+	s.land_owner = board.land_owner.duplicate()
+	for land in 9:
+		var o := board.land_owner[land]
+		if o == R.CROSS:
+			s.cross_lands |= 1 << land
+		elif o == R.RING:
+			s.ring_lands |= 1 << land
+		if o != R.NONE:
+			s.closed_lands |= 1 << land
+	s.sent_to = board.sent_to
+	s.to_move = board.to_move
+	s.winner = board.winner
+	return s
+
+
+func copy() -> XoriaAIState:
+	var s := XoriaAIState.new()
+	s.cross = cross.duplicate()
+	s.ring = ring.duplicate()
+	s.land_owner = land_owner.duplicate()
+	s.cross_lands = cross_lands
+	s.ring_lands = ring_lands
+	s.closed_lands = closed_lands
+	s.sent_to = sent_to
+	s.to_move = to_move
+	s.winner = winner
+	return s
+
+
+func is_over() -> bool:
+	return winner != R.NONE
+
+
+## The 9-bit pattern of empty fields in a land.
+func empty_fields(land: int) -> int:
+	return R.FULL & ~(cross[land] | ring[land])
+
+
+## The 9-bit pattern of lands the player to move may play in.
+func playable_lands() -> int:
+	if winner != R.NONE:
+		return 0
+	if sent_to != R.ANY_LAND:
+		return 1 << sent_to
+	return R.FULL & ~closed_lands
+
+
+func legal_moves() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var lands := playable_lands()
+	for land in 9:
+		if lands & (1 << land) == 0:
+			continue
+		var empty := empty_fields(land)
+		for field in 9:
+			if empty & (1 << field):
+				out.append(land * 9 + field)
+	return out
+
+
+func is_legal(move: int) -> bool:
+	if move < 0 or move >= 81:
+		return false
+	var land := move / 9
+	return playable_lands() & (1 << land) != 0 and empty_fields(land) & (1 << (move % 9)) != 0
+
+
+## True when the move would win its land for the player to move.
+func wins_land(move: int) -> bool:
+	var land := move / 9
+	var mine: int = cross[land] if to_move == R.CROSS else ring[land]
+	return completions[mine] & (1 << (move % 9)) != 0
+
+
+## Plays a legal move in place. Call unmake() to take it back.
+func make(move: int) -> void:
+	var land := move / 9
+	var field := move % 9
+	var bit := 1 << field
+	_undo.append(move)
+	_undo.append(sent_to)
+	_undo.append(winner)
+	var player := to_move
+	var mine: int
+	if player == R.CROSS:
+		cross[land] |= bit
+		mine = cross[land]
+	else:
+		ring[land] |= bit
+		mine = ring[land]
+	if R.has_line(mine):
+		land_owner[land] = player
+		closed_lands |= 1 << land
+		if player == R.CROSS:
+			cross_lands |= 1 << land
+			if R.has_line(cross_lands):
+				winner = R.CROSS
+		else:
+			ring_lands |= 1 << land
+			if R.has_line(ring_lands):
+				winner = R.RING
+	elif (cross[land] | ring[land]) == R.FULL:
+		land_owner[land] = R.TIED
+		closed_lands |= 1 << land
+	if winner == R.NONE and closed_lands == R.FULL:
+		winner = R.TIED
+	if winner != R.NONE or closed_lands & bit:
+		sent_to = R.ANY_LAND
+	else:
+		sent_to = field
+	to_move = R.other(player)
+	ply += 1
+
+
+## Takes back the last move made with make().
+func unmake() -> void:
+	var n := _undo.size()
+	var prev_winner := _undo[n - 1]
+	var prev_sent := _undo[n - 2]
+	var move := _undo[n - 3]
+	_undo.resize(n - 3)
+	var land := move / 9
+	var bit := 1 << (move % 9)
+	var player := R.other(to_move)
+	if player == R.CROSS:
+		cross[land] &= ~bit
+	else:
+		ring[land] &= ~bit
+	if land_owner[land] != R.NONE:
+		land_owner[land] = R.NONE
+		var lbit := ~(1 << land)
+		closed_lands &= lbit
+		cross_lands &= lbit
+		ring_lands &= lbit
+	winner = prev_winner
+	sent_to = prev_sent
+	to_move = player
+	ply -= 1
+
+
+## A short text that names the position (marks, whose turn and where they are
+## sent), for Mirrow's profile and for tests. Two positions with the same key
+## are the same position.
+func key() -> String:
+	var parts := PackedStringArray()
+	for land in 9:
+		parts.append(str(cross[land] | (ring[land] << 9)))
+	parts.append(str(sent_to))
+	parts.append(str(to_move))
+	return ",".join(parts)
