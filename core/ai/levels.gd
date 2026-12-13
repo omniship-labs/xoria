@@ -13,6 +13,7 @@ const BUDGET_MS := {
 	Level.CASUAL: 50,
 	Level.STRONG: 300,
 	Level.EXPERT: 1500,
+	Level.MIRROW: 1500,
 }
 
 
@@ -21,7 +22,9 @@ const PHONE_SEARCH_MS := 1000
 
 
 ## A new player for the level, with a seed (use the same seed to replay a game).
-static func make(level: Level, p_seed: int = 0) -> XoriaComputerPlayer:
+## Mirrow takes the player's profile (a new one when left out).
+static func make(level: Level, p_seed: int = 0,
+		profile: XoriaMirrowProfile = null) -> XoriaComputerPlayer:
 	match level:
 		Level.BEGINNER:
 			return XoriaBeginner.new(p_seed)
@@ -31,12 +34,17 @@ static func make(level: Level, p_seed: int = 0) -> XoriaComputerPlayer:
 			return XoriaStrong.new(p_seed)
 		Level.EXPERT:
 			return XoriaExpert.new(p_seed)
-	push_error("Computer level %d isn't built yet" % level)
+		Level.MIRROW:
+			return XoriaMirrow.new(p_seed, profile)
 	return null
 
 
-## The thinking time for a level's move, in milliseconds.
-static func budget_ms(level: Level, on_phone: bool = false) -> int:
+## The thinking time for a level's move, in milliseconds. Mirrow's grows as it
+## learns, so pass its profile.
+static func budget_ms(level: Level, on_phone: bool = false,
+		profile: XoriaMirrowProfile = null) -> int:
+	if level == Level.MIRROW and profile != null:
+		return XoriaMirrow.new(0, profile).budget_ms(on_phone)
 	if on_phone and level in [Level.EXPERT, Level.MIRROW]:
 		return PHONE_SEARCH_MS
 	return BUDGET_MS.get(level, 0)
