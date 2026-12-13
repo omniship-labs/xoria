@@ -20,7 +20,7 @@ How a land or a set of marks made in Blender goes into the game. The Game track 
 | 4 | `village_green` | Centre |
 | 5 | `pirate_cove` | Middle right |
 | 6 | `blossom_hills` | Bottom left |
-| 7 | `autumn_grove` | Bottom centre |
+| 7 | `jungle_falls` | Bottom centre |
 | 8 | `standing_stones` | Bottom right |
 
 The keys are for files and the team only; the game never shows place names.

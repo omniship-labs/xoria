@@ -9,7 +9,7 @@ One sheet per land, written one land at a time, for the level artist and the dev
 - **Life in three parts:** villagers at work, villagers goofing off, and animals, each a short loop on the shared villager rig.
 - **One place everyone remembers,** and a world that answers the camera.
 
-The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, village green, pirate cove; blossom hills, autumn grove, standing stones.
+The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, village green, pirate cove; blossom hills, jungle falls, standing stones.
 
 ## Pine wood (top left)
 
@@ -123,4 +123,4 @@ Thin blue smoke rises from the camp.
 
 ## Next
 
-Cliff falls, then the rest in grid order: rust wastes, village green, pirate cove, blossom hills, autumn grove and standing stones.
+Cliff falls, then the rest in grid order: rust wastes, village green, pirate cove, blossom hills, jungle falls and standing stones.

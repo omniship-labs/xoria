@@ -88,6 +88,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 12 Dec | project.config.json is the editable source of the project's facts, and the web deploy writes omniship-project.json next to the export for the org homepage, as murmur and envdock do |
 | 12 Dec | The drone flight dips to villager eye height (about 2 to 3 m) and flies level to the next land so you see it as the people living there do, then rises and turns to look straight down: about 3 s between neighbours and 4 s corner to corner, a tap eases it into its stop, it glides to rest on the play view with no snap, and each land may give its own route once its model exists |
 | 12 Dec | Player colours are cross #55c8ff (sky blue) and ring #ffa04d (amber), from the mockups canvas |
+| 13 Dec | The autumn grove is replaced by jungle falls: a dense jungle with a tall waterfall (MJ) |
 
 ## Open questions
 

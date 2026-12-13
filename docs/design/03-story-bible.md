@@ -21,7 +21,7 @@ People came next, drawn by the light that falls with every mark. Each land's fir
 - **Village green** is the oldest land and stands at the centre, where the first ring fell, on islands in a slow river. Its bakers and shepherds live on the islands, and its ferry-keepers pole flat barges between them and say the river remembers every boat that has crossed it.
 - **Pirate cove** was settled by sailors who arrived on the first tide and never quite came ashore. They live on rafts, trade songs for rope, and swear the swell under their fields is the sea laughing at the giants' game. They are cheerful pirates who steal nothing but the last word.
 - **Blossom hills** belong to the orchard keepers, who planted a cherry tree for every ring and an almond tree for every cross. Each spring they hang paper lanterns in the branches for the blossom festival.
-- **Autumn grove** is shaped by hand every year by its grove shapers, and you can still see thumbprints in the trees.
+- **Jungle falls** is tended by its vine weavers, who keep the lanes open and hang bridges between the trees before the jungle closes them again.
 - **Standing stones** wake only at night, when the runes glow and the heath hums, and its stargazers come out to read them.
 
 ## The Weave
