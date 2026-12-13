@@ -1,0 +1,84 @@
+class_name XoriaMenuScreen
+extends Control
+## Menu, titled Paused: a small map of the game, who is playing and whose move
+## it is, then Resume, Restart, Rules, Settings and Leave game (UX spec, mockup
+## "Menu"). Opens from the play view at any time; closing it resumes.
+
+signal resume_pressed
+signal restart_pressed
+signal rules_pressed
+signal leave_pressed
+
+var resume_button: Button
+var map: XoriaMiniMap
+var subtitle: Label
+
+
+var _panel: PanelContainer
+
+
+## Phone portrait: the panel fits the width, 12 px from each side.
+func set_portrait(on: bool) -> void:
+	_panel.custom_minimum_size = Vector2(366 if on else 420, 0)
+	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if box:
+		box.content_margin_left = 22 if on else 32
+		box.content_margin_right = 22 if on else 32
+
+
+func _init() -> void:
+	name = "Menu"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	XoriaUI.overlay(self, 0.55)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
+	var panel := XoriaUI.glass_panel(28, 30, 32)
+	_panel = panel
+	panel.custom_minimum_size = Vector2(420, 0)
+	centre.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	panel.add_child(col)
+	var head := HBoxContainer.new()
+	var t := XoriaUI.title("Paused", 40)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	map = XoriaMiniMap.new(76)
+	head.add_child(map)
+	col.add_child(head)
+	subtitle = XoriaUI.label("", 15, XoriaPalette.MUTED, 500)
+	col.add_child(subtitle)
+	resume_button = XoriaUI.button("Resume", true, true, 52)
+	resume_button.pressed.connect(func() -> void: resume_pressed.emit())
+	var restart := XoriaUI.button("Restart", true, false, 52)
+	restart.pressed.connect(func() -> void: restart_pressed.emit())
+	var rules := XoriaUI.button("Rules", true, false, 52)
+	rules.pressed.connect(func() -> void: rules_pressed.emit())
+	var settings := XoriaUI.button("Settings", false, false, 52)
+	settings.tooltip_text = "Comes with the settings screen"
+	var leave := XoriaUI.button("Leave game", true, false, 52)
+	leave.pressed.connect(func() -> void: leave_pressed.emit())
+	for b in [resume_button, restart, rules, settings, leave]:
+		col.add_child(b)
+
+
+## Shows the game being paused: its map and whose move it is.
+func show_game(session: XoriaGameSession) -> void:
+	var b := session.board()
+	map.board = b
+	var mover := "Player %d" % (session.seat_of(b.to_move) + 1)
+	subtitle.text = "Player 1 against Player 2. %s to move." % mover
+
+
+func on_shown() -> void:
+	resume_button.grab_focus()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if visible and event.pressed and event.keycode == KEY_ESCAPE:
+		resume_pressed.emit()
+		get_viewport().set_input_as_handled()

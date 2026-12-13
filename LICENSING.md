@@ -19,7 +19,8 @@ The rule (`AGENTS.md`): every asset is MJ's or no one's. Outputs of open models 
 
 | Font | Path | Licence | Attribution | Source |
 | --- | --- | --- | --- | --- |
-| Almendra (not yet added) | `assets/ui/` once added | SIL OFL 1.1 | Almendra by Ana Sanfelippo | https://fonts.google.com/specimen/Almendra |
+| Almendra Regular and Bold | `assets/ui/fonts/` (licence in `assets/ui/fonts/OFL.txt`) | SIL OFL 1.1, Reserved Font Name "Almendra", used unmodified | Almendra by Ana Sanfelippo | https://github.com/google/fonts/tree/main/ofl/almendra (downloaded 12 Dec 2026) |
+| Inter 4.1 Regular, Medium, SemiBold and Bold (reading font) | `assets/ui/fonts/` (licence in `assets/ui/fonts/Inter-OFL.txt`) | SIL OFL 1.1, used unmodified | Inter by Rasmus Andersson and the Inter Project Authors | https://github.com/rsms/inter/releases/tag/v4.1 (downloaded 12 Dec 2026) |
 
 ### Other assets
 

@@ -1,0 +1,100 @@
+class_name XoriaIcon
+extends Control
+## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
+## and circle with round caps), and the icons on round buttons.
+
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN }
+
+var kind := CROSS:
+	set(v):
+		kind = v
+		queue_redraw()
+var colour := XoriaPalette.CREAM:
+	set(v):
+		colour = v
+		queue_redraw()
+## Line width as a share of the icon's size.
+var weight := 0.1
+
+
+func _init(k: int = CROSS) -> void:
+	kind = k
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
+
+
+func _draw() -> void:
+	var s := minf(size.x, size.y)
+	var c := size * 0.5
+	match kind:
+		CROSS, RING:
+			draw_mark(self, c, s * 0.42, kind == CROSS, colour, maxf(2.0, s * 0.16))
+		UNKNOWN:
+			# Not yet known which mark: a dotted ring, as before a coin toss.
+			for i in 8:
+				var a := TAU * i / 8.0
+				draw_circle(c + Vector2(cos(a), sin(a)) * s * 0.34, maxf(1.0, s * 0.07), colour)
+		_:
+			_draw_glyph(c, s * 0.42 if s > 30 else s * 0.5)
+
+
+## A mark drawn as strokes: an X with round caps, or a circle.
+static func draw_mark(ci: CanvasItem, c: Vector2, r: float, cross: bool, col: Color, w: float) -> void:
+	if cross:
+		var d := r * 0.78
+		for pair in [[c - Vector2(d, d), c + Vector2(d, d)], [c + Vector2(-d, d), c + Vector2(d, -d)]]:
+			ci.draw_line(pair[0], pair[1], col, w, true)
+			ci.draw_circle(pair[0], w * 0.5, col)
+			ci.draw_circle(pair[1], w * 0.5, col)
+	else:
+		ci.draw_arc(c, r * 0.8, 0.0, TAU, 40, col, w, true)
+
+
+func _draw_glyph(c: Vector2, r: float) -> void:
+	var w := maxf(2.0, r * 0.2)
+	var col := colour
+	r *= 0.55
+	match kind:
+		GEAR:
+			draw_arc(c, r * 0.62, 0.0, TAU, 32, col, w, true)
+			for i in 8:
+				var a := TAU * i / 8.0
+				var dir := Vector2(cos(a), sin(a))
+				draw_line(c + dir * r * 0.75, c + dir * r * 1.12, col, w * 1.2, true)
+			draw_circle(c, r * 0.22, col)
+		MENU:
+			for y in [-0.6, 0.0, 0.6]:
+				_cap_line(c + Vector2(-r, y * r), c + Vector2(r, y * r), col, w)
+		BACK:
+			_cap_line(c + Vector2(r * 0.9, 0), c + Vector2(-r * 0.9, 0), col, w)
+			_cap_line(c + Vector2(-r * 0.9, 0), c + Vector2(-r * 0.2, -r * 0.7), col, w)
+			_cap_line(c + Vector2(-r * 0.9, 0), c + Vector2(-r * 0.2, r * 0.7), col, w)
+		ZOOM_OUT:
+			var lens := c + Vector2(-r * 0.2, -r * 0.2)
+			draw_arc(lens, r * 0.7, 0.0, TAU, 32, col, w, true)
+			_cap_line(lens + Vector2(r * 0.5, r * 0.5), c + Vector2(r, r), col, w * 1.2)
+			_cap_line(lens - Vector2(r * 0.35, 0), lens + Vector2(r * 0.35, 0), col, w)
+		TARGET:
+			draw_arc(c, r * 0.62, 0.0, TAU, 32, col, w, true)
+			draw_circle(c, r * 0.16, col)
+			for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				_cap_line(c + dir * r * 0.75, c + dir * r * 1.1, col, w)
+		UNDO:
+			draw_arc(c + Vector2(0, r * 0.1), r * 0.75, PI * 1.05, PI * 2.25, 24, col, w, true)
+			var tip := c + Vector2(-r * 0.74, -r * 0.05)
+			_cap_line(tip, tip + Vector2(-r * 0.05, -r * 0.6), col, w)
+			_cap_line(tip, tip + Vector2(r * 0.55, -r * 0.2), col, w)
+		LIST:
+			for y in [-0.6, 0.0, 0.6]:
+				draw_circle(c + Vector2(-r * 0.85, y * r), w * 0.6, col)
+				_cap_line(c + Vector2(-r * 0.4, y * r), c + Vector2(r, y * r), col, w)
+
+
+func _cap_line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
+	draw_line(a, b, col, w, true)
+	draw_circle(a, w * 0.5, col)
+	draw_circle(b, w * 0.5, col)
