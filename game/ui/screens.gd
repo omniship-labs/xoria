@@ -9,7 +9,10 @@ var new_game: XoriaNewGameScreen
 var menu: XoriaMenuScreen
 var rules: XoriaRulesScreen
 var game_over: XoriaGameOverScreen
+## The in-game bar. Shown under Game over too, hidden on every other screen.
+var hud: XoriaHud
 var current: Control
+var in_game := false
 ## Where Rules goes back to.
 var _rules_return: Control
 
@@ -19,15 +22,43 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = XoriaUI.theme()
+	# A dark wash at the top and bottom, so the UI reads over the world.
+	add_child(XoriaUI.Vignette.new())
 	title = XoriaTitleScreen.new()
 	new_game = XoriaNewGameScreen.new()
 	menu = XoriaMenuScreen.new()
 	rules = XoriaRulesScreen.new()
 	game_over = XoriaGameOverScreen.new()
+	hud = XoriaHud.new()
+	hud.visible = false
+	add_child(hud)
 	for s in [title, new_game, menu, rules, game_over]:
 		s.visible = false
 		add_child(s)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
+
+
+## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
+## 390 wide in phone portrait, so text stays readable on a phone (UX spec,
+## Layout). Each screen lays itself out for portrait or not.
+var portrait := false
+
+
+func _ready() -> void:
+	get_tree().root.size_changed.connect(_fit_to_window)
+	_fit_to_window()
+
+
+func _fit_to_window() -> void:
+	var root := get_tree().root
+	var win := Vector2(root.size)
+	var tall := win.x < win.y * 0.8
+	root.content_scale_size = Vector2i(390, 700) if tall else Vector2i(1280, 720)
+	if tall == portrait and is_node_ready():
+		return
+	portrait = tall
+	for s in [title, new_game, menu, rules, game_over, hud]:
+		s.set_portrait(tall)
 
 
 ## Shows one screen (or none, for the play view).
@@ -35,6 +66,7 @@ func show_screen(screen: Control) -> void:
 	for s in [title, new_game, menu, rules, game_over]:
 		s.visible = s == screen
 	current = screen
+	hud.visible = in_game and (screen == null)
 	if screen and screen.has_method("on_shown"):
 		screen.on_shown()
 

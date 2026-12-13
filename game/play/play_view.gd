@@ -11,8 +11,12 @@ extends Node
 ## The play view asks the camera rig for views; GameSession never does.
 
 signal menu_requested
+signal undo_requested
 ## Input locked or unlocked (while a mark is placed or a land is won).
 signal lock_changed(locked: bool)
+## A move is previewed (move -1: none). chosen is true once the player picked
+## it with a click, tap or key, so the confirm bar can show Cancel and Place.
+signal preview_changed(move: int, chosen: bool)
 ## The ending has played; Game over can show. winner is R.CROSS, R.RING or R.TIED.
 signal game_over_ready(winner: int, winning_lands: int)
 
@@ -32,6 +36,8 @@ var session: XoriaGameSession
 var marks: XoriaMarks
 var land_results: XoriaLandResults
 var preview_move := -1
+## The preview was picked (click, tap, key), not only hovered.
+var preview_chosen := false
 var locked := false
 ## Keyboard cursor on the 9 by 9 grid.
 var cursor_cell := Vector2i(4, 4)
@@ -239,6 +245,9 @@ func pick(origin: Vector3, direction: Vector3) -> int:
 func _on_pointed(origin: Vector3, direction: Vector3) -> void:
 	if locked or session == null or board().is_over() or rig.is_flying() or picking_land():
 		return
+	# A chosen move stays until it is placed or cancelled.
+	if preview_chosen:
+		return
 	var mv := pick(origin, direction)
 	if session.is_legal(mv):
 		set_preview(mv)
@@ -246,7 +255,7 @@ func _on_pointed(origin: Vector3, direction: Vector3) -> void:
 		cancel_preview()
 
 
-func _on_selected(origin: Vector3, direction: Vector3, from_touch: bool) -> void:
+func _on_selected(origin: Vector3, direction: Vector3, _from_touch: bool) -> void:
 	# A tap or click during the flight skips to its end (even while locked).
 	if rig.is_flying():
 		rig.skip_flight()
@@ -257,7 +266,9 @@ func _on_selected(origin: Vector3, direction: Vector3, from_touch: bool) -> void
 	if mv < 0:
 		cancel_preview() # a tap outside cancels
 		return
-	choose(mv, from_touch)
+	# Mouse and touch both confirm: the first click or tap chooses, the
+	# confirm bar's Place (or the same field again) places.
+	choose(mv, true)
 
 
 ## The two-step choice. A first tap previews; tapping the previewed field, or a
@@ -274,8 +285,8 @@ func choose(mv: int, needs_confirm: bool) -> void:
 	if not session.is_legal(mv):
 		shake_at(mv)
 		return
-	if needs_confirm and preview_move != mv:
-		set_preview(mv)
+	if needs_confirm and not (preview_move == mv and preview_chosen):
+		set_preview(mv, true)
 		return
 	place(mv)
 
@@ -285,11 +296,15 @@ func place(mv: int) -> void:
 	session.play(mv)
 
 
-func set_preview(mv: int) -> void:
+func set_preview(mv: int, chosen: bool = false) -> void:
 	if mv == preview_move:
+		if chosen and not preview_chosen:
+			preview_chosen = true
+			preview_changed.emit(mv, true)
 		return
 	cancel_preview()
 	preview_move = mv
+	preview_chosen = chosen
 	var b := board()
 	_ghost = XoriaMarks.build(b.to_move, true)
 	_ghost.position = G.field_center(mv) + Vector3(0, 0.05, 0)
@@ -303,10 +318,13 @@ func set_preview(mv: int) -> void:
 		world.set_send_preview(R.ANY_LAND, next.playable_lands())
 	else:
 		world.set_send_preview(next.sent_to)
+	preview_changed.emit(mv, chosen)
 
 
 func cancel_preview() -> void:
+	var had := preview_move >= 0
 	preview_move = -1
+	preview_chosen = false
 	if _ghost:
 		_ghost.queue_free()
 		_ghost = null
@@ -314,6 +332,8 @@ func cancel_preview() -> void:
 		_cursor.visible = false
 	if world:
 		world.clear_send_preview()
+	if had:
+		preview_changed.emit(-1, false)
 
 
 ## A soft shake on a field that can't be played.
@@ -378,7 +398,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				if preview_move == mv:
 					place(mv)
 				elif session.is_legal(mv):
-					set_preview(mv)
+					set_preview(mv, true)
 				else:
 					shake_at(mv)
 		KEY_ESCAPE:
@@ -390,6 +410,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			rig.view_world()
 		KEY_C:
 			rig.recentre()
+		KEY_Z, KEY_BACKSPACE, KEY_U:
+			undo_requested.emit()
 		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
 			rig.zoom_steps(1.0)
 		KEY_MINUS, KEY_KP_SUBTRACT:
