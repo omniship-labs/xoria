@@ -14,6 +14,8 @@ const GAME_OVER_PANEL_PX := 236.0
 const GAME_OVER_HEADLINE_PX := 230.0
 
 var session := XoriaGameSession.new()
+## Plays the computer's turns when the person plays the computer.
+var computer := XoriaComputerTurn.new(session)
 var screens: XoriaScreens
 var in_game := false
 
@@ -24,7 +26,12 @@ func _ready() -> void:
 	ui.add_child(screens)
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
-	screens.new_game.start_pressed.connect(start_game)
+	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
+		if screens.new_game.vs_computer:
+			session.set_computer(screens.new_game.level)
+		else:
+			session.set_local()
+		start_game(first_seat))
 	screens.menu.resume_pressed.connect(close_menu)
 	screens.menu.restart_pressed.connect(func() -> void: start_game(session.seat_of(XoriaRules.CROSS)))
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
@@ -49,10 +56,21 @@ func _ready() -> void:
 	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended"]:
 		session.connect(sig, func(_a = null, _b = null, _c = null) -> void: refresh_hud())
 	play_view.lock_changed.connect(func(_on: bool) -> void: refresh_hud())
+	computer.thinking_changed.connect(func(_on: bool) -> void: refresh_hud())
 	show_title()
 
 
+## The computer thinks a little every frame and moves once the flight and the
+## last mark have settled and no screen is open.
+func _process(_delta: float) -> void:
+	play_view.picks_blocked = in_game and session.is_computer_turn()
+	if not in_game:
+		return
+	computer.update(screens.current == null and not play_view.locked and not rig.is_flying())
+
+
 func show_title() -> void:
+	computer.cancel()
 	in_game = false
 	screens.in_game = false
 	play_view.set_process_unhandled_key_input(false)
@@ -76,6 +94,7 @@ func start_game(first_seat: int) -> void:
 	ray_input.set_process_unhandled_input(true)
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
+	computer.new_game()
 	session.start(first_seat)
 
 
@@ -102,6 +121,7 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 		XoriaRules.cells_of(b.lands_won_by(session.seat_marks[1])).size(),
 	]
 	var seat := -1 if winner == XoriaRules.TIED else session.seat_of(winner)
+	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
 	screens.show_screen(screens.game_over)
 	# Fit the whole world between the headline and the Game over panel, so the
@@ -116,15 +136,19 @@ func rematch() -> void:
 	screens.hide_all()
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
+	computer.new_game()
 	session.rematch()
 
 
 func refresh_hud() -> void:
-	screens.hud.refresh(session, play_view.locked)
+	play_view.picks_blocked = in_game and session.is_computer_turn()
+	screens.hud.refresh(session, play_view.locked, computer.is_thinking())
 
 
-## Undo takes back one move, in local games only.
+## Undo takes back one move in a local game. Against the computer it goes back
+## to the person's last move, stopping the computer if it is thinking.
 func undo() -> void:
-	if play_view.locked or session.board().is_over():
+	if play_view.locked or session.board().is_over() or not session.can_undo():
 		return
+	computer.cancel()
 	session.undo()

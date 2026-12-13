@@ -70,8 +70,12 @@ func _init() -> void:
 func show_game(session: XoriaGameSession) -> void:
 	var b := session.board()
 	map.board = b
-	var mover := "Player %d" % (session.seat_of(b.to_move) + 1)
-	subtitle.text = "Player 1 against Player 2. %s to move." % mover
+	var mover := XoriaHud.seat_name(session, session.seat_of(b.to_move))
+	if session.is_vs_computer():
+		var lv: String = XoriaNewGameScreen.LEVELS[session.computer_level][0]
+		subtitle.text = "You against the computer (%s). %s to move." % [lv, mover]
+	else:
+		subtitle.text = "Player 1 against Player 2. %s to move." % mover
 
 
 func on_shown() -> void:

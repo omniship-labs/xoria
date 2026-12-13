@@ -39,6 +39,9 @@ var preview_move := -1
 ## The preview was picked (click, tap, key), not only hovered.
 var preview_chosen := false
 var locked := false
+## The computer is thinking or about to move: the person may move the camera
+## but not choose a field (UX spec, The computer thinking).
+var picks_blocked := false
 ## Keyboard cursor on the 9 by 9 grid.
 var cursor_cell := Vector2i(4, 4)
 
@@ -243,7 +246,8 @@ func pick(origin: Vector3, direction: Vector3) -> int:
 
 
 func _on_pointed(origin: Vector3, direction: Vector3) -> void:
-	if locked or session == null or board().is_over() or rig.is_flying() or picking_land():
+	if locked or picks_blocked or session == null or board().is_over() or rig.is_flying() \
+			or picking_land():
 		return
 	# A chosen move stays until it is placed or cancelled.
 	if preview_chosen:
@@ -260,7 +264,7 @@ func _on_selected(origin: Vector3, direction: Vector3, _from_touch: bool) -> voi
 	if rig.is_flying():
 		rig.skip_flight()
 		return
-	if locked or session == null or board().is_over():
+	if locked or picks_blocked or session == null or board().is_over():
 		return
 	var mv := pick(origin, direction)
 	if mv < 0:
@@ -274,6 +278,8 @@ func _on_selected(origin: Vector3, direction: Vector3, _from_touch: bool) -> voi
 ## The two-step choice. A first tap previews; tapping the previewed field, or a
 ## click after a hover, places it. A closed or full field gives a soft shake.
 func choose(mv: int, needs_confirm: bool) -> void:
+	if picks_blocked:
+		return
 	if picking_land():
 		var land := R.land_of(mv)
 		if board().is_land_open(land):
@@ -292,6 +298,8 @@ func choose(mv: int, needs_confirm: bool) -> void:
 
 
 func place(mv: int) -> void:
+	if picks_blocked:
+		return
 	cancel_preview()
 	session.play(mv)
 
@@ -393,7 +401,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			move_cursor({KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1),
 				KEY_LEFT: Vector2i(-1, 0), KEY_RIGHT: Vector2i(1, 0)}[k])
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			if not locked and not board().is_over():
+			if not locked and not picks_blocked and not board().is_over():
 				var mv := G.move_at_cell(cursor_cell)
 				if preview_move == mv:
 					place(mv)
