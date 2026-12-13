@@ -3,16 +3,19 @@ extends Control
 ## New game: who you're playing, who starts and the rule toggles (UX spec,
 ## mockup "New game"). Two players on this device, or the computer (play mode
 ## 2, issue #41) with its level cards, Mirrow among them; a friend nearby
-## (play mode 4) and the rule toggles (issue #9) show but wait.
+## (play mode 4) shows but waits. The rule toggles are the same as in Settings
+## (Rules for new games) and change them there too; against the computer they
+## stay off, as its search doesn't play them yet.
 
 signal start_pressed(first_seat: int)
 signal back_pressed
 
 const RULES := [
-	["Most boards wins", "On a draw, whoever won more lands wins"],
-	["Open won boards", "A won land stays open until it is full"],
-	["Swap rule", "After the first cross, the other player may swap sides"],
+	["Most boards wins", "On a draw, whoever won more lands wins", "most_boards_wins"],
+	["Open won boards", "A won land stays open until it is full", "open_won_boards"],
+	["Swap rule", "After the first cross, the other player may swap sides", "swap_rule"],
 ]
+const RULES_LATER_VS_COMPUTER := "Not against the computer yet"
 
 ## The level cards: name, line under it, and the level.
 const LEVELS := [
@@ -29,6 +32,13 @@ const SEAT_WORDS_COMPUTER := ["You", "The computer"]
 var _first_seat := 0
 ## True when playing the computer.
 var vs_computer := false
+## The player's settings, where the rule toggles are kept (set by main).
+var settings: XoriaSettings:
+	set(v):
+		settings = v
+		_show_rules()
+## The rule switches by toggle name.
+var rule_switches := {}
 ## The chosen XoriaComputerLevels.Level (Strong, as on the mockup).
 var level: int = XoriaComputerLevels.Level.STRONG
 var level_cards: Array[Button] = []
@@ -150,7 +160,7 @@ func _init() -> void:
 	grid.add_theme_constant_override("h_separation", 22)
 	grid.add_theme_constant_override("v_separation", 0)
 	for r in RULES:
-		grid.add_child(_rule_cell(r[0], r[1]))
+		grid.add_child(_rule_cell(r[0], r[1], r[2]))
 	col.add_child(grid)
 	col.add_child(_gap(10))
 
@@ -222,6 +232,7 @@ func set_portrait(on: bool) -> void:
 ## Two people on this device, or the computer with its level cards.
 func set_vs_computer(on: bool) -> void:
 	vs_computer = on
+	_show_rules()
 	who_segments[1 if on else 0].button_pressed = true
 	_level_head.visible = on
 	_level_row.visible = on
@@ -322,7 +333,7 @@ func _gap(h: float) -> Control:
 	return c
 
 
-func _rule_cell(name_text: String, desc: String) -> Control:
+func _rule_cell(name_text: String, desc: String, key: String) -> Control:
 	var cell := VBoxContainer.new()
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.add_theme_constant_override("separation", 10)
@@ -341,8 +352,11 @@ func _rule_cell(name_text: String, desc: String) -> Control:
 	words.add_child(d)
 	row.add_child(words)
 	var sw := XoriaSwitch.new()
-	sw.disabled = true
-	sw.tooltip_text = "Rule toggles come later"
+	sw.tooltip_text = name_text
+	sw.toggled.connect(func(on: bool) -> void:
+		if settings:
+			settings.set_value(key, on))
+	rule_switches[key] = sw
 	row.add_child(sw)
 	cell.add_child(row)
 	return cell
@@ -369,5 +383,23 @@ func first_seat() -> int:
 	return _first_seat if _first_seat >= 0 else randi() % 2
 
 
+## The rule switches follow the settings; against the computer they show off
+## and wait.
+func _show_rules() -> void:
+	for key in rule_switches:
+		var sw: XoriaSwitch = rule_switches[key]
+		sw.disabled = vs_computer
+		sw.on = not vs_computer and settings != null and bool(settings.get(key))
+		sw.tooltip_text = RULES_LATER_VS_COMPUTER if vs_computer else _rule_name(key)
+
+
+static func _rule_name(key: String) -> String:
+	for r in RULES:
+		if r[2] == key:
+			return r[0]
+	return key
+
+
 func on_shown() -> void:
+	_show_rules()
 	start_button.grab_focus()

@@ -37,14 +37,16 @@ func _ready() -> void:
 	screens.settings.forget_pressed.connect(computer.forget_mirrow)
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
+	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
 		if screens.new_game.vs_computer:
 			session.set_computer(screens.new_game.level)
 		else:
 			session.set_local()
-		start_game(first_seat))
+		start_game(first_seat, rule_toggles()))
 	screens.menu.resume_pressed.connect(close_menu)
-	screens.menu.restart_pressed.connect(func() -> void: start_game(session.seat_of(XoriaRules.CROSS)))
+	screens.menu.restart_pressed.connect(func() -> void:
+		start_game(session.first_seat, session.toggles))
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
 	screens.menu.leave_pressed.connect(show_title)
 	play_view.menu_requested.connect(open_menu)
@@ -53,6 +55,10 @@ func _ready() -> void:
 	screens.game_over.rematch_pressed.connect(rematch)
 	screens.game_over.menu_pressed.connect(show_title)
 	screens.hud.undo_pressed.connect(undo)
+	screens.hud.swap_pressed.connect(func() -> void:
+		if not play_view.locked:
+			play_view.cancel_preview()
+			session.swap())
 	screens.hud.menu_pressed.connect(open_menu)
 	screens.hud.place_pressed.connect(func() -> void:
 		if play_view.preview_move >= 0 and not play_view.locked:
@@ -65,7 +71,7 @@ func _ready() -> void:
 	play_view.preview_changed.connect(func(mv: int, chosen: bool) -> void:
 		screens.hud.show_confirm(session, mv if chosen else -1))
 	session.move_played.connect(func(_m: int, _p: int, _b: XoriaBoard) -> void: tap())
-	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended"]:
+	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended", "sides_swapped"]:
 		session.connect(sig, func(_a = null, _b = null, _c = null) -> void: refresh_hud())
 	play_view.lock_changed.connect(func(_on: bool) -> void: refresh_hud())
 	computer.thinking_changed.connect(func(_on: bool) -> void: refresh_hud())
@@ -125,7 +131,13 @@ func show_title() -> void:
 	screens.show_screen(screens.title)
 
 
-func start_game(first_seat: int) -> void:
+## The rule toggles for a new game: the settings' between two people; all off
+## against the computer, whose search doesn't play them yet.
+func rule_toggles() -> Dictionary:
+	return {} if session.is_vs_computer() else settings.rule_toggles()
+
+
+func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 	in_game = true
 	screens.in_game = true
 	screens.hide_all()
@@ -134,7 +146,7 @@ func start_game(first_seat: int) -> void:
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	computer.new_game()
-	session.start(first_seat)
+	session.start(first_seat, toggles)
 
 
 func open_menu() -> void:
