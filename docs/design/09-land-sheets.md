@@ -35,7 +35,7 @@ The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, villa
 
 **Light shafts:** wide beams of gold light fall through the canopy and drift slowly as the clouds move. When a field is chosen, the nearest shaft swings onto it.
 
-**Fields:** nine clearings of moss and ferns with a few mushrooms, kept clear in the middle for the marks. The grid lines are soft dirt paths strewn with needles, crossed by roots, with a log step where a path climbs.
+**Fields:** nine patches of bare earth ringed with fallen needles, kept clear in the middle for the marks. The grid lines are mossy ways thick with ferns and a few mushrooms, crossed by roots, with a log step where a way climbs.
 
 **Borders:**
 

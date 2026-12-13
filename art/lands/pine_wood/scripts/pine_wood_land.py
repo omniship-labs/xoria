@@ -59,9 +59,8 @@ def material(name, picture=None, vcol=True, cutout=False, culling=True):
     return m
 
 
-INVERT = bool(os.environ.get("INVERT"))  # dirt fields with mossy ways, instead of the other way round
-GROUND = material("ground", "dirtfield.png" if INVERT else "clearing.png", vcol=False)
-PATH = material("path", "mossway.png" if INVERT else "path.png", vcol=False, cutout=True)
+GROUND = material("ground", "dirtfield.png", vcol=False)  # dirt fields (MJ), mossy ways between
+PATH = material("path", "mossway.png", vcol=False, cutout=True)
 FLOOR = material("floor", "clearing.png", vcol=False)  # the forest round the land (preview)
 TRUNK = material("bark-vcol", "bark.png")
 NEEDLES = material("needles-vcol", "needles.png", cutout=True, culling=False)  # seen from both sides

@@ -4,8 +4,8 @@
     (a Python with Pillow and numpy, such as mac-model-kit's trellis venv)
 
 Writes art/lands/pine_wood/textures/. needles: the branch picture, cut out,
-stem up. bark: the grain of the trunk picture, light so vertex colours tint it. clearing and
-path: the two approved ground pictures.
+stem up. bark: the grain of the trunk picture, light so vertex colours tint it. the ground,
+from the two approved ground pictures.
 """
 import glob, os, sys
 import numpy as np
@@ -70,20 +70,11 @@ S = 1024
 ppm = S / 12
 
 
-# The land: the two approved ground pictures, kept sharp and in their own colours.
-# clearing: one whole field (4 m). path: one stretch of path, needle litter cut ragged at both sides.
+# The land, from the two approved ground pictures.
+# clearing: the forest floor. dirtfield: a field, bare path ringed with fallen needles. mossway: between fields.
 picture("pw-tex-clearing_s103").resize((1024, 1024), Image.LANCZOS).save(os.path.join(out, "clearing.png"))
-path = np.asarray(picture("pw-tex-path_s103").resize((512, 512), Image.LANCZOS), float)
-u = np.linspace(0, 1, 512)[None, :].repeat(512, 0)
 wob = np.asarray(Image.fromarray((np.random.default_rng(5).random((34, 34)) * 255).astype(np.uint8)).resize((544, 544), Image.BICUBIC), float)[:512, :512] / 255 - 0.5
-side = np.minimum(u, 1 - u) + wob * 0.12
-needle = (path[..., 0] - path[..., 2] > 75) & (path[..., 0] > 140)  # the orange needles
-solid = (side > 0.11 + wob * 0.22) | (needle & (side > 0.008))
-trail = Image.fromarray(np.where(solid[..., None], path, (158, 120, 92)).astype(np.uint8)).convert("RGBA")
-trail.putalpha(Image.fromarray(np.where(solid, 255, 0).astype(np.uint8)))
-trail.save(os.path.join(out, "path.png"))
 
-# The grid the other way round: dirt fields ringed with fallen needles, mossy ways between.
 u = np.linspace(0, 1, 1024)
 gx, gy = np.meshgrid(u, u)
 ground = picture("pw-tex-path_s103")
