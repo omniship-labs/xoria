@@ -37,6 +37,8 @@ Every prompt is built the same way: **shared line + view words + piece line + cl
 
 ## Prompts (piece lines)
 
+**3D piece pictures (MJ, 13 Dec: "make sure that each model has details!"):** one object per picture, filling the frame, on plain white, with the surface detail spelled out (bark plates, moss, lichen, resin, needles, cones, growth rings, cracks). The tree is made both whole (`pw-piece-pine`) and as parts (`pw-part-trunk`, `pw-part-branch`) to compare in TRELLIS.2. Tall pieces are 1024 wide by 1344 high.
+
 ### 1. `pw-concept-slant` (1344×768)
 
 Land line plus the sheet's concept sketch:
@@ -69,11 +71,23 @@ Land line plus the sheet's concept sketch:
 
 ### 6b. `pw-piece-log` (1024×1024, for TRELLIS.2; no shared or closing line)
 
-> A single straight pine log with orange-brown bark and pale cut ends, lying on its side, seen at a three-quarter view from slightly above, a clean simple rounded shape, stylised like a painted game prop, isolated on a pure plain white background, soft even light, the whole log in frame with space around it.
+> A single straight pine log lying on its side, seen at a three-quarter view from slightly above. Deeply ridged orange-brown bark broken into thick scaly plates, a few patches of green moss and pale lichen on top, a bead of amber resin at one knot, two sawn-off branch stubs, and pale cut ends showing clear growth rings, radial cracks and a darker heart. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop.
 
 ### 6c. `pw-piece-round` (1024×1024, for TRELLIS.2; no shared or closing line)
 
-> A single short round section of pine log standing upright, orange-brown bark and a pale cut top showing growth rings, seen at a three-quarter view from slightly above, a clean simple rounded shape, stylised like a painted game prop, isolated on a pure plain white background, soft even light, the whole piece in frame with space around it.
+> A single short round section of pine log standing upright, seen at a three-quarter view from slightly above. Deeply ridged orange-brown bark in thick scaly plates with a strip of green moss down one side, and a pale sawn top showing tight growth rings, radial drying cracks, a darker heartwood centre and a few saw marks. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop.
+
+### 6x. `pw-piece-pine` (1024×1344, for TRELLIS.2; no shared or closing line)
+
+> One whole tall Scots pine tree, seen from the side at eye level, the full tree from roots to tip. A slightly leaning trunk with deeply ridged bark, grey-brown at the base turning warm orange higher up, moss on one side, roots spreading at the foot; clear separate tiers of drooping branches with dense layered clusters of dark green needles, a few cones, sunlit needle tips. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop.
+
+### 6x. `pw-part-trunk` (1024×1344, for TRELLIS.2; no shared or closing line)
+
+> The bare trunk of one tall Scots pine with no branches or needles at all, only short sawn branch stubs, seen from the side at eye level, roots spreading at its foot. Deeply ridged bark in thick scaly plates, grey-brown at the base turning warm orange higher up, green moss and pale lichen on one side, a resin scar. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop.
+
+### 6x. `pw-part-branch` (1024×1024, for TRELLIS.2; no shared or closing line)
+
+> One single detached pine branch cluster, a drooping bough seen from the side, a short woody stem at one end fanning into dense layered sprays of dark green pine needles, a few small brown cones hanging under it, lighter green sunlit tips. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop.
 
 ### 7. `pw-win` (1344×768, slant)
 
