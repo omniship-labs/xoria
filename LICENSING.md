@@ -30,3 +30,6 @@ Record every asset here when it is added, with enough to show its origin later (
 | --- | --- | --- | --- | --- | --- |
 | Pages screenshots (title, New game, phone title) | `site/screens/` | Captured from the game's web build by the visual tests, 12 Dec 2026 | MJ | `tests/visual/shots.mjs` | Pending |
 | Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for MJ, 12 Dec 2026 | MJ | none, hand-written SVG | Pending |
+| Pine wood concepts and 3D piece pictures | `art/pine_wood/concept/preview/`, `art/pine_wood/pieces/preview/` | Z-Image-Turbo (Apache 2.0, rev `f332072aa7`, Q4 GGUF) in ComfyUI on MJ's Mac, 12 and 13 Dec 2026 | MJ or no one | `art/prompts/pine_wood.batch.json`, seed in each file name | Concepts liked, pieces pending |
+| Key art tries | `art/key_art/preview/` | Z-Image-Turbo as above; the `grid` versions painted over a layout drawn by `art/scripts/key_art_layout.py` | MJ or no one | `art/prompts/key_art.batch.json`, seed in each file name | `key-art-v4-grid-rich_s103` liked |
+| Players (Ixen, Olu, Mirrow) and playing scenes | `art/players/preview/` | Z-Image-Turbo as above; scenes assembled by `art/scripts/players_scene.py` | MJ or no one | `art/prompts/players.batch.json`, seed 103 | Ixen v3, Olu v2, Mirrow v2 approved 13 Dec |

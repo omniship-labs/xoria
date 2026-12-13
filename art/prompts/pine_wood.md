@@ -29,7 +29,7 @@ Every prompt is built the same way: **shared line + view words + piece line + cl
 
 > Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, huge sky with towering clouds, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.
 
-**View words:** "seen from a low drone at a slant" (flights) or "seen from straight above, like a drone photo" (play views).
+**View words:** "seen from a low drone at a slant" (flights) or "orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky" (play views; the shared line drops "huge sky with towering clouds" there).
 
 **Closing line** (Art prompts):
 
@@ -43,11 +43,11 @@ Every prompt is built the same way: **shared line + view words + piece line + cl
 
 Land line plus the sheet's concept sketch:
 
-> A pine wood just after rain. Tall dark pines with orange trunks stand round nine sunlit clearings of moss and ferns, joined by soft dirt paths strewn with needles. Shafts of gold light fall through the branches onto a huge ancient pine with a painters' camp in its shade, and soft bands of mist hang between the trunks. Low through the ferns at dawn, a gold shaft on the ancient pine's trunk, canvases drying on a line, an old painter in a huge straw hat at an easel with a red squirrel on top, a painter asleep in a hammock, two small painters flicking paint at each other by the fields, and deer in the mist.
+> A pine wood just after rain. Tall dark pines with orange trunks stand round nine sunlit clearings of moss and ferns, joined by soft dirt paths strewn with needles. Shafts of gold light fall through the branches onto a giant ancient Scots pine with clear tiers of drooping needle branches and a tall orange trunk, with a painters' camp in its shade, and soft bands of mist hang between the trunks. Low through the ferns at dawn, a gold shaft on the Scots pine's orange trunk, canvases drying on a line, an old painter in a huge straw hat at an easel with a red squirrel on top, a painter asleep in a hammock, two small painters flicking paint at each other by the fields, and deer in the mist.
 
 ### 2. `pw-play-top` (1024×1024, straight-above view words)
 
-> A pine wood just after rain. Nine square sunlit clearings of moss and ferns in a neat 3 by 3 grid, divided by soft brown dirt paths strewn with pine needles and crossed by roots. Tall dark pines with orange trunks stand round the edge of the grid. One huge ancient pine crown at the north edge of the centre clearing, with a small painters' camp of easels and a canvas line in its shade. Soft bands of mist at the edges only; the clearings themselves are crisp, open and evenly lit.
+> A pine wood just after rain. Nine square sunlit clearings of moss and ferns in a neat 3 by 3 grid, divided by soft brown dirt paths strewn with pine needles and crossed by roots. Tall dark pines with orange trunks stand round the edge of the grid. One giant ancient Scots pine with clear tiers of drooping needle branches and a tall orange trunk, standing at the north edge of the centre clearing, with a small painters' camp of easels and a canvas line in its shade. Soft bands of mist at the edges only; the clearings themselves are crisp, open and evenly lit.
 
 ### 4a. `pw-tex-path` (1024×1024, no shared line: a texture, not a scene)
 

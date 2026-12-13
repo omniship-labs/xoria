@@ -1,0 +1,68 @@
+{
+ "land": "players",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, huge sky with towering clouds, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Pure cool blue and warm amber appear only in the two players' marks and the giants; the land keeps its own colours. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A gentle, friendly, peaceful mood.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "player-ixen",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft muted palette, warm light, an original world, no text, no logos. A character portrait of Ixen the Blue, a friendly spirit of the sky made completely of deep saturated blue cumulus cloud, one single colour of rich cobalt blue cloud from head to tip: a big head that is one bumpy puff of blue cumulus cloud, its face simply two calm clever eyes and a knowing smile set straight into the fluffy cloud, with a long sweeping crest of cloud billows flowing back, two arms that are billows of the same rich cobalt blue cloud ending in soft rounded mitten puffs, and a lower body that tapers into one swirling wisp of rich cobalt blue cloud, floating high in the sky. The whole figure centred, floating, in a clear pale sky with plenty of space around it."
+  },
+  {
+   "name": "player-olu",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft muted palette, warm light, an original world, no text, no logos. A character portrait of Olu the Amber, a friendly spirit of the sky made completely of deep saturated amber orange cumulus cloud, one single colour of rich glowing amber orange cloud from head to tip: a round cloud head with a gentle face of happy eyes and a big laughing smile, curly cloud hair gathered in a top knot, two arms that are billows of the same rich glowing amber orange cloud ending in soft rounded mitten puffs, and a lower body that tapers into one swirling wisp of rich glowing amber orange cloud, floating high in the sky. The whole figure centred, floating, in a clear pale sky with plenty of space around it."
+  },
+  {
+   "name": "player-mirrow",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft muted palette, warm light, an original world, no text, no logos. A character portrait of Mirrow, a small round dark grey storm cloud floating high in the clear sky, a curious little face with two big glinting eyes, one blue and one amber, two little round grey cloud puffs floating at its sides as hands, a short swirling wisp of cloud trailing below, and a faint flicker of lightning inside. The whole figure centred, floating, with plenty of open sky all around and beneath it."
+  },
+  {
+   "name": "vs-computer",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft muted palette, warm light, an original world, no text, no logos. Two giants play a board game in the sky. On the left Ixen the Blue, a storybook giant made entirely of soft cumulus cloud, shaped like a person, with a friendly round human face, kind smiling eyes, rosy cheeks, a small nose, human hands with fingers, and a body that fades into drifting cloud below the waist, softly tinted cool blue, a calm clever older friend with long wavy cloud hair swept back and a gentle knowing smile, leaning in and pressing one land with a fingertip. On the right Olu the Amber, a storybook giant made entirely of soft cumulus cloud, shaped like a person, with a friendly round human face, kind smiling eyes, rosy cheeks, a small nose, human hands with fingers, and a body that fades into drifting cloud below the waist, softly tinted warm amber, a jolly round warm-hearted friend with curly cloud hair tied in a top knot and a big laughing smile, thinking hard with chin resting on one hand, a little swirl of dark storm cloud with tiny sparks gathering above the head. Below, a floating square island holds nine colourful lands in a three by three grid, with cliffs and waterfalls, floating on a sea of clouds.",
+   "init": "xoria_board.png",
+   "mask": "xoria_sky_mask.png"
+  },
+  {
+   "name": "vs-mirrow",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft muted palette, warm light, an original world, no text, no logos. A board game in the sky. On the left Ixen the Blue, a storybook giant made entirely of soft cumulus cloud, shaped like a person, with a friendly round human face, kind smiling eyes, rosy cheeks, a small nose, human hands with fingers, and a body that fades into drifting cloud below the waist, softly tinted cool blue, a calm clever older friend with long wavy cloud hair swept back and a gentle knowing smile, resting chin on one hand and watching. On the right Mirrow, a small round dark grey storm cloud with a curious little face, two big glinting eyes, one blue and one amber, tiny wisps for hands and a faint flicker of lightning inside, now as big as the giant, leaning over the island and reaching one long wispy cloud arm down to place a move on one land. Below, a floating square island holds nine colourful lands in a three by three grid, with cliffs and waterfalls, floating on a sea of clouds.",
+   "init": "xoria_board.png",
+   "mask": "xoria_sky_mask.png"
+  },
+  {
+   "name": "mirrow-hands",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft muted palette, warm light, an original world, no text, no logos. A dark grey storm cloud floating in the sky with two small soft round puffs of fluffy grey cloud hanging just below its sides, open pale blue sky around them.",
+   "init": "xoria_mirrow.png",
+   "mask": "xoria_mirrow_mask.png"
+  },
+  {
+   "name": "board-clear",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft muted palette, warm light, an original world, no text, no logos. A wide open pale blue sky with soft fluffy white clouds and faraway snowy peaks, calm and empty sky. Below, a floating square island holds nine colourful lands in a three by three grid.",
+   "init": "xoria_board.png",
+   "mask": "xoria_sky_mask.png"
+  }
+ ]
+}
