@@ -85,12 +85,12 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 | Centre | Village green | Cottages on grassy islands in a slow braided river, plank bridges, a water mill, the warmest light in the world |
 | Middle right | Pirate cove | A sheltered bay whose fields are rafts swaying on the waves, a beached ship and a lookout post |
 | Bottom left | Blossom hills | Terraced orchards of pink cherry and white almond, drifting petals, beehives and paper lanterns |
-| Bottom centre | Jungle falls | A dense jungle of giant leaves, vines and ferns round one tall, thin waterfall |
+| Bottom centre | Jungle falls | A dense jungle of giant leaves, vines and ferns with a tall mountain and one tall, thin waterfall dropping from it |
 | Bottom right | Standing stones | A ring of stones with glowing runes on a heath at dusk, fireflies |
 
 **One continuous world.** The lands blend at every seam: ground colour, grass, trees, height and even the colour of the paths change gradually, so the ridge rises out of the pine wood and the green slopes down to the sand of the cove. Past the board, hills and forest roll on for several times its width to snowy mountains on the horizon, so the world feels far bigger than the game.
 
-**Borders vary.** Tall peaks stand only on the north rim and between the snowy ridge and cliff falls. Elsewhere a seam is a river with bridges, an old wall with a gate, hedgerows, a forest belt, a cliff edge or low foothills. The Art bible has how the blend is built.
+**Borders vary.** Tall peaks stand only on the north rim and between the snowy ridge and cliff falls, apart from the one mountain inside jungle falls. Elsewhere a seam is a river with bridges, an old wall with a gate, hedgerows, a forest belt, a cliff edge or low foothills. The Art bible has how the blend is built.
 
 **Fields grow out of the land.** Each field is a clearing kept open and evenly lit in the middle, where marks land. Its edge is a lane, path, plank walk or leaf litter that suits its land, never a line drawn on top.
 
