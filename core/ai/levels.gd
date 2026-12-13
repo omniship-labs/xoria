@@ -5,13 +5,19 @@ extends RefCounted
 
 enum Level { BEGINNER, CASUAL, STRONG, EXPERT, MIRROW }
 
-## Time budgets per move in milliseconds. **Default, to confirm.** Beginner
-## needs no thinking time.
+## Time budgets per move in milliseconds, on desktop. **Default, to confirm.**
+## Beginner needs no thinking time. Phones give Expert and Mirrow 1 s
+## (see budget_ms).
 const BUDGET_MS := {
 	Level.BEGINNER: 0,
 	Level.CASUAL: 50,
 	Level.STRONG: 300,
+	Level.EXPERT: 1500,
 }
+
+
+## Expert's and Mirrow's budget on a phone.
+const PHONE_SEARCH_MS := 1000
 
 
 ## A new player for the level, with a seed (use the same seed to replay a game).
@@ -23,10 +29,14 @@ static func make(level: Level, p_seed: int = 0) -> XoriaComputerPlayer:
 			return XoriaCasual.new(p_seed)
 		Level.STRONG:
 			return XoriaStrong.new(p_seed)
+		Level.EXPERT:
+			return XoriaExpert.new(p_seed)
 	push_error("Computer level %d isn't built yet" % level)
 	return null
 
 
 ## The thinking time for a level's move, in milliseconds.
-static func budget_ms(level: Level) -> int:
+static func budget_ms(level: Level, on_phone: bool = false) -> int:
+	if on_phone and level in [Level.EXPERT, Level.MIRROW]:
+		return PHONE_SEARCH_MS
 	return BUDGET_MS.get(level, 0)

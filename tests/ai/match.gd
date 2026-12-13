@@ -10,7 +10,7 @@ static func play_game(cross: XoriaComputerPlayer, ring: XoriaComputerPlayer,
 	var board := XoriaBoard.new_game()
 	while not board.is_over():
 		var p := cross if board.to_move == R.CROSS else ring
-		var mv := p.think(board, budget_ms)
+		var mv := p.think(board, budget_ms if budget_ms >= 0 else budget_for(p))
 		board = board.play(mv)
 		assert(board != null, "%s played an illegal move" % p.level_name)
 	return board
@@ -34,3 +34,14 @@ static func play_match(make_a: Callable, make_b: Callable, games: int,
 		else:
 			result.b += 1
 	return result
+
+
+## The level's own time budget (used when a match passes a budget of -1).
+static func budget_for(p: XoriaComputerPlayer) -> int:
+	if p is XoriaExpert:
+		return 1500
+	if p is XoriaStrong:
+		return 300
+	if p is XoriaCasual:
+		return 50
+	return 0
