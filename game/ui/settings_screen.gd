@@ -1,0 +1,333 @@
+class_name XoriaSettingsScreen
+extends Control
+## Settings (feature 13; UX spec; mockup "Settings" on MJ's canvas): a Back
+## button and the title at the top, then glass cards in two columns, one in
+## phone portrait. Look: theme, reduced motion, camera flight. Sound: sound and
+## music levels, vibration. Rules for new games: the rule toggles (issue #9),
+## the same switches as on New game.
+## Mirrow: how many of your games it has learned from, and Forget (issue #43).
+## Every change saves at once.
+
+signal back_pressed
+## The person confirmed Forget: delete Mirrow's profile.
+signal forget_pressed
+
+const FORGET := "Forget"
+const FORGET_SURE := "Tap again to forget"
+
+var settings: XoriaSettings
+
+var back_button: Button
+var theme_segments: Array[Button] = []
+var reduced_motion_switch: XoriaSwitch
+var camera_flight_switch: XoriaSwitch
+var sound_slider: HSlider
+var music_slider: HSlider
+var vibration_switch: XoriaSwitch
+## The rule switches by toggle name.
+var rule_switches := {}
+var mirrow_label: Label
+var forget_button: Button
+
+var _margin: MarginContainer
+var _grid: GridContainer
+var _left: VBoxContainer
+var _right: VBoxContainer
+var _title: Label
+## Set while controls are being filled from the settings, so they don't save.
+var _filling := false
+
+
+func _init() -> void:
+	name = "Settings"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	XoriaUI.overlay(self, 0.6)
+
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 18)
+	scroll.add_child(page)
+
+	# The title, centred, with Back at the top left.
+	var head := Control.new()
+	head.custom_minimum_size = Vector2(0, 84)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(head)
+	_title = XoriaUI.title("Settings", 44)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_title.offset_top = 22
+	head.add_child(_title)
+	back_button = XoriaUI.icon_button(XoriaIcon.BACK, "Back")
+	back_button.position = Vector2(28, 24)
+	back_button.pressed.connect(func() -> void: back_pressed.emit())
+	head.add_child(back_button)
+
+	_margin = MarginContainer.new()
+	_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_margin.add_theme_constant_override("margin_bottom", 32)
+	page.add_child(_margin)
+	_grid = GridContainer.new()
+	_grid.columns = 2
+	_grid.add_theme_constant_override("h_separation", 24)
+	_grid.add_theme_constant_override("v_separation", 24)
+	_margin.add_child(_grid)
+	_left = _column()
+	_right = _column()
+
+	_build_look()
+	_build_sound()
+	_build_rules()
+	_build_mirrow()
+	set_portrait(false)
+
+
+func _column() -> VBoxContainer:
+	var c := VBoxContainer.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.add_theme_constant_override("separation", 24)
+	_grid.add_child(c)
+	return c
+
+
+## A glass card with a section label, added to a column. Returns its column of
+## rows.
+func card(column: VBoxContainer, heading: String) -> VBoxContainer:
+	var panel := XoriaUI.glass_panel(24, 22, 26)
+	var box := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	box.content_margin_bottom = 10
+	column.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	panel.add_child(col)
+	var lbl := XoriaUI.section(heading)
+	lbl.custom_minimum_size = Vector2(0, 26)
+	col.add_child(lbl)
+	return col
+
+
+## A row under a faint line: a name, a line saying what it does, and a switch.
+func switch_row(rows: VBoxContainer, title_text: String, sub: String) -> XoriaSwitch:
+	var row := _row(rows)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 3)
+	words.add_child(XoriaUI.label(title_text, 16, XoriaPalette.CREAM, 600))
+	words.add_child(XoriaUI.label(sub, 14, XoriaPalette.MUTED))
+	row.add_child(words)
+	var sw := XoriaSwitch.new()
+	sw.tooltip_text = title_text
+	row.add_child(sw)
+	return sw
+
+
+func _row(rows: VBoxContainer) -> HBoxContainer:
+	var line := ColorRect.new()
+	line.color = XoriaPalette.DIVIDER
+	line.custom_minimum_size = Vector2(0, 1)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_child(line)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 12)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	rows.add_child(pad)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	pad.add_child(row)
+	return row
+
+
+func _build_look() -> void:
+	var rows := card(_left, "Look")
+	var seg := XoriaUI.segmented(["System", "Light", "Dark"])
+	for b in seg.get_meta("segments"):
+		theme_segments.append(b)
+	for i in theme_segments.size():
+		theme_segments[i].pressed.connect(func() -> void: _change("theme", i))
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_child(seg)
+	rows.add_child(pad)
+	reduced_motion_switch = switch_row(rows, "Reduced motion",
+		"Fades to the next land, no swaying or dips")
+	reduced_motion_switch.toggled.connect(func(on: bool) -> void: _change("reduced_motion", on))
+	camera_flight_switch = switch_row(rows, "Camera flight",
+		"The drone flies between lands after each move")
+	camera_flight_switch.toggled.connect(func(on: bool) -> void: _change("camera_flight", on))
+
+
+func _build_sound() -> void:
+	var rows := card(_left, "Sound")
+	sound_slider = _slider_row(rows, "Sound")
+	sound_slider.value_changed.connect(func(v: float) -> void: _change("sound", v / 100.0))
+	music_slider = _slider_row(rows, "Music")
+	music_slider.value_changed.connect(func(v: float) -> void: _change("music", v / 100.0))
+	vibration_switch = switch_row(rows, "Vibration", "On phones, a light tap when a mark lands")
+	vibration_switch.toggled.connect(func(on: bool) -> void: _change("vibration", on))
+
+
+## The rule toggles for new games (between two people; against the computer
+## they stay off for now).
+func _build_rules() -> void:
+	var rows := card(_right, "Rules for new games")
+	for r in XoriaNewGameScreen.RULES:
+		var key: String = r[2]
+		var sw := switch_row(rows, r[0], r[1])
+		sw.toggled.connect(func(on: bool) -> void: _change(key, on))
+		rule_switches[key] = sw
+
+
+## Mirrow learns on this device only; Forget asks once more, then starts it
+## fresh (feature 9, Privacy).
+func _build_mirrow() -> void:
+	var rows := card(_right, "Mirrow")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 4)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_child(row)
+	rows.add_child(pad)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 3)
+	mirrow_label = XoriaUI.label("", 16, XoriaPalette.CREAM, 600)
+	words.add_child(mirrow_label)
+	words.add_child(XoriaUI.label("Mirrow learns on this device only. Forget starts it fresh.", 14,
+		XoriaPalette.MUTED))
+	row.add_child(words)
+	forget_button = XoriaUI.button(FORGET, true, false, 44)
+	forget_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		forget_button.add_theme_color_override(c, XoriaPalette.DANGER)
+	forget_button.add_theme_stylebox_override("normal",
+		XoriaUI.pill(XoriaPalette.BUTTON, XoriaPalette.DANGER_EDGE, 20))
+	forget_button.add_theme_stylebox_override("hover",
+		XoriaUI.pill(XoriaPalette.BUTTON_HOVER, XoriaPalette.DANGER_EDGE, 20))
+	forget_button.pressed.connect(_on_forget)
+	row.add_child(forget_button)
+	show_mirrow(0)
+
+
+## Shows how many games Mirrow has learned from. Nothing to forget: Forget waits.
+func show_mirrow(games: int) -> void:
+	if games <= 0:
+		mirrow_label.text = "Nothing learned yet"
+	elif games == 1:
+		mirrow_label.text = "Learned from 1 of your games"
+	else:
+		mirrow_label.text = "Learned from %d of your games" % games
+	forget_button.text = FORGET
+	forget_button.disabled = games <= 0
+
+
+func _on_forget() -> void:
+	if forget_button.text != FORGET_SURE:
+		forget_button.text = FORGET_SURE
+		return
+	forget_pressed.emit()
+	show_mirrow(0)
+
+
+func _slider_row(rows: VBoxContainer, title_text: String) -> HSlider:
+	var row := _row(rows)
+	row.custom_minimum_size = Vector2(0, 30)
+	var l := XoriaUI.label(title_text, 16, XoriaPalette.CREAM, 600)
+	l.custom_minimum_size = Vector2(120, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(l)
+	var s := HSlider.new()
+	s.min_value = 0
+	s.max_value = 100
+	s.step = 1
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.custom_minimum_size = Vector2(0, 30)
+	s.focus_mode = Control.FOCUS_ALL
+	s.tooltip_text = title_text
+	_style_slider(s)
+	row.add_child(s)
+	return s
+
+
+## The mockup's slider: a 6 px track, cream where it's filled, a 22 px knob.
+static func _style_slider(s: HSlider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = XoriaPalette.SWITCH_OFF
+	track.set_corner_radius_all(3)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	var filled := track.duplicate() as StyleBoxFlat
+	filled.bg_color = XoriaPalette.PRIMARY
+	s.add_theme_stylebox_override("slider", track)
+	s.add_theme_stylebox_override("grabber_area", filled)
+	s.add_theme_stylebox_override("grabber_area_highlight", filled)
+	var knob := _knob(XoriaPalette.CREAM)
+	s.add_theme_icon_override("grabber", knob)
+	s.add_theme_icon_override("grabber_highlight", knob)
+	s.add_theme_icon_override("grabber_disabled", knob)
+
+
+static var _knob_tex: Texture2D
+
+
+static func _knob(colour: Color) -> Texture2D:
+	if _knob_tex:
+		return _knob_tex
+	var n := 22
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var c := Vector2(n, n) * 0.5
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+			img.set_pixel(x, y, Color(colour, clampf(n * 0.5 - d, 0.0, 1.0)))
+	_knob_tex = ImageTexture.create_from_image(img)
+	return _knob_tex
+
+
+## Phone portrait: one column, 12 px from each side, a smaller title.
+func set_portrait(on: bool) -> void:
+	_grid.columns = 1 if on else 2
+	var side := 12 if on else 120
+	_margin.add_theme_constant_override("margin_left", side)
+	_margin.add_theme_constant_override("margin_right", side)
+	_title.add_theme_font_size_override("font_size", 36 if on else 44)
+	back_button.position = Vector2(12, 22) if on else Vector2(28, 24)
+
+
+## Fills the controls from the settings. Changes save as they're made.
+func show_settings(s: XoriaSettings) -> void:
+	settings = s
+	_filling = true
+	for i in theme_segments.size():
+		theme_segments[i].button_pressed = i == s.theme
+	reduced_motion_switch.on = s.reduced_motion
+	camera_flight_switch.on = s.camera_flight
+	sound_slider.value = roundi(s.sound * 100)
+	music_slider.value = roundi(s.music * 100)
+	vibration_switch.on = s.vibration
+	for key in rule_switches:
+		rule_switches[key].on = bool(s.get(key))
+	_filling = false
+
+
+func _change(key: String, value: Variant) -> void:
+	if _filling or settings == null:
+		return
+	settings.set_value(key, value)
+
+
+func on_shown() -> void:
+	if settings:
+		show_settings(settings)
+	theme_segments[settings.theme if settings else 0].grab_focus()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if visible and event.pressed and event.keycode == KEY_ESCAPE:
+		back_pressed.emit()
+		get_viewport().set_input_as_handled()

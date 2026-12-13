@@ -1,0 +1,253 @@
+extends GutTest
+## Settings (issue #23, feature 13): every setting survives a restart, bad
+## files fall back to defaults, and the screen changes and applies them.
+
+const MAIN := preload("res://game/main.tscn")
+const PATH := "user://test_settings.cfg"
+
+var main: Node
+
+
+func before_each() -> void:
+	_remove(PATH)
+
+
+func after_each() -> void:
+	_remove(PATH)
+
+
+func _remove(p: String) -> void:
+	if FileAccess.file_exists(p):
+		DirAccess.remove_absolute(p)
+
+
+func _main() -> Node:
+	main = MAIN.instantiate()
+	main.settings_path = PATH
+	add_child_autofree(main)
+	return main
+
+
+func test_defaults() -> void:
+	var s := XoriaSettings.load_from(PATH)
+	assert_eq(s.theme, XoriaSettings.ThemeChoice.SYSTEM)
+	assert_true(s.camera_flight)
+	assert_false(s.reduced_motion)
+	assert_almost_eq(s.sound, 0.8, 0.001)
+	assert_almost_eq(s.music, 0.55, 0.001)
+	assert_true(s.vibration)
+
+
+func test_every_setting_survives_a_restart() -> void:
+	var s := XoriaSettings.load_from(PATH)
+	s.set_value("theme", XoriaSettings.ThemeChoice.DARK)
+	s.set_value("camera_flight", false)
+	s.set_value("reduced_motion", true)
+	s.set_value("sound", 0.3)
+	s.set_value("music", 0.0)
+	s.set_value("vibration", false)
+	var again := XoriaSettings.load_from(PATH)
+	assert_eq(again.to_dict(), s.to_dict())
+	assert_eq(again.theme, XoriaSettings.ThemeChoice.DARK)
+	assert_false(again.camera_flight)
+	assert_true(again.reduced_motion)
+	assert_almost_eq(again.sound, 0.3, 0.001)
+	assert_eq(again.music, 0.0)
+	assert_false(again.vibration)
+
+
+func test_values_are_kept_in_range() -> void:
+	var s := XoriaSettings.load_from(PATH)
+	s.set_value("sound", 4.0)
+	s.set_value("music", -1.0)
+	s.set_value("theme", 9)
+	s.set_value("nonsense", 1)
+	assert_eq(s.sound, 1.0)
+	assert_eq(s.music, 0.0)
+	assert_eq(s.theme, XoriaSettings.ThemeChoice.DARK)
+
+
+func test_a_broken_file_gives_defaults() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string("this is not a settings file [[[")
+	f.close()
+	var s := XoriaSettings.load_from(PATH)
+	assert_eq(s.to_dict(), XoriaSettings.new().to_dict())
+
+
+func test_a_bad_value_gives_that_default_only() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("settings", "camera_flight", "yes please")
+	cfg.set_value("settings", "music", 0.25)
+	cfg.save(PATH)
+	var s := XoriaSettings.load_from(PATH)
+	assert_true(s.camera_flight, "a string is not a switch: default")
+	assert_almost_eq(s.music, 0.25, 0.001)
+
+
+func test_changes_tell_listeners() -> void:
+	var s := XoriaSettings.load_from(PATH)
+	watch_signals(s)
+	s.set_value("reduced_motion", true)
+	assert_signal_emitted(s, "changed")
+
+
+func test_title_gear_opens_settings_and_back_returns() -> void:
+	_main()
+	main.screens.title.settings_button.pressed.emit()
+	assert_eq(main.screens.current, main.screens.settings)
+	main.screens.settings.back_pressed.emit()
+	assert_eq(main.screens.current, main.screens.title)
+
+
+func test_menu_opens_settings_and_back_returns_to_menu() -> void:
+	_main()
+	main.start_game(0)
+	main.open_menu()
+	main.screens.menu.settings_pressed.emit()
+	assert_eq(main.screens.current, main.screens.settings)
+	main.screens.settings.back_pressed.emit()
+	assert_eq(main.screens.current, main.screens.menu)
+
+
+func test_screen_changes_save_and_apply() -> void:
+	_main()
+	var scr: XoriaSettingsScreen = main.screens.settings
+	main.screens.show_settings(main.screens.title)
+	assert_true(scr.camera_flight_switch.on)
+	scr.camera_flight_switch.on = false
+	scr.camera_flight_switch.toggled.emit(false)
+	scr.reduced_motion_switch.on = true
+	scr.reduced_motion_switch.toggled.emit(true)
+	scr.theme_segments[2].pressed.emit()
+	scr.music_slider.value = 20
+	assert_false(main.rig.flights_enabled, "camera flight off reaches the camera")
+	assert_true(main.rig.reduced_motion, "reduced motion reaches the camera")
+	var music := AudioServer.get_bus_index(XoriaAudioLevels.MUSIC_BUS)
+	assert_gt(music, 0)
+	assert_almost_eq(AudioServer.get_bus_volume_db(music), linear_to_db(0.2), 0.01)
+	var saved := XoriaSettings.load_from(PATH)
+	assert_false(saved.camera_flight)
+	assert_true(saved.reduced_motion)
+	assert_eq(saved.theme, XoriaSettings.ThemeChoice.DARK)
+	assert_almost_eq(saved.music, 0.2, 0.001)
+
+
+func test_saved_settings_apply_at_launch() -> void:
+	var s := XoriaSettings.load_from(PATH)
+	s.set_value("camera_flight", false)
+	s.set_value("sound", 0.0)
+	_main()
+	assert_false(main.rig.flights_enabled)
+	assert_false(main.screens.settings.camera_flight_switch.on)
+	var sound := AudioServer.get_bus_index(XoriaAudioLevels.SOUND_BUS)
+	assert_true(AudioServer.is_bus_mute(sound), "zero mutes the bus")
+
+
+func test_rule_toggles_save_and_show_on_new_game() -> void:
+	_main()
+	var scr: XoriaSettingsScreen = main.screens.settings
+	main.screens.show_settings(main.screens.title)
+	var sw: XoriaSwitch = scr.rule_switches["swap_rule"]
+	assert_false(sw.disabled)
+	sw.on = true
+	sw.toggled.emit(true)
+	assert_true(XoriaSettings.load_from(PATH).swap_rule, "saved")
+	main.screens.title.play_button.pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	assert_true(ng.rule_switches["swap_rule"].on, "New game shows the same rules")
+	assert_false(ng.rule_switches["most_boards_wins"].on)
+
+
+func test_new_game_rule_switches_start_games_with_those_rules() -> void:
+	_main()
+	main.screens.title.play_button.pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	var sw: XoriaSwitch = ng.rule_switches["open_won_boards"]
+	sw.on = true
+	sw.toggled.emit(true)
+	assert_true(main.settings.open_won_boards, "New game changes the setting too")
+	ng.start_button.pressed.emit()
+	assert_true(main.session.board().open_won_boards)
+	assert_false(main.session.board().swap_rule)
+	assert_true(main.session.record.toggles["open_won_boards"])
+
+
+func test_rules_stay_off_against_the_computer() -> void:
+	_main()
+	main.settings.set_value("most_boards_wins", true)
+	main.screens.title.play_button.pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	ng.set_vs_computer(true)
+	var sw: XoriaSwitch = ng.rule_switches["most_boards_wins"]
+	assert_true(sw.disabled)
+	assert_false(sw.on)
+	assert_eq(sw.tooltip_text, XoriaNewGameScreen.RULES_LATER_VS_COMPUTER)
+	ng.set_level(XoriaComputerLevels.Level.BEGINNER)
+	ng.start_button.pressed.emit()
+	assert_false(main.session.board().most_boards_wins, "the computer doesn't play the toggles yet")
+	ng.set_vs_computer(false)
+	assert_true(ng.rule_switches["most_boards_wins"].on, "back to two players: the setting again")
+
+
+func test_swap_sides_in_a_local_game() -> void:
+	_main()
+	main.settings.set_value("swap_rule", true)
+	main.screens.title.play_button.pressed.emit()
+	main.screens.new_game.start_pressed.emit(0)
+	var hud: XoriaHud = main.screens.hud
+	assert_false(hud.swap_button.visible, "not before the first move")
+	main.session.play(40)
+	assert_false(hud.swap_button.visible, "not while the mark rises")
+	main.play_view.release_hold()
+	assert_true(hud.swap_button.visible, "Player 2 may swap now")
+	hud.swap_button.pressed.emit()
+	assert_eq(main.session.seat_marks, [XoriaRules.RING, XoriaRules.CROSS] as Array[int],
+		"Player 2 takes the cross")
+	assert_eq(main.session.seat_to_move(), 0, "Player 1, now ring, moves next")
+	assert_false(hud.swap_button.visible, "once only")
+	main.play_view.release_hold()
+	main.undo()
+	assert_eq(main.session.seat_marks, [XoriaRules.CROSS, XoriaRules.RING] as Array[int],
+		"undo swaps back")
+	assert_eq(main.session.record.move_count(), 1, "and keeps the first move")
+	main.play_view.release_hold()
+	assert_true(hud.swap_button.visible)
+
+
+func test_restart_keeps_the_rules_and_who_started() -> void:
+	_main()
+	main.settings.set_value("swap_rule", true)
+	main.screens.title.play_button.pressed.emit()
+	main.screens.new_game.start_pressed.emit(1)
+	main.session.play(40)
+	main.session.swap()
+	main.settings.set_value("swap_rule", false)
+	main.open_menu()
+	main.screens.menu.restart_pressed.emit()
+	assert_true(main.session.board().swap_rule, "the game's own rules")
+	assert_eq(main.session.seat_to_move(), 1, "the same player starts")
+
+
+func test_portrait_is_one_column() -> void:
+	_main()
+	main.screens.settings.set_portrait(true)
+	assert_eq(main.screens.settings._grid.columns, 1)
+	main.screens.settings.set_portrait(false)
+	assert_eq(main.screens.settings._grid.columns, 2)
+
+
+func test_vibration_switch_saves_and_stops_the_tap() -> void:
+	_main()
+	main.start_game(0)
+	main.session.play(40)
+	assert_eq(main.taps, 1, "a mark lands: a light tap")
+	var scr: XoriaSettingsScreen = main.screens.settings
+	main.screens.show_settings(main.screens.title)
+	assert_true(scr.vibration_switch.on)
+	scr.vibration_switch.on = false
+	scr.vibration_switch.toggled.emit(false)
+	assert_false(XoriaSettings.load_from(PATH).vibration)
+	main.start_game(0)
+	main.session.play(40)
+	assert_eq(main.taps, 1, "vibration off: no tap")

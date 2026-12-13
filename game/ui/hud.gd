@@ -13,6 +13,8 @@ signal place_pressed
 signal cancel_pressed
 signal world_pressed
 signal recentre_pressed
+## Swap rule: the player to move chose to switch sides.
+signal swap_pressed
 
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
@@ -32,6 +34,10 @@ var world_button: Button
 var recentre_button: Button
 var undo_button: Button
 var moves_button: Button
+## Swap rule: "Swap sides", at the bottom centre right after cross's first
+## move, while no move is being placed.
+var swap_button: Button
+var _can_swap := false
 var move_list: ItemList
 var _list_panel: PanelContainer
 var map_box: PanelContainer
@@ -100,6 +106,14 @@ func _init() -> void:
 	place_button.pressed.connect(func() -> void: place_pressed.emit())
 	buttons.add_child(cancel_button)
 	buttons.add_child(place_button)
+	swap_button = XoriaUI.button("Swap sides", true, false, 48)
+	swap_button.custom_minimum_size.x = 160
+	swap_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	swap_button.focus_mode = Control.FOCUS_NONE
+	swap_button.tooltip_text = "Take the cross and its first mark; the other player plays the ring"
+	swap_button.visible = false
+	swap_button.pressed.connect(func() -> void: swap_pressed.emit())
+	dock.add_child(swap_button)
 
 	# The menu button at the bottom left.
 	menu_button = XoriaUI.icon_button(XoriaIcon.MENU, "Menu")
@@ -239,6 +253,7 @@ func show_confirm(session: XoriaGameSession, move: int) -> void:
 	confirm_bar.visible = move >= 0
 	if move >= 0:
 		confirm_label.text = consequence(session, move)
+	swap_button.visible = _can_swap and not confirm_bar.visible
 
 
 ## Whose turn it is, or once the game is over, who won: "Player 1",
@@ -282,6 +297,8 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 	recentre_button.disabled = over
 	if over or locked:
 		confirm_bar.visible = false
+	_can_swap = session.can_swap() and not locked and not thinking
+	swap_button.visible = _can_swap and not confirm_bar.visible
 	move_list.clear()
 	for i in b.moves.size():
 		var mv := b.moves[i]

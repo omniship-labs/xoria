@@ -17,6 +17,10 @@ var session := XoriaGameSession.new()
 ## Plays the computer's turns when the person plays the computer.
 var computer := XoriaComputerTurn.new(session)
 var screens: XoriaScreens
+## The player's settings, loaded from the save folder at launch.
+var settings: XoriaSettings
+## Where settings are kept (tests point it elsewhere before _ready).
+var settings_path := XoriaSettings.DEFAULT_PATH
 var in_game := false
 
 
@@ -24,16 +28,25 @@ func _ready() -> void:
 	play_view.attach(session)
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
+	settings = XoriaSettings.load_from(settings_path)
+	settings.changed.connect(apply_settings)
+	apply_settings()
+	screens.settings.show_settings(settings)
+	screens.title.settings_pressed.connect(func() -> void: open_settings(screens.title))
+	screens.menu.settings_pressed.connect(func() -> void: open_settings(screens.menu))
+	screens.settings.forget_pressed.connect(computer.forget_mirrow)
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
+	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
 		if screens.new_game.vs_computer:
 			session.set_computer(screens.new_game.level)
 		else:
 			session.set_local()
-		start_game(first_seat))
+		start_game(first_seat, rule_toggles()))
 	screens.menu.resume_pressed.connect(close_menu)
-	screens.menu.restart_pressed.connect(func() -> void: start_game(session.seat_of(XoriaRules.CROSS)))
+	screens.menu.restart_pressed.connect(func() -> void:
+		start_game(session.first_seat, session.toggles))
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
 	screens.menu.leave_pressed.connect(show_title)
 	play_view.menu_requested.connect(open_menu)
@@ -42,6 +55,10 @@ func _ready() -> void:
 	screens.game_over.rematch_pressed.connect(rematch)
 	screens.game_over.menu_pressed.connect(show_title)
 	screens.hud.undo_pressed.connect(undo)
+	screens.hud.swap_pressed.connect(func() -> void:
+		if not play_view.locked:
+			play_view.cancel_preview()
+			session.swap())
 	screens.hud.menu_pressed.connect(open_menu)
 	screens.hud.place_pressed.connect(func() -> void:
 		if play_view.preview_move >= 0 and not play_view.locked:
@@ -53,7 +70,8 @@ func _ready() -> void:
 			play_view.show_turn_view(session.board()))
 	play_view.preview_changed.connect(func(mv: int, chosen: bool) -> void:
 		screens.hud.show_confirm(session, mv if chosen else -1))
-	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended"]:
+	session.move_played.connect(func(_m: int, _p: int, _b: XoriaBoard) -> void: tap())
+	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended", "sides_swapped"]:
 		session.connect(sig, func(_a = null, _b = null, _c = null) -> void: refresh_hud())
 	play_view.lock_changed.connect(func(_on: bool) -> void: refresh_hud())
 	computer.thinking_changed.connect(func(_on: bool) -> void: refresh_hud())
@@ -67,6 +85,33 @@ func _process(_delta: float) -> void:
 	if not in_game:
 		return
 	computer.update(screens.current == null and not play_view.locked and not rig.is_flying())
+
+
+## Applies the settings to the camera, the world and the sound.
+func apply_settings() -> void:
+	rig.flights_enabled = settings.camera_flight
+	rig.reduced_motion = settings.reduced_motion
+	world.set_reduced_motion(settings.reduced_motion)
+	XoriaAudioLevels.apply(settings)
+
+
+func open_settings(return_to: Control) -> void:
+	screens.settings.show_mirrow(computer.mirrow_games())
+	screens.show_settings(return_to)
+
+
+## How long the light tap lasts when a mark lands, in milliseconds.
+const TAP_MS := 30
+## Taps made, for tests (a desktop has nothing to vibrate).
+var taps := 0
+
+
+## A light tap when a mark lands, on phones, if vibration is on (feature 13).
+func tap() -> void:
+	if not settings.vibration:
+		return
+	taps += 1
+	Input.vibrate_handheld(TAP_MS, 0.4)
 
 
 func show_title() -> void:
@@ -86,7 +131,13 @@ func show_title() -> void:
 	screens.show_screen(screens.title)
 
 
-func start_game(first_seat: int) -> void:
+## The rule toggles for a new game: the settings' between two people; all off
+## against the computer, whose search doesn't play them yet.
+func rule_toggles() -> Dictionary:
+	return {} if session.is_vs_computer() else settings.rule_toggles()
+
+
+func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 	in_game = true
 	screens.in_game = true
 	screens.hide_all()
@@ -95,7 +146,7 @@ func start_game(first_seat: int) -> void:
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	computer.new_game()
-	session.start(first_seat)
+	session.start(first_seat, toggles)
 
 
 func open_menu() -> void:
