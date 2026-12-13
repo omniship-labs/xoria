@@ -13,6 +13,9 @@ extends RefCounted
 ## background just stops the frames: a threaded search keeps going and the
 ## sliced web search carries on with the next update(), so thinking resumes
 ## where it was.
+##
+## Mirrow (feature 9) learns from every finished game against the computer,
+## whatever the level, and its profile stays in the save folder on the device.
 
 ## The computer started or stopped thinking.
 signal thinking_changed(on: bool)
@@ -28,6 +31,10 @@ var task: XoriaThinkTask
 var min_think_ms := MIN_THINK_MS
 var budget_override_ms := -1
 var use_thread: Variant = null
+## Where Mirrow's profile is kept (tests point it elsewhere).
+var profile_path := XoriaMirrowProfile.DEFAULT_PATH
+## Mirrow's profile, loaded the first time it's needed.
+var profile: XoriaMirrowProfile
 ## Phones give Expert and Mirrow a shorter budget.
 var on_phone := OS.has_feature("mobile") or OS.has_feature("web_android") \
 	or OS.has_feature("web_ios")
@@ -38,8 +45,13 @@ var _started_msec := 0
 var _thinking := false
 
 
+var _learned_this_game := false
+
+
 func _init(s: XoriaGameSession) -> void:
 	session = s
+	session.started.connect(func(_b: XoriaBoard) -> void: _learned_this_game = false)
+	session.game_ended.connect(func(_w: int, _l: int, _b: XoriaBoard) -> void: learn())
 
 
 ## A new player for the session's level. Call at the start of each game.
@@ -47,7 +59,31 @@ func new_game(p_seed: int = randi()) -> void:
 	cancel()
 	player = null
 	if session.is_vs_computer():
-		player = XoriaComputerLevels.make(session.computer_level, p_seed)
+		var mirrow := session.computer_level == XoriaComputerLevels.Level.MIRROW
+		player = XoriaComputerLevels.make(session.computer_level, p_seed,
+			mirrow_profile() if mirrow else null)
+
+
+## Mirrow's profile, loaded from the save folder (a new one if there is none).
+func mirrow_profile() -> XoriaMirrowProfile:
+	if profile == null:
+		profile = XoriaMirrowProfile.load_from(profile_path)
+	return profile
+
+
+## Mirrow learns from a finished game against the computer, once per game, and
+## saves at once. Unfinished games teach it nothing.
+func learn() -> bool:
+	if _learned_this_game or not session.is_vs_computer() or not session.board().is_over():
+		return false
+	var you := session.seat_marks[1 - session.computer_seat]
+	if not mirrow_profile().learn(session.record, you):
+		return false
+	_learned_this_game = true
+	var err := profile.save(profile_path)
+	if err != OK:
+		push_warning("Couldn't save what Mirrow learned (error %d)" % err)
+	return true
 
 
 func is_thinking() -> bool:
@@ -58,7 +94,9 @@ func is_thinking() -> bool:
 func budget_ms() -> int:
 	if budget_override_ms >= 0:
 		return budget_override_ms
-	return XoriaComputerLevels.budget_ms(session.computer_level, on_phone)
+	var mirrow := session.computer_level == XoriaComputerLevels.Level.MIRROW
+	return XoriaComputerLevels.budget_ms(session.computer_level, on_phone,
+		mirrow_profile() if mirrow else null)
 
 
 ## Call once per frame. may_place: whether a mark may go down now (no flight,

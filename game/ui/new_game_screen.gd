@@ -2,8 +2,8 @@ class_name XoriaNewGameScreen
 extends Control
 ## New game: who you're playing, who starts and the rule toggles (UX spec,
 ## mockup "New game"). Two players on this device, or the computer (play mode
-## 2, issue #41) with its level cards; a friend nearby (play mode 4), Mirrow
-## and the rule toggles (issue #9) show but wait.
+## 2, issue #41) with its level cards, Mirrow among them; a friend nearby
+## (play mode 4) and the rule toggles (issue #9) show but wait.
 
 signal start_pressed(first_seat: int)
 signal back_pressed
@@ -14,13 +14,13 @@ const RULES := [
 	["Swap rule", "After the first cross, the other player may swap sides"],
 ]
 
-## The level cards: name, line under it, and the level (-1: not built yet).
+## The level cards: name, line under it, and the level.
 const LEVELS := [
 	["Beginner", "Learning the rules", XoriaComputerLevels.Level.BEGINNER],
 	["Casual", "A relaxed game", XoriaComputerLevels.Level.CASUAL],
 	["Strong", "Plays to win", XoriaComputerLevels.Level.STRONG],
 	["Expert", "Rarely slips", XoriaComputerLevels.Level.EXPERT],
-	["Mirrow", "Learns from your games", -1],
+	["Mirrow", "Learns from your games", XoriaComputerLevels.Level.MIRROW],
 ]
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
 const SEAT_WORDS_COMPUTER := ["You", "The computer"]
@@ -242,7 +242,7 @@ func set_level(lv: int) -> void:
 ## A level card: a rounded tile with the level's name and a line under it; the
 ## chosen one is cream. Mirrow has its own name type and an amber edge.
 func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -> Button:
-	var mirrow := lv < 0
+	var mirrow := lv == XoriaComputerLevels.Level.MIRROW
 	var b := Button.new()
 	b.toggle_mode = true
 	b.button_group = group
@@ -267,7 +267,6 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	var head: Label
 	if mirrow:
 		head = XoriaUI.title(name_text, 24)
-		head.add_theme_color_override("font_color", Color("ffc58f"))
 	else:
 		head = XoriaUI.label(name_text, 15, XoriaPalette.CREAM, 600)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -278,19 +277,16 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	words.add_child(head)
 	words.add_child(sub)
 	b.add_child(words)
-	if mirrow:
-		b.disabled = true
-		b.tooltip_text = "Mirrow comes later"
-	else:
-		b.toggled.connect(func(on: bool) -> void:
-			var ink := XoriaPalette.INK if on else XoriaPalette.CREAM
-			head.add_theme_color_override("font_color", ink)
-			sub.add_theme_color_override("font_color", Color(ink, 0.8))
-			if on:
-				level = lv)
-		if b.button_pressed:
-			head.add_theme_color_override("font_color", XoriaPalette.INK)
-			sub.add_theme_color_override("font_color", Color(XoriaPalette.INK, 0.8))
+	var head_off := Color("ffc58f") if mirrow else XoriaPalette.CREAM
+	var paint := func(on: bool) -> void:
+		head.add_theme_color_override("font_color", XoriaPalette.INK if on else head_off)
+		sub.add_theme_color_override("font_color",
+			Color(XoriaPalette.INK if on else XoriaPalette.CREAM, 0.8))
+	b.toggled.connect(func(on: bool) -> void:
+		paint.call(on)
+		if on:
+			level = lv)
+	paint.call(b.button_pressed)
 	return b
 
 

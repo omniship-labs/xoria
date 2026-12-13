@@ -6,6 +6,15 @@ extends GutTest
 const R = preload("res://core/rules.gd")
 const L = XoriaComputerLevels.Level
 const MAIN := preload("res://game/main.tscn")
+const PROFILE := "user://test_mirrow_profile.json"
+
+
+func before_each() -> void:
+	DirAccess.remove_absolute(PROFILE)
+
+
+func after_all() -> void:
+	DirAccess.remove_absolute(PROFILE)
 
 
 # --- The session -----------------------------------------------------------------
@@ -74,6 +83,7 @@ func _turn(level: int, first_seat: int, budget: int = 0, threads: Variant = fals
 	t.min_think_ms = 0
 	t.budget_override_ms = budget
 	t.use_thread = threads
+	t.profile_path = PROFILE
 	t.new_game(7)
 	s.start(first_seat)
 	return t
@@ -120,7 +130,7 @@ func test_thinks_for_a_moment_at_least() -> void:
 
 
 func test_every_level_answers_in_slices() -> void:
-	for level in [L.BEGINNER, L.CASUAL, L.STRONG, L.EXPERT]:
+	for level in [L.BEGINNER, L.CASUAL, L.STRONG, L.EXPERT, L.MIRROW]:
 		var t := _turn(level, 1, 30)
 		assert_true(_run(t) >= 0, "level %d" % level)
 
@@ -183,6 +193,7 @@ func _start_main(level: int, first_seat: int) -> void:
 	main.computer.min_think_ms = 0
 	main.computer.budget_override_ms = 20
 	main.computer.use_thread = false
+	main.computer.profile_path = PROFILE
 	var ng: XoriaNewGameScreen = main.screens.new_game
 	ng.set_vs_computer(true)
 	ng.set_level(level)
@@ -204,7 +215,10 @@ func test_new_game_offers_the_computer() -> void:
 	ng.set_vs_computer(true)
 	assert_true(ng._level_row.visible)
 	assert_eq(ng.level, L.STRONG, "Strong is chosen at first, as on the mockup")
-	assert_true(ng.level_cards[4].disabled, "Mirrow comes later")
+	assert_false(ng.level_cards[4].disabled, "Mirrow can be played")
+	ng.level_cards[4].button_pressed = true
+	assert_eq(ng.level, L.MIRROW)
+	ng.level_cards[2].button_pressed = true
 	assert_string_contains(ng._seat_buttons[0].text, "You")
 	assert_string_contains(ng._seat_buttons[1].text, "The computer")
 	ng.level_cards[0].button_pressed = true
@@ -284,3 +298,59 @@ func test_leaving_drops_the_search() -> void:
 	assert_true(main.computer.is_thinking())
 	main.show_title()
 	assert_false(main.computer.is_thinking())
+
+
+# --- Mirrow ------------------------------------------------------------------------
+
+func _play_out(t: XoriaComputerTurn, rng_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	for i in 200:
+		if t.session.board().is_over():
+			return
+		if t.session.is_computer_turn():
+			_run(t)
+		else:
+			var legal := t.session.board().legal_moves()
+			t.session.play(legal[rng.randi() % legal.size()])
+
+
+func test_mirrow_learns_from_finished_games_and_keeps_it() -> void:
+	var t := _turn(L.BEGINNER, 0, 0)
+	_play_out(t, 1)
+	assert_true(t.session.board().is_over())
+	assert_eq(t.profile.games_learned, 1, "a game against any level teaches Mirrow")
+	assert_true(FileAccess.file_exists(PROFILE), "saved on the device")
+	assert_false(t.learn(), "each game counts once")
+	assert_eq(XoriaMirrowProfile.load_from(PROFILE).games_learned, 1)
+
+
+func test_an_unfinished_game_teaches_nothing() -> void:
+	var t := _turn(L.BEGINNER, 0, 0)
+	t.session.play(R.move_of(4, 4))
+	_run(t)
+	assert_false(t.learn())
+	assert_false(FileAccess.file_exists(PROFILE))
+
+
+func test_two_people_teach_mirrow_nothing() -> void:
+	var s := XoriaGameSession.new()
+	s.set_local()
+	var t := XoriaComputerTurn.new(s)
+	t.profile_path = PROFILE
+	s.start(0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	while not s.board().is_over():
+		var legal := s.board().legal_moves()
+		s.play(legal[rng.randi() % legal.size()])
+	assert_false(FileAccess.file_exists(PROFILE))
+
+
+func test_mirrow_plays_with_its_profile() -> void:
+	var t := _turn(L.MIRROW, 1, -1)
+	assert_true(t.player is XoriaMirrow)
+	assert_eq(t.budget_ms(), XoriaComputerLevels.budget_ms(L.MIRROW, t.on_phone, t.profile),
+		"its thinking time follows what it has learned")
+	t.budget_override_ms = 20
+	assert_true(_run(t) >= 0)
