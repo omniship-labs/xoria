@@ -24,6 +24,7 @@ const P = preload("res://game/world/field_picker.gd")
 
 var session: XoriaGameSession
 var marks: XoriaMarks
+var land_results: XoriaLandResults
 var preview_move := -1
 var locked := false
 ## Keyboard cursor on the 9 by 9 grid.
@@ -43,6 +44,11 @@ func _ready() -> void:
 	marks = XoriaMarks.new()
 	marks.name = "MarkSet"
 	world.marks.add_child(marks)
+	land_results = XoriaLandResults.new()
+	land_results.name = "LandResults"
+	land_results.world = world
+	land_results.marks = marks
+	world.marks.add_child(land_results)
 	_cursor = _build_cursor()
 	world.effects.add_child(_cursor)
 	_cursor.visible = false
@@ -56,13 +62,14 @@ func _ready() -> void:
 ## Hooks a session to the view. The view follows its signals from then on.
 func attach(s: XoriaGameSession) -> void:
 	if session != null:
-		for sig in ["started", "move_played", "turn_changed", "undone"]:
+		for sig in ["started", "move_played", "land_closed", "turn_changed", "undone"]:
 			for c in session.get_signal_connection_list(sig):
 				if c["callable"].get_object() == self:
 					session.disconnect(sig, c["callable"])
 	session = s
 	session.started.connect(_on_started)
 	session.move_played.connect(_on_move_played)
+	session.land_closed.connect(_on_land_closed)
 	session.turn_changed.connect(_on_turn_changed)
 	session.undone.connect(_on_undone)
 
@@ -84,8 +91,9 @@ func set_locked(on: bool) -> void:
 
 func _on_started(b: XoriaBoard) -> void:
 	release_hold()
-	marks.sync_to(b)
 	world.reset_lands()
+	marks.sync_to(b)
+	land_results.sync_to(b)
 	_instant_next_view = true
 
 
@@ -94,6 +102,16 @@ func _on_move_played(move: int, player: int, _b: XoriaBoard) -> void:
 	marks.place(move, player, true)
 	# The next turn can start as the mark settles.
 	hold_for(XoriaMarks.RISE_SECONDS * 0.8)
+
+
+## A land was won or tied. If the same move wins the game, the game win plays
+## instead (Game over); otherwise the land's win or tie plays, then the flight.
+func _on_land_closed(land: int, owner: int, line: int, b: XoriaBoard) -> void:
+	if b.is_over() and b.winner == owner:
+		return
+	var seconds := land_results.play_tie(land) if owner == R.TIED \
+		else land_results.play_win(land, owner, line)
+	hold_for(seconds)
 
 
 ## Locks input and holds the next turn for at least this long.
@@ -125,8 +143,7 @@ func release_hold() -> void:
 func _on_undone(_move: int, b: XoriaBoard) -> void:
 	release_hold()
 	marks.sync_to(b)
-	for land in 9:
-		world.set_land_owner(land, b.land_owner[land])
+	land_results.sync_to(b)
 
 
 func _on_turn_changed(b: XoriaBoard) -> void:
