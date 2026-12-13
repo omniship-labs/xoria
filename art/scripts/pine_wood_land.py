@@ -62,6 +62,7 @@ def material(name, picture=None, vcol=True, cutout=False, culling=True):
 GROUND = material("ground", "ground.png", vcol=False)
 TRUNK = material("bark-vcol", "bark.png")
 NEEDLES = material("needles-vcol", "needles.png", cutout=True, culling=False)  # seen from both sides
+FERN = material("fern-vcol", "fern.png", cutout=True, culling=False)
 PLAIN = material("plain-vcol")
 
 
@@ -220,14 +221,14 @@ nav_object = place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
 # Pines where lanes cross and round the edge, small enough that their crowns stay off the marks.
 kinds = [pine(3), pine(8, 6), pine(12, 8, 38)]
-spots = [(2, 2), (-2, -2), (2, -2),
-         (-5.3, 2), (5.3, 2), (-5.3, -2), (5.3, -2), (-2, 5.3), (2, 5.3), (-2, -5.3), (2, -5.3),
+# Only round the edge, as in the painting, so no trunk or crown hides a field.
+spots = [(-5.3, 2), (5.3, 2), (-5.3, -2), (5.3, -2), (-2, 5.3), (2, 5.3),
          (-5.4, 5.4), (5.4, 5.4), (-5.4, -5.4), (5.4, -5.4)]
 for i, (x, y) in enumerate(spots):
-    k = rng.uniform(0.24, 0.29)
+    k = rng.uniform(0.24, 0.29) * (0.72 if y < -5 else 1)  # low in front, so the board shows
     place(f"tree_{i}", kinds[i % 3], (x, y, height(x, y) - 0.02), rng.uniform(0, 6.28), (k, k, k * rng.uniform(0.95, 1.15)))
 # The Old Pine, at the north-west corner of the centre field: far taller than the rest.
-place("old_pine", pine(30, 9, 46), (-2.05, 2.05, 0.05), 0.7, (0.36, 0.36, 0.66))
+place("old_pine", pine(30, 9, 46), (-2.05, 2.05, 0.05), 0.7, (0.42, 0.42, 0.68))
 
 
 def blob(name, radius, colour, squash=0.7, seed=1):
@@ -308,6 +309,127 @@ box(camp, (-1.55, 1.72, 0.07), (0.07, 0.07, 0.08), linear((236, 138, 48)))
 box(camp, (-1.55, 1.72, 0.19), (0.13, 0.13, 0.11), linear((70, 74, 80)))
 place("painters_camp", camp.mesh("camp"))
 
+
+
+# Painted ferns and juniper bushes: cards, so the brushwork stays sharp.
+def frond_clump(seed, n=7):
+    r = random.Random(seed)
+    s = Shape()
+    for i in range(n):
+        a = i * 2 * math.pi / n + r.uniform(-0.3, 0.3)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-out.y, out.x, 0))
+        length = r.uniform(0.42, 0.62)
+        mid = out * length * 0.5 + Vector((0, 0, length * r.uniform(0.45, 0.65)))
+        tip = out * length + Vector((0, 0, length * r.uniform(0.15, 0.35)))
+        w = length * 0.24
+        tone = r.uniform(0.8, 1.1)
+        t = (tone, tone, tone)
+        up = [Vector((0, 0, 1))] * 4
+        s.face([side * w * 0.3, -side * w * 0.3, mid - side * w, mid + side * w], FERN, t,
+               [(0.65, 0), (0.35, 0), (0, 0.55), (1, 0.55)], up)
+        s.face([mid + side * w, mid - side * w, tip - side * w * 0.5, tip + side * w * 0.5], FERN, t,
+               [(1, 0.55), (0, 0.55), (0.2, 1), (0.8, 1)], up)
+    return s.mesh(f"frond{seed}")
+
+
+def bush(seed, cards=22):
+    r = random.Random(seed)
+    s = Shape()
+    for k in range(cards):
+        a = k * 2.39996
+        d = math.sqrt((k + 0.5) / cards)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-out.y, out.x, 0))
+        mid = out * d * 0.32 + Vector((0, 0, 0.12 + 0.3 * (1 - d * d) * r.uniform(0.4, 1)))
+        size = r.uniform(0.3, 0.42)
+        down = (out + Vector((0, 0, r.uniform(-0.6, 0.1)))).normalized()
+        base = mid - down * size * 0.5
+        pts = [base + side * size * 0.5, base - side * size * 0.5, base - side * size * 0.5 + down * size,
+               base + side * size * 0.5 + down * size]
+        tone = r.uniform(0.6, 1.0)
+        s.face(pts, NEEDLES, (tone, tone, tone * 0.85), [(1, 1), (0, 1), (0, 0), (1, 0)],
+               [(p + Vector((0, 0, 0.2))).normalized() for p in pts])
+    return s.mesh(f"bush{seed}")
+
+
+def log_mesh(length, radius, moss=True):
+    s = Shape()
+    a, b = Vector((-length / 2, 0, radius)), Vector((length / 2, 0, radius))
+    tube(s, a, b, radius, radius * 0.9, 8, TRUNK, (0.11, 0.07, 0.045), (0.16, 0.09, 0.05))
+    for end, rr in ((a, radius), (b, radius * 0.9)):
+        ring = [end + Vector((0, math.cos(t) * rr, math.sin(t) * rr)) for t in (2 * math.pi * i / 8 for i in range(8))]
+        s.face(ring if end.x > 0 else ring[::-1], PLAIN, linear((196, 148, 92)))
+    if moss:
+        for x in (-length * 0.2, length * 0.15):
+            box(s, (x, 0, radius * 1.93), (length * 0.2, radius * 1.1, radius * 0.22), linear((108, 142, 52)))
+    return s.mesh("log")
+
+
+def mushrooms(seed):
+    r = random.Random(seed)
+    s = Shape()
+    for i in range(4):
+        c = Vector((r.uniform(-0.14, 0.14), r.uniform(-0.14, 0.14), 0))
+        h, cap = r.uniform(0.07, 0.13), r.uniform(0.045, 0.075)
+        tube(s, c, c + Vector((0, 0, h)), 0.018, 0.014, 4, PLAIN, linear((236, 226, 204)), linear((236, 226, 204)))
+        colour = linear((204, 84, 48)) if seed % 2 else linear((226, 196, 150))
+        ring = [c + Vector((math.cos(t) * cap, math.sin(t) * cap, h)) for t in (2 * math.pi * j / 6 for j in range(6))]
+        for j in range(6):
+            s.face([ring[j], ring[(j + 1) % 6], c + Vector((0, 0, h + cap * 0.6))], PLAIN, colour)
+    return s.mesh("mushrooms")
+
+
+def scatter(mesh, count, name, lo=1.75, size=(0.7, 1.0), margin=5.6, sink=0.0):
+    done = 0
+    while done < count:
+        x, y = rng.uniform(-margin, margin), rng.uniform(-margin, margin)
+        if clear_of_fields(x, y) < lo or math.hypot(x + 2.05, y - 2.05) < 0.5:
+            continue
+        k = rng.uniform(*size)
+        place(f"{name}_{done}", mesh[done % len(mesh)], (x, y, height(x, y) - sink), rng.uniform(0, 6.28), (k, k, k))
+        done += 1
+
+
+scatter([frond_clump(41), frond_clump(42, 6), frond_clump(43, 8)], 60, "fern", size=(0.65, 1.05))
+scatter([bush(51), bush(52, 16)], 22, "bush", lo=2.1, size=(0.7, 1.1))
+scatter([mushrooms(1), mushrooms(2)], 14, "shroom", size=(0.8, 1.2))
+scatter([rocks[0], rocks[1]], 16, "pebble", size=(0.35, 0.7))
+for i, (x, y, turn, length) in enumerate(((2.05, -4.2, 1.5, 1.3), (-4.1, -2.0, 0.1, 1.5), (4.3, 2.05, -0.12, 1.2), (-2.0, 4.6, 1.62, 1.0))):
+    place(f"log_{i}", log_mesh(length, 0.13), (x, y, 0.0), turn)
+stump = Shape()
+tube(stump, (0, 0, 0), (0, 0, 0.26), 0.2, 0.16, 8, TRUNK, (0.11, 0.07, 0.045), (0.16, 0.09, 0.05))
+stump.face([Vector((math.cos(t) * 0.16, math.sin(t) * 0.16, 0.26)) for t in (2 * math.pi * i / 8 for i in range(8))], PLAIN, linear((196, 148, 92)))
+stump_mesh = stump.mesh("stump")
+for i, (x, y) in enumerate(((2.35, 5.0), (-4.7, -2.25), (5.1, -1.75), (-1.55, 1.45))):
+    place(f"stump_{i}", stump_mesh, (x, y, 0.0), i)
+
+# The Old Pine's great roots, running out along the paths.
+roots_shape = Shape()
+foot = Vector((-2.05, 2.05, 0.0))
+for i, (ax, ay, reach) in enumerate(((1, 0, 1.3), (-1, 0, 1.25), (0, 1, 1.2), (0, -1, 1.1), (0.7, -0.7, 0.55), (-0.7, 0.7, 0.6))):
+    d = Vector((ax, ay, 0)).normalized()
+    side = Vector((-d.y, d.x, 0))
+    p0 = foot + d * 0.12 + Vector((0, 0, 0.22))
+    p1 = foot + d * reach * 0.5 + side * 0.1 + Vector((0, 0, 0.09))
+    p2 = foot + d * reach - side * 0.05 + Vector((0, 0, -0.01))
+    tube(roots_shape, p0, p1, 0.14, 0.08, 6, TRUNK, (0.13, 0.075, 0.045), (0.11, 0.07, 0.045))
+    tube(roots_shape, p1, p2, 0.08, 0.02, 6, TRUNK, (0.11, 0.07, 0.045), (0.09, 0.06, 0.04))
+place("old_pine_roots", roots_shape.mesh("roots"))
+
+# More of the painters' camp: a canvas awning, a second line of paintings, paint pots.
+more = Shape()
+for px, py, h in ((-2.75, 1.95, 0.8), (-2.35, 2.35, 0.8), (-3.05, 2.25, 0.58), (-2.65, 2.65, 0.58)):
+    tube(more, (px, py, 0), (px, py, h), 0.025, 0.02, 4, PLAIN, WOOD, WOOD)
+awning = [Vector((-2.77, 1.91, 0.81)), Vector((-2.31, 2.37, 0.81)), Vector((-2.65, 2.69, 0.59)), Vector((-3.09, 2.23, 0.59))]
+more.face(awning, PLAIN, linear((214, 120, 74)))
+more.face(awning[::-1], PLAIN, linear((180, 96, 60)))
+for i in range(5):
+    x = -1.7 + 0.12 * i
+    tube(more, (x, 1.5 + 0.03 * (i % 2), 0), (x, 1.5 + 0.03 * (i % 2), 0.08), 0.035, 0.035, 6, PLAIN, paints[i % 3], paints[i % 3])
+    more.face([Vector((x + 0.035 * math.cos(t), 1.5 + 0.03 * (i % 2) + 0.035 * math.sin(t), 0.081)) for t in (2 * math.pi * j / 6 for j in range(6))], PLAIN, paints[(i + 1) % 3])
+place("painters_awning", more.mesh("awning"))
+
 bpy.context.view_layer.update()
 total = 0
 for o in scene.collection.objects:
@@ -357,12 +479,139 @@ for field, kind in ((0, "cross"), (4, "ring"), (8, "cross"), (2, "ring")):
 for o in new:
     o.hide_render = True
 
+# ---- Preview only, never exported: what the game adds round a land (forest, grass, mist, light). ----
+def only(name, mesh, at, turn=0.0, scale=1.0, sz=1.0):
+    return place(name, mesh, at, turn, (scale, scale, scale * sz), None)
+
+
+skirt = Shape()
+for x0 in range(-48, 48, 6):
+    for y0 in range(-30, 66, 6):
+        if -6 <= x0 < 6 and -6 <= y0 < 6:
+            continue
+        uv = [(0.04, 0.70), (0.29, 0.70), (0.29, 0.96), (0.04, 0.96)]
+        turn = rng.randrange(4)
+        skirt.face([(x0, y0, -0.03), (x0 + 6, y0, -0.03), (x0 + 6, y0 + 6, -0.03), (x0, y0 + 6, -0.03)], GROUND,
+                   (1, 1, 1), uv[turn:] + uv[:turn])
+only("skirt", skirt.mesh("skirt"), (0, 0, 0))
+taken = []
+i = 0
+while i < 520:
+    x, y = rng.uniform(-36, 36), rng.uniform(-14, 50)
+    edge = max(abs(x), abs(y))
+    if edge < 7.2 or (y < -6.5 and abs(x) < 9) or any((x - a) ** 2 + (y - b) ** 2 < 2.2 for a, b in taken):
+        continue
+    taken.append((x, y))
+    k = rng.uniform(0.34, 0.5) * (0.55 + 0.45 * min(1, abs(x) / 16) if y > 8 else 1)
+    only(f"wood_{i}", kinds[i % 3], (x, y, 0), rng.uniform(0, 6.28), k, rng.uniform(0.95, 1.2))
+    i += 1
+tuft = Shape()
+for k in range(5):
+    a = k * 1.3
+    d_, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0)) * 0.018
+    base = d_ * 0.04
+    tip = d_ * 0.13 + Vector((0, 0, 0.17))
+    col = linear((150, 186, 70)) if k % 2 else linear((116, 158, 56))
+    tuft.face([base + side, base - side, tip], PLAIN, col)
+    tuft.face([tip, base - side, base + side], PLAIN, col)
+tuft_mesh = tuft.mesh("tuft")
+n = 0
+while n < 2600:
+    x, y = rng.uniform(-9, 9), rng.uniform(-9, 9)
+    inside = max(abs(x), abs(y)) < 6
+    lane = min(min(abs(x - c) for c in (-6, -2, 2, 6)), min(abs(y - c) for c in (-6, -2, 2, 6))) < 0.45
+    if inside and (lane or clear_of_fields(x, y) < 1.55):
+        continue
+    only(f"tuft_{n}", tuft_mesh, (x, y, height(x, y) if inside else 0), rng.uniform(0, 6.28), rng.uniform(0.6, 1.2))
+    n += 1
+
+
+def soft(name, colour, strength, streaks=False):
+    """A see-through glowing material that fades to nothing at a card's edges."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.surface_render_method = "BLENDED"
+    n_, link = m.node_tree.nodes, m.node_tree.links.new
+    n_.remove(n_["Principled BSDF"])
+    uv = n_.new("ShaderNodeUVMap")
+    sub = n_.new("ShaderNodeVectorMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = (0.5, 0.5, 0)
+    link(uv.outputs["UV"], sub.inputs[0])
+    length = n_.new("ShaderNodeVectorMath")
+    length.operation = "LENGTH"
+    link(sub.outputs[0], length.inputs[0])
+    fade = n_.new("ShaderNodeMapRange")
+    fade.interpolation_type = "SMOOTHSTEP"
+    fade.inputs["From Min"].default_value, fade.inputs["From Max"].default_value = 0.5, 0.05
+    link(length.outputs["Value"], fade.inputs["Value"])
+    noise_ = n_.new("ShaderNodeTexNoise")
+    noise_.inputs["Scale"].default_value = 0.35
+    pos = n_.new("ShaderNodeNewGeometry")
+    link(pos.outputs["Position"], noise_.inputs["Vector"])
+    mul = n_.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    link(fade.outputs["Result"], mul.inputs[0])
+    link(noise_.outputs["Fac"], mul.inputs[1])
+    amount = n_.new("ShaderNodeMath")
+    amount.operation = "MULTIPLY"
+    amount.inputs[1].default_value = strength
+    link(mul.outputs[0], amount.inputs[0])
+    clear, glow, mix = n_.new("ShaderNodeBsdfTransparent"), n_.new("ShaderNodeEmission"), n_.new("ShaderNodeMixShader")
+    glow.inputs["Color"].default_value = (*colour, 1)
+    link(amount.outputs[0], mix.inputs["Fac"])
+    link(clear.outputs[0], mix.inputs[1])
+    link(glow.outputs[0], mix.inputs[2])
+    link(mix.outputs[0], n_["Material Output"].inputs["Surface"])
+    return m
+
+
+def card(name, mat, centre, width, height_, direction=None):
+    c = Vector(centre)
+    up = Vector(direction).normalized() if direction else Vector((0, 0, 1))
+    side = Vector((1, 0, 0))
+    s = Shape()
+    pts = [c - side * width / 2 - up * height_ / 2, c + side * width / 2 - up * height_ / 2,
+           c + side * width / 2 + up * height_ / 2, c - side * width / 2 + up * height_ / 2]
+    s.face(pts, mat, (1, 1, 1), [(0, 0), (1, 0), (1, 1), (0, 1)])
+    o = only(name, s.mesh(name), (0, 0, 0))
+    o.visible_shadow = False
+    return o
+
+
+mist = soft("mist", linear((206, 216, 222)), 1.5)
+for i, (y, z, count) in enumerate(((10, 1.0, 9), (17, 1.6, 10), (27, 2.2, 10), (40, 3.0, 9))):
+    for k in range(count):
+        card(f"mist_{i}_{k}", mist, (rng.uniform(-32, 32), y + rng.uniform(-2, 2), z + 1.6), rng.uniform(9, 16), rng.uniform(2.4, 3.6))
+shaft = soft("shaft", linear((255, 214, 128)), 0.42)
+for i, (x, y, w) in enumerate(((-3.6, 4.0, 1.5), (-1.9, 3.0, 0.9), (0.4, 5.5, 2.0), (-5.0, 1.0, 1.1))):
+    card(f"shaft_{i}", shaft, (x, y, 3.6), w, 9.0, (-0.45, 0, 1))
+hills = Shape()
+for i in range(40):
+    x = -100 + i * 5
+    h0, h1 = (4 + 2.4 * math.sin(j * 0.55) + 1.2 * math.sin(j * 1.3) for j in (i, i + 1))
+    hills.face([(x, 64, -1), (x + 5, 64, -1), (x + 5, 64, h1), (x, 64, h0)], PLAIN, linear((112, 140, 166)))
+only("hills", hills.mesh("hills"), (0, 0, 0))
+
 scene.render.engine = "BLENDER_EEVEE"
 scene.view_settings.view_transform = "Standard"
 world = bpy.data.worlds.new("w")
 world.use_nodes = True
 bg = world.node_tree.nodes["Background"]
 bg.inputs["Color"].default_value = (0.55, 0.66, 0.78, 1)
+coords = world.node_tree.nodes.new("ShaderNodeTexCoord")
+stretch = world.node_tree.nodes.new("ShaderNodeMapping")
+stretch.inputs["Scale"].default_value = (1.6, 1.6, 5.0)
+clouds = world.node_tree.nodes.new("ShaderNodeTexNoise")
+clouds.inputs["Scale"].default_value, clouds.inputs["Detail"].default_value = 1.6, 7
+ramp = world.node_tree.nodes.new("ShaderNodeValToRGB")
+ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.46, (*linear((148, 182, 208)), 1)
+ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.62, (*linear((246, 232, 208)), 1)
+wl = world.node_tree.links.new
+wl(coords.outputs["Generated"], stretch.inputs["Vector"])
+wl(stretch.outputs["Vector"], clouds.inputs["Vector"])
+wl(clouds.outputs["Fac"], ramp.inputs["Fac"])
+wl(ramp.outputs["Color"], bg.inputs["Color"])
 bg.inputs["Strength"].default_value = 0.85
 scene.world = world
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
@@ -373,14 +622,14 @@ cam = bpy.data.cameras.new("cam")
 camera = bpy.data.objects.new("cam", cam)
 scene.collection.objects.link(camera)
 scene.camera = camera
-for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant", 58, (1600, 1000), 0.9, None)):
+for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant", 71, (1600, 960), 2.6, None)):
     t = math.radians(tilt)
     camera.rotation_euler = (t, 0, 0)
     if ortho:
         cam.type, cam.ortho_scale, dist = "ORTHO", ortho, 30
     else:
-        cam.type, cam.lens, dist = "PERSP", 55, 21
-    camera.location = (0, -dist * math.sin(t), look + dist * math.cos(t))
+        cam.type, cam.lens, dist = "PERSP", 36, 20
+    camera.location = (0, -dist * math.sin(t) + (1.0 if name == "slant" else 0), look + dist * math.cos(t))
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.filepath = os.path.join(repo, f"art/pine_wood/concept/preview/pine_wood_3d_{name}.png")
     bpy.ops.render.render(write_still=True)

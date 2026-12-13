@@ -9,7 +9,7 @@ whole 12 m land seen from above, moss clearings and needle paths on the field li
 """
 import glob, os, sys
 import numpy as np
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 pics = sys.argv[1]
 repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -135,4 +135,20 @@ for axis in (0, 1):
     a = cover[axis][..., None]
     ground = ground * (1 - a) + dirt[axis] * np.array([1.12, 1.05, 0.95]) * a
 Image.fromarray(np.clip(ground, 0, 255).astype(np.uint8)).save(os.path.join(out, "ground.png"))
+# Fern frond: stem at the bottom of the picture, leaflets getting smaller towards the tip.
+F = 4  # drawn large and shrunk, for clean edges
+fr = Image.new("RGBA", (256 * F, 512 * F), (86, 128, 48, 0))
+d = ImageDraw.Draw(fr)
+r = np.random.default_rng(5)
+for i in range(17):
+    t = i / 17
+    y = (500 - 470 * t) * F
+    length = (118 * (1 - t) ** 0.8 + 10) * F
+    for side in (-1, 1):
+        green = np.array([74, 122, 44]) + (np.array([172, 200, 84]) - np.array([74, 122, 44])) * (0.25 + 0.75 * t) * r.uniform(0.75, 1.15)
+        col = tuple(int(c) for c in np.clip(green, 0, 255)) + (255,)
+        x0, x1, rise = 128 * F, 128 * F + side * length, 34 * F * (1 - t * 0.5)
+        d.polygon([(x0, y), (x0 + side * length * 0.45, y - rise - 13 * F), (x1, y - rise), (x0 + side * length * 0.5, y - rise * 0.25 + 6 * F)], fill=col)
+d.line([(128 * F, 510 * F), (128 * F, 24 * F)], fill=(98, 108, 46, 255), width=5 * F)
+fr.resize((256, 512), Image.LANCZOS).save(os.path.join(out, "fern.png"))
 print("textures written to", out)
