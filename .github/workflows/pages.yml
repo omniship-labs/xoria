@@ -1,0 +1,79 @@
+# Deploy the GitHub Pages info site through GitHub Actions (no gh-pages branch).
+#
+# MJ, 12 Dec 2026: the info site can go live now, but the playable game is not
+# hosted anywhere until 1.0.0 (builds ship only as GitHub Releases). So:
+#   /xoria/          site/ (pitch, screenshots, press kit, links to source and
+#                    Releases), plus omniship-project.json for the org homepage
+#   /xoria/play/     only from v1.0.0: the web build of the latest published
+#                    stable Release (1.0.0 or later)
+# Lives at https://omniship.dev/xoria/ (the org's custom Pages domain).
+# An Actions deploy replaces the whole site, so every run rebuilds all of it.
+name: Deploy Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'project.config.json'
+      - 'tools/web/**'
+      - '.github/workflows/pages.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Info site
+        run: |
+          mkdir -p _site
+          cp -r site/. _site/
+          rm -f _site/.gdignore
+          python3 tools/web/write_manifest.py _site
+          touch _site/.nojekyll
+
+      - name: Game at /play/ from the latest 1.0.0+ Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG=$(gh release list --repo "$REPO" --exclude-drafts --exclude-pre-releases --limit 20 \
+            --json tagName --jq '[.[] | select(.tagName | test("^v[1-9][0-9]*\\.[0-9]+\\.[0-9]+$"))][0].tagName // ""')
+          if [ -n "$TAG" ] && gh release download "$TAG" --repo "$REPO" --pattern 'xoria-*-web.zip' --dir dl; then
+            mkdir -p _site/play
+            unzip -q dl/*.zip -d _site/play
+            echo "Game: $TAG at /play/" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No v1.0.0+ Release yet, so the game is not hosted; info site only." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          find _site -maxdepth 2 | sort
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

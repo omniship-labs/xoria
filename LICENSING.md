@@ -27,3 +27,5 @@ Record every asset here when it is added, with enough to show its origin later (
 
 | Asset | Path | Made by or from | Licence or owner | Prompt, seed or link | Approved by MJ |
 | --- | --- | --- | --- | --- | --- |
+| Pages screenshots (title, New game, phone title) | `site/screens/` | Captured from the game's web build by the visual tests, 12 Dec 2026 | MJ | `tests/visual/shots.mjs` | Pending |
+| Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for MJ, 12 Dec 2026 | MJ | none, hand-written SVG | Pending |

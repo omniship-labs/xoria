@@ -1,0 +1,189 @@
+# Shared build for every channel: runs the tests, stamps the version and
+# exports Xoria with the presets in export_presets.cfg.
+#
+# Only callable via workflow_call (same shape as eyeread.in's build-app.yml):
+#   test     → build.yml, on every PR and push to main (usually web only)
+#   nightly  → nightly.yml, the daily test prerelease
+#   stable   → release.yml, on a vX.Y.Z tag
+#
+# Every target exports on one Linux runner: Godot builds web, macOS, Windows
+# and Linux from Linux, so no macOS or Windows runner is needed.
+#
+# Output: one artifact named xoria-<channel> holding
+#   xoria-<version>-web.zip, -macos.zip, -windows-x86_64.zip, -linux-x86_64.zip
+#
+# Signing: none yet. macOS builds are ad-hoc signed (Gatekeeper asks on first
+# open), Windows builds are unsigned (SmartScreen asks). When an Apple
+# Developer ID or Windows signing account exists, add its secrets to the
+# `release` and `nightly` environments and wire the signing step here.
+name: Build Xoria (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      channel:
+        description: test, nightly or stable.
+        required: true
+        type: string
+      version:
+        description: Version to stamp. Empty means <latest stable>-dev.<run>.<sha>.
+        required: false
+        type: string
+        default: ''
+      targets:
+        description: web, or all (web, macOS, Windows, Linux).
+        required: false
+        type: string
+        default: all
+      run-tests:
+        description: Run the GUT tests first (callers that already ran them pass false).
+        required: false
+        type: boolean
+        default: true
+      retention-days:
+        description: How long to keep the artifact.
+        required: false
+        type: number
+        default: 7
+    outputs:
+      version:
+        description: The version that was stamped.
+        value: ${{ jobs.export.outputs.version }}
+      built:
+        description: true when there was something to export (false at a commit without export_presets.cfg).
+        value: ${{ jobs.export.outputs.built }}
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  test:
+    if: inputs.run-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+      - name: Import project
+        run: godot --headless --import --path . || true
+      - name: Run tests
+        run: godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+
+  export:
+    needs: test
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      built: ${{ steps.presets.outputs.found }}
+    env:
+      PROJECT_DIR: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check for export presets
+        id: presets
+        run: |
+          if [ -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No export_presets.cfg at this commit, so there is nothing to build."
+          fi
+
+      - name: Find latest stable version
+        id: latest
+        if: steps.presets.outputs.found == 'true' && inputs.version == ''
+        uses: ./.github/actions/latest-stable-version
+
+      - name: Resolve version
+        id: version
+        if: steps.presets.outputs.found == 'true'
+        env:
+          GIVEN: ${{ inputs.version }}
+          BASE: ${{ steps.latest.outputs.version }}
+        run: |
+          if [ -n "$GIVEN" ]; then
+            VERSION="$GIVEN"
+          else
+            VERSION="${BASE}-dev.${GITHUB_RUN_NUMBER}.$(git -C "$PROJECT_DIR" rev-parse --short=7 HEAD)"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building Xoria $VERSION (${{ inputs.channel }})" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: ./.github/actions/setup-godot
+        if: steps.presets.outputs.found == 'true'
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: 'true'
+
+      - name: Stamp version
+        if: steps.presets.outputs.found == 'true'
+        run: python3 tools/ci/stamp_version.py "${{ steps.version.outputs.version }}" "$PROJECT_DIR/project.godot"
+
+      - name: Import project
+        if: steps.presets.outputs.found == 'true'
+        run: godot --headless --import --path "$PROJECT_DIR" || true
+
+      - name: Export
+        if: steps.presets.outputs.found == 'true'
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          # build/ sits inside the project, so keep Godot from importing what
+          # it writes there.
+          mkdir -p build/web build/macos build/windows build/linux
+          touch build/.gdignore
+          export_one() {
+            echo "::group::Export $1"
+            godot --headless --path . --export-release "$1" "$2"
+            echo "::endgroup::"
+            test -e "$2" || { echo "::error::Export $1 produced no $2"; exit 1; }
+          }
+          export_one Web build/web/index.html
+          if [ "$TARGETS" = "all" ]; then
+            export_one macOS build/macos/Xoria.zip
+            export_one Windows build/windows/Xoria.exe
+            export_one Linux build/linux/Xoria.x86_64
+          fi
+
+      - name: Signing
+        if: steps.presets.outputs.found == 'true'
+        run: |
+          echo "::notice::Unsigned build: macOS is ad-hoc signed and Windows is unsigned. See the header of build-xoria.yml."
+
+      - name: Package
+        if: steps.presets.outputs.found == 'true'
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          mkdir -p dist
+          (cd build/web && zip -qr "../../dist/xoria-${VERSION}-web.zip" .)
+          if [ "$TARGETS" = "all" ]; then
+            cp build/macos/Xoria.zip "dist/xoria-${VERSION}-macos.zip"
+            (cd build/windows && zip -q "../../dist/xoria-${VERSION}-windows-x86_64.zip" Xoria.exe)
+            chmod +x build/linux/Xoria.x86_64
+            (cd build/linux && zip -q "../../dist/xoria-${VERSION}-linux-x86_64.zip" Xoria.x86_64)
+          fi
+          ls -la dist
+          { echo; echo '| File | Size |'; echo '| --- | --- |'; } >> "$GITHUB_STEP_SUMMARY"
+          for f in dist/*; do echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"; done
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.presets.outputs.found == 'true'
+        with:
+          name: xoria-${{ inputs.channel }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}
