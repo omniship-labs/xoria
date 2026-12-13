@@ -8,6 +8,7 @@ var title: XoriaTitleScreen
 var new_game: XoriaNewGameScreen
 var menu: XoriaMenuScreen
 var rules: XoriaRulesScreen
+var game_over: XoriaGameOverScreen
 var current: Control
 ## Where Rules goes back to.
 var _rules_return: Control
@@ -22,7 +23,8 @@ func _init() -> void:
 	new_game = XoriaNewGameScreen.new()
 	menu = XoriaMenuScreen.new()
 	rules = XoriaRulesScreen.new()
-	for s in [title, new_game, menu, rules]:
+	game_over = XoriaGameOverScreen.new()
+	for s in [title, new_game, menu, rules, game_over]:
 		s.visible = false
 		add_child(s)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
@@ -30,7 +32,7 @@ func _init() -> void:
 
 ## Shows one screen (or none, for the play view).
 func show_screen(screen: Control) -> void:
-	for s in [title, new_game, menu, rules]:
+	for s in [title, new_game, menu, rules, game_over]:
 		s.visible = s == screen
 	current = screen
 	if screen and screen.has_method("on_shown"):
