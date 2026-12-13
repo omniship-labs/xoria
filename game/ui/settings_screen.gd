@@ -3,7 +3,8 @@ extends Control
 ## Settings (feature 13; UX spec; mockup "Settings" on MJ's canvas): a Back
 ## button and the title at the top, then glass cards in two columns, one in
 ## phone portrait. Look: theme, reduced motion, camera flight. Sound: sound and
-## music levels, vibration. Rules for new games: the rule toggles, which wait on issue #9.
+## music levels, vibration. Rules for new games: the rule toggles (issue #9),
+## the same switches as on New game.
 ## Mirrow: how many of your games it has learned from, and Forget (issue #43).
 ## Every change saves at once.
 
@@ -23,6 +24,8 @@ var camera_flight_switch: XoriaSwitch
 var sound_slider: HSlider
 var music_slider: HSlider
 var vibration_switch: XoriaSwitch
+## The rule switches by toggle name.
+var rule_switches := {}
 var mirrow_label: Label
 var forget_button: Button
 
@@ -167,15 +170,15 @@ func _build_sound() -> void:
 	vibration_switch.toggled.connect(func(on: bool) -> void: _change("vibration", on))
 
 
-## The rule toggles show, off, until the rules core plays them (issue #9).
+## The rule toggles for new games (between two people; against the computer
+## they stay off for now).
 func _build_rules() -> void:
 	var rows := card(_right, "Rules for new games")
-	for r in [["Most boards wins", "On a draw, whoever won more lands wins"],
-			["Open won boards", "A won land stays open until it is full"],
-			["Swap rule", "After the first cross, the other player may swap sides"]]:
+	for r in XoriaNewGameScreen.RULES:
+		var key: String = r[2]
 		var sw := switch_row(rows, r[0], r[1])
-		sw.disabled = true
-		sw.tooltip_text = "Rule toggles come later"
+		sw.toggled.connect(func(on: bool) -> void: _change(key, on))
+		rule_switches[key] = sw
 
 
 ## Mirrow learns on this device only; Forget asks once more, then starts it
@@ -307,6 +310,8 @@ func show_settings(s: XoriaSettings) -> void:
 	sound_slider.value = roundi(s.sound * 100)
 	music_slider.value = roundi(s.music * 100)
 	vibration_switch.on = s.vibration
+	for key in rule_switches:
+		rule_switches[key].on = bool(s.get(key))
 	_filling = false
 
 

@@ -21,6 +21,9 @@ signal game_ended(winner: int, winning_lands: int, board: XoriaBoard)
 ## The next player may move. The camera and the play view react to this.
 signal turn_changed(board: XoriaBoard)
 signal undone(move: int, board: XoriaBoard)
+## Swap rule: the players switched sides after the first move (or an undo
+## switched them back). seat_marks has changed.
+signal sides_swapped(board: XoriaBoard)
 
 var record: XoriaRecord = XoriaRecord.new_game()
 ## The mark each seat plays: seat_marks[0] is Player 1's.
@@ -31,6 +34,11 @@ var games_played := 0
 var computer_seat := -1
 ## The computer's level (XoriaComputerLevels.Level) when computer_seat is 1.
 var computer_level := 0
+## The rule toggles of the current game (XoriaRecord.toggles), kept for a
+## rematch.
+var toggles := {}
+## The seat that started this game (before any swap of sides).
+var first_seat := 0
 
 
 func board() -> XoriaBoard:
@@ -38,9 +46,13 @@ func board() -> XoriaBoard:
 
 
 ## Starts a new game. first_seat (0 or 1) plays cross and moves first.
-func start(first_seat: int = 0) -> void:
-	record = XoriaRecord.new_game()
-	if first_seat == 0:
+## p_toggles: the rule toggles; null keeps the last game's.
+func start(p_first_seat: int = 0, p_toggles: Variant = null) -> void:
+	first_seat = p_first_seat
+	if p_toggles is Dictionary:
+		toggles = (p_toggles as Dictionary).duplicate()
+	record = XoriaRecord.new_game(toggles)
+	if p_first_seat == 0:
 		seat_marks = [R.CROSS, R.RING]
 	else:
 		seat_marks = [R.RING, R.CROSS]
@@ -82,6 +94,23 @@ func play(move: int) -> bool:
 		game_ended.emit(after.winner, after.winning_lands, after)
 	else:
 		turn_changed.emit(after)
+	return true
+
+
+## Swap rule: whether the player to move may switch sides now. Only between
+## two people on this device for now (the computer doesn't swap).
+func can_swap() -> bool:
+	return not is_vs_computer() and board().can_swap()
+
+
+## Switches sides: the marks stay, the players change which mark is theirs, and
+## the same mark (now the other person's) moves next.
+func swap() -> bool:
+	if not can_swap() or not record.swap():
+		return false
+	seat_marks.reverse()
+	sides_swapped.emit(board())
+	turn_changed.emit(board())
 	return true
 
 
@@ -137,6 +166,9 @@ func undo() -> bool:
 	var mv := -1
 	for i in steps:
 		mv = record.undo()
+		if mv == XoriaRecord.SWAP:
+			seat_marks.reverse()
+			sides_swapped.emit(board())
 	undone.emit(mv, board())
 	turn_changed.emit(board())
 	return true
