@@ -88,10 +88,8 @@ u = np.linspace(0, 1, 1024)
 gx, gy = np.meshgrid(u, u)
 ground = picture("pw-tex-path_s103")
 w, h = ground.size
-dirt = ground.crop((int(w * 0.34), int(h * 0.36), int(w * 0.72), int(h * 0.74))).resize((512, 512), Image.LANCZOS)
-field = Image.new("RGB", (1024, 1024))
-for x, y, flip in ((0, 0, None), (512, 0, Image.FLIP_LEFT_RIGHT), (0, 512, Image.FLIP_TOP_BOTTOM), (512, 512, Image.ROTATE_180)):
-    field.paste(dirt if flip is None else dirt.transpose(flip), (x, y))
+# One piece of bare path, not mirrored, so nothing repeats inside a field.
+field = ground.crop((int(w * 0.30), int(h * 0.24), int(w * 0.72), int(h * 0.66))).resize((1024, 1024), Image.LANCZOS)
 litter = ground.crop((0, 0, int(w * 0.24), h)).resize((180, 1024), Image.LANCZOS)  # the needles at one side
 band = np.asarray(litter, float)
 needles_ = (band[..., 0] - band[..., 2] > 70) & (band[..., 0] > 130)
