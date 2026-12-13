@@ -4,7 +4,7 @@
 
 Writes art/pine_wood/pine_wood_marks.blend, assets/art/pine_wood/pine_wood_marks.glb and
 the preview art/pine_wood/marks/preview/pine_wood_marks_3d.png. Cross: barked logs.
-Ring: short log rounds. Both are textured from the approved log picture; shape alone tells them apart.
+Ring: short log rounds. They are textured from the approved log and round pictures; shape alone tells them apart.
 """
 import json, math, os, random, re, struct
 import bpy
@@ -41,17 +41,22 @@ WOOD, SEAM = material("wood-vcol", True), material("seam", False)
 SEAM.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear("96784c"), 1)  # twine
 
 
-# One atlas from the approved log picture: bark on the left three quarters, the cut end top right.
-LOG = material("log-vcol", True)
-nodes, link = LOG.node_tree.nodes, LOG.node_tree.links.new
-picture = nodes.new("ShaderNodeTexImage")
-picture.image = bpy.data.images.load(os.path.join(repo, "art/pine_wood/textures/log.png"))
-mix = nodes.new("ShaderNodeMix")
-mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
-mix.inputs["Factor"].default_value = 1
-link(picture.outputs["Color"], mix.inputs["A"])
-link(next(n for n in nodes if n.type == "VERTEX_COLOR").outputs["Color"], mix.inputs["B"])
-link(mix.outputs["Result"], nodes["Principled BSDF"].inputs["Base Color"])
+def textured(name, picture_name):
+    """An atlas cut from an approved picture: bark on the left three quarters, the cut end top right."""
+    m = material(name, True)
+    nodes, link = m.node_tree.nodes, m.node_tree.links.new
+    picture = nodes.new("ShaderNodeTexImage")
+    picture.image = bpy.data.images.load(os.path.join(repo, "art/pine_wood/textures", picture_name))
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1
+    link(picture.outputs["Color"], mix.inputs["A"])
+    link(next(n for n in nodes if n.type == "VERTEX_COLOR").outputs["Color"], mix.inputs["B"])
+    link(mix.outputs["Result"], nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+LOG, ROUND = textured("log-vcol", "log.png"), textured("round-vcol", "round.png")
 
 
 def add(name, parent, verts, faces, colours, mat, at=(0, 0, 0), uvs=None):
@@ -115,6 +120,31 @@ def log_shape(n, sections, radius, v_from=0.0, v_to=1.0, wobble=0.05):
                 tri.reverse()
             faces.append(tuple(v for v, _ in tri))
             uvs.append([u for _, u in tri])
+    return verts, faces, uvs
+
+
+def round_shape(height, radius, turn, n=12):
+    """A stump round standing on +Z: ridged bark, a flared foot and the ringed cut top."""
+    verts, faces, uvs = [], [], []
+    ridge = [1 + (0.05 if i % 2 else -0.04) + rng.uniform(-0.02, 0.02) for i in range(n)]
+    for z, flare, lean in ((0.0, 1.16, 1.0), (height * 0.3, 1.0, 1.0), (height, 0.97, 0.4)):
+        for i in range(n):
+            a = turn + 2 * math.pi * i / n
+            r = radius * flare * (1 + (ridge[i] - 1) * lean)
+            verts.append((r * math.cos(a), r * math.sin(a), z))
+    for band, (v0, v1) in enumerate(((0.0, 0.3), (0.3, 1.0))):
+        for i in range(n):
+            a, b = band * n + i, band * n + (i + 1) % n
+            faces.append((a, b, b + n, a + n))
+            u0, u1 = 0.75 * i / n, 0.75 * (i + 1) / n
+            uvs.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    mid = len(verts)
+    verts.append((0, 0, height + 0.008))
+    spin = rng.uniform(0, 6.28)
+    for i in range(n):
+        a0, a1 = spin + 2 * math.pi * i / n, spin + 2 * math.pi * (i + 1) / n
+        faces.append((2 * n + i, 2 * n + (i + 1) % n, mid))
+        uvs.append([end_uv(math.cos(a0), math.sin(a0)), end_uv(math.cos(a1), math.sin(a1)), end_uv(0, 0)])
     return verts, faces, uvs
 
 
@@ -195,17 +225,8 @@ N, RADIUS = 16, 1.25
 for i in range(N):
     a = math.pi / 2 - 2 * math.pi * i / N
     height = rng.uniform(0.3, 0.38)
-    start = rng.uniform(0, 0.6)
-    shape = log_shape(9, [0, height], 0.22, start, start + 0.35)
-    if i % 3 == 0:
-        out_ = Vector((0.35, math.cos(a), math.sin(a)))  # pointing away from the ring, after standing up
-        stub(shape, (height * 0.5, out_.y * 0.18, out_.z * 0.18), (0.6, out_.y, out_.z), 0.045, 0.12)
-    v, f, uv = shape
-    stand = Matrix.Rotation(-math.pi / 2, 3, "Y")  # +X up
-    v = [tuple(stand @ Vector(p)) for p in v]
-    zs = min(p[2] for p in v)
-    v = [(p[0], p[1], p[2] - zs) for p in v]
-    add(f"piece_{i}", ring, v, f, [shade((1, 1, 1), 0.06) for _ in f], LOG,
+    v, f, uv = round_shape(height, 0.215, rng.uniform(0, 6.28))
+    add(f"piece_{i}", ring, v, f, [shade((1, 1, 1), 0.06) for _ in f], ROUND,
         at=(RADIUS * math.cos(a), RADIUS * math.sin(a), 0), uvs=uv)
 pairs = []
 for i in range(49):

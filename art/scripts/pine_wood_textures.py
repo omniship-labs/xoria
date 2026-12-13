@@ -192,4 +192,18 @@ for row in trunk:
     lo, hi = run[0] + len(run) // 10, run[-1] - len(run) // 10
     rows.append(np.stack([np.interp(np.linspace(lo, hi, 128), np.arange(row.shape[0]), row[:, c]) for c in range(3)], 1))
 Image.fromarray(np.array(rows).astype(np.uint8)).resize((128, 512), Image.LANCZOS).save(os.path.join(out, "pinetrunk.png"))
+# The ring's rounds, from the approved round picture: its sides unrolled flat, and its cut top.
+stump = np.asarray(picture("pw-piece-round_s102"), float)
+k = stump.shape[1] / 1200  # positions measured on a 1200 x 1200 view of it
+theta = np.linspace(-1.25, 1.25, 384)[None, :]
+down = np.linspace(0, 1, 512)[:, None]
+x = (600 + (330 + 20 * down ** 3) * np.sin(theta)) * k  # the foot flares a little
+y = (356 + 172 * np.cos(theta) + 505 * down) * k
+side = Image.fromarray(stump[np.clip(y, 0, stump.shape[0] - 1).astype(int), np.clip(x, 0, stump.shape[1] - 1).astype(int)].astype(np.uint8))
+atlas = Image.new("RGB", (1024, 512), (150, 84, 48))
+atlas.paste(side, (0, 0))
+atlas.paste(ImageOps.mirror(side), (384, 0))
+top = Image.fromarray(stump.astype(np.uint8)).crop((int(262 * k), int(180 * k), int(938 * k), int(520 * k)))
+atlas.paste(top.resize((256, 256), Image.LANCZOS), (768, 0))  # the tilted top, made round again
+atlas.save(os.path.join(out, "round.png"))
 print("textures written to", out)
