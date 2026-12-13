@@ -227,6 +227,12 @@ spots = [(-5.3, 2), (5.3, 2), (-5.3, -2), (5.3, -2), (-2, 5.3), (2, 5.3),
 for i, (x, y) in enumerate(spots):
     k = rng.uniform(0.24, 0.29) * (0.72 if y < -5 else 1)  # low in front, so the board shows
     place(f"tree_{i}", kinds[i % 3], (x, y, height(x, y) - 0.02), rng.uniform(0, 6.28), (k, k, k * rng.uniform(0.95, 1.15)))
+# Younger pines beside them, and saplings at the three free inner crossings.
+young = [(-5.85, 2.55), (5.85, 2.55), (-5.85, -1.55), (5.85, -1.55), (-2.55, 5.85), (2.55, 5.85),
+         (-5.85, 4.85), (5.85, 4.85)]
+for i, (x, y) in enumerate(young + [(2.05, 2.05), (2.0, -2.0), (-2.0, -2.05)]):
+    k = rng.uniform(0.17, 0.21) if i < len(young) else rng.uniform(0.14, 0.16)
+    place(f"young_{i}", kinds[(i + 1) % 3], (x, y, height(x, y) - 0.02), rng.uniform(0, 6.28), (k, k, k * rng.uniform(1.0, 1.2)))
 # The Old Pine, at the north-west corner of the centre field: far taller than the rest.
 place("old_pine", pine(30, 9, 46), (-2.05, 2.05, 0.05), 0.7, (0.42, 0.42, 0.68))
 
@@ -496,10 +502,10 @@ for x0 in range(-48, 48, 6):
 only("skirt", skirt.mesh("skirt"), (0, 0, 0))
 taken = []
 i = 0
-while i < 520:
+while i < 720:
     x, y = rng.uniform(-36, 36), rng.uniform(-14, 50)
     edge = max(abs(x), abs(y))
-    if edge < 7.2 or (y < -6.5 and abs(x) < 9) or any((x - a) ** 2 + (y - b) ** 2 < 2.2 for a, b in taken):
+    if edge < 7.2 or (y < -6.5 and abs(x) < 9) or any((x - a) ** 2 + (y - b) ** 2 < 1.5 for a, b in taken):
         continue
     taken.append((x, y))
     k = rng.uniform(0.34, 0.5) * (0.55 + 0.45 * min(1, abs(x) / 16) if y > 8 else 1)
