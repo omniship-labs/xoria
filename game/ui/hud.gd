@@ -265,6 +265,7 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 			status = "Thinking" if is_computer else "Your move"
 			active = true
 		chips[seat].name_label.text = seat_name(session, seat)
+		chips[seat].set_portrait(XoriaPortraits.for_level(session.computer_level) if is_computer else null)
 		chips[seat].show_state(mark, status, active)
 		chips[seat].set_thinking(is_computer and thinking and not over)
 	if over:
@@ -305,6 +306,8 @@ class _Chip:
 	var _box: StyleBoxFlat
 	var _pulse: Tween
 	var thinking := false
+	## The computer player's picture, when there is one (XoriaPortraits).
+	var portrait: TextureRect
 
 	func _init(s: int) -> void:
 		seat = s
@@ -343,14 +346,27 @@ class _Chip:
 		status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		words.add_child(name_label)
 		words.add_child(status_label)
+		portrait = TextureRect.new()
+		portrait.custom_minimum_size = Vector2(48, 48)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		portrait.visible = false
 		if seat == 1:
 			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			row.add_child(portrait)
 			row.add_child(words)
 			row.add_child(circle)
 		else:
 			row.add_child(circle)
 			row.add_child(words)
+			row.add_child(portrait)
+
+	## Shows a picture of the player, or hides it (null).
+	func set_portrait(tex: Texture2D) -> void:
+		portrait.texture = tex
+		portrait.visible = tex != null
 
 	## The computer thinking: its glow gathers and fades like a small storm
 	## building (UX spec), until its mark goes down. The giant's own storm
