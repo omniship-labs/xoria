@@ -9,6 +9,7 @@ enum Level { BEGINNER, CASUAL, STRONG, EXPERT, MIRROW }
 ## needs no thinking time.
 const BUDGET_MS := {
 	Level.BEGINNER: 0,
+	Level.CASUAL: 50,
 }
 
 
@@ -17,6 +18,8 @@ static func make(level: Level, p_seed: int = 0) -> XoriaComputerPlayer:
 	match level:
 		Level.BEGINNER:
 			return XoriaBeginner.new(p_seed)
+		Level.CASUAL:
+			return XoriaCasual.new(p_seed)
 	push_error("Computer level %d isn't built yet" % level)
 	return null
 
