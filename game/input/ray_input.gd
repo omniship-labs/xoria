@@ -9,7 +9,8 @@ extends Node
 ## That confirm step lives in the play view; here a tap is point + select.
 
 signal pointed(origin: Vector3, direction: Vector3)
-signal selected(origin: Vector3, direction: Vector3)
+## from_touch is true for a finger, so the play view can ask for the confirm tap.
+signal selected(origin: Vector3, direction: Vector3, from_touch: bool)
 signal cancelled
 ## A drag on empty space, in pixels, for camera panning.
 signal dragged(relative: Vector2)
@@ -37,13 +38,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if camera == null:
 		return
 	if event is InputEventMouseMotion:
+		var touch_motion: bool = event.device == InputEvent.DEVICE_ID_EMULATION
 		if _pressed and not _touches.size():
 			if not _dragging and event.position.distance_to(_press_pos) > TAP_SLOP:
 				_dragging = true
 			if _dragging:
 				dragged.emit(event.relative)
 				return
-		_emit_point(event.position)
+		# A finger only points with a tap, never by moving over the board.
+		if not touch_motion:
+			_emit_point(event.position)
 	elif event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
@@ -52,10 +56,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					_dragging = false
 					_press_pos = event.position
 				else:
-					if _pressed and not _dragging:
+					if _pressed and not _dragging and _touches.size() < 2:
 						var r := ray_from_screen(event.position)
-						pointed.emit(r[0], r[1])
-						selected.emit(r[0], r[1])
+						var from_touch: bool = event.device == InputEvent.DEVICE_ID_EMULATION
+						if not from_touch:
+							pointed.emit(r[0], r[1])
+						selected.emit(r[0], r[1], from_touch)
 					_pressed = false
 					_dragging = false
 			MOUSE_BUTTON_RIGHT:

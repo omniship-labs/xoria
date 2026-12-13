@@ -1,0 +1,27 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/world/world.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://game/camera/camera_rig.tscn" id="3"]
+[ext_resource type="Script" path="res://game/input/ray_input.gd" id="4"]
+[ext_resource type="Script" path="res://game/play/play_view.gd" id="5"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1")
+
+[node name="World" parent="." instance=ExtResource("2")]
+
+[node name="CameraRig" parent="." node_paths=PackedStringArray("world") instance=ExtResource("3")]
+world = NodePath("../World")
+
+[node name="RayInput" type="Node" parent="." node_paths=PackedStringArray("camera")]
+script = ExtResource("4")
+camera = NodePath("../CameraRig/Camera3D")
+
+[node name="PlayView" type="Node" parent="." node_paths=PackedStringArray("world", "rig", "ray_input")]
+script = ExtResource("5")
+world = NodePath("../World")
+rig = NodePath("../CameraRig")
+ray_input = NodePath("../RayInput")
+
+[node name="UI" type="CanvasLayer" parent="."]
