@@ -738,7 +738,37 @@ cam = bpy.data.cameras.new("cam")
 camera = bpy.data.objects.new("cam", cam)
 scene.collection.objects.link(camera)
 scene.camera = camera
-for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant", 71, (1600, 960), 2.6, None)):
+# Painted distance, as in the concept pictures: everything fades to a soft blue-grey with distance.
+HAZE = linear((150, 174, 188))
+for m in bpy.data.materials:
+    if not m.use_nodes or "Principled BSDF" not in m.node_tree.nodes:
+        continue
+    n, link = m.node_tree.nodes, m.node_tree.links.new
+    b = n["Principled BSDF"]
+    if b.inputs["Emission Strength"].default_value and b.inputs["Emission Color"].default_value[0] > 0:
+        continue
+    pos = n.new("ShaderNodeNewGeometry")
+    xyz = n.new("ShaderNodeSeparateXYZ")
+    link(pos.outputs["Position"], xyz.inputs[0])
+    fade = n.new("ShaderNodeMapRange")
+    fade.interpolation_type = "SMOOTHSTEP"
+    fade.inputs["From Min"].default_value, fade.inputs["From Max"].default_value = 5, 48  # metres north
+    fade.inputs["To Max"].default_value = 0.82
+    link(xyz.outputs["Y"], fade.inputs["Value"])
+    keep = n.new("ShaderNodeMix")
+    keep.data_type = "RGBA"
+    link(fade.outputs["Result"], keep.inputs["Factor"])
+    base = b.inputs["Base Color"]
+    if base.is_linked:
+        link(base.links[0].from_socket, keep.inputs["A"])
+    else:
+        keep.inputs["A"].default_value = base.default_value
+    keep.inputs["B"].default_value = (0, 0, 0, 1)
+    link(keep.outputs["Result"], base)
+    b.inputs["Emission Color"].default_value = (*HAZE, 1)
+    link(fade.outputs["Result"], b.inputs["Emission Strength"])
+
+for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant", 71, (1600, 960), 2.6, None), ("painting", 79, (1600, 912), 3.4, None)):
     t = math.radians(tilt)
     camera.rotation_euler = (t, 0, 0)
     if ortho:
@@ -746,6 +776,12 @@ for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant
     else:
         cam.type, cam.lens, dist = "PERSP", 36, 20
     camera.location = (0, -dist * math.sin(t) + (1.0 if name == "slant" else 0), look + dist * math.cos(t))
+    if name == "painting":  # low and wide, with sky, like the concept pictures
+        cam.lens = 30
+        camera.location = (0, -19.0, 8.6)
+        camera.rotation_euler = (math.radians(77), 0, 0)
+        sun.data.energy, sun.data.color = 3.4, (1.0, 0.78, 0.52)
+        sun.rotation_euler = (math.radians(62), 0, math.radians(52))
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.filepath = os.path.join(repo, f"art/lands/pine_wood/renders/pine_wood_3d_{name}.png")
     bpy.ops.render.render(write_still=True)
