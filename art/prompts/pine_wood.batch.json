@@ -62,7 +62,9 @@
    "height": 1024,
    "view": "slant",
    "frame": "plain",
-   "text": "Top-down view of two large game marks laid on a flat patch of soft green moss and ferns in a pine wood: a cross and a ring, each about as wide as a cottage, built from pine logs: the cross from two long barked pine logs crossed in an X, the ring from short round log sections standing in a closed circle. The cross is tinted cool blue, the ring warm amber, with a thin seam of that colour's light between the pieces. Clear, bold shapes that read instantly from above. Soft even light."
+   "text": "Fantasy concept art painting, loose visible brush strokes, soft muted palette, seen straight down from above. Two large game marks on soft green moss and ferns in a pine wood: on the left a big letter X made of two barked pine logs of equal length crossing diagonally at their middles, washed cool blue; on the right a big letter O made of short round log sections standing in a closed circle, washed warm amber. Clear bold shapes, soft even light, no text.",
+   "init": "xoria_marks_layout.png",
+   "denoise": 0.75
   },
   {
    "name": "pw-piece-log",
@@ -86,7 +88,7 @@
    "height": 768,
    "view": "slant",
    "frame": "scene",
-   "text": "A pine wood just after rain. In the centre of nine mossy clearings, a giant game mark made of whole pine trunks has just risen from the ground, a great cross of two huge barked trunks; every shaft of gold light through the canopy swings onto it, sawdust and needles drift in the beams, and small round painters in straw hats cheer around it and set up easels to paint it, while deer look up from the mist."
+   "text": "A pine wood just after rain. In the centre of nine mossy clearings, a giant game mark made of whole pine trunks has just risen from the ground, a giant letter X made of two huge barked trunks of equal length lying diagonally across each other on the ground; every shaft of gold light through the canopy swings onto it, sawdust and needles drift in the beams, and small round painters in straw hats cheer around it and set up easels to paint it, while deer look up from the mist."
   },
   {
    "name": "pw-tie",
@@ -94,7 +96,7 @@
    "height": 768,
    "view": "slant",
    "frame": "scene",
-   "text": "A pine wood just after rain, every one of the nine mossy clearings holding a game mark of pine logs, crosses and rings mixed with no line of three. The shafts of gold light soften and spread evenly over all the fields, and the small painters in straw hats shrug, laugh and hang a half-finished canvas on the line."
+   "text": "A pine wood just after rain, every one of the nine mossy clearings holding a game mark of pine logs, some fields holding a letter X of two crossed diagonal logs and others a round letter O ring of logs, mixed with no line of three. The shafts of gold light soften and spread evenly over all the fields, and the small painters in straw hats shrug, laugh and hang a half-finished canvas on the line."
   },
   {
    "name": "pw-piece-pine",
