@@ -17,6 +17,10 @@ var session := XoriaGameSession.new()
 ## Plays the computer's turns when the person plays the computer.
 var computer := XoriaComputerTurn.new(session)
 var screens: XoriaScreens
+## The player's settings, loaded from the save folder at launch.
+var settings: XoriaSettings
+## Where settings are kept (tests point it elsewhere before _ready).
+var settings_path := XoriaSettings.DEFAULT_PATH
 var in_game := false
 
 
@@ -24,6 +28,12 @@ func _ready() -> void:
 	play_view.attach(session)
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
+	settings = XoriaSettings.load_from(settings_path)
+	settings.changed.connect(apply_settings)
+	apply_settings()
+	screens.settings.show_settings(settings)
+	screens.title.settings_pressed.connect(func() -> void: screens.show_settings(screens.title))
+	screens.menu.settings_pressed.connect(func() -> void: screens.show_settings(screens.menu))
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
@@ -67,6 +77,14 @@ func _process(_delta: float) -> void:
 	if not in_game:
 		return
 	computer.update(screens.current == null and not play_view.locked and not rig.is_flying())
+
+
+## Applies the settings to the camera, the world and the sound.
+func apply_settings() -> void:
+	rig.flights_enabled = settings.camera_flight
+	rig.reduced_motion = settings.reduced_motion
+	world.set_reduced_motion(settings.reduced_motion)
+	XoriaAudioLevels.apply(settings)
 
 
 func show_title() -> void:

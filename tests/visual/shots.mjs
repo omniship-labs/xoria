@@ -21,4 +21,9 @@ export const SHOTS = [
     about: 'New game screen after pressing Play',
     steps: [{ wait: 3000 }, { click: { desktop: [0.415, 0.89], phone: [0.256, 0.905] } }, { wait: 2000 }],
   },
+  {
+    name: 'settings',
+    about: 'Settings after pressing the gear on the title',
+    steps: [{ wait: 3000 }, { click: { desktop: [0.63, 0.89], phone: [0.867, 0.905] } }, { wait: 1000 }],
+  },
 ];
