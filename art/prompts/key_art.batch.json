@@ -68,6 +68,17 @@
    "text": "A vast square world of nine lands, three by three, seen from high in the sky at a slant, at the edge of the clouds. Each land is a clearing split into nine flat fields by thin paths, like a small game board set into the landscape, and the borders between lands blend into each other: snow drifting into pine wood, scrap fences turning into hedges, waterfall spray turning into surf. Around the world, tall snowy peaks along the north rim and rolling hills fading into golden haze. In the sky above, two enormous adorable baby-like giants made of fluffy cloud lean over the world, chubby and round with big friendly shining eyes, rosy cheeks and happy smiles: one tinted cool blue, one tinted warm amber, soft and puffy like plush toys. Both reach down and pat one field each with a small round mitten-shaped cloud hand, like players placing a move on a game board, with little puffs of cloud where they touch. A small round puffy dark grey storm cloud peeks from the upper left corner with a cute curious face and two big glinting eyes, one blue and one amber. Tiny villagers on the paths look up. Leave calm sky across the top third for the logo, added later. The nine lands are each clearly different. Back row from left to right: a dense pine wood with tall orange trunks, a white snowy ridge with an ice hall, tall cliffs with waterfalls and rope bridges. Middle row: rust-red dust wastes with scrap towers, a green village with whitewashed cottages and bunting, a turquoise pirate cove with plank rafts and striped sails. Front row: pink and white blossom hills, a round amber and red autumn grove, a violet heath ringed by standing stones. The whole square world floats high above the clouds like an island: its outline is irregular and organic, each land having its own curved, jutting, broken-off edge with small gaps and notches between neighbouring lands, and those front and side edges drop away as tall sheer cliffs of warm brown rock, with several long waterfalls pouring off the edge into the clouds below, and a narrow rim of snow and small dark pines running along the cliff top. The board is exactly nine large square lands, three across and three deep, divided by four paths each way, each land one single plain square.",
    "init": "xoria_key_layout.png",
    "denoise": 0.86
+  },
+  {
+   "name": "jungle-falls-board",
+   "seed": 103,
+   "init": "xoria_jungle_layout.png",
+   "mask": "xoria_jungle_mask.png",
+   "denoise": 0.68,
+   "text": "Fantasy concept art painting, loose visible brush strokes, soft muted palette, gentle light. A tall steep green jungle mountain with a rocky peak rises from one square field of a floating board game island, and a long white waterfall pours straight down its front into a turquoise pool. Around the foot of the mountain, a dense tropical jungle of palms, giant leaves, vines, ferns and small bright flowers.",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain"
   }
  ]
 }
