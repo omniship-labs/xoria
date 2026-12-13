@@ -587,6 +587,28 @@ for x0 in range(-48, 48, 6):
         skirt.face([(x0, y0, -0.03), (x0 + 6, y0, -0.03), (x0 + 6, y0 + 6, -0.03), (x0, y0 + 6, -0.03)], GROUND,
                    (1, 1, 1), uv[turn:] + uv[:turn])
 only("skirt", skirt.mesh("skirt"), (0, 0, 0))
+
+
+def cone_tree(seed):
+    """A far pine as the paintings draw it: a short orange trunk and jagged, stacked cones."""
+    r = random.Random(seed)
+    s = Shape()
+    tube(s, (0, 0, 0), (0, 0, 2.4), 0.24, 0.16, 4, PLAIN, linear((168, 82, 46)), linear((140, 70, 42)))
+    for k, (z, radius, rise) in enumerate(((1.8, 2.1, 3.4), (3.7, 1.75, 3.2), (5.6, 1.35, 3.0), (7.4, 0.95, 2.8))):
+        rim = []
+        for i in range(10):
+            a = 2 * math.pi * (i + 0.5 * k) / 10
+            d = radius * (1.0 if i % 2 else 0.68) * r.uniform(0.88, 1.12)  # ragged skirt
+            rim.append(Vector((math.cos(a) * d, math.sin(a) * d, z - (0.4 if i % 2 else 0))))
+        tip = Vector((0, 0, z + rise))
+        green = linear((54, 82, 72)) if k % 2 else linear((62, 92, 76))
+        for i in range(10):
+            lit = 1.18 if i < 5 else 0.85  # two flat tones, like brush strokes
+            s.face([rim[i], rim[(i + 1) % 10], tip], PLAIN, tuple(c * lit for c in green))
+    return s.mesh(f"cone{seed}")
+
+
+cones = [cone_tree(61), cone_tree(62), cone_tree(63)]
 taken = []
 i = 0
 while i < 720:
@@ -596,7 +618,8 @@ while i < 720:
         continue
     taken.append((x, y))
     k = rng.uniform(0.34, 0.5) * (0.55 + 0.45 * min(1, abs(x) / 16) if y > 8 else 1)
-    only(f"wood_{i}", kinds[i % 3], (x, y, 0), rng.uniform(0, 6.28), k, rng.uniform(0.95, 1.2))
+    far = edge > 12 or y > 10  # detailed pines only close to the board
+    only(f"wood_{i}", (cones if far else kinds)[i % 3], (x, y, 0), rng.uniform(0, 6.28), k, rng.uniform(0.95, 1.2))
     i += 1
 tuft = Shape()
 for k in range(5):
