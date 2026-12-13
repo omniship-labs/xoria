@@ -86,6 +86,20 @@ func learn() -> bool:
 	return true
 
 
+## How many finished games Mirrow has learned from.
+func mirrow_games() -> int:
+	return mirrow_profile().games_learned
+
+
+## Forget (feature 9): deletes Mirrow's saved profile. A game in progress keeps
+## playing as it was and teaches the new profile nothing; the next game starts
+## fresh.
+func forget_mirrow() -> void:
+	XoriaMirrowProfile.forget(profile_path)
+	profile = null
+	_learned_this_game = true
+
+
 func is_thinking() -> bool:
 	return _thinking
 

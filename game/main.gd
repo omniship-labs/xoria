@@ -32,8 +32,9 @@ func _ready() -> void:
 	settings.changed.connect(apply_settings)
 	apply_settings()
 	screens.settings.show_settings(settings)
-	screens.title.settings_pressed.connect(func() -> void: screens.show_settings(screens.title))
-	screens.menu.settings_pressed.connect(func() -> void: screens.show_settings(screens.menu))
+	screens.title.settings_pressed.connect(func() -> void: open_settings(screens.title))
+	screens.menu.settings_pressed.connect(func() -> void: open_settings(screens.menu))
+	screens.settings.forget_pressed.connect(computer.forget_mirrow)
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
@@ -85,6 +86,11 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	XoriaAudioLevels.apply(settings)
+
+
+func open_settings(return_to: Control) -> void:
+	screens.settings.show_mirrow(computer.mirrow_games())
+	screens.show_settings(return_to)
 
 
 func show_title() -> void:
