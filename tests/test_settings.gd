@@ -144,14 +144,89 @@ func test_saved_settings_apply_at_launch() -> void:
 	assert_true(AudioServer.is_bus_mute(sound), "zero mutes the bus")
 
 
-func test_rule_toggles_wait_for_the_rules_core() -> void:
+func test_rule_toggles_save_and_show_on_new_game() -> void:
 	_main()
-	var found := 0
-	for sw in main.screens.settings.find_children("*", "XoriaSwitch", true, false):
-		if sw.tooltip_text == "Rule toggles come later":
-			found += 1
-			assert_true(sw.disabled)
-	assert_eq(found, 3)
+	var scr: XoriaSettingsScreen = main.screens.settings
+	main.screens.show_settings(main.screens.title)
+	var sw: XoriaSwitch = scr.rule_switches["swap_rule"]
+	assert_false(sw.disabled)
+	sw.on = true
+	sw.toggled.emit(true)
+	assert_true(XoriaSettings.load_from(PATH).swap_rule, "saved")
+	main.screens.title.play_button.pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	assert_true(ng.rule_switches["swap_rule"].on, "New game shows the same rules")
+	assert_false(ng.rule_switches["most_boards_wins"].on)
+
+
+func test_new_game_rule_switches_start_games_with_those_rules() -> void:
+	_main()
+	main.screens.title.play_button.pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	var sw: XoriaSwitch = ng.rule_switches["open_won_boards"]
+	sw.on = true
+	sw.toggled.emit(true)
+	assert_true(main.settings.open_won_boards, "New game changes the setting too")
+	ng.start_button.pressed.emit()
+	assert_true(main.session.board().open_won_boards)
+	assert_false(main.session.board().swap_rule)
+	assert_true(main.session.record.toggles["open_won_boards"])
+
+
+func test_rules_stay_off_against_the_computer() -> void:
+	_main()
+	main.settings.set_value("most_boards_wins", true)
+	main.screens.title.play_button.pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	ng.set_vs_computer(true)
+	var sw: XoriaSwitch = ng.rule_switches["most_boards_wins"]
+	assert_true(sw.disabled)
+	assert_false(sw.on)
+	assert_eq(sw.tooltip_text, XoriaNewGameScreen.RULES_LATER_VS_COMPUTER)
+	ng.set_level(XoriaComputerLevels.Level.BEGINNER)
+	ng.start_button.pressed.emit()
+	assert_false(main.session.board().most_boards_wins, "the computer doesn't play the toggles yet")
+	ng.set_vs_computer(false)
+	assert_true(ng.rule_switches["most_boards_wins"].on, "back to two players: the setting again")
+
+
+func test_swap_sides_in_a_local_game() -> void:
+	_main()
+	main.settings.set_value("swap_rule", true)
+	main.screens.title.play_button.pressed.emit()
+	main.screens.new_game.start_pressed.emit(0)
+	var hud: XoriaHud = main.screens.hud
+	assert_false(hud.swap_button.visible, "not before the first move")
+	main.session.play(40)
+	assert_false(hud.swap_button.visible, "not while the mark rises")
+	main.play_view.release_hold()
+	assert_true(hud.swap_button.visible, "Player 2 may swap now")
+	hud.swap_button.pressed.emit()
+	assert_eq(main.session.seat_marks, [XoriaRules.RING, XoriaRules.CROSS] as Array[int],
+		"Player 2 takes the cross")
+	assert_eq(main.session.seat_to_move(), 0, "Player 1, now ring, moves next")
+	assert_false(hud.swap_button.visible, "once only")
+	main.play_view.release_hold()
+	main.undo()
+	assert_eq(main.session.seat_marks, [XoriaRules.CROSS, XoriaRules.RING] as Array[int],
+		"undo swaps back")
+	assert_eq(main.session.record.move_count(), 1, "and keeps the first move")
+	main.play_view.release_hold()
+	assert_true(hud.swap_button.visible)
+
+
+func test_restart_keeps_the_rules_and_who_started() -> void:
+	_main()
+	main.settings.set_value("swap_rule", true)
+	main.screens.title.play_button.pressed.emit()
+	main.screens.new_game.start_pressed.emit(1)
+	main.session.play(40)
+	main.session.swap()
+	main.settings.set_value("swap_rule", false)
+	main.open_menu()
+	main.screens.menu.restart_pressed.emit()
+	assert_true(main.session.board().swap_rule, "the game's own rules")
+	assert_eq(main.session.seat_to_move(), 1, "the same player starts")
 
 
 func test_portrait_is_one_column() -> void:

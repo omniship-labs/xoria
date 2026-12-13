@@ -24,6 +24,19 @@ var winning_lands: int = 0
 ## Every move played so far, in order.
 var moves: PackedInt32Array
 
+## Rule toggles (Game design, section 1; issue #9), all off by default and
+## fixed for the whole game.
+## Most boards wins: on a draw, the player with more won lands wins.
+var most_boards_wins := false
+## Open won boards: a won land stays playable until it is full. Its owner
+## doesn't change.
+var open_won_boards := false
+## Swap rule: after cross's first move, ring may choose to switch sides.
+var swap_rule := false
+## The players switched sides after the first move. The marks on the board
+## stay as they are; only who plays which mark changes (the session's seats).
+var swapped := false
+
 
 func _init() -> void:
 	cross_bits.resize(9)
@@ -32,8 +45,13 @@ func _init() -> void:
 
 
 ## A fresh game. Cross always moves first, and the first move may go anywhere.
-static func new_game() -> XoriaBoard:
-	return XoriaBoard.new()
+## toggles: the rule toggles by name (XoriaRecord.toggles), all off if left out.
+static func new_game(toggles: Dictionary = {}) -> XoriaBoard:
+	var b := XoriaBoard.new()
+	b.most_boards_wins = bool(toggles.get("most_boards_wins", false))
+	b.open_won_boards = bool(toggles.get("open_won_boards", false))
+	b.swap_rule = bool(toggles.get("swap_rule", false))
+	return b
 
 
 func duplicate_board() -> XoriaBoard:
@@ -46,6 +64,10 @@ func duplicate_board() -> XoriaBoard:
 	b.winner = winner
 	b.winning_lands = winning_lands
 	b.moves = moves.duplicate()
+	b.most_boards_wins = most_boards_wins
+	b.open_won_boards = open_won_boards
+	b.swap_rule = swap_rule
+	b.swapped = swapped
 	return b
 
 
@@ -53,7 +75,11 @@ func is_over() -> bool:
 	return winner != R.NONE
 
 
+## Whether a land can still be played in: not won or full, or with open won
+## boards, not full.
 func is_land_open(land: int) -> bool:
+	if open_won_boards and land_owner[land] != R.TIED:
+		return empty_fields(land) != 0
 	return land_owner[land] == R.NONE
 
 
@@ -129,6 +155,22 @@ func winning_line_in(land: int) -> int:
 	return 0
 
 
+## Swap rule: whether the player to move may switch sides now (right after
+## cross's first move, once).
+func can_swap() -> bool:
+	return swap_rule and not swapped and moves.size() == 1 and not is_over()
+
+
+## Switches sides and returns the new board, or null when not allowed. The
+## board is otherwise the same: the same player to move, now on the other side.
+func swap() -> XoriaBoard:
+	if not can_swap():
+		return null
+	var b := duplicate_board()
+	b.swapped = true
+	return b
+
+
 ## Plays a legal move and returns the new board. Returns null for an illegal move
 ## and leaves this board unchanged either way.
 func play(move: int) -> XoriaBoard:
@@ -151,17 +193,19 @@ func _apply(move: int) -> void:
 	moves.append(move)
 
 	var mine: int = cross_bits[land] if player == R.CROSS else ring_bits[land]
-	if R.has_line(mine):
-		land_owner[land] = player
-	elif empty_fields(land) == 0:
-		land_owner[land] = R.TIED
+	# A land is won once: with open won boards, later lines change nothing.
+	if land_owner[land] == R.NONE:
+		if R.has_line(mine):
+			land_owner[land] = player
+		elif empty_fields(land) == 0:
+			land_owner[land] = R.TIED
 
 	var won := lands_won_by(player)
 	if R.has_line(won):
 		winner = player
 		winning_lands = R.line_in(won)
 	elif _all_lands_closed():
-		winner = R.TIED
+		winner = _draw_winner()
 
 	# The field played picks the land the opponent is sent to. A closed land
 	# frees them to play in any open land.
@@ -173,6 +217,20 @@ func _apply(move: int) -> void:
 
 func _all_lands_closed() -> bool:
 	for land in 9:
-		if land_owner[land] == R.NONE:
+		if is_land_open(land):
 			return false
 	return true
+
+
+## Who wins when no land is left to play in: nobody, or with most boards wins,
+## whoever won more lands (still nobody on equal counts).
+func _draw_winner() -> int:
+	if not most_boards_wins:
+		return R.TIED
+	var c := R.cells_of(lands_won_by(R.CROSS)).size()
+	var r := R.cells_of(lands_won_by(R.RING)).size()
+	if c > r:
+		return R.CROSS
+	if r > c:
+		return R.RING
+	return R.TIED
