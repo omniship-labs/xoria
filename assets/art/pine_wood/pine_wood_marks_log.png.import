@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wc4xs1lc0xnt"
-path="res://.godot/imported/pine_wood_marks_bark.png-17edfa8229b1e8e371880405488be5c3.ctex"
+uid="uid://c1li1yop66vvi"
+path="res://.godot/imported/pine_wood_marks_log.png-3ec4a3ff15a5507fdc9f009af7d89b54.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "d3b25147bcb7835362c650bbf6dc1e99"
+"md5": "a5f708c1eb41dcbbf8b1ad250b6f0117"
 }
 
 [deps]
 
-source_file="res://assets/art/pine_wood/pine_wood_marks_bark.png"
-dest_files=["res://.godot/imported/pine_wood_marks_bark.png-17edfa8229b1e8e371880405488be5c3.ctex"]
+source_file="res://assets/art/pine_wood/pine_wood_marks_log.png"
+dest_files=["res://.godot/imported/pine_wood_marks_log.png-3ec4a3ff15a5507fdc9f009af7d89b54.ctex"]
 
 [params]
 

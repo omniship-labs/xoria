@@ -151,4 +151,14 @@ for i in range(17):
         d.polygon([(x0, y), (x0 + side * length * 0.45, y - rise - 13 * F), (x1, y - rise), (x0 + side * length * 0.5, y - rise * 0.25 + 6 * F)], fill=col)
 d.line([(128 * F, 510 * F), (128 * F, 24 * F)], fill=(98, 108, 46, 255), width=5 * F)
 fr.resize((256, 512), Image.LANCZOS).save(os.path.join(out, "fern.png"))
+# The logs: bark (with its moss and lichen) and the cut end, straight from the approved log picture.
+log = picture("pw-piece-log_s101")
+w, h = log.size
+box = lambda l, t, r, b: log.crop((int(l * w / 1200), int(t * h / 1200), int(r * w / 1200), int(b * h / 1200)))
+side = box(455, 165, 765, 735).resize((384, 512), Image.LANCZOS)
+atlas = Image.new("RGB", (1024, 512), (150, 84, 48))
+atlas.paste(side, (0, 0))
+atlas.paste(ImageOps.mirror(side), (384, 0))  # mirrored, so it wraps round without a join
+atlas.paste(box(372, 791, 786, 1108).resize((256, 256), Image.LANCZOS), (768, 0))
+atlas.save(os.path.join(out, "log.png"))
 print("textures written to", out)
