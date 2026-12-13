@@ -161,4 +161,35 @@ atlas.paste(side, (0, 0))
 atlas.paste(ImageOps.mirror(side), (384, 0))  # mirrored, so it wraps round without a join
 atlas.paste(box(372, 791, 786, 1108).resize((256, 256), Image.LANCZOS), (768, 0))
 atlas.save(os.path.join(out, "log.png"))
+# The pine tree itself, from the approved tree picture: four needle fans and the trunk's bark.
+tree = picture("pw-piece-pine_s101")
+w, h = tree.size
+at = lambda x, y: (x * w / 914, y * h / 1200)  # positions measured on a 914 x 1200 view of it
+atlas = Image.new("RGBA", (512, 512), (62, 86, 40, 0))
+r = np.random.default_rng(11)
+yy, xx = (np.mgrid[0:256, 0:256] + 0.5) / 128 - 1
+angle, far = np.arctan2(yy, xx), np.hypot(xx, yy)
+for i, (cx, cy) in enumerate(((282, 718), (366, 488), (596, 598), (440, 232))):
+    crop = tree.crop((*map(int, at(cx - 70, cy - 70)), *map(int, at(cx + 70, cy + 70)))).resize((256, 256), Image.LANCZOS)
+    rgb = np.asarray(crop, float)
+    solid = (rgb.min(axis=2) < 205)  # not the white paper
+    spikes = np.where(np.arange(90) % 2, r.uniform(0.85, 1.0, 90), r.uniform(0.45, 0.65, 90))  # needle tips
+    edge = np.interp(angle, np.linspace(-np.pi, np.pi, 91), np.r_[spikes, spikes[0]])
+    alpha = np.where(solid & (far < edge), 255, 0).astype(np.uint8)
+    colour = np.where(alpha[..., None] > 0, np.minimum(rgb * (1.2, 1.28, 1.12), 255), (80, 112, 50)).astype(np.uint8)
+    fan = Image.fromarray(colour).convert("RGBA")
+    fan.putalpha(Image.fromarray(alpha))
+    atlas.paste(fan, ((i % 2) * 256, (i // 2) * 256))
+atlas.save(os.path.join(out, "tufts.png"))
+# Trunk: each row of the bare trunk stretched to one width, grey and knotty below, orange above.
+trunk = np.asarray(tree.crop((*map(int, at(410, 855)), *map(int, at(520, 1092)))), float)
+rows = []
+for row in trunk:
+    on = np.flatnonzero(row.min(axis=1) < 215)
+    mid = row.shape[1] // 2
+    runs = np.split(on, np.flatnonzero(np.diff(on) > 2) + 1)
+    run = max(runs, key=len) if len(on) else np.arange(mid - 10, mid + 10)
+    lo, hi = run[0] + len(run) // 10, run[-1] - len(run) // 10
+    rows.append(np.stack([np.interp(np.linspace(lo, hi, 128), np.arange(row.shape[0]), row[:, c]) for c in range(3)], 1))
+Image.fromarray(np.array(rows).astype(np.uint8)).resize((128, 512), Image.LANCZOS).save(os.path.join(out, "pinetrunk.png"))
 print("textures written to", out)

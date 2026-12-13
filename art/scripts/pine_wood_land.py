@@ -62,6 +62,8 @@ def material(name, picture=None, vcol=True, cutout=False, culling=True):
 GROUND = material("ground", "ground.png", vcol=False)
 TRUNK = material("bark-vcol", "bark.png")
 NEEDLES = material("needles-vcol", "needles.png", cutout=True, culling=False)  # seen from both sides
+TUFTS = material("tufts-vcol", "tufts.png", cutout=True, culling=False)
+PINEBARK = material("pinebark-vcol", "pinetrunk.png")
 FERN = material("fern-vcol", "fern.png", cutout=True, culling=False)
 PLAIN = material("plain-vcol")
 
@@ -123,40 +125,80 @@ def tube(s, a, b, ra, rb, n, mat, ca, cb, v0=0.0):
                [(2 * i / n, v0), (2 * (i + 1) / n, v0), (2 * (i + 1) / n, v1), (2 * i / n, v1)])
 
 
-def pine(seed, clump_count=7, per=44):
-    """A Scots pine about 10 m tall: tall trunk, orange high up, flat clumps of painted needle sprigs."""
+def pine(seed, limbs=13, fans=15):
+    """The pine of the approved picture, about 10 m tall: knotty grey foot and roots, orange
+    trunk and limbs, tiers of needle fans that narrow to a point, and cones."""
     r = random.Random(seed)
     s = Shape()
-    lean = Vector((r.uniform(-0.25, 0.25), r.uniform(-0.25, 0.25), 0))
-    levels = [(0.0, 0.62, BARK), (0.6, 0.36, BARK), (3.2, 0.30, BARK), (5.0, 0.26, BARK_HIGH), (9.4, 0.07, BARK_HIGH)]
-    at = lambda z: lean * (z / 9.4) ** 2 + Vector((0, 0, z))
-    for (z0, r0, c0), (z1, r1, c1) in zip(levels, levels[1:]):
-        tube(s, at(z0), at(z1), r0, r1, 7, TRUNK, c0, c1, z0 / 2.6)
-    for i in range(clump_count):
-        f = i / (clump_count - 1)
-        z = 4.8 + 4.8 * f + r.uniform(-0.25, 0.25)
-        a = i * 2.39996 + r.uniform(-0.4, 0.4)
-        reach = (1.8 - 1.5 * f) * r.uniform(0.85, 1.1)
-        size = (1.75 - 0.45 * f) * r.uniform(0.92, 1.08)
-        centre = at(z) + Vector((math.cos(a) * reach, math.sin(a) * reach, 0))
-        tube(s, at(z - 1.0), centre + Vector((0, 0, -0.1)), 0.14, 0.04, 3, TRUNK, BARK_HIGH, BARK_HIGH)
-        for k in range(per):
-            a2 = k * 2.39996 + r.uniform(-0.3, 0.3)
-            d = math.sqrt((k + 0.5) / per)
-            out = Vector((math.cos(a2), math.sin(a2), 0))
-            side = Vector((-out.y, out.x, 0))
-            top = 0.5 * size * (1 - d * d)
-            h = r.uniform(-0.12, 1.0) * top
-            mid = centre + out * size * d * 0.9 + Vector((0, 0, h))
-            card = size * r.uniform(0.66, 0.9)
-            down = (out + Vector((0, 0, r.uniform(-0.55, 0.05)))).normalized()
-            half = (side + Vector((0, 0, r.uniform(-0.25, 0.25)))) * card * 0.5
-            base = mid - down * card * 0.5
-            pts = [base + half, base - half, base - half + down * card, base + half + down * card]
-            tone = max(0.45, min(1.0, 0.6 + 0.45 * max(0, h / (0.5 * size)) + r.uniform(-0.08, 0.1)))
-            tint = (tone, tone, tone * 0.82)
-            normals = [((p - centre) * 0.8 + Vector((0, 0, size * 0.7))).normalized() for p in pts]
-            s.face(pts, NEEDLES, tint, [(1, 1), (0, 1), (0, 0), (1, 0)], normals)
+    lean = Vector((r.uniform(-0.15, 0.15), r.uniform(-0.15, 0.15), 0))
+    at = lambda z: lean * (z / 9.6) ** 2 + Vector((0, 0, z))
+    white = (1.0, 1.0, 1.0)
+    orange = linear((188, 98, 48))
+    # Trunk: the picture's own bark, grey at the foot, orange from about 4 m.
+    levels = [(0.0, 0.46, 0.0), (0.5, 0.29, 0.1), (2.2, 0.25, 0.45), (4.2, 0.22, 0.9), (7.0, 0.14, 1.0), (9.7, 0.03, 0.9)]
+    for (z0, r0, v0), (z1, r1, v1) in zip(levels, levels[1:]):
+        ring = lambda z, rr: [at(z) + Vector((math.cos(t) * rr, math.sin(t) * rr, 0))
+                              for t in (2 * math.pi * i / 7 for i in range(7))]
+        low, high = ring(z0, r0), ring(z1, r1)
+        for i in range(7):
+            u0, u1 = 2 * i / 7, 2 * (i + 1) / 7
+            s.face([low[i], low[(i + 1) % 7], high[(i + 1) % 7], high[i]], PINEBARK, white,
+                   [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    for i in range(6):  # roots
+        a = i * math.pi / 3 + r.uniform(-0.3, 0.3)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        tube(s, out * 0.2 + Vector((0, 0, 0.3)), out * r.uniform(0.9, 1.25) + Vector((0, 0, -0.02)),
+             0.13, 0.02, 3, PINEBARK, white, white)
+
+    def fan(centre, facing, size, tone):
+        n = facing.normalized()
+        side = n.orthogonal().normalized()
+        side = Matrix.Rotation(r.uniform(0, 6.28), 3, n) @ side
+        up = n.cross(side)
+        pts = [centre + (side * x + up * y) * size / 2 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        k = r.randrange(4)
+        u, v = 0.5 * (k % 2), 0.5 * (1 - k // 2)
+        axis = at(centre.z - 1.2)
+        s.face(pts, TUFTS, (tone, tone, tone), [(u, v), (u + 0.5, v), (u + 0.5, v + 0.5), (u, v + 0.5)],
+               [(p - axis).normalized() for p in pts])
+
+    def reach_at(z):  # half the crown's width at each height, measured on the picture
+        heights = (3.4, 4.0, 5.3, 6.4, 7.4, 8.4, 9.3)
+        widths = (2.7, 3.1, 2.9, 2.6, 2.1, 1.5, 0.8)
+        for (h0, w0), (h1, w1) in zip(zip(heights, widths), zip(heights[1:], widths[1:])):
+            if z <= h1:
+                return w0 + (w1 - w0) * max(0, (z - h0) / (h1 - h0))
+        return widths[-1]
+
+    for i in range(limbs):
+        f = i / (limbs - 1)
+        z = 3.6 + 5.6 * f + r.uniform(-0.15, 0.15)
+        a = i * 2.39996 + r.uniform(-0.3, 0.3)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-out.y, out.x, 0))
+        reach = reach_at(z) * r.uniform(0.82, 1.05)
+        root = at(z - 0.45)
+        elbow = at(z) + out * reach * 0.5 + Vector((0, 0, 0.15))
+        tip = at(z) + out * reach * 0.92 + Vector((0, 0, r.uniform(-0.15, 0.3)))
+        tube(s, root, elbow, 0.11, 0.06, 3, PLAIN, orange, orange)
+        tube(s, elbow, tip, 0.06, 0.015, 3, PLAIN, orange, orange)
+        for k in range(fans):
+            t = 0.42 + 0.62 * ((k + 0.5) / fans)
+            spread = (0.42 * reach * (1.15 - t) + 0.22) * (1 if k % 2 else -1) * r.uniform(0.25, 1.0)
+            c = at(z) + out * reach * t + side * spread + Vector((0, 0, r.uniform(-0.18, 0.38)))
+            facing = Vector((0, 0, r.uniform(0.35, 1.0))) + out * r.uniform(0.3, 1.0) + side * r.uniform(-0.8, 0.8)
+            fan(c, facing, r.uniform(1.05, 1.4) * (1.05 - 0.3 * f), r.uniform(0.9, 1.0) * (0.9 + 0.1 * f))
+        if i % 2 == 0:  # a cone hanging under the fans
+            c = at(z) + out * reach * 0.8 + side * r.uniform(-0.25, 0.25) + Vector((0, 0, -0.12))
+            ring = [c + Vector((math.cos(t) * 0.09, math.sin(t) * 0.09, 0)) for t in (0, 2.09, 4.19)]
+            for j in range(3):
+                s.face([ring[j], ring[(j + 1) % 3], c + Vector((0, 0, 0.14))], PLAIN, linear((104, 66, 38)))
+                s.face([ring[(j + 1) % 3], ring[j], c + Vector((0, 0, -0.2))], PLAIN, linear((86, 52, 30)))
+    for k in range(9):  # the pointed top
+        a = k * 2.39996
+        d = 0.5 * k / 9
+        c = at(10.0 - 0.95 * k / 9) + Vector((math.cos(a) * d, math.sin(a) * d, 0))
+        fan(c, Vector((math.cos(a), math.sin(a), 0.8)), 0.6 + 0.5 * k / 9, 1.0)
     return s.mesh(f"pine{seed}")
 
 
@@ -220,7 +262,7 @@ for i in range(7):
 nav_object = place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
 # Pines where lanes cross and round the edge, small enough that their crowns stay off the marks.
-kinds = [pine(3), pine(8, 6), pine(12, 8, 38)]
+kinds = [pine(3), pine(8, 12, 15), pine(12, 14, 14)]
 # Only round the edge, as in the painting, so no trunk or crown hides a field.
 spots = [(-5.3, 2), (5.3, 2), (-5.3, -2), (5.3, -2), (-2, 5.3), (2, 5.3),
          (-5.4, 5.4), (5.4, 5.4), (-5.4, -5.4), (5.4, -5.4)]
@@ -234,7 +276,7 @@ for i, (x, y) in enumerate(young + [(2.05, 2.05), (2.0, -2.0), (-2.0, -2.05)]):
     k = rng.uniform(0.17, 0.21) if i < len(young) else rng.uniform(0.14, 0.16)
     place(f"young_{i}", kinds[(i + 1) % 3], (x, y, height(x, y) - 0.02), rng.uniform(0, 6.28), (k, k, k * rng.uniform(1.0, 1.2)))
 # The Old Pine, at the north-west corner of the centre field: far taller than the rest.
-place("old_pine", pine(30, 9, 46), (-2.05, 2.05, 0.05), 0.7, (0.42, 0.42, 0.68))
+place("old_pine", pine(30, 17, 15), (-2.05, 2.05, 0.05), 0.7, (0.42, 0.42, 0.68))
 
 
 def blob(name, radius, colour, squash=0.7, seed=1):
