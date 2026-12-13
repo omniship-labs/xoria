@@ -30,6 +30,10 @@ var locked := false
 var cursor_cell := Vector2i(4, 4)
 
 var _instant_next_view := false
+## While a mark rises (and later a land is won), input is locked and the next
+## turn's view waits. Seconds left, and the turn that waits.
+var _hold := 0.0
+var _pending_turn: XoriaBoard
 var _ghost: Node3D
 var _cursor: Node3D
 var _shake: Tween
@@ -79,6 +83,7 @@ func set_locked(on: bool) -> void:
 # --- Session events ------------------------------------------------------------
 
 func _on_started(b: XoriaBoard) -> void:
+	release_hold()
 	marks.sync_to(b)
 	world.reset_lands()
 	_instant_next_view = true
@@ -86,16 +91,52 @@ func _on_started(b: XoriaBoard) -> void:
 
 func _on_move_played(move: int, player: int, _b: XoriaBoard) -> void:
 	cancel_preview()
-	marks.place(move, player)
+	marks.place(move, player, true)
+	# The next turn can start as the mark settles.
+	hold_for(XoriaMarks.RISE_SECONDS * 0.8)
+
+
+## Locks input and holds the next turn for at least this long.
+func hold_for(seconds: float) -> void:
+	_hold = maxf(_hold, seconds)
+	set_locked(true)
+
+
+func _process(delta: float) -> void:
+	if _hold <= 0.0:
+		return
+	_hold -= delta
+	if _hold <= 0.0:
+		_hold = 0.0
+		set_locked(false)
+		if _pending_turn != null:
+			var b := _pending_turn
+			_pending_turn = null
+			_begin_turn(b)
+
+
+## Ends any hold at once (used by undo and a new game).
+func release_hold() -> void:
+	_hold = 0.0
+	_pending_turn = null
+	set_locked(false)
 
 
 func _on_undone(_move: int, b: XoriaBoard) -> void:
+	release_hold()
 	marks.sync_to(b)
 	for land in 9:
 		world.set_land_owner(land, b.land_owner[land])
 
 
 func _on_turn_changed(b: XoriaBoard) -> void:
+	if _hold > 0.0:
+		_pending_turn = b
+		return
+	_begin_turn(b)
+
+
+func _begin_turn(b: XoriaBoard) -> void:
 	cancel_preview()
 	world.set_playable(b.playable_lands(), b.to_move)
 	show_turn_view(b)
