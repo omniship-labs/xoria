@@ -354,3 +354,41 @@ func test_mirrow_plays_with_its_profile() -> void:
 		"its thinking time follows what it has learned")
 	t.budget_override_ms = 20
 	assert_true(_run(t) >= 0)
+
+
+# --- Player pictures ---------------------------------------------------------------
+
+func _with_pictures() -> void:
+	DirAccess.make_dir_recursive_absolute("user://test_portraits")
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	img.save_png("user://test_portraits/strong.png")
+	XoriaPortraits.folder = "user://test_portraits/"
+	XoriaPortraits.clear_cache()
+
+
+func _no_pictures() -> void:
+	DirAccess.remove_absolute("user://test_portraits/strong.png")
+	XoriaPortraits.folder = "res://assets/art/players/"
+	XoriaPortraits.clear_cache()
+
+
+func test_no_picture_yet_shows_nothing() -> void:
+	XoriaPortraits.folder = "user://nowhere/"
+	XoriaPortraits.clear_cache()
+	assert_null(XoriaPortraits.for_level(L.STRONG))
+	_no_pictures()
+
+
+func test_the_computers_picture_shows_on_its_chip_and_card() -> void:
+	_with_pictures()
+	assert_not_null(XoriaPortraits.for_level(L.STRONG))
+	assert_null(XoriaPortraits.for_level(L.CASUAL), "only levels with a picture")
+	var ng := XoriaNewGameScreen.new()
+	add_child_autofree(ng)
+	assert_eq(ng.level_cards[2].get_child(0).get_child(0).get_class(), "TextureRect")
+	_start_main(L.STRONG, 0)
+	var hud: XoriaHud = main.screens.hud
+	assert_true(hud.chips[1].portrait.visible, "the computer shows its picture")
+	assert_false(hud.chips[0].portrait.visible, "you don't")
+	_no_pictures()

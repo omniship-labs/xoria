@@ -274,6 +274,16 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	var sub := XoriaUI.label(line, 13, Color(XoriaPalette.CREAM, 0.8))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var tex := XoriaPortraits.for_level(lv)
+	if tex:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.custom_minimum_size = Vector2(56, 56)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.add_child(pic)
+		b.custom_minimum_size.y = 64 + 60
 	words.add_child(head)
 	words.add_child(sub)
 	b.add_child(words)
