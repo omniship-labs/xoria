@@ -10,8 +10,11 @@ const R = preload("res://core/rules.gd")
 const FORMAT := "xoria-record"
 const VERSION := 1
 
-## Rule toggles, all off by default (Game design, section 1). Only stored for
-## now: the rules core plays them from issue #9.
+## What undo() returns when it takes back a swap of sides (swap rule).
+const SWAP := -2
+
+## Rule toggles, all off by default (Game design, section 1). The boards play
+## them (issue #9); set them with new_game(), before the first move.
 var toggles := {
 	"most_boards_wins": false,
 	"open_won_boards": false,
@@ -21,8 +24,15 @@ var toggles := {
 var _boards: Array[XoriaBoard] = [XoriaBoard.new_game()]
 
 
-static func new_game() -> XoriaRecord:
-	return XoriaRecord.new()
+## A new game with these rule toggles (any left out are off).
+static func new_game(p_toggles: Dictionary = {}) -> XoriaRecord:
+	var rec := XoriaRecord.new()
+	for key in rec.toggles:
+		if p_toggles.has(key):
+			rec.toggles[key] = bool(p_toggles[key])
+	rec._boards.clear()
+	rec._boards.append(XoriaBoard.new_game(rec.toggles))
+	return rec
 
 
 ## The current position.
@@ -47,15 +57,27 @@ func play(move: int) -> bool:
 	return true
 
 
+## Swap rule: switches sides right after cross's first move. Returns false,
+## and changes nothing, when that isn't allowed.
+func swap() -> bool:
+	var next := board().swap()
+	if next == null:
+		return false
+	_boards.append(next)
+	return true
+
+
 func can_undo() -> bool:
 	return _boards.size() > 1
 
 
-## Takes back the last move. Returns the move taken back, or -1.
+## Takes back the last move. Returns the move taken back, SWAP for a swap of
+## sides, or -1.
 func undo() -> int:
 	if not can_undo():
 		return -1
-	var last := board().moves[-1]
+	var was_swap := board().swapped and not _boards[-2].swapped
+	var last := SWAP if was_swap else board().moves[-1]
 	_boards.pop_back()
 	return last
 
@@ -74,6 +96,7 @@ func to_dict() -> Dictionary:
 		"version": VERSION,
 		"toggles": toggles.duplicate(),
 		"moves": list,
+		"swapped": board().swapped,
 	}
 
 
@@ -88,20 +111,22 @@ static func from_dict(data: Variant) -> XoriaRecord:
 		return null
 	if data.get("format") != FORMAT or int(data.get("version", 0)) != VERSION:
 		return null
-	var rec := XoriaRecord.new()
 	var t: Variant = data.get("toggles", {})
-	if typeof(t) == TYPE_DICTIONARY:
-		for key in rec.toggles:
-			if t.has(key):
-				rec.toggles[key] = bool(t[key])
+	var rec := XoriaRecord.new_game(t if typeof(t) == TYPE_DICTIONARY else {})
 	var list: Variant = data.get("moves", [])
 	if typeof(list) != TYPE_ARRAY:
 		return null
-	for mv in list:
+	var swapped := bool(data.get("swapped", false))
+	for i in list.size():
+		var mv: Variant = list[i]
 		if typeof(mv) != TYPE_INT and typeof(mv) != TYPE_FLOAT:
 			return null
 		if not rec.play(int(mv)):
 			return null
+		if i == 0 and swapped and not rec.swap():
+			return null
+	if swapped and not rec.board().swapped:
+		return null
 	return rec
 
 
