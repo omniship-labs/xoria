@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chk3pa1k67lcu"
-path="res://.godot/imported/pine_wood_ground.png-4db04a2c9fbe88c27bec5da120eb2c60.ctex"
+uid="uid://ccs2p7din3oxg"
+path="res://.godot/imported/pine_wood_path.png-b724c24a38a5158382dfdd058420bf9c.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "9eaac14faf3d9f73f6b66bf24c3bfdbd"
+"md5": "0d80f5780c979503ac85aab54e44d143"
 }
 
 [deps]
 
-source_file="res://assets/art/pine_wood/pine_wood_ground.png"
-dest_files=["res://.godot/imported/pine_wood_ground.png-4db04a2c9fbe88c27bec5da120eb2c60.ctex"]
+source_file="res://assets/art/pine_wood/pine_wood_path.png"
+dest_files=["res://.godot/imported/pine_wood_path.png-b724c24a38a5158382dfdd058420bf9c.ctex"]
 
 [params]
 

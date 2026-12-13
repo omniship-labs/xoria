@@ -3,9 +3,9 @@
     python -I art/scripts/pine_wood_textures.py ~/dev/ComfyUI/output/xoria/pine_wood
     (a Python with Pillow and numpy, such as mac-model-kit's trellis venv)
 
-Writes art/pine_wood/textures/{needles,bark,ground}.png. needles: the branch picture, cut out,
-stem up. bark: the grain of the trunk picture, light so vertex colours tint it. ground: the
-whole 12 m land seen from above, moss clearings and needle paths on the field lines.
+Writes art/pine_wood/textures/. needles: the branch picture, cut out,
+stem up. bark: the grain of the trunk picture, light so vertex colours tint it. clearing and
+path: the two approved ground pictures.
 """
 import glob, os, sys
 import numpy as np
@@ -70,71 +70,19 @@ S = 1024
 ppm = S / 12
 
 
-def scattered(im, size):
-    """Cover the ground with soft-edged patches cut from a picture, turned and flipped at random."""
-    im = im.resize((size * 2, size * 2), Image.LANCZOS)
-    r = np.random.default_rng(3)
-    yy, xx = (np.mgrid[0:size, 0:size] + 0.5) / size * 2 - 1
-    feather = np.clip((1 - np.hypot(xx, yy)) / 0.45, 0, 1)[..., None]
-    total, weight = np.zeros((S + size, S + size, 3)), np.zeros((S + size, S + size, 1))
-    step = int(size * 0.45)
-    for y in range(0, S + 1, step):
-        for x in range(0, S + 1, step):
-            cx, cy = r.integers(0, size, 2)
-            patch = im.crop((int(cx), int(cy), int(cx) + size, int(cy) + size)).rotate(90 * int(r.integers(4)))
-            if r.random() < 0.5:
-                patch = ImageOps.mirror(patch)
-            px, py = max(0, x + int(r.integers(-step // 4, step // 4 + 1))), max(0, y + int(r.integers(-step // 4, step // 4 + 1)))
-            px, py = min(px, S), min(py, S)
-            # A high power keeps one patch on top, so the brushwork stays crisp.
-            w = feather ** 4 + 1e-6
-            total[py:py + size, px:px + size] += np.asarray(patch, float) * w
-            weight[py:py + size, px:px + size] += w
-    half = size // 2
-    return (total / np.maximum(weight, 1e-6))[half:half + S, half:half + S]
+# The land: the two approved ground pictures, kept sharp and in their own colours.
+# clearing: one whole field (4 m). path: one stretch of path, needle litter cut ragged at both sides.
+picture("pw-tex-clearing_s103").resize((1024, 1024), Image.LANCZOS).save(os.path.join(out, "clearing.png"))
+path = np.asarray(picture("pw-tex-path_s103").resize((512, 512), Image.LANCZOS), float)
+u = np.linspace(0, 1, 512)[None, :].repeat(512, 0)
+wob = np.asarray(Image.fromarray((np.random.default_rng(5).random((34, 34)) * 255).astype(np.uint8)).resize((544, 544), Image.BICUBIC), float)[:512, :512] / 255 - 0.5
+side = np.minimum(u, 1 - u) + wob * 0.12
+needle = (path[..., 0] - path[..., 2] > 75) & (path[..., 0] > 140)  # the orange needles
+solid = (side > 0.11 + wob * 0.22) | (needle & (side > 0.008))
+trail = Image.fromarray(np.where(solid[..., None], path, (158, 120, 92)).astype(np.uint8)).convert("RGBA")
+trail.putalpha(Image.fromarray(np.where(solid, 255, 0).astype(np.uint8)))
+trail.save(os.path.join(out, "path.png"))
 
-
-clearing = picture("pw-tex-clearing_s103")
-moss = scattered(clearing, int(3.1 * ppm))
-calm = scattered(clearing.filter(ImageFilter.GaussianBlur(14)), int(3.1 * ppm))
-yy, xx = (np.mgrid[0:S, 0:S] + 0.5) / ppm - 6  # metres from the centre, y down
-rng = np.random.default_rng(11)
-
-
-def noise(cell):
-    n = Image.fromarray((rng.random((S // cell + 2, S // cell + 2)) * 255).astype(np.uint8))
-    return np.asarray(n.resize((S + cell * 2, S + cell * 2), Image.BICUBIC), float)[:S, :S] / 255 - 0.5
-
-
-# Quieter in the middle of each field so a mark stands out.
-fx = np.minimum.reduce([np.abs(xx - c) for c in (-4, 0, 4)])
-fy = np.minimum.reduce([np.abs(yy - c) for c in (-4, 0, 4)])
-quiet = np.clip((1.75 - np.hypot(fx, fy)) / 0.7, 0, 1)[..., None] * 0.7
-ground = moss * (1 - quiet) + calm * quiet
-ground *= (1 + noise(96) * 0.22)[..., None]
-ground *= np.array([1.04, 1.06, 0.92])  # morning light
-
-path = picture("pw-tex-path_s103")
-pw = int(1.15 * ppm)
-strip = path.resize((pw, pw), Image.LANCZOS)
-run = Image.new("RGB", (pw, S))
-for i, y in enumerate(range(0, S, pw)):
-    run.paste(ImageOps.flip(strip) if i % 2 else strip, (0, y))
-run = np.asarray(run, float)
-dirt = {0: np.zeros((S, S, 3)), 1: np.zeros((S, S, 3))}
-cover = {0: np.zeros((S, S)), 1: np.zeros((S, S))}
-for line in (-6, -2, 2, 6):
-    left = int(round((line + 6) * ppm - pw / 2))
-    lo, hi = max(0, left), min(S, left + pw)
-    dirt[0][:, lo:hi] = run[:, lo - left:hi - left]
-for axis, coord in ((0, xx), (1, yy)):
-    d = np.minimum.reduce([np.abs(coord - c) for c in (-6, -2, 2, 6)])
-    cover[axis] = np.clip((0.5 - d + noise(24) * 0.35) / 0.18, 0, 1)
-dirt[1] = dirt[0].transpose(1, 0, 2)
-for axis in (0, 1):
-    a = cover[axis][..., None]
-    ground = ground * (1 - a) + dirt[axis] * np.array([1.12, 1.05, 0.95]) * a
-Image.fromarray(np.clip(ground, 0, 255).astype(np.uint8)).save(os.path.join(out, "ground.png"))
 # Fern frond: stem at the bottom of the picture, leaflets getting smaller towards the tip.
 F = 4  # drawn large and shrunk, for clean edges
 fr = Image.new("RGBA", (256 * F, 512 * F), (86, 128, 48, 0))

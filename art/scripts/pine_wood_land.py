@@ -59,7 +59,8 @@ def material(name, picture=None, vcol=True, cutout=False, culling=True):
     return m
 
 
-GROUND = material("ground", "ground.png", vcol=False)
+GROUND = material("ground", "clearing.png", vcol=False)
+PATH = material("path", "path.png", vcol=False, cutout=True)
 TRUNK = material("bark-vcol", "bark.png")
 NEEDLES = material("needles-vcol", "needles.png", cutout=True, culling=False)  # seen from both sides
 TUFTS = material("tufts-vcol", "tufts.png", cutout=True, culling=False)
@@ -225,7 +226,17 @@ def clear_of_fields(x, y):
 
 # Ground: flat in every field and along the edges, low mossy humps where lanes cross.
 g = Shape()
-N = 48
+N = 24
+TURNS = (0, 1, 2, 3, 0, 2, 1, 3, 2)  # each field shows the clearing picture turned its own way
+
+
+def field_uv(x, y, mx, my):
+    """One picture per 4 m field; its edges fall under the paths. (mx, my): a point inside the face."""
+    cx, cy = (min(1, max(-1, math.floor((v + 2) / 4))) for v in (mx, my))
+    a, b = (x - 4 * cx) / 4, (y - 4 * cy) / 4
+    for _ in range(TURNS[(cx + 1) + 3 * (cy + 1)]):
+        a, b = -b, a
+    return (a + 0.5, b + 0.5)
 
 
 def height(x, y):
@@ -237,10 +248,11 @@ def height(x, y):
 for i in range(N):
     for j in range(N):
         pts, uvs = [], []
+        mx, my = -6 + 12 * (i + 0.5) / N, -6 + 12 * (j + 0.5) / N
         for di, dj in ((0, 0), (1, 0), (1, 1), (0, 1)):
             x, y = -6 + 12 * (i + di) / N, -6 + 12 * (j + dj) / N
             pts.append((x, y, height(x, y)))
-            uvs.append(((x + 6) / 12, (y + 6) / 12))
+            uvs.append(field_uv(x, y, mx, my))
         g.face(pts, GROUND, (1, 1, 1), uvs)
 ground_mesh = g.mesh("ground")
 bm = bmesh.new()
@@ -259,6 +271,40 @@ for i in range(7):
         if lane[i] or lane[j]:
             x0, x1, y0, y1 = edges[i], edges[i + 1], edges[j], edges[j + 1]
             nav.face([(x0, y0, 0.01), (x1, y0, 0.01), (x1, y1, 0.01), (x0, y1, 0.01)], PLAIN, (0.2, 0.15, 0.1))
+# The needle paths, along the lines between fields, with plain dirt where they cross.
+paths = Shape()
+HALF, STEP = 0.8, 0.4
+
+
+def lay(points_uvs, lift):
+    pts = [(x, y, height(x, y) + lift) for (x, y), _ in points_uvs]
+    paths.face(pts, PATH, (1, 1, 1), [uv for _, uv in points_uvs])
+
+
+for line in (-6, -2, 2, 6):
+    across = [o for o in (-HALF, 0, HALF) if -6 <= line + o <= 6]
+    for k in range(int(12 / STEP)):
+        t0, t1 = -6 + k * STEP, -6 + (k + 1) * STEP
+        if min(abs((t0 + t1) / 2 - c) for c in (-6, -2, 2, 6)) < HALF:
+            continue  # the crossing patch goes here
+        v0, v1 = ((k % 3) / 3, (k % 3 + 1) / 3) if (k // 3) % 2 == 0 else (1 - (k % 3) / 3, 1 - (k % 3 + 1) / 3)
+        for o0, o1 in zip(across, across[1:]):
+            u0, u1 = (o0 + HALF) / (2 * HALF), (o1 + HALF) / (2 * HALF)
+            lay([((line + o0, t0), (u0, v0)), ((line + o1, t0), (u1, v0)), ((line + o1, t1), (u1, v1)), ((line + o0, t1), (u0, v1))], 0.012)
+            lay([((t0, line + o0), (u0, v0)), ((t1, line + o0), (u0, v1)), ((t1, line + o1), (u1, v1)), ((t0, line + o1), (u1, v0))], 0.016)
+for cx in (-6, -2, 2, 6):
+    for cy in (-6, -2, 2, 6):
+        clamp = lambda v: max(-6, min(6, v))
+        rim = []
+        for k in range(10):
+            a = 2 * math.pi * (k + 0.5) / 10
+            d = 0.98 + rng.uniform(-0.1, 0.1)
+            x, y = clamp(cx + math.cos(a) * d), clamp(cy + math.sin(a) * d)
+            rim.append(((x, y), (0.5 + (x - cx) * 0.17, 0.45 + (y - cy) * 0.17)))
+        for k in range(10):
+            lay([((cx, cy), (0.5, 0.45)), rim[k], rim[(k + 1) % 10]], 0.022)
+place("paths", paths.mesh("paths"))
+
 nav_object = place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
 # Pines where lanes cross and round the edge, small enough that their crowns stay off the marks.
@@ -536,7 +582,7 @@ for x0 in range(-48, 48, 6):
     for y0 in range(-30, 66, 6):
         if -6 <= x0 < 6 and -6 <= y0 < 6:
             continue
-        uv = [(0.04, 0.70), (0.29, 0.70), (0.29, 0.96), (0.04, 0.96)]
+        uv = [(0, 0), (1.5, 0), (1.5, 1.5), (0, 1.5)]
         turn = rng.randrange(4)
         skirt.face([(x0, y0, -0.03), (x0 + 6, y0, -0.03), (x0 + 6, y0 + 6, -0.03), (x0, y0 + 6, -0.03)], GROUND,
                    (1, 1, 1), uv[turn:] + uv[:turn])
