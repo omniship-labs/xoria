@@ -1,0 +1,286 @@
+extends GutTest
+## Playing the computer (issue #41, feature 8): the choice on New game, the
+## computer's turns, undo taking back both moves, and thinking that carries on
+## after the app was in the background.
+
+const R = preload("res://core/rules.gd")
+const L = XoriaComputerLevels.Level
+const MAIN := preload("res://game/main.tscn")
+
+
+# --- The session -----------------------------------------------------------------
+
+func _vs_computer(first_seat: int) -> XoriaGameSession:
+	var s := XoriaGameSession.new()
+	s.set_computer(L.BEGINNER)
+	s.start(first_seat)
+	return s
+
+
+func test_computer_turn_follows_the_seats() -> void:
+	var s := _vs_computer(0)
+	assert_false(s.is_computer_turn(), "you start")
+	s.play(R.move_of(4, 4))
+	assert_true(s.is_computer_turn())
+	s = _vs_computer(1)
+	assert_true(s.is_computer_turn(), "the computer starts")
+
+
+func test_undo_takes_back_your_move_and_the_answer() -> void:
+	var s := _vs_computer(0)
+	assert_false(s.can_undo(), "nothing to undo yet")
+	s.play(R.move_of(4, 4))
+	s.play(R.move_of(4, 0))
+	assert_eq(s.undo_steps(), 2)
+	assert_true(s.undo())
+	assert_eq(s.record.move_count(), 0)
+	assert_false(s.is_computer_turn())
+
+
+func test_undo_while_the_computer_thinks_takes_back_your_move() -> void:
+	var s := _vs_computer(0)
+	s.play(R.move_of(4, 4))
+	assert_eq(s.undo_steps(), 1)
+	s.undo()
+	assert_eq(s.record.move_count(), 0)
+
+
+func test_undo_never_takes_back_the_computers_opening() -> void:
+	var s := _vs_computer(1)
+	s.play(R.move_of(4, 4)) # the computer
+	assert_false(s.can_undo(), "you haven't moved yet")
+	s.play(R.move_of(4, 0)) # you
+	s.play(R.move_of(0, 4)) # the computer
+	s.undo()
+	assert_eq(s.record.move_count(), 1, "back to your move, the opening stays")
+	assert_false(s.is_computer_turn())
+
+
+func test_local_undo_is_still_one_move() -> void:
+	var s := XoriaGameSession.new()
+	s.start(0)
+	s.play(R.move_of(4, 4))
+	s.play(R.move_of(4, 0))
+	s.undo()
+	assert_eq(s.record.move_count(), 1)
+
+
+# --- The computer's turns ----------------------------------------------------------
+
+func _turn(level: int, first_seat: int, budget: int = 0, threads: Variant = false) -> XoriaComputerTurn:
+	var s := XoriaGameSession.new()
+	s.set_computer(level)
+	var t := XoriaComputerTurn.new(s)
+	t.min_think_ms = 0
+	t.budget_override_ms = budget
+	t.use_thread = threads
+	t.new_game(7)
+	s.start(first_seat)
+	return t
+
+
+func _run(t: XoriaComputerTurn, frames: int = 2000) -> int:
+	for i in frames:
+		var mv := t.update(true)
+		if mv >= 0:
+			return mv
+	return -1
+
+
+func test_waits_on_your_turn() -> void:
+	var t := _turn(L.BEGINNER, 0)
+	assert_eq(t.update(true), -1)
+	assert_false(t.is_thinking())
+	assert_eq(t.session.record.move_count(), 0)
+
+
+func test_plays_a_legal_move_on_its_turn() -> void:
+	var t := _turn(L.BEGINNER, 1)
+	var mv := _run(t)
+	assert_true(mv >= 0)
+	assert_eq(t.session.record.move_count(), 1)
+	assert_false(t.is_thinking())
+	assert_false(t.session.is_computer_turn())
+
+
+func test_thinks_but_waits_to_place() -> void:
+	var t := _turn(L.BEGINNER, 1)
+	assert_eq(t.update(false), -1, "a flight or a rising mark holds the move")
+	assert_true(t.is_thinking())
+	assert_eq(t.session.record.move_count(), 0)
+	assert_true(t.update(true) >= 0)
+
+
+func test_thinks_for_a_moment_at_least() -> void:
+	var t := _turn(L.BEGINNER, 1)
+	t.min_think_ms = 150
+	assert_eq(t.update(true), -1, "Beginner knows at once but still looks like it thinks")
+	OS.delay_msec(170)
+	assert_true(t.update(true) >= 0)
+
+
+func test_every_level_answers_in_slices() -> void:
+	for level in [L.BEGINNER, L.CASUAL, L.STRONG, L.EXPERT]:
+		var t := _turn(level, 1, 30)
+		assert_true(_run(t) >= 0, "level %d" % level)
+
+
+func test_answers_on_a_thread() -> void:
+	var t := _turn(L.STRONG, 1, 60, true)
+	var mv := -1
+	for i in 400:
+		mv = t.update(true)
+		if mv >= 0:
+			break
+		OS.delay_msec(5)
+	assert_true(mv >= 0)
+
+
+func test_cancel_drops_the_search() -> void:
+	var t := _turn(L.EXPERT, 1, 5000)
+	t.update(true)
+	assert_true(t.is_thinking())
+	t.cancel()
+	assert_false(t.is_thinking())
+	assert_null(t.task)
+	assert_eq(t.session.record.move_count(), 0)
+
+
+func test_thinking_resumes_after_the_background() -> void:
+	var t := _turn(L.STRONG, 1, 40)
+	t.update(true)
+	var task := t.task
+	var spent := t.player.time_spent_usec
+	# In the background no frames come: nothing polls for a while.
+	OS.delay_msec(120)
+	assert_eq(t.player.time_spent_usec, spent, "a sliced search pauses with the frames")
+	t.update(true)
+	assert_same(t.task, task, "the same search carries on, it doesn't start over")
+	assert_true(_run(t) >= 0)
+
+
+func test_a_new_position_restarts_the_search() -> void:
+	var t := _turn(L.EXPERT, 0, 5000)
+	t.session.play(R.move_of(4, 4))
+	t.update(true)
+	var first := t.task
+	t.session.undo()
+	t.session.play(R.move_of(0, 0))
+	t.update(true)
+	assert_ne(t.task, first)
+	t.cancel()
+
+
+# --- In the game -------------------------------------------------------------------
+
+var main: Node
+
+
+func _start_main(level: int, first_seat: int) -> void:
+	main = MAIN.instantiate()
+	add_child_autofree(main)
+	main.rig.flights_enabled = false
+	main.computer.min_think_ms = 0
+	main.computer.budget_override_ms = 20
+	main.computer.use_thread = false
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	ng.set_vs_computer(true)
+	ng.set_level(level)
+	main.screens.show_screen(ng)
+	ng.start_pressed.emit(first_seat)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		main.play_view.release_hold()
+		main._process(0.016)
+
+
+func test_new_game_offers_the_computer() -> void:
+	var ng := XoriaNewGameScreen.new()
+	add_child_autofree(ng)
+	assert_false(ng.who_segments[1].disabled)
+	assert_false(ng.level_cards[0].visible and ng._level_row.visible, "levels hide for two players")
+	ng.set_vs_computer(true)
+	assert_true(ng._level_row.visible)
+	assert_eq(ng.level, L.STRONG, "Strong is chosen at first, as on the mockup")
+	assert_true(ng.level_cards[4].disabled, "Mirrow comes later")
+	assert_string_contains(ng._seat_buttons[0].text, "You")
+	assert_string_contains(ng._seat_buttons[1].text, "The computer")
+	ng.level_cards[0].button_pressed = true
+	assert_eq(ng.level, L.BEGINNER)
+	ng.set_vs_computer(false)
+	assert_string_contains(ng._seat_buttons[0].text, "Player 1")
+
+
+func test_a_game_against_the_computer() -> void:
+	_start_main(L.CASUAL, 0)
+	var hud: XoriaHud = main.screens.hud
+	assert_true(main.session.is_vs_computer())
+	assert_eq(main.session.computer_level, L.CASUAL)
+	assert_eq(hud.turn_text(), "You")
+	assert_eq(hud.chips[1].name_label.text, "The computer")
+	main.computer.min_think_ms = 60000 # hold its move while we look
+	main.session.play(R.move_of(4, 4))
+	main.play_view.release_hold()
+	main._process(0.016)
+	assert_true(main.play_view.picks_blocked, "you can't pick a field on its turn")
+	assert_eq(hud.chips[1].status_label.text, "Thinking")
+	assert_true(hud.chips[1].thinking)
+	main.play_view.place(R.move_of(4, 0))
+	assert_eq(main.session.record.move_count(), 1, "your taps wait")
+	main.computer.min_think_ms = 0
+	_frames(200)
+	assert_eq(main.session.record.move_count(), 2, "the computer answered")
+	assert_false(main.play_view.picks_blocked)
+	assert_eq(hud.turn_text(), "You")
+	assert_false(hud.chips[1].thinking)
+
+
+func test_the_computer_waits_while_the_menu_is_open() -> void:
+	_start_main(L.BEGINNER, 1)
+	main.open_menu()
+	_frames(20)
+	assert_eq(main.session.record.move_count(), 0)
+	main.close_menu()
+	_frames(20)
+	assert_eq(main.session.record.move_count(), 1)
+
+
+func test_undo_in_the_game_stops_the_computer() -> void:
+	_start_main(L.EXPERT, 0)
+	main.computer.budget_override_ms = 5000
+	main.computer.min_think_ms = 60000
+	main.session.play(R.move_of(4, 4))
+	main.play_view.release_hold()
+	main._process(0.016)
+	assert_true(main.computer.is_thinking())
+	main.screens.hud.undo_pressed.emit()
+	assert_false(main.computer.is_thinking())
+	assert_eq(main.session.record.move_count(), 0)
+	assert_false(main.play_view.picks_blocked or main.session.is_computer_turn())
+
+
+func test_a_whole_game_to_game_over() -> void:
+	_start_main(L.BEGINNER, 0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 100:
+		if main.session.board().is_over():
+			break
+		if main.session.is_computer_turn():
+			_frames(5)
+		else:
+			var legal: PackedInt32Array = main.session.board().legal_moves()
+			main.session.play(legal[rng.randi() % legal.size()])
+	assert_true(main.session.board().is_over())
+	assert_true(main.screens.hud.turn_text() in ["You win", "The computer wins", "Draw"])
+
+
+func test_leaving_drops_the_search() -> void:
+	_start_main(L.EXPERT, 1)
+	main.computer.budget_override_ms = 5000
+	main._process(0.016)
+	assert_true(main.computer.is_thinking())
+	main.show_title()
+	assert_false(main.computer.is_thinking())
