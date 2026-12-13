@@ -11,7 +11,8 @@ extends XoriaComputerPlayer
 ## carry on in the next slice.
 
 ## How much UCT favours moves it hasn't tried much over moves that did well.
-var exploration: float = 1.2
+## 0.5 beat 1.2, 0.8 and 0.3 against Strong in seeded 40-game tests (#39).
+var exploration: float = 0.5
 
 ## Per node of the tree.
 var _nmove := PackedInt32Array()
