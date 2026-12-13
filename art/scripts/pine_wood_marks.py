@@ -3,8 +3,8 @@
     Blender -b -P art/scripts/pine_wood_marks.py
 
 Writes art/pine_wood/pine_wood_marks.blend, assets/art/pine_wood/pine_wood_marks.glb and
-the preview art/pine_wood/marks/preview/pine_wood_marks_3d.png. Cross: barked logs washed
-cool blue. Ring: short log rounds washed warm amber. Vertex colours only, no textures.
+the preview art/pine_wood/marks/preview/pine_wood_marks_3d.png. Cross: barked logs.
+Ring: short log rounds. Both are plain pine, with the land's painted bark; shape alone tells them apart.
 """
 import json, math, os, random, re, struct
 import bpy
@@ -20,8 +20,8 @@ def linear(hexcode):
     return tuple((((int(hexcode[i:i + 2], 16) / 255) + 0.055) / 1.055) ** 2.4 for i in (0, 2, 4))
 
 
-BLUE_BARK, BLUE_END, BLUE_CORE = linear("3d7ab8"), linear("a9c4d6"), linear("6f97b8")
-AMBER_BARK, AMBER_END, AMBER_CORE = linear("8a5526"), linear("e0a45a"), linear("b5742f")
+# Pine bark (multiplied onto the painted bark texture) and pale cut wood.
+BARK, END, CORE = linear("c98a5c"), linear("d9b684"), linear("a9794a")
 
 
 def material(name, vertex_colours):
@@ -40,9 +40,24 @@ def material(name, vertex_colours):
 
 
 WOOD, SEAM = material("wood-vcol", True), material("seam", False)
+SEAM.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear("96784c"), 1)  # twine
 
 
-def add(name, parent, verts, faces, colours, mat, at=(0, 0, 0)):
+# The bark texture, multiplied by the vertex colour.
+BARKED = material("bark-vcol", True)
+nodes, link = BARKED.node_tree.nodes, BARKED.node_tree.links.new
+picture = nodes.new("ShaderNodeTexImage")
+picture.image = bpy.data.images.load(os.path.join(repo, "art/pine_wood/textures/bark.png"))
+mix = nodes.new("ShaderNodeMix")
+mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+mix.inputs["Factor"].default_value = 1
+link(picture.outputs["Color"], mix.inputs["A"])
+link(nodes["Color Attribute" if "Color Attribute" in nodes else "Vertex Color"].outputs["Color"], mix.inputs["B"])
+link(mix.outputs["Result"], nodes["Principled BSDF"].inputs["Base Color"])
+
+
+def add(name, parent, verts, faces, colours, mat, at=(0, 0, 0), bark=None):
+    """bark: (number of faces that are bark, their UVs, per face)."""
     """faces index into verts; colours is one colour per face."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
@@ -52,6 +67,13 @@ def add(name, parent, verts, faces, colours, mat, at=(0, 0, 0)):
             for li in f.loop_indices:
                 col.data[li].color = (*rgb, 1)
     mesh.materials.append(mat)
+    if bark:
+        mesh.materials.append(BARKED)
+        uv = mesh.uv_layers.new().data
+        for f, corners in zip(mesh.polygons, bark):
+            f.material_index = 1
+            for li, at_uv in zip(f.loop_indices, corners):
+                uv[li].uv = at_uv
     o = bpy.data.objects.new(name, mesh)
     o.location, o.parent = at, parent
     scene.collection.objects.link(o)
@@ -75,7 +97,7 @@ def cylinder(n, sections, radius, bark, end, core, wobble=0.05):
         for i in range(n):
             a, b = s * n + i, s * n + (i + 1) % n
             faces.append((a, b, b + n, a + n))
-            colours.append(shade(bark, 0.22))
+            colours.append(shade(bark, 0.16))
     for s, x, order in ((0, sections[0], -1), (len(sections) - 1, sections[-1], 1)):
         inner = len(verts)
         for i in range(n):
@@ -90,6 +112,16 @@ def cylinder(n, sections, radius, bark, end, core, wobble=0.05):
             faces.extend([quad if order > 0 else quad[::-1], tri if order > 0 else tri[::-1]])
             colours.extend([end, core])
     return verts, faces, colours
+
+
+def bark_uvs(n, sections):
+    out = []
+    for s in range(len(sections) - 1):
+        v0, v1 = ((x - sections[0]) / 0.9 for x in sections[s:s + 2])
+        for i in range(n):
+            u0, u1 = 2 * i / n, 2 * (i + 1) / n
+            out.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    return out
 
 
 def root(name):
@@ -108,10 +140,11 @@ for angle in (45, 135, 225, 315):
 
 def log_piece(name, angle, x0, x1, lift):
     mid, length = (x0 + x1) / 2, x1 - x0
-    v, f, c = cylinder(10, [-length / 2, 0, length / 2], R, BLUE_BARK, BLUE_END, BLUE_CORE)
+    v, f, c = cylinder(10, [-length / 2, 0, length / 2], R, BARK, END, CORE)
     turn = Matrix.Rotation(angle, 3, "Z")
     v = [tuple(turn @ Vector(p) + Vector((0, 0, R + lift))) for p in v]
-    add(name, cross, v, f, c, WOOD, at=(mid * math.cos(angle), mid * math.sin(angle), 0))
+    add(name, cross, v, f, c, WOOD, at=(mid * math.cos(angle), mid * math.sin(angle), 0),
+        bark=bark_uvs(10, [-length / 2, 0, length / 2]))
 
 
 log_piece("piece_0", math.radians(45), -0.3, 0.3, 0.03)
@@ -144,13 +177,14 @@ N, RADIUS = 16, 1.25
 for i in range(N):
     a = math.pi / 2 - 2 * math.pi * i / N
     height = rng.uniform(0.3, 0.38)
-    v, f, c = cylinder(9, [0, height], 0.22, AMBER_BARK, AMBER_END, AMBER_CORE)
+    v, f, c = cylinder(9, [0, height], 0.22, BARK, END, CORE)
     stand = Matrix.Rotation(-math.pi / 2, 3, "Y")  # +X up
     spin = Matrix.Rotation(rng.uniform(0, 6.28), 3, "Z")
     v = [tuple(spin @ stand @ Vector(p)) for p in v]
     zs = min(p[2] for p in v)
     v = [(p[0], p[1], p[2] - zs) for p in v]
-    add(f"piece_{i}", ring, v, f, c, WOOD, at=(RADIUS * math.cos(a), RADIUS * math.sin(a), 0))
+    add(f"piece_{i}", ring, v, f, c, WOOD, at=(RADIUS * math.cos(a), RADIUS * math.sin(a), 0),
+        bark=bark_uvs(9, [0, height]))
 pairs = []
 for i in range(49):
     d = Vector((math.cos(2 * math.pi * i / 48), math.sin(2 * math.pi * i / 48)))

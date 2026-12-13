@@ -96,7 +96,7 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 
 **The two giants.** The players are two huge cloud figures at the edge of the sky, the cross player cool blue and the ring player warm amber. The giant whose turn it is reaches out and a beam of light falls on the field being chosen; the other waits with arms folded. Villagers look up, wave and point.
 
-**Marks are made of the land.** Every land builds its crosses and rings from its own material (the Art bible lists them). The shape and the player colour never change: a thin seam of blue or amber light runs between the pieces with a faint glow under them, so a mark reads at a glance from any height.
+**Marks are made of the land.** Every land builds its crosses and rings from its own material (the Art bible lists them). The shape never changes and the material keeps its natural colour: the cross and ring shapes alone tell them apart.
 
 **Placing a mark.** About one second. Light falls from the giant onto the field, the material rises out of the ground into the shape, throwing up dust, and settles with a soft ring of light while villagers rush in to cheer. A rumble as it rises, a chime as it settles, and a light buzz on phones for your own mark. The next turn can start as it settles.
 

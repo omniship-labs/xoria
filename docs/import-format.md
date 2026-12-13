@@ -57,7 +57,7 @@ The empties are children of the land's root (or of a raft, below), not of other 
 
 **Picking needs no collision.** Fields are picked by position, so lands have no collision meshes. A flat mesh over the lanes whose name ends in `-navmesh` becomes the villagers' navigation mesh.
 
-**Materials.** One shared palette texture or vertex colours, not a large texture per object. A material whose name ends in `-vcol` makes Godot use the vertex colours. Switch backface culling on in each material. Only the marks' seams and the rune stones glow (emission); nothing else emits.
+**Materials.** One shared palette texture or vertex colours, not a large texture per object. A material whose name ends in `-vcol` makes Godot use the vertex colours. Switch backface culling on in each material. Only the rune stones glow (emission); nothing else emits.
 
 **Leave out** lights, cameras and a world or sky: the game owns the light, the sky and the camera. Leave out animation for lands; things that move (water, grass, swaying) are done in the engine.
 
@@ -71,7 +71,7 @@ One .glb per land holds one cross and one ring in that land's material. The game
 
 - Two root empties named `cross` and `ring`. Each one's origin is the mark's centre on the ground, with nothing else at the root.
 - Under each, the pieces, each a separate object named `piece_0`, `piece_1` and so on, with its **pivot at the centre of its base**. The game raises the pieces out of the ground one by one in that order, so number them in the order they should rise (the centre first reads well for the cross).
-- Under each, one thin strip running between the pieces, a little lower than them so it shows in the gaps, named `seam` with a material named `seam`. The game replaces that material's colour: cool blue for the cross, warm amber for the ring, unshaded. Model it in any colour.
+- Under each, one thin strip running between the pieces, a little lower than them so it shows in the gaps, named `seam` with a material named `seam`. It keeps a plain natural colour: the game does not tint it or make it glow.
 - The same footprint in every land: the whole mark inside a circle about 3 m across, centred on its origin, so it fits a field with room around it. The cross reads as an X from straight above (two diagonal bars, not dots), the ring as a closed ring.
 - 50 to 150 triangles per piece. No animation: the rise, the dust and the ring of light are made in the engine and shared by every land.
 - Leave out the glow on the ground; the game adds it.
@@ -90,5 +90,5 @@ The grey marks in play mode 1 (`game/marks/marks.gd`) follow these same names, s
 1. Open it in Godot next to a 1 m test cube and a grey placeholder land: it is 12 m across, and its `field_0` to `field_8` sit on the placeholder's.
 2. The field middles are flat at height 0 and clear of props; the edges meet the neighbouring lands' height.
 3. From straight above at the play zoom, the fields and a placed mark stay readable.
-4. Triangles stay inside the budget in the Art bible; nothing but seams and rune stones glows.
+4. Triangles stay inside the budget in the Art bible; nothing but rune stones glows.
 5. The source and licence of everything in it are recorded in `LICENSING.md`.

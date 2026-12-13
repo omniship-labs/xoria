@@ -470,12 +470,11 @@ def stamp(root, field):
         c.parent = top
         scene.collection.objects.link(c)
         if child.name.startswith("seam"):
-            colour = (0.09, 0.57, 1.0) if root.name.startswith("cross") else (1.0, 0.35, 0.07)
-            m = bpy.data.materials.new("glow")
+            m = bpy.data.materials.new("twine")  # plain, unlit: no player colour (MJ)
             m.use_nodes = True
             b = m.node_tree.nodes["Principled BSDF"]
-            b.inputs["Emission Color"].default_value = (*colour, 1)
-            b.inputs["Emission Strength"].default_value = 1
+            b.inputs["Base Color"].default_value = (*linear((150, 120, 76)), 1)
+            b.inputs["Roughness"].default_value = 1
             c.data = child.data.copy()
             c.data.materials[0] = m
 
