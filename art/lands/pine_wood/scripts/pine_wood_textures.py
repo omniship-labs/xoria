@@ -83,6 +83,32 @@ trail = Image.fromarray(np.where(solid[..., None], path, (158, 120, 92)).astype(
 trail.putalpha(Image.fromarray(np.where(solid, 255, 0).astype(np.uint8)))
 trail.save(os.path.join(out, "path.png"))
 
+# The grid the other way round: dirt fields ringed with fallen needles, mossy ways between.
+u = np.linspace(0, 1, 1024)
+gx, gy = np.meshgrid(u, u)
+ground = picture("pw-tex-path_s103")
+w, h = ground.size
+dirt = ground.crop((int(w * 0.34), int(h * 0.36), int(w * 0.72), int(h * 0.74))).resize((512, 512), Image.LANCZOS)
+field = Image.new("RGB", (1024, 1024))
+for x, y, flip in ((0, 0, None), (512, 0, Image.FLIP_LEFT_RIGHT), (0, 512, Image.FLIP_TOP_BOTTOM), (512, 512, Image.ROTATE_180)):
+    field.paste(dirt if flip is None else dirt.transpose(flip), (x, y))
+litter = ground.crop((0, 0, int(w * 0.24), h)).resize((180, 1024), Image.LANCZOS)  # the needles at one side
+band = np.asarray(litter, float)
+needles_ = (band[..., 0] - band[..., 2] > 70) & (band[..., 0] > 130)
+mask = Image.fromarray(np.where(needles_, 255, 0).astype(np.uint8))
+for turn in (0, 90, 180, 270):
+    layer, alpha = Image.new("RGB", (1024, 1024)), Image.new("L", (1024, 1024), 0)
+    layer.paste(litter, (95, 0))
+    alpha.paste(mask, (95, 0))
+    field.paste(layer.rotate(turn), (0, 0), alpha.rotate(turn))
+field.save(os.path.join(out, "dirtfield.png"))
+moss = np.asarray(picture("pw-tex-clearing_s103").resize((1024, 1024), Image.LANCZOS).crop((256, 256, 768, 768)), float)
+u = np.linspace(0, 1, 512)[None, :].repeat(512, 0)
+side = np.minimum(u, 1 - u) + wob * 0.22
+way = Image.fromarray(moss.astype(np.uint8)).convert("RGBA")
+way.putalpha(Image.fromarray(np.where(side > 0.13, 255, 0).astype(np.uint8)))
+way.save(os.path.join(out, "mossway.png"))
+
 # Fern frond: stem at the bottom of the picture, leaflets getting smaller towards the tip.
 F = 4  # drawn large and shrunk, for clean edges
 fr = Image.new("RGBA", (256 * F, 512 * F), (86, 128, 48, 0))

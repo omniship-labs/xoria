@@ -59,8 +59,10 @@ def material(name, picture=None, vcol=True, cutout=False, culling=True):
     return m
 
 
-GROUND = material("ground", "clearing.png", vcol=False)
-PATH = material("path", "path.png", vcol=False, cutout=True)
+INVERT = bool(os.environ.get("INVERT"))  # dirt fields with mossy ways, instead of the other way round
+GROUND = material("ground", "dirtfield.png" if INVERT else "clearing.png", vcol=False)
+PATH = material("path", "mossway.png" if INVERT else "path.png", vcol=False, cutout=True)
+FLOOR = material("floor", "clearing.png", vcol=False)  # the forest round the land (preview)
 TRUNK = material("bark-vcol", "bark.png")
 NEEDLES = material("needles-vcol", "needles.png", cutout=True, culling=False)  # seen from both sides
 TUFTS = material("tufts-vcol", "tufts.png", cutout=True, culling=False)
@@ -584,7 +586,7 @@ for x0 in range(-48, 48, 6):
             continue
         uv = [(0, 0), (1.5, 0), (1.5, 1.5), (0, 1.5)]
         turn = rng.randrange(4)
-        skirt.face([(x0, y0, -0.03), (x0 + 6, y0, -0.03), (x0 + 6, y0 + 6, -0.03), (x0, y0 + 6, -0.03)], GROUND,
+        skirt.face([(x0, y0, -0.03), (x0 + 6, y0, -0.03), (x0 + 6, y0 + 6, -0.03), (x0, y0 + 6, -0.03)], FLOOR,
                    (1, 1, 1), uv[turn:] + uv[:turn])
 only("skirt", skirt.mesh("skirt"), (0, 0, 0))
 
