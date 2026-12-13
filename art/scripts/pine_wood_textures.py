@@ -1,0 +1,138 @@
+"""Make the pine wood's three small textures from MJ's approved pictures.
+
+    python -I art/scripts/pine_wood_textures.py ~/dev/ComfyUI/output/xoria/pine_wood
+    (a Python with Pillow and numpy, such as mac-model-kit's trellis venv)
+
+Writes art/pine_wood/textures/{needles,bark,ground}.png. needles: the branch picture, cut out,
+stem up. bark: the grain of the trunk picture, light so vertex colours tint it. ground: the
+whole 12 m land seen from above, moss clearings and needle paths on the field lines.
+"""
+import glob, os, sys
+import numpy as np
+from PIL import Image, ImageFilter, ImageOps
+
+pics = sys.argv[1]
+repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+out = os.path.join(repo, "art/pine_wood/textures")
+
+
+def picture(name):
+    return Image.open(sorted(glob.glob(os.path.join(pics, name + "_0*.png")))[-1]).convert("RGB")
+
+
+def cut(im, t=240):
+    mask = im.convert("L").point(lambda v: 0 if v >= t else 255).filter(ImageFilter.MedianFilter(3))
+    im = im.convert("RGBA")
+    im.putalpha(mask)
+    return im
+
+
+# Needles: stem at the top (it points to the top right in the picture), cropped off just above.
+b = cut(picture("pw-part-branch_s101"))
+b = b.crop(b.getchannel("A").getbbox()).rotate(45, expand=True, resample=Image.BICUBIC)
+b = b.crop(b.getchannel("A").getbbox())
+b = b.crop((0, int(b.height * 0.14), b.width, b.height))
+side = max(b.size)
+sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+sq.paste(b, ((side - b.width) // 2, 0))
+sq = sq.resize((512, 512), Image.LANCZOS)
+alpha = sq.getchannel("A").point(lambda v: 255 if v > 140 else 0)
+# Needle green under the clear parts, so no white bleeds into the edges when the texture shrinks.
+needles = Image.new("RGB", sq.size, (58, 84, 38))
+needles.paste(sq.convert("RGB"), (0, 0), alpha)
+needles.putalpha(alpha)
+needles.save(os.path.join(out, "needles.png"))
+
+# Bark: a column of the trunk picture, mirrored so it wraps.
+t = picture("pw-part-trunk_s102")
+a = np.asarray(t.convert("L")) < 240
+h, w = a.shape
+y0, y1 = int(h * 0.70), int(h * 0.86)
+solid = a[y0:y1].all(axis=0)
+runs, start = [], None
+for x, on in enumerate(list(solid) + [False]):
+    if on and start is None:
+        start = x
+    elif not on and start is not None:
+        runs.append((x - start, start, x))
+        start = None
+_, x0, x1 = max(runs)
+g = np.asarray(ImageOps.grayscale(t.crop((x0, y0, x1, y1))), float)
+g = np.clip(205 + (g - g.mean()) * 1.4, 60, 255).astype(np.uint8)
+g = Image.fromarray(g)
+bark = Image.new("L", (g.width * 2, g.height))
+bark.paste(g, (0, 0))
+bark.paste(ImageOps.mirror(g), (g.width, 0))
+bark.convert("RGB").resize((256, 256), Image.LANCZOS).save(os.path.join(out, "bark.png"))
+
+# Ground: 1024 px = 12 m, north up. Fields every 4 m, lanes on the lines at +-2 and +-6 m.
+S = 1024
+ppm = S / 12
+
+
+def scattered(im, size):
+    """Cover the ground with soft-edged patches cut from a picture, turned and flipped at random."""
+    im = im.resize((size * 2, size * 2), Image.LANCZOS)
+    r = np.random.default_rng(3)
+    yy, xx = (np.mgrid[0:size, 0:size] + 0.5) / size * 2 - 1
+    feather = np.clip((1 - np.hypot(xx, yy)) / 0.45, 0, 1)[..., None]
+    total, weight = np.zeros((S + size, S + size, 3)), np.zeros((S + size, S + size, 1))
+    step = int(size * 0.45)
+    for y in range(0, S + 1, step):
+        for x in range(0, S + 1, step):
+            cx, cy = r.integers(0, size, 2)
+            patch = im.crop((int(cx), int(cy), int(cx) + size, int(cy) + size)).rotate(90 * int(r.integers(4)))
+            if r.random() < 0.5:
+                patch = ImageOps.mirror(patch)
+            px, py = max(0, x + int(r.integers(-step // 4, step // 4 + 1))), max(0, y + int(r.integers(-step // 4, step // 4 + 1)))
+            px, py = min(px, S), min(py, S)
+            # A high power keeps one patch on top, so the brushwork stays crisp.
+            w = feather ** 4 + 1e-6
+            total[py:py + size, px:px + size] += np.asarray(patch, float) * w
+            weight[py:py + size, px:px + size] += w
+    half = size // 2
+    return (total / np.maximum(weight, 1e-6))[half:half + S, half:half + S]
+
+
+clearing = picture("pw-tex-clearing_s103")
+moss = scattered(clearing, int(3.1 * ppm))
+calm = scattered(clearing.filter(ImageFilter.GaussianBlur(14)), int(3.1 * ppm))
+yy, xx = (np.mgrid[0:S, 0:S] + 0.5) / ppm - 6  # metres from the centre, y down
+rng = np.random.default_rng(11)
+
+
+def noise(cell):
+    n = Image.fromarray((rng.random((S // cell + 2, S // cell + 2)) * 255).astype(np.uint8))
+    return np.asarray(n.resize((S + cell * 2, S + cell * 2), Image.BICUBIC), float)[:S, :S] / 255 - 0.5
+
+
+# Quieter in the middle of each field so a mark stands out.
+fx = np.minimum.reduce([np.abs(xx - c) for c in (-4, 0, 4)])
+fy = np.minimum.reduce([np.abs(yy - c) for c in (-4, 0, 4)])
+quiet = np.clip((1.75 - np.hypot(fx, fy)) / 0.7, 0, 1)[..., None] * 0.7
+ground = moss * (1 - quiet) + calm * quiet
+ground *= (1 + noise(96) * 0.22)[..., None]
+ground *= np.array([1.04, 1.06, 0.92])  # morning light
+
+path = picture("pw-tex-path_s103")
+pw = int(1.15 * ppm)
+strip = path.resize((pw, pw), Image.LANCZOS)
+run = Image.new("RGB", (pw, S))
+for i, y in enumerate(range(0, S, pw)):
+    run.paste(ImageOps.flip(strip) if i % 2 else strip, (0, y))
+run = np.asarray(run, float)
+dirt = {0: np.zeros((S, S, 3)), 1: np.zeros((S, S, 3))}
+cover = {0: np.zeros((S, S)), 1: np.zeros((S, S))}
+for line in (-6, -2, 2, 6):
+    left = int(round((line + 6) * ppm - pw / 2))
+    lo, hi = max(0, left), min(S, left + pw)
+    dirt[0][:, lo:hi] = run[:, lo - left:hi - left]
+for axis, coord in ((0, xx), (1, yy)):
+    d = np.minimum.reduce([np.abs(coord - c) for c in (-6, -2, 2, 6)])
+    cover[axis] = np.clip((0.5 - d + noise(24) * 0.35) / 0.18, 0, 1)
+dirt[1] = dirt[0].transpose(1, 0, 2)
+for axis in (0, 1):
+    a = cover[axis][..., None]
+    ground = ground * (1 - a) + dirt[axis] * np.array([1.12, 1.05, 0.95]) * a
+Image.fromarray(np.clip(ground, 0, 255).astype(np.uint8)).save(os.path.join(out, "ground.png"))
+print("textures written to", out)
