@@ -618,8 +618,7 @@ while i < 720:
         continue
     taken.append((x, y))
     k = rng.uniform(0.34, 0.5) * (0.55 + 0.45 * min(1, abs(x) / 16) if y > 8 else 1)
-    far = edge > 12 or y > 10  # detailed pines only close to the board
-    only(f"wood_{i}", (cones if far else kinds)[i % 3], (x, y, 0), rng.uniform(0, 6.28), k, rng.uniform(0.95, 1.2))
+    only(f"wood_{i}", kinds[i % 3], (x, y, 0), rng.uniform(0, 6.28), k, rng.uniform(0.95, 1.2))
     i += 1
 tuft = Shape()
 for k in range(5):
@@ -768,7 +767,7 @@ for m in bpy.data.materials:
     b.inputs["Emission Color"].default_value = (*HAZE, 1)
     link(fade.outputs["Result"], b.inputs["Emission Strength"])
 
-for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant", 71, (1600, 960), 2.6, None), ("painting", 79, (1600, 912), 3.4, None)):
+for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant", 71, (1600, 960), 2.6, None), ("painting", 79, (1600, 912), 3.4, None), ("far", 52, (1600, 960), 0, None)):
     t = math.radians(tilt)
     camera.rotation_euler = (t, 0, 0)
     if ortho:
@@ -782,6 +781,16 @@ for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant
         camera.rotation_euler = (math.radians(77), 0, 0)
         sun.data.energy, sun.data.color = 3.4, (1.0, 0.78, 0.52)
         sun.rotation_euler = (math.radians(62), 0, math.radians(52))
+    if name == "far":  # zoomed out, or seen from another board: every pine is a simple cone
+        for i, o in enumerate(o for o in scene.collection.objects if o.name.startswith(("wood_", "tree_", "young_"))):  # the Old Pine stays itself
+            o.data = cones[i % 3]
+        for k in range(150):  # trees in front too, clear of the board
+            x, y = rng.uniform(-34, 34), rng.uniform(-30, -8.5)
+            if abs(x) > 8 or y < -15:
+                only(f"front_{k}", cones[k % 3], (x, y, 0), rng.uniform(0, 6.28), rng.uniform(0.34, 0.5), 1.1)
+        cam.lens = 38
+        camera.location = (0, -36.0, 33.0)
+        camera.rotation_euler = (math.radians(49), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = size
     scene.render.filepath = os.path.join(repo, f"art/lands/pine_wood/renders/pine_wood_3d_{name}.png")
     bpy.ops.render.render(write_still=True)
