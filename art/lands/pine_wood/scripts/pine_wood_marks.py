@@ -1,16 +1,16 @@
 """Build the pine wood's cross and ring to docs/import-format.md.
 
-    Blender -b -P art/scripts/pine_wood_marks.py
+    Blender -b -P art/lands/pine_wood/scripts/pine_wood_marks.py
 
-Writes art/pine_wood/pine_wood_marks.blend, assets/art/pine_wood/pine_wood_marks.glb and
-the preview art/pine_wood/marks/preview/pine_wood_marks_3d.png. Cross: barked logs.
+Writes art/lands/pine_wood/models/pine_wood_marks.blend, assets/art/pine_wood/pine_wood_marks.glb and
+the preview art/lands/pine_wood/renders/pine_wood_marks_3d.png. Cross: barked logs.
 Ring: short log rounds. They are textured from the approved log and round pictures; shape alone tells them apart.
 """
 import json, math, os, random, re, struct
 import bpy
 from mathutils import Matrix, Vector
 
-repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+repo = next(p for p in map(str, __import__("pathlib").Path(__file__).resolve().parents) if os.path.exists(os.path.join(p, "project.godot")))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 rng = random.Random(7)
@@ -46,7 +46,7 @@ def textured(name, picture_name):
     m = material(name, True)
     nodes, link = m.node_tree.nodes, m.node_tree.links.new
     picture = nodes.new("ShaderNodeTexImage")
-    picture.image = bpy.data.images.load(os.path.join(repo, "art/pine_wood/textures", picture_name))
+    picture.image = bpy.data.images.load(os.path.join(repo, "art/lands/pine_wood/textures", picture_name))
     mix = nodes.new("ShaderNodeMix")
     mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
     mix.inputs["Factor"].default_value = 1
@@ -242,7 +242,7 @@ for r in (cross, ring):
         counts[f"{r.name}/{o.name.split('.')[0]}"] = len(o.data.loop_triangles)
 print("TRIS", counts)
 
-blend = os.path.join(repo, "art/pine_wood/pine_wood_marks.blend")
+blend = os.path.join(repo, "art/lands/pine_wood/models/pine_wood_marks.blend")
 glb = os.path.join(repo, "assets/art/pine_wood/pine_wood_marks.glb")
 os.makedirs(os.path.dirname(glb), exist_ok=True)
 bpy.context.preferences.filepaths.save_version = 0
@@ -293,5 +293,5 @@ scene.collection.objects.link(sun)
 for name, tilt in (("top", 0), ("slant", 45)):
     camera.rotation_euler = (math.radians(tilt), 0, 0)
     camera.location = (0, -10 * math.sin(math.radians(tilt)), 10 * math.cos(math.radians(tilt)))
-    scene.render.filepath = os.path.join(repo, f"art/pine_wood/marks/preview/pine_wood_marks_{name}.png")
+    scene.render.filepath = os.path.join(repo, f"art/lands/pine_wood/renders/pine_wood_marks_{name}.png")
     bpy.ops.render.render(write_still=True)

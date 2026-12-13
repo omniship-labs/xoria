@@ -1,16 +1,16 @@
 """Build the pine wood land to docs/import-format.md.
 
-    Blender -b -P art/scripts/pine_wood_land.py
+    Blender -b -P art/lands/pine_wood/scripts/pine_wood_land.py
 
-Needs art/pine_wood/textures/ (pine_wood_textures.py). Writes art/pine_wood/pine_wood.blend,
-assets/art/pine_wood/pine_wood.glb and previews in art/pine_wood/concept/preview/.
+Needs art/lands/pine_wood/textures/ (pine_wood_textures.py). Writes art/lands/pine_wood/models/pine_wood.blend,
+assets/art/pine_wood/pine_wood.glb and previews in art/lands/pine_wood/paintings/concepts/.
 """
 import math, os, random
 import bmesh, bpy
 from mathutils import Matrix, Vector
 
-repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-tex = os.path.join(repo, "art/pine_wood/textures")
+repo = next(p for p in map(str, __import__("pathlib").Path(__file__).resolve().parents) if os.path.exists(os.path.join(p, "project.godot")))
+tex = os.path.join(repo, "art/lands/pine_wood/textures")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 rng = random.Random(21)
@@ -534,7 +534,7 @@ for k in kinds:
     k.calc_loop_triangles()
 print("TRIS land", total, "trees", [len(k.loop_triangles) for k in kinds])
 
-blend = os.path.join(repo, "art/pine_wood/pine_wood.blend")
+blend = os.path.join(repo, "art/lands/pine_wood/models/pine_wood.blend")
 glb = os.path.join(repo, "assets/art/pine_wood/pine_wood.glb")
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True, relative_remap=True)
@@ -724,5 +724,5 @@ for name, tilt, size, look, ortho in (("top", 0, (1100, 1100), 0, 12.3), ("slant
         cam.type, cam.lens, dist = "PERSP", 36, 20
     camera.location = (0, -dist * math.sin(t) + (1.0 if name == "slant" else 0), look + dist * math.cos(t))
     scene.render.resolution_x, scene.render.resolution_y = size
-    scene.render.filepath = os.path.join(repo, f"art/pine_wood/concept/preview/pine_wood_3d_{name}.png")
+    scene.render.filepath = os.path.join(repo, f"art/lands/pine_wood/renders/pine_wood_3d_{name}.png")
     bpy.ops.render.render(write_still=True)

@@ -1,6 +1,6 @@
 """Compare the old pine built whole and from parts, at several triangle counts.
 
-    Blender -b -P art/scripts/tree_test.py -- art/raw/3d
+    Blender -b -P art/lands/pine_wood/scripts/tree_test.py -- art/raw/3d
 
 Reads pine512.glb and the reduced meshes from tree_simplify.py there, writes renders/<name>_<angle>.png
 and renders/counts.json. The foliage is one decimated branch copied round the trunk.

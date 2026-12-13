@@ -8,20 +8,20 @@ Sources: `docs/design/02-art-bible.md` (shared style, Nine flavours, Making the 
 
 | # | Asset | Made with | Source file (Godot skips `art/`) | What the game loads |
 | --- | --- | --- | --- | --- |
-| 1 | Land concept, low drone at a slant (key image for the land board, flights, loading) | Z-Image-Turbo in ComfyUI, 1344×768, 4 seeds | `art/pine_wood/concept/` | nothing (reference) |
-| 2 | Play view, straight above (checks the 3×3 reads) | Z-Image-Turbo, 1024×1024, 4 seeds | `art/pine_wood/concept/` | nothing (reference) |
-| 3 | Terrain: ground, paths, clearings, pines, Old Pine, camp | Blender, modelled from 1 and 2; the Old Pine and the camp props start as TRELLIS.2 shapes (below) | `art/pine_wood/pine_wood.blend` | `assets/art/pine_wood/pine_wood.glb` with `field_0`…`field_8` empties, a `-navmesh` lane mesh, `-vcol` materials |
-| 4 | Ground textures: needle-and-moss path, moss-and-fern clearing | Z-Image-Turbo, 1024×1024 straight down, flat light; then made tileable and cut to the 1024 px limit | `art/pine_wood/textures/` | `assets/art/pine_wood/textures/*.png` (one small per-land atlas) |
-| 5 | Borders: east to the snowy ridge, south to the rust wastes | Z-Image-Turbo concept, 1344×768; in game the shared border shader plus props from both lands | `art/pine_wood/concept/` | props live in the land .glb |
-| 6 | Marks: a cross of two crossed logs, a ring of log rounds | Z-Image-Turbo top-down pair for the look; each piece shape on plain white, cut out with `mmk cutout`, then TRELLIS.2 (`mmk 3d`, 512, no texture); cleaned to 50–150 triangles per piece and repainted with vertex colours in Blender | `art/pine_wood/pine_wood_marks.blend`, piece pictures in `art/pine_wood/marks/` | `assets/art/pine_wood/pine_wood_marks.glb`: roots `cross` and `ring`, `piece_0…`, a `seam` strip with material `seam` |
-| 7 | Win look: the great mark of whole pine trunks, light shafts swinging onto it, painters cheering | Z-Image-Turbo concept, 1344×768 | `art/pine_wood/concept/` | the rise and light are engine effects; only the trunk pieces are new meshes (from 6) |
-| 8 | Tie look: the land's fields full, no line; the shafts dim and the painters shrug | Z-Image-Turbo concept, 1344×768 (after MJ picks 1) | `art/pine_wood/concept/` | engine effect |
+| 1 | Land concept, low drone at a slant (key image for the land board, flights, loading) | Z-Image-Turbo in ComfyUI, 1344×768, 4 seeds | `art/lands/pine_wood/paintings/concepts/` | nothing (reference) |
+| 2 | Play view, straight above (checks the 3×3 reads) | Z-Image-Turbo, 1024×1024, 4 seeds | `art/lands/pine_wood/paintings/concepts/` | nothing (reference) |
+| 3 | Terrain: ground, paths, clearings, pines, Old Pine, camp | Blender, modelled from 1 and 2; the Old Pine and the camp props start as TRELLIS.2 shapes (below) | `art/lands/pine_wood/models/pine_wood.blend` | `assets/art/pine_wood/pine_wood.glb` with `field_0`…`field_8` empties, a `-navmesh` lane mesh, `-vcol` materials |
+| 4 | Ground textures: needle-and-moss path, moss-and-fern clearing | Z-Image-Turbo, 1024×1024 straight down, flat light; then made tileable and cut to the 1024 px limit | `art/lands/pine_wood/textures/` | `assets/art/lands/pine_wood/textures/*.png` (one small per-land atlas) |
+| 5 | Borders: east to the snowy ridge, south to the rust wastes | Z-Image-Turbo concept, 1344×768; in game the shared border shader plus props from both lands | `art/lands/pine_wood/paintings/concepts/` | props live in the land .glb |
+| 6 | Marks: a cross of two crossed logs, a ring of log rounds | Z-Image-Turbo top-down pair for the look; each piece shape on plain white, cut out with `mmk cutout`, then TRELLIS.2 (`mmk 3d`, 512, no texture); cleaned to 50–150 triangles per piece and repainted with vertex colours in Blender | `art/lands/pine_wood/models/pine_wood_marks.blend`, piece pictures in `art/lands/pine_wood/renders/` | `assets/art/pine_wood/pine_wood_marks.glb`: roots `cross` and `ring`, `piece_0…`, a `seam` strip with material `seam` |
+| 7 | Win look: the great mark of whole pine trunks, light shafts swinging onto it, painters cheering | Z-Image-Turbo concept, 1344×768 | `art/lands/pine_wood/paintings/concepts/` | the rise and light are engine effects; only the trunk pieces are new meshes (from 6) |
+| 8 | Tie look: the land's fields full, no line; the shafts dim and the painters shrug | Z-Image-Turbo concept, 1344×768 (after MJ picks 1) | `art/lands/pine_wood/paintings/concepts/` | engine effect |
 
 Raw model outputs stay out of git (`art/.gitignore` ignores `raw/`); picks are copied in at reduced size for review, and full-size picks are committed only once MJ approves them.
 
 ## Settings (all Z-Image-Turbo runs)
 
-ComfyUI workflow from `~/dev/ComfyUI/user/default/workflows/mmk-z-image-turbo-gguf.json` driven through the local API by `art/scripts/comfy_batch.py`: `z-image-turbo-Q4_K_M.gguf`, `Qwen3-4B-Q4_K_M.gguf` (lumina2), `ae.safetensors`, ModelSamplingAuraFlow shift 3, KSampler 8 steps, CFG 1, `res_multistep`, `simple`, denoise 1. No negative prompt. Seeds 101 to 104 for every piece, so a good seed can be reused across pieces. Run under `mmk comfyui` (model mode, 12 GB cap, swap guard, offline sandbox).
+ComfyUI workflow from `~/dev/ComfyUI/user/default/workflows/mmk-z-image-turbo-gguf.json` driven through the local API by `art/tools/comfy_batch.py`: `z-image-turbo-Q4_K_M.gguf`, `Qwen3-4B-Q4_K_M.gguf` (lumina2), `ae.safetensors`, ModelSamplingAuraFlow shift 3, KSampler 8 steps, CFG 1, `res_multistep`, `simple`, denoise 1. No negative prompt. Seeds 101 to 104 for every piece, so a good seed can be reused across pieces. Run under `mmk comfyui` (model mode, 12 GB cap, swap guard, offline sandbox).
 
 Every prompt is built the same way: **shared line + view words + piece line + closing line**, never shortened.
 

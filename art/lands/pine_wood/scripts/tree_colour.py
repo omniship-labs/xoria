@@ -1,6 +1,6 @@
 """The scripted pine with colours from the approved picture and painted needle cards.
 
-    Blender -b -P art/scripts/tree_colour.py -- art/raw/3d
+    Blender -b -P art/lands/pine_wood/scripts/tree_colour.py -- art/raw/3d
 
 Needs tree_test.py's shapes (imported from it) and the cut-out piece-pine and part-branch pictures.
 """

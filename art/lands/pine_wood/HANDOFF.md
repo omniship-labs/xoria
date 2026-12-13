@@ -6,9 +6,9 @@ Why pine wood first: it is first in the land-sheet order (`docs/design/09-land-s
 
 ## Files
 
-- Plan and prompts: `art/prompts/pine_wood.md` (asset list, how each piece is made, game paths, settings, every prompt).
-- The same prompts as data: `art/prompts/pine_wood.batch.json`.
-- Runner: `art/scripts/comfy_batch.py SPEC.json [--only a,b] [--seeds 101,102]` queues Z-Image-Turbo on a local ComfyUI (127.0.0.1) and waits. It builds each prompt as shared line + view words + piece line + closing line, or uses the piece line alone for `"frame": "plain"` pieces (textures, marks, 3D piece pictures).
+- Plan and prompts: `art/lands/pine_wood/prompts/pine_wood.md` (asset list, how each piece is made, game paths, settings, every prompt).
+- The same prompts as data: `art/lands/pine_wood/prompts/pine_wood.batch.json`.
+- Runner: `art/tools/comfy_batch.py SPEC.json [--only a,b] [--seeds 101,102]` queues Z-Image-Turbo on a local ComfyUI (127.0.0.1) and waits. It builds each prompt as shared line + view words + piece line + closing line, or uses the piece line alone for `"frame": "plain"` pieces (textures, marks, 3D piece pictures).
 - Raw outputs stay out of git (`art/.gitignore` ignores `raw/`). Full PNGs are in ComfyUI's output folder.
 - The import contract the land must meet is `docs/import-format.md` on branch `game/13-import-format` (#13, not merged yet): `assets/art/pine_wood/pine_wood.glb` with `field_0`…`field_8` empties, and `pine_wood_marks.glb` with `cross`/`ring` roots, `piece_N` objects and a `seam` strip.
 
@@ -18,8 +18,8 @@ Z-Image-Turbo Q4 GGUF in ComfyUI, 8 steps, seeds 101 to 104, about 110 s each.
 
 | Piece | Full PNGs (1.4 to 1.6 MB each, not in git) | Previews in git (JPEG, under 400 KB) |
 | --- | --- | --- |
-| `pw-concept-slant` 1344×768 | `~/dev/ComfyUI/output/xoria/pine_wood/pw-concept-slant_s10{1..4}_00001_.png` | `art/pine_wood/concept/preview/pw-concept-slant_s10{1..4}.jpg` |
-| `pw-play-top` 1024×1024 | `~/dev/ComfyUI/output/xoria/pine_wood/pw-play-top_s10{1..4}_00001_.png` | `art/pine_wood/concept/preview/pw-play-top_s10{1..4}.jpg` |
+| `pw-concept-slant` 1344×768 | `~/dev/ComfyUI/output/xoria/pine_wood/pw-concept-slant_s10{1..4}_00001_.png` | `art/lands/pine_wood/paintings/concepts/pw-concept-slant_s10{1..4}.jpg` |
+| `pw-play-top` 1024×1024 | `~/dev/ComfyUI/output/xoria/pine_wood/pw-play-top_s10{1..4}_00001_.png` | `art/lands/pine_wood/paintings/concepts/pw-play-top_s10{1..4}.jpg` |
 
 Not made yet: the detailed 3D piece pictures (`pw-piece-pine`, `pw-part-trunk`, `pw-part-branch`, `pw-piece-log`, `pw-piece-round`). They were queued, then cleared on the handoff. Also not made: textures, borders, top-down marks, win, tie.
 
@@ -60,5 +60,5 @@ Runs so far: one ComfyUI session, 13 Dec 03:55 to 04:09 UTC, with 8 pictures. Pe
 1. MJ picks a concept (or the default stands). Apply the prompt fixes and rerun the concept and play view on the picked seed.
 2. Run the 3D comparison above and report it to MJ.
 3. Make the remaining pictures: textures, borders (snowy ridge, rust wastes), top-down marks, win, then tie after the pick.
-4. Build `art/pine_wood/pine_wood.blend` to the import format and export `assets/art/pine_wood/pine_wood.glb` and `pine_wood_marks.glb`. Check it in Godot against a grey placeholder, and record sources in `LICENSING.md`.
+4. Build `art/lands/pine_wood/models/pine_wood.blend` to the import format and export `assets/art/pine_wood/pine_wood.glb` and `pine_wood_marks.glb`. Check it in Godot against a grey placeholder, and record sources in `LICENSING.md`.
 5. Key art (#26) is a dependency of #83 and is still unpainted.

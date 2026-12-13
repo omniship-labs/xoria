@@ -1,9 +1,9 @@
 """Make the pine wood's three small textures from MJ's approved pictures.
 
-    python -I art/scripts/pine_wood_textures.py ~/dev/ComfyUI/output/xoria/pine_wood
+    python -I art/lands/pine_wood/scripts/pine_wood_textures.py ~/dev/ComfyUI/output/xoria/pine_wood
     (a Python with Pillow and numpy, such as mac-model-kit's trellis venv)
 
-Writes art/pine_wood/textures/. needles: the branch picture, cut out,
+Writes art/lands/pine_wood/textures/. needles: the branch picture, cut out,
 stem up. bark: the grain of the trunk picture, light so vertex colours tint it. clearing and
 path: the two approved ground pictures.
 """
@@ -12,8 +12,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 pics = sys.argv[1]
-repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-out = os.path.join(repo, "art/pine_wood/textures")
+repo = next(p for p in map(str, __import__("pathlib").Path(__file__).resolve().parents) if os.path.exists(os.path.join(p, "project.godot")))
+out = os.path.join(repo, "art/lands/pine_wood/textures")
 
 
 def picture(name):

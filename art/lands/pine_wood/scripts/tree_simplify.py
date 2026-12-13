@@ -1,6 +1,6 @@
 """Reduce the raw TRELLIS meshes to triangle targets, keeping vertex colours.
 
-    python -I art/scripts/tree_simplify.py art/raw/3d     (mac-model-kit's trellis venv)
+    python -I art/lands/pine_wood/scripts/tree_simplify.py art/raw/3d     (mac-model-kit's trellis venv)
 
 Blender's collapse decimate (and quadric simplification) stalls far above the targets on these
 foliage meshes, so this merges vertices on a grid and takes each colour from the nearest old vertex.
