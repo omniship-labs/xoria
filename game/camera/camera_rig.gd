@@ -9,6 +9,7 @@ extends Node3D
 ## on screen, and recentre.
 
 signal arrived
+signal flight_started
 
 const G = preload("res://game/world/board_geometry.gd")
 const M = preload("res://game/camera/camera_math.gd")
@@ -25,6 +26,21 @@ enum View { PLAY, WORLD, FREE }
 @export var landscape_controls_px := 110.0
 
 @onready var camera: Camera3D = $Camera3D
+@onready var fade_rect: ColorRect = $Fade/Rect
+
+## Drone flights between turns (issue #16, feature 3). Off cuts straight to the
+## next view; reduced motion fades instead of flying.
+@export var flights_enabled := true
+@export var reduced_motion := false
+## How long a flight between neighbouring lands takes, in seconds. Corner to
+## corner takes about a third longer. The one setting to tune the flights by.
+@export var flight_seconds := 3.0
+## How high the drone flies over the ground on the level part, in metres:
+## about the eye height of the people living there.
+@export var eye_height := 2.4
+## A tap, click or key eases the flight into its stop over this long.
+@export var skip_seconds := 0.3
+@export var fade_seconds := 0.22
 
 var view: View = View.WORLD
 var land := -1
@@ -36,6 +52,21 @@ var pitch := -90.0
 ## The pose the last view asked for, for recentre.
 var _home_target := Vector3.ZERO
 var _home_distance := 60.0
+
+## The flight in progress: from and to poses, progress 0..1, its length.
+var _flying := false
+var _flight_t := 0.0
+var _flight_len := 2.0
+## Level flights (between lands) dip down and fly at eye height; direct flights
+## (to or from the whole world) rise or drop straight.
+var _level := false
+## Easing out of a skipped flight: from this camera transform, over skip_seconds.
+var _skipping := false
+var _skip_t := 0.0
+var _skip_from := Transform3D()
+var _from := {}
+var _to := {}
+var _fade: Tween
 
 
 func _ready() -> void:
@@ -76,13 +107,13 @@ func world_pose() -> Dictionary:
 	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, 1.04)
 
 
-func view_land(l: int, instant: bool = true) -> void:
+func view_land(l: int, instant: bool = false) -> void:
 	view = View.PLAY
 	land = l
 	_go(land_pose(l), instant)
 
 
-func view_world(instant: bool = true) -> void:
+func view_world(instant: bool = false) -> void:
 	view = View.WORLD
 	land = -1
 	_go(world_pose(), instant)
@@ -99,11 +130,276 @@ func set_pose(pose: Dictionary) -> void:
 	_apply()
 
 
-func _go(pose: Dictionary, _instant: bool) -> void:
+func _go(pose: Dictionary, instant: bool) -> void:
 	_home_target = pose["target"]
 	_home_distance = pose["distance"]
-	set_pose(pose)
+	if instant or not flights_enabled or not is_inside_tree():
+		_end_flight_state()
+		set_pose(pose)
+		arrived.emit()
+	elif reduced_motion:
+		_fade_to(pose)
+	else:
+		_start_flight(pose)
+
+
+# --- Flights -----------------------------------------------------------------
+
+func is_flying() -> bool:
+	return _flying
+
+
+## The flight's length: flight_seconds between neighbouring lands, about a
+## third longer corner to corner, a short rise or drop to or from the whole
+## world, and none when the next land is the same land.
+func flight_length(from: Dictionary, to: Dictionary) -> float:
+	var travel: float = (from["target"] as Vector3).distance_to(to["target"])
+	var climb: float = absf(from["distance"] - to["distance"])
+	if travel < 0.5 and climb < 0.5:
+		return 0.0
+	if not _is_level(from, to):
+		return clampf(flight_seconds * 0.45, 0.6, flight_seconds)
+	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45)
+
+
+## A level flight goes from one land's play view to another's; anything to or
+## from the whole world rises or drops straight.
+func _is_level(from: Dictionary, to: Dictionary) -> bool:
+	var travel: float = (from["target"] as Vector3).distance_to(to["target"])
+	var d0: float = from["distance"]
+	var d1: float = to["distance"]
+	return travel >= 0.5 and maxf(d0, d1) / maxf(minf(d0, d1), 0.01) < 1.3
+
+
+func _start_flight(pose: Dictionary) -> void:
+	_from = current_pose()
+	_to = pose
+	_flight_len = flight_length(_from, _to)
+	if _flight_len <= 0.0:
+		set_pose(pose)
+		arrived.emit()
+		return
+	_level = _is_level(_from, _to)
+	_flying = true
+	_skipping = false
+	_flight_t = 0.0
+	flight_started.emit()
+
+
+## A tap or click during the flight eases it into its stop in about 0.3 s,
+## ending on exactly the view a finished flight lands on.
+func skip_flight() -> void:
+	if not _flying:
+		return
+	if _fade and _fade.is_valid():
+		_end_flight_state()
+		set_pose(_to)
+		arrived.emit()
+	elif not _skipping:
+		_skipping = true
+		_skip_t = 0.0
+		_skip_from = camera.global_transform
+
+
+func advance_flight(delta: float) -> void:
+	if not _flying:
+		return
+	if _skipping:
+		_skip_t = minf(1.0, _skip_t + delta / maxf(skip_seconds, 0.001))
+		if _skip_t >= 1.0:
+			_finish_flight()
+			return
+		var end := _final_transform()
+		var k := smoothstep(0.0, 1.0, _skip_t)
+		camera.global_transform = Transform3D(
+			Basis(_skip_from.basis.get_rotation_quaternion().slerp(
+				end.basis.get_rotation_quaternion(), k)).scaled(_skip_from.basis.get_scale()),
+			_skip_from.origin.lerp(end.origin, k))
+		return
+	_flight_t = minf(1.0, _flight_t + delta / _flight_len)
+	if _flight_t >= 1.0:
+		_finish_flight()
+		return
+	_apply_flight(_flight_t)
+
+
+func _finish_flight() -> void:
+	_end_flight_state()
+	set_pose(_to)
 	arrived.emit()
+
+
+## The camera transform of the pose the flight ends on.
+func _final_transform() -> Transform3D:
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var pos := M.pose_position(_to["target"], _to["distance"], _to["pitch"])
+	return Transform3D(board_xf.basis.orthonormalized() * M.pose_basis(_to["pitch"]), board_xf * pos)
+
+
+func _process(delta: float) -> void:
+	advance_flight(delta)
+
+
+func _end_flight_state() -> void:
+	_flying = false
+	_skipping = false
+	if _fade and _fade.is_valid():
+		_fade.kill()
+	if fade_rect:
+		fade_rect.color.a = 0.0
+
+
+## The drone's path (MJ, 12 Dec): it dips down from above the land just played,
+## turning to face the next land, flies level at eye height so you see the land
+## as the people living there do, then rises over the next land and turns back
+## to look straight down, north up. To or from the whole world it rises or
+## drops straight. The path is one smooth curve that slows to a stop exactly
+## on the play view, so nothing snaps on arrival.
+func _apply_flight(t: float) -> void:
+	var pos: Vector3
+	var pitch_deg := -90.0
+	var yaw := 0.0
+	if _level:
+		var f := flight_frame(_from, _to, eye_height, t, flight_route(_from, _to))
+		pos = f["position"]
+		pitch_deg = f["pitch"]
+		yaw = f["yaw"]
+	else:
+		var a: Vector3 = M.pose_position(_from["target"], _from["distance"], -90.0)
+		var b: Vector3 = M.pose_position(_to["target"], _to["distance"], -90.0)
+		pos = a.lerp(b, smoothstep(0.0, 1.0, t))
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var basis := Basis.from_euler(Vector3(deg_to_rad(pitch_deg), yaw, 0.0))
+	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis, board_xf * pos)
+	var forward := -basis.z
+	target = pos + forward * 10.0
+	distance = 10.0
+
+
+## The waypoints of the level part of a flight, at eye height, in board space.
+## Today a straight line between the two lands; once the land models exist, a
+## land can give its own route in and out (along lanes, rivers, over bridges),
+## read from its .glb (see docs/import-format.md). Override or extend here.
+func flight_route(from: Dictionary, to: Dictionary) -> PackedVector3Array:
+	return straight_route(from["target"], to["target"], eye_height)
+
+
+## A straight level route: from a little past the land just played to a little
+## short of the next land's centre, at eye height.
+static func straight_route(a: Vector3, b: Vector3, eye: float) -> PackedVector3Array:
+	var flat := Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var dir := flat.normalized()
+	var lead := minf(4.0, flat.length() * 0.2)
+	return PackedVector3Array([
+		Vector3(a.x, eye, a.z) + dir * lead,
+		Vector3(b.x, eye, b.z) - dir * lead * 1.5])
+
+
+## One moment of a level flight, in board space: the camera's position, its
+## pitch in degrees (never above level) and its yaw in radians (0 is north up).
+## Position runs along one smooth curve through the route, at a steady speed
+## that eases in and out to a stop; the turn down to the play view happens on
+## the last fifth. Plain maths, so the tests can check the whole path.
+static func flight_frame(from: Dictionary, to: Dictionary, eye: float, t: float,
+		route: PackedVector3Array = PackedVector3Array()) -> Dictionary:
+	if route.is_empty():
+		route = straight_route(from["target"], to["target"], eye)
+	var pts := PackedVector3Array()
+	pts.append(M.pose_position(from["target"], from["distance"], -90.0))
+	pts.append_array(route)
+	pts.append(M.pose_position(to["target"], to["distance"], -90.0))
+	var pos := _along(pts, _knot_times(pts), t)
+	# Rise softly over the low walls between lands, only when flying low.
+	pos.y += wall_lift(pos) * (1.0 - smoothstep(eye + 1.0, eye + 4.0, pos.y))
+	pos.y = maxf(pos.y, 0.5)
+	var b: Vector3 = to["target"]
+	var a: Vector3 = from["target"]
+	var travel_yaw := atan2(-(b.x - a.x), -(b.z - a.z))
+	var pitch := -4.0
+	var yaw := travel_yaw
+	if t < 0.25:
+		var k := smoothstep(0.0, 1.0, t / 0.25)
+		pitch = lerpf(-90.0, -4.0, k)
+		yaw = lerp_angle(0.0, travel_yaw, smoothstep(0.0, 0.7, t / 0.25))
+	elif t > 0.78:
+		var k := smoothstep(0.0, 1.0, (t - 0.78) / 0.22)
+		pitch = lerpf(-4.0, -90.0, k)
+		yaw = lerp_angle(travel_yaw, 0.0, smoothstep(0.25, 1.0, k))
+	return {"position": pos, "pitch": minf(pitch, 0.0), "yaw": yaw}
+
+
+## When the drone reaches each point (0 to 1): the dip down takes the first
+## quarter, the rise and turn down the last fifth, and the level part shares
+## the time between by distance, so it flies at a steady speed.
+static func _knot_times(pts: PackedVector3Array) -> PackedFloat32Array:
+	var n := pts.size()
+	var times := PackedFloat32Array()
+	times.resize(n)
+	times[0] = 0.0
+	times[n - 1] = 1.0
+	var level := 0.0
+	for i in range(1, n - 2):
+		level += pts[i].distance_to(pts[i + 1])
+	var at := 0.0
+	times[1] = 0.25
+	for i in range(1, n - 2):
+		at += pts[i].distance_to(pts[i + 1])
+		times[i + 1] = lerpf(0.25, 0.8, at / maxf(level, 0.001))
+	return times
+
+
+## The point at time t on a smooth curve through pts, reached at the given
+## times. Hermite pieces with velocities per unit of time, so the speed carries
+## on smoothly from one piece to the next; it starts and ends at rest, so the
+## drone eases off and glides to a stop. Level at the inner points, so it
+## doesn't sink below eye height after the dip or bob up before the rise.
+static func _along(pts: PackedVector3Array, times: PackedFloat32Array, t: float) -> Vector3:
+	var n := pts.size()
+	t = clampf(t, 0.0, 1.0)
+	var i := 0
+	while i < n - 2 and t > times[i + 1]:
+		i += 1
+	var dt := maxf(times[i + 1] - times[i], 0.0001)
+	var tau := clampf((t - times[i]) / dt, 0.0, 1.0)
+	var m0 := _velocity(pts, times, i) * dt
+	var m1 := _velocity(pts, times, i + 1) * dt
+	var h := tau * tau
+	var c := h * tau
+	return pts[i] * (2 * c - 3 * h + 1) + m0 * (c - 2 * h + tau) \
+		+ pts[i + 1] * (-2 * c + 3 * h) + m1 * (c - h)
+
+
+static func _velocity(pts: PackedVector3Array, times: PackedFloat32Array, i: int) -> Vector3:
+	var n := pts.size()
+	if i == 0 or i == n - 1:
+		return Vector3.ZERO
+	var v := ((pts[i] - pts[i - 1]) / maxf(times[i] - times[i - 1], 0.0001)
+		+ (pts[i + 1] - pts[i]) / maxf(times[i + 1] - times[i], 0.0001)) * 0.5
+	v.y = 0.0
+	return v
+
+
+## A soft rise over the low walls along the land borders (x or z at -6 or 6).
+static func wall_lift(p: Vector3) -> float:
+	var lift := 0.0
+	for edge in [-6.0, 6.0]:
+		for d in [absf(p.x - edge), absf(p.z - edge)]:
+			lift = maxf(lift, 0.6 * (1.0 - smoothstep(0.0, 2.5, d)))
+	return lift
+
+
+func _fade_to(pose: Dictionary) -> void:
+	_end_flight_state()
+	_flying = true
+	_to = pose
+	flight_started.emit()
+	_fade = create_tween()
+	_fade.tween_property(fade_rect, "color:a", 1.0, fade_seconds)
+	_fade.tween_callback(func() -> void: set_pose(_to))
+	_fade.tween_property(fade_rect, "color:a", 0.0, fade_seconds)
+	_fade.tween_callback(func() -> void:
+		_flying = false
+		arrived.emit())
 
 
 func _apply() -> void:
@@ -120,6 +416,7 @@ func _apply() -> void:
 
 
 func _on_resize() -> void:
+	skip_flight()
 	match view:
 		View.PLAY:
 			_go(land_pose(land), true)
@@ -131,6 +428,7 @@ func _on_resize() -> void:
 
 ## Pans by a screen drag in pixels, within limits that keep the board on screen.
 func pan_pixels(relative: Vector2) -> void:
+	skip_flight()
 	var h := get_viewport().get_visible_rect().size.y
 	var metres_per_px := 2.0 * distance * tan(deg_to_rad(vfov) * 0.5) / maxf(h, 1.0)
 	target.x -= relative.x * metres_per_px
@@ -140,6 +438,7 @@ func pan_pixels(relative: Vector2) -> void:
 
 
 func zoom_steps(steps: float) -> void:
+	skip_flight()
 	distance *= pow(0.88, steps)
 	_clamp_free()
 	_apply()
