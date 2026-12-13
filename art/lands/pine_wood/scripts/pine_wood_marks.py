@@ -178,7 +178,7 @@ cross = root("cross")
 R = 0.2
 bars = []  # (angle, inner end, outer end, lift): one bar rides over the other at the centre
 for angle in (45, 135, 225, 315):
-    bars.append((math.radians(angle), 0.36, 1.45, 0.0))
+    bars.append((math.radians(angle), 0.3 if angle in (45, 225) else 0.19, 1.45, 0.0))  # flush, so it reads as two whole logs
 
 
 def log_piece(name, angle, x0, x1, lift):

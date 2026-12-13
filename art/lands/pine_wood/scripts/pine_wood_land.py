@@ -66,6 +66,8 @@ TRUNK = material("bark-vcol", "bark.png")
 NEEDLES = material("needles-vcol", "needles.png", cutout=True, culling=False)  # seen from both sides
 TUFTS = material("tufts-vcol", "tufts.png", cutout=True, culling=False)
 PINEBARK = material("pinebark-vcol", "pinetrunk.png")
+# The approved log and round pictures, as on the marks: bark on the left three quarters, the cut end top right.
+LOG, ROUND = material("log-vcol", "log.png"), material("round-vcol", "round.png")
 FERN = material("fern-vcol", "fern.png", cutout=True, culling=False)
 PLAIN = material("plain-vcol")
 
@@ -448,16 +450,42 @@ def bush(seed, cards=22):
     return s.mesh(f"bush{seed}")
 
 
-def log_mesh(length, radius, moss=True):
+def end_uv(c, s_):
+    return (0.875 + 0.122 * c, 0.75 + 0.244 * s_)
+
+
+def cut_end(s, centre, side, up, radius, mat, n=10):
+    """A painted cut end: a disc facing side x up."""
+    angles = [2 * math.pi * i / n for i in range(n)]
+    s.face([centre + (side * math.cos(t) + up * math.sin(t)) * radius for t in angles], mat, (1, 1, 1),
+           [end_uv(math.cos(t), math.sin(t)) for t in angles])
+
+
+def bark_band(s, a, b, ra, rb, mat, v0, v1, n=10):
+    z = (b - a).normalized()
+    x = z.orthogonal().normalized()
+    y = z.cross(x)
+    ring = lambda c, r: [c + (x * math.cos(t) + y * math.sin(t)) * r for t in (2 * math.pi * i / n for i in range(n))]
+    low, high = ring(a, ra), ring(b, rb)
+    for i in range(n):
+        j = (i + 1) % n
+        u0, u1 = 0.75 * i / n, 0.75 * (i + 1) / n
+        s.face([low[i], low[j], high[j], high[i]], mat, (1, 1, 1), [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    return x, y
+
+
+def log_mesh(length, radius):
+    """A fallen log from the approved log picture, with its sawn branches."""
     s = Shape()
     a, b = Vector((-length / 2, 0, radius)), Vector((length / 2, 0, radius))
-    tube(s, a, b, radius, radius * 0.9, 8, TRUNK, (0.11, 0.07, 0.045), (0.16, 0.09, 0.05))
-    for end, rr in ((a, radius), (b, radius * 0.9)):
-        ring = [end + Vector((0, math.cos(t) * rr, math.sin(t) * rr)) for t in (2 * math.pi * i / 8 for i in range(8))]
-        s.face(ring if end.x > 0 else ring[::-1], PLAIN, linear((196, 148, 92)))
-    if moss:
-        for x in (-length * 0.2, length * 0.15):
-            box(s, (x, 0, radius * 1.93), (length * 0.2, radius * 1.1, radius * 0.22), linear((108, 142, 52)))
+    x, y = bark_band(s, a, b, radius, radius * 0.92, LOG, 0.0, 1.0)
+    cut_end(s, b, x, y, radius * 0.92, LOG)
+    cut_end(s, a, y, x, radius, LOG)
+    for along, lean in ((-0.2, 1), (0.22, -1)):
+        foot = Vector((along * length, lean * radius * 0.35, radius * 1.85))
+        tip = foot + Vector((0.04 * lean, lean * 0.09, 0.13))
+        sx, sy = bark_band(s, foot, tip, radius * 0.34, radius * 0.27, LOG, 0.1, 0.3, 6)
+        cut_end(s, tip, sx, sy, radius * 0.27, LOG, 6)
     return s.mesh("log")
 
 
@@ -491,10 +519,12 @@ scatter([bush(51), bush(52, 16)], 22, "bush", lo=2.1, size=(0.7, 1.1))
 scatter([mushrooms(1), mushrooms(2)], 14, "shroom", size=(0.8, 1.2))
 scatter([rocks[0], rocks[1]], 16, "pebble", size=(0.35, 0.7))
 for i, (x, y, turn, length) in enumerate(((2.05, -4.2, 1.5, 1.3), (-4.1, -2.0, 0.1, 1.5), (4.3, 2.05, -0.12, 1.2), (-2.0, 4.6, 1.62, 1.0))):
-    place(f"log_{i}", log_mesh(length, 0.13), (x, y, 0.0), turn)
+    place(f"log_{i}", log_mesh(length, 0.15), (x, y, 0.0), turn)
 stump = Shape()
-tube(stump, (0, 0, 0), (0, 0, 0.26), 0.2, 0.16, 8, TRUNK, (0.11, 0.07, 0.045), (0.16, 0.09, 0.05))
-stump.face([Vector((math.cos(t) * 0.16, math.sin(t) * 0.16, 0.26)) for t in (2 * math.pi * i / 8 for i in range(8))], PLAIN, linear((196, 148, 92)))
+foot, neck, top = Vector((0, 0, 0)), Vector((0, 0, 0.09)), Vector((0, 0, 0.28))
+bark_band(stump, foot, neck, 0.23, 0.19, ROUND, 0.0, 0.3, 12)
+sx, sy = bark_band(stump, neck, top, 0.19, 0.185, ROUND, 0.3, 1.0, 12)
+cut_end(stump, top, sx, sy, 0.185, ROUND, 12)
 stump_mesh = stump.mesh("stump")
 for i, (x, y) in enumerate(((2.35, 5.0), (-4.7, -2.25), (5.1, -1.75), (-1.55, 1.45))):
     place(f"stump_{i}", stump_mesh, (x, y, 0.0), i)
