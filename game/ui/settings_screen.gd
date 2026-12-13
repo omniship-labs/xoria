@@ -3,7 +3,7 @@ extends Control
 ## Settings (feature 13; UX spec; mockup "Settings" on MJ's canvas): a Back
 ## button and the title at the top, then glass cards in two columns, one in
 ## phone portrait. Look: theme, reduced motion, camera flight. Sound: sound and
-## music levels. Rules for new games: the rule toggles, which wait on issue #9.
+## music levels, vibration. Rules for new games: the rule toggles, which wait on issue #9.
 ## Mirrow: how many of your games it has learned from, and Forget (issue #43).
 ## Every change saves at once.
 
@@ -22,6 +22,7 @@ var reduced_motion_switch: XoriaSwitch
 var camera_flight_switch: XoriaSwitch
 var sound_slider: HSlider
 var music_slider: HSlider
+var vibration_switch: XoriaSwitch
 var mirrow_label: Label
 var forget_button: Button
 
@@ -162,6 +163,8 @@ func _build_sound() -> void:
 	sound_slider.value_changed.connect(func(v: float) -> void: _change("sound", v / 100.0))
 	music_slider = _slider_row(rows, "Music")
 	music_slider.value_changed.connect(func(v: float) -> void: _change("music", v / 100.0))
+	vibration_switch = switch_row(rows, "Vibration", "On phones, a light tap when a mark lands")
+	vibration_switch.toggled.connect(func(on: bool) -> void: _change("vibration", on))
 
 
 ## The rule toggles show, off, until the rules core plays them (issue #9).
@@ -303,6 +306,7 @@ func show_settings(s: XoriaSettings) -> void:
 	camera_flight_switch.on = s.camera_flight
 	sound_slider.value = roundi(s.sound * 100)
 	music_slider.value = roundi(s.music * 100)
+	vibration_switch.on = s.vibration
 	_filling = false
 
 
