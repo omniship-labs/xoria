@@ -160,3 +160,19 @@ func test_portrait_is_one_column() -> void:
 	assert_eq(main.screens.settings._grid.columns, 1)
 	main.screens.settings.set_portrait(false)
 	assert_eq(main.screens.settings._grid.columns, 2)
+
+
+func test_vibration_switch_saves_and_stops_the_tap() -> void:
+	_main()
+	main.start_game(0)
+	main.session.play(40)
+	assert_eq(main.taps, 1, "a mark lands: a light tap")
+	var scr: XoriaSettingsScreen = main.screens.settings
+	main.screens.show_settings(main.screens.title)
+	assert_true(scr.vibration_switch.on)
+	scr.vibration_switch.on = false
+	scr.vibration_switch.toggled.emit(false)
+	assert_false(XoriaSettings.load_from(PATH).vibration)
+	main.start_game(0)
+	main.session.play(40)
+	assert_eq(main.taps, 1, "vibration off: no tap")

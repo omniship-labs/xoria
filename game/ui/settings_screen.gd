@@ -3,10 +3,16 @@ extends Control
 ## Settings (feature 13; UX spec; mockup "Settings" on MJ's canvas): a Back
 ## button and the title at the top, then glass cards in two columns, one in
 ## phone portrait. Look: theme, reduced motion, camera flight. Sound: sound and
-## music levels. Rules for new games: the rule toggles, which wait on issue #9.
+## music levels, vibration. Rules for new games: the rule toggles, which wait on issue #9.
+## Mirrow: how many of your games it has learned from, and Forget (issue #43).
 ## Every change saves at once.
 
 signal back_pressed
+## The person confirmed Forget: delete Mirrow's profile.
+signal forget_pressed
+
+const FORGET := "Forget"
+const FORGET_SURE := "Tap again to forget"
 
 var settings: XoriaSettings
 
@@ -16,6 +22,9 @@ var reduced_motion_switch: XoriaSwitch
 var camera_flight_switch: XoriaSwitch
 var sound_slider: HSlider
 var music_slider: HSlider
+var vibration_switch: XoriaSwitch
+var mirrow_label: Label
+var forget_button: Button
 
 var _margin: MarginContainer
 var _grid: GridContainer
@@ -70,6 +79,7 @@ func _init() -> void:
 	_build_look()
 	_build_sound()
 	_build_rules()
+	_build_mirrow()
 	set_portrait(false)
 
 
@@ -153,6 +163,8 @@ func _build_sound() -> void:
 	sound_slider.value_changed.connect(func(v: float) -> void: _change("sound", v / 100.0))
 	music_slider = _slider_row(rows, "Music")
 	music_slider.value_changed.connect(func(v: float) -> void: _change("music", v / 100.0))
+	vibration_switch = switch_row(rows, "Vibration", "On phones, a light tap when a mark lands")
+	vibration_switch.toggled.connect(func(on: bool) -> void: _change("vibration", on))
 
 
 ## The rule toggles show, off, until the rules core plays them (issue #9).
@@ -164,6 +176,58 @@ func _build_rules() -> void:
 		var sw := switch_row(rows, r[0], r[1])
 		sw.disabled = true
 		sw.tooltip_text = "Rule toggles come later"
+
+
+## Mirrow learns on this device only; Forget asks once more, then starts it
+## fresh (feature 9, Privacy).
+func _build_mirrow() -> void:
+	var rows := card(_right, "Mirrow")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 4)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_child(row)
+	rows.add_child(pad)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 3)
+	mirrow_label = XoriaUI.label("", 16, XoriaPalette.CREAM, 600)
+	words.add_child(mirrow_label)
+	words.add_child(XoriaUI.label("Mirrow learns on this device only. Forget starts it fresh.", 14,
+		XoriaPalette.MUTED))
+	row.add_child(words)
+	forget_button = XoriaUI.button(FORGET, true, false, 44)
+	forget_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		forget_button.add_theme_color_override(c, XoriaPalette.DANGER)
+	forget_button.add_theme_stylebox_override("normal",
+		XoriaUI.pill(XoriaPalette.BUTTON, XoriaPalette.DANGER_EDGE, 20))
+	forget_button.add_theme_stylebox_override("hover",
+		XoriaUI.pill(XoriaPalette.BUTTON_HOVER, XoriaPalette.DANGER_EDGE, 20))
+	forget_button.pressed.connect(_on_forget)
+	row.add_child(forget_button)
+	show_mirrow(0)
+
+
+## Shows how many games Mirrow has learned from. Nothing to forget: Forget waits.
+func show_mirrow(games: int) -> void:
+	if games <= 0:
+		mirrow_label.text = "Nothing learned yet"
+	elif games == 1:
+		mirrow_label.text = "Learned from 1 of your games"
+	else:
+		mirrow_label.text = "Learned from %d of your games" % games
+	forget_button.text = FORGET
+	forget_button.disabled = games <= 0
+
+
+func _on_forget() -> void:
+	if forget_button.text != FORGET_SURE:
+		forget_button.text = FORGET_SURE
+		return
+	forget_pressed.emit()
+	show_mirrow(0)
 
 
 func _slider_row(rows: VBoxContainer, title_text: String) -> HSlider:
@@ -242,6 +306,7 @@ func show_settings(s: XoriaSettings) -> void:
 	camera_flight_switch.on = s.camera_flight
 	sound_slider.value = roundi(s.sound * 100)
 	music_slider.value = roundi(s.music * 100)
+	vibration_switch.on = s.vibration
 	_filling = false
 
 

@@ -39,6 +39,10 @@ const SWITCH_OFF := Color(1.0, 248 / 255.0, 238 / 255.0, 0.16)
 const DIVIDER := Color(1.0, 236 / 255.0, 210 / 255.0, 0.1)
 const FOCUS := Color(1.0, 248 / 255.0, 238 / 255.0, 0.9)
 
+## A button that throws something away, such as Mirrow's Forget.
+const DANGER := Color("ffb4a0")
+const DANGER_EDGE := Color(1.0, 150 / 255.0, 120 / 255.0, 0.5)
+
 ## Lands on the small maps.
 const MAP_LAND := Color(0.36, 0.34, 0.31)
 const MAP_TIED := Color(0.5, 0.5, 0.5)

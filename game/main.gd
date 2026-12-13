@@ -32,8 +32,9 @@ func _ready() -> void:
 	settings.changed.connect(apply_settings)
 	apply_settings()
 	screens.settings.show_settings(settings)
-	screens.title.settings_pressed.connect(func() -> void: screens.show_settings(screens.title))
-	screens.menu.settings_pressed.connect(func() -> void: screens.show_settings(screens.menu))
+	screens.title.settings_pressed.connect(func() -> void: open_settings(screens.title))
+	screens.menu.settings_pressed.connect(func() -> void: open_settings(screens.menu))
+	screens.settings.forget_pressed.connect(computer.forget_mirrow)
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
@@ -63,6 +64,7 @@ func _ready() -> void:
 			play_view.show_turn_view(session.board()))
 	play_view.preview_changed.connect(func(mv: int, chosen: bool) -> void:
 		screens.hud.show_confirm(session, mv if chosen else -1))
+	session.move_played.connect(func(_m: int, _p: int, _b: XoriaBoard) -> void: tap())
 	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended"]:
 		session.connect(sig, func(_a = null, _b = null, _c = null) -> void: refresh_hud())
 	play_view.lock_changed.connect(func(_on: bool) -> void: refresh_hud())
@@ -85,6 +87,25 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	XoriaAudioLevels.apply(settings)
+
+
+func open_settings(return_to: Control) -> void:
+	screens.settings.show_mirrow(computer.mirrow_games())
+	screens.show_settings(return_to)
+
+
+## How long the light tap lasts when a mark lands, in milliseconds.
+const TAP_MS := 30
+## Taps made, for tests (a desktop has nothing to vibrate).
+var taps := 0
+
+
+## A light tap when a mark lands, on phones, if vibration is on (feature 13).
+func tap() -> void:
+	if not settings.vibration:
+		return
+	taps += 1
+	Input.vibrate_handheld(TAP_MS, 0.4)
 
 
 func show_title() -> void:
