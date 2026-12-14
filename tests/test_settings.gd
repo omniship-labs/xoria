@@ -65,7 +65,7 @@ func test_values_are_kept_in_range() -> void:
 	s.set_value("nonsense", 1)
 	assert_eq(s.sound, 1.0)
 	assert_eq(s.music, 0.0)
-	assert_eq(s.theme, XoriaSettings.ThemeChoice.DARK)
+	assert_eq(s.theme, XoriaSettings.ThemeChoice.SKY)
 
 
 func test_a_broken_file_gives_defaults() -> void:

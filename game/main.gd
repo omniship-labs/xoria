@@ -46,7 +46,7 @@ func _ready() -> void:
 	play_view.attach(session)
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
-	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme))
+	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
 	# System follows the device when it moves between light and dark.
@@ -110,9 +110,21 @@ func _ready() -> void:
 	show_title()
 
 
+## The Sky theme moves the sun and moon this often, in seconds.
+const SKY_STEP := 1.0
+## Tests and screenshots set a moment of the sky here; null follows the clock.
+var fixed_sky: XoriaSkyClock
+var _sky_wait := 0.0
+
+
 ## The computer thinks a little every frame and moves once the flight and the
 ## last mark have settled and no screen is open.
 func _process(delta: float) -> void:
+	if settings.theme == XoriaSettings.ThemeChoice.SKY:
+		_sky_wait -= delta
+		if _sky_wait <= 0.0:
+			_sky_wait = SKY_STEP
+			apply_theme()
 	lobby.poll()
 	_update_reconnect(delta)
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
@@ -136,10 +148,21 @@ func apply_settings() -> void:
 
 
 ## Light is the morning and Dark the night, in the menus and in the world.
+## Sky follows the real sun and moon.
 func apply_theme() -> void:
+	if settings.theme == XoriaSettings.ThemeChoice.SKY:
+		var sky := sky_now()
+		XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky), screens)
+		world.set_sky(sky)
+		return
 	var dark := XoriaThemeSwitch.is_dark(settings.theme)
 	XoriaUI.apply_theme(dark, screens)
 	world.set_night(dark)
+
+
+## The sky now, or the fixed sky a test or screenshot asks for.
+func sky_now() -> XoriaSkyClock:
+	return fixed_sky if fixed_sky else XoriaSkyClock.now()
 
 
 func open_settings(return_to: Control) -> void:

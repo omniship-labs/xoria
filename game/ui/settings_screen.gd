@@ -186,7 +186,7 @@ func _save_name() -> void:
 
 func _build_look() -> void:
 	var rows := card(_left, "Look")
-	var seg := XoriaUI.segmented(["System", "Light", "Dark"])
+	var seg := XoriaUI.segmented(["System", "Light", "Dark", "Sky"])
 	for b in seg.get_meta("segments"):
 		theme_segments.append(b)
 	for i in theme_segments.size():
