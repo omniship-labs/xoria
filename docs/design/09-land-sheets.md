@@ -186,12 +186,12 @@ Thin blue smoke rises from the camp.
 
 **Light:** low warm sun from the west through hazy dust, so the air glows orange and every column and engine throws a long purple shadow. When a field is chosen, the dust clears over it for a moment and a clean shaft of sun lands on it. Welding sparks and the workshop lamps are the land's small bright accents.
 
-**Fields:** nine squarish patches of hard-packed red sand over the rolling dunes, swept smooth, edged with low walls of salvaged stone blocks and welded scrap plates, and kept clear in the middle for the marks. The grid lines are paths of cracked old flagstones half-covered in drifting sand. Broken stone columns and half-buried engine parts stand where the paths cross. Decision (14 Dec): the land is shaped by real dunes, so it reads in 3D: tall red dunes roll round the board and between it and the engine, with sand spilling over the outer walls. The fields need only be squarish, not flat: they lie over the dunes on slopes, hollows and low crests, and each mark tilts to sit on its field.
+**Fields:** nine squarish patches of hard-packed red sand over the rolling dunes, with no walls or paler patches: the dune ridges along the lanes divide them (decision, 14 Dec), and their middles stay clear for the marks. The grid lines are paths of cracked old flagstones half-covered in drifting sand. Broken stone columns and half-buried engine parts stand where the paths cross. Decision (14 Dec): the land is shaped by real dunes, so it reads in 3D: tall red dunes roll round the board and between it and the engine, with sand spilling over the outer walls. The fields need only be squarish, not flat: they lie over the dunes on slopes, hollows and low crests, and each mark tilts to sit on its field.
 
 **Borders:**
 
 - North, to the pine wood: the pines grow sparse and dry and the red dust starts in patches. The painters' world meets the tinkerers' at a felled-timber yard of stumps, stacked logs and an old rusty saw cart.
-- West: the outer edge of the board. Past it, red dunes and flat-topped mesas roll on into the haze, and the buggies' race track runs out round them and back.
+- West: the outer edge of the board. Past it, a short run of red dunes (decision, 14 Dec: kept close to the board), and the buggies' race track runs out round them and back.
 - East, to the village green: low scrap fences slowly turn into green hedges along their length, red dust gives way to grass, and a small villager ties a flower to the last piece of scrap. The tinkerers trade mended tools to the green for bread.
 - South, to the blossom hills: an old leaking pipeline waters the ground, so the dust turns to dark earth, then low terraces, then the first almond trees in white flower.
 
@@ -206,7 +206,7 @@ Thin blue smoke rises from the camp.
 
 **Life:**
 
-- **At work:** Wexa up a ladder on the Old Engine with a spanner; Ondo welding a wall plate in a shower of sparks; Pell sorting scrap into piles; two tinkers hauling a rusted gear out of the sand with a rope and a crane; one patching a buggy's wheel; one sweeping a field smooth with a wide broom. The nearest tinker lifts a spanner toward the field just played.
+- **At work:** Wexa up a ladder on the Old Engine with a spanner; Ondo welding a pipe joint in a shower of sparks; Pell sorting scrap into piles; two tinkers hauling a rusted gear out of the sand with a rope and a crane; one patching a buggy's wheel; one sweeping a field smooth with a wide broom. The nearest tinker lifts a spanner toward the field just played.
 - **Goofing off:** two buggies racing round the board in a cloud of dust, one losing a wheel; a tinker asleep in a hammock between two columns; one trying to fly a kite made of sheet metal; a child banging a pipe like a drum; one being chased by the dust devil.
 - **Animals:** lizards sunning on warm metal; crows on the chimney stealing bolts; a lone tortoise crossing the board very slowly over many games; a hawk circling high.
 
@@ -218,7 +218,7 @@ Thin blue smoke rises from the camp.
 
 **At ground level:** ripples in the red sand, cracked flagstones, flaking rust with bright metal showing through at worn edges, bolts and rivets, sun-bleached stone with old carvings, dry tufts of grass. **In Ultra on desktop:** heat shimmer over the sand, light scattering in the dust, glints on worn chrome.
 
-**Assets:** the Old Engine and its crane and lamps; broken stone columns in three heights; half-buried engine parts, gears and pipes; scrap walls and plates; patched-up buggies with tall flags; ladders, a welding rig, scrap piles, brooms; the hammock; dunes and mesas for the west edge; the felled-timber yard and saw cart for the north seam, scrap-to-hedge fences for the east seam, the leaking pipeline for the south seam; lizards, crows, a tortoise, a hawk.
+**Assets:** the Old Engine and its crane and lamps; crossed rusted pipes stood on end at the lane junctions; half-buried engine parts, gears and pipes; scrap plates; patched-up buggies with tall flags; ladders, a welding rig, scrap piles, brooms; the hammock; dunes and mesas for the west edge; the felled-timber yard and saw cart for the north seam, scrap-to-hedge fences for the east seam, the leaking pipeline for the south seam; lizards, crows, a tortoise, a hawk.
 
 **For headsets and phones:** blowing dust is low height fog with a light particle near the ground, the dust devil is a few spinning cards, heat shimmer is Ultra only, and sparks are light particles. Phones keep one buggy and fewer dust particles.
 

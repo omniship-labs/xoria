@@ -32,7 +32,6 @@ rng = random.Random(85)
 
 GROUND = material("ground", os.path.join(tex, "ground.png"))
 DUNES = material("dunes", os.path.join(tex, "sand.png"))
-WALL = material("wall", os.path.join(tex, "wall.png"))
 RUST = material("rust", os.path.join(tex, "rust.png"))
 PLAIN = material("plain-vcol")
 HEDGE = material("fern-vcol")  # the game sways these in the wind
@@ -74,15 +73,15 @@ def height(x, y):
                     math.exp(-((y - line) / 0.7) ** 2) * (0.5 + 0.18 * math.sin(x * 1.1 - line)))
     mounds = max(math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 0.9) for cx in (-2, 2) for cy in (-2, 2))
     ripple = 0.12 * math.sin(0.9 * x + 0.5 * y) + 0.08 * math.sin(1.7 * y - 0.6 * x)
-    h = rise * (0.55 * ridge + 0.6 * mounds + 0.25 + ripple)
+    h = rise * (0.8 * ridge + 0.6 * mounds + 0.25 + ripple)  # the dune ridges along the lanes divide the grid
     edge = smoothstep(0.0, 1.3, 6 - y) * smoothstep(0.0, 1.3, 6 + y) * smoothstep(0.0, 1.3, 6 - x)
     h *= edge
     if x < -5.0:  # the outer dunes past the board's west edge
         out = -5.0 - x
         crest = 1.1 + 0.7 * math.sin(y / 2.1 + out / 2.8) + 0.45 * math.sin(out / 1.6 - y / 4.0)
         # falling to 0 at y = +-6, to meet the pine wood's and the blossom hills' edges, and
-        # again at the far west end, to meet the world's ground
-        h += smoothstep(0, 3.5, out) * crest * smoothstep(0.0, 2.5, 6 - abs(y)) * smoothstep(0, 5, 21 - out)
+        # again 9 m past the edge, so the desert stays close to the board
+        h += smoothstep(0, 3.5, out) * crest * smoothstep(0.0, 2.5, 6 - abs(y)) * smoothstep(0, 3.5, 9 - out)
     return h
 
 
@@ -113,7 +112,7 @@ for i, (x, y) in enumerate(CENTRES):
 
 # --- Ground: the land's 12 m painted picture over the dunes, and the sand dunes past the edge.
 place("ground", ground_mesh("ground", -6, 6, -6, 6, 0.2, GROUND, lambda p: ((p.x + 6) / 12, (p.y + 6) / 12)))
-place("dunes_west", ground_mesh("dunes_west", -26, -6, -6, 6, 0.5, DUNES, lambda p: (p.x / 6, p.y / 6)))
+place("dunes_west", ground_mesh("dunes_west", -14, -6, -6, 6, 0.5, DUNES, lambda p: (p.x / 6, p.y / 6)))
 
 nav = Shape()
 for line in (-6, -2, 2, 6):
@@ -125,41 +124,8 @@ for line in (-6, -2, 2, 6):
 nav_object = place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
 
-# --- Field walls: pale salvaged stone with rusty plates, following the sand. ---
-def wall_run(s, a, b, high=0.34, thick=0.22, step=0.62):
-    a, b = Vector(a), Vector(b)
-    n = max(1, round((b - a).length / step))
-    along = (b - a).normalized()
-    side = Vector((-along.y, along.x)) * thick / 2
-    for k in range(n):
-        p, q = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
-        mid = (p + q) / 2
-        z0 = min(height(*p), height(*q), height(*mid)) - 0.08
-        z1 = z0 + 0.08 + high * rng.uniform(0.85, 1.1)
-        u0 = (k * step / 1.8) % 1
-        u1 = u0 + step / 1.8
-        corners = [p - side, q - side, q + side, p + side]
-        lo = [Vector((c.x, c.y, z0)) for c in corners]
-        hi = [Vector((c.x, c.y, z1)) for c in corners]
-        for i in range(4):
-            j = (i + 1) % 4
-            s.face([lo[i], lo[j], hi[j], hi[i]], WALL, (1, 1, 1), [(u0, 0), (u1, 0), (u1, 0.5), (u0, 0.5)])
-        s.face(hi, WALL, (0.95, 0.92, 0.88), [(u0, 0.62), (u1, 0.62), (u1, 0.7), (u0, 0.7)])  # stone, not the sky above it
-
-
-walls = Shape()
-posts = Shape()
-EDGE = 1.86
-for cx, cy in CENTRES:
-    for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
-        wall_run(walls, (cx + ax * EDGE, cy + ay * EDGE), (cx + bx * EDGE, cy + by * EDGE))
-    for dx in (-1, 1):
-        for dy in (-1, 1):
-            x, y = cx + dx * EDGE, cy + dy * EDGE
-            box(posts, (x, y, height(x, y) + 0.2), (0.34, 0.34, 0.56), PLAIN, STONE, jitter=0.03, rng=rng)
-            box(posts, (x, y, height(x, y) + 0.5), (0.42, 0.42, 0.08), PLAIN, STONE_DARK, jitter=0.02, rng=rng)
-place("field_walls", walls.mesh("field_walls"))
-place("wall_posts", posts.mesh("wall_posts"))
+# Decision (14 Dec): no walls or posts between the fields; the dune ridges and the sanded
+# flagstone lanes divide the grid on their own.
 
 
 def cylinder(s, a, b, r, n, mat, colour=(1, 1, 1), uv_len=1.0, caps=True):

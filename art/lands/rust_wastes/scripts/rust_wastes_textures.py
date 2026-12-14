@@ -108,8 +108,8 @@ for line in (-6, -2, 2, 6):
             t += w
 img = blobs(img, [(176, 80, 44), (160, 70, 40)], 260, (10, 34), 6, 160)  # sand drifted over the slabs
 
-# Fields: swept smooth and a touch paler, with broom marks.
-for row in range(3):
+# Fields: no paler patches; the fields are plain sand between the lanes (decision, 14 Dec).
+for row in range(0):
     for col in range(3):
         cx, cy = m(-4 + 4 * col), m(-4 + 4 * row)
         half = 1.62 * PX
