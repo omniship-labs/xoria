@@ -3,8 +3,8 @@ extends Node3D
 ## The marks on the board (issue #17 builds on this). Play mode 1 uses grey
 ## marks made of pieces, with a thin seam of the player's colour between them
 ## and a faint glow under them, so a mark reads at a glance from any height.
-## A land's own marks from the Land art epic replace the grey pieces and keep
-## the seam (see docs/import-format.md).
+## A land's own marks from the Land art epic replace the grey pieces where the
+## land has art; they keep their natural colour (see docs/import-format.md).
 ##
 ## Lives under Board, so positions are board space in metres. A mark is about
 ## 3 m wide on a 4 m field (Art bible).
@@ -62,7 +62,10 @@ static func ghost_material(player: int) -> StandardMaterial3D:
 ## Builds one mark: pieces named piece_0.. each with its pivot at its base, a
 ## seam strip named seam, and a glow disc named glow. A ghost is a see-through
 ## mark in the player's colour, for the preview.
-static func build(player: int, ghost: bool = false) -> Node3D:
+static func build(player: int, ghost: bool = false, land: int = -1, look: int = 0) -> Node3D:
+	var art := XoriaLandArt.mark(land, player == R.CROSS, look)
+	if art:
+		return _dress(art, player, ghost)
 	var root := Node3D.new()
 	root.name = "Cross" if player == R.CROSS else "Ring"
 	var mat: Material = ghost_material(player) if ghost else piece_material()
@@ -150,12 +153,28 @@ static func build(player: int, ghost: bool = false) -> Node3D:
 	return root
 
 
+## A land's own mark under the names the rest of the game expects. A ghost is
+## the same shape, see-through in the player's colour and without the seam.
+static func _dress(art: Node3D, player: int, ghost: bool) -> Node3D:
+	art.name = "Cross" if player == R.CROSS else "Ring"
+	if ghost:
+		var seam := art.get_node_or_null("seam")
+		if seam:
+			art.remove_child(seam)
+			seam.free()
+		for mesh in art.find_children("*", "MeshInstance3D", true, false):
+			(mesh as MeshInstance3D).material_override = ghost_material(player)
+		if art is MeshInstance3D:
+			(art as MeshInstance3D).material_override = ghost_material(player)
+	return art
+
+
 ## Puts a mark on a field and returns it. Replaces any mark already there.
 ## With animate, the pieces rise out of the ground one by one, throwing up
 ## dust, and the mark settles with a soft ring of light (about a second).
 func place(move: int, player: int, animate: bool = false) -> Node3D:
 	remove(move)
-	var mark := build(player)
+	var mark := build(player, false, R.land_of(move), move)
 	mark.position = G.field_center(move)
 	mark.set_meta("move", move)
 	mark.set_meta("player", player)
@@ -188,8 +207,8 @@ func rise(mark: Node3D) -> void:
 		tween.tween_property(piece, "scale", Vector3.ONE, 0.45).set_delay(i * stagger) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if seam:
-		seam.scale = Vector3(1, 0.01, 1) * seam.scale
-		var seam_rest := Vector3(1, 2.2, 1) if mark.name == "Ring" else Vector3.ONE
+		var seam_rest := seam.scale
+		seam.scale = Vector3(1, 0.01, 1) * seam_rest
 		tween.tween_property(seam, "scale", seam_rest, 0.3).set_delay(0.6)
 	if glow:
 		glow.scale = Vector3(0.2, 1, 0.2)

@@ -16,6 +16,8 @@ uniform vec4 land_state[9];
 // Colour of the glow: the colour of the player to move.
 uniform vec3 glow_colour : source_color = vec3(0.333, 0.784, 1.0);
 uniform float time_scale = 1.0;
+// Lands with their own painted ground, one bit each: not drawn here.
+uniform int painted = 0;
 
 const float BOARD = 36.0;
 
@@ -30,6 +32,9 @@ float grid_line(vec2 p, float spacing, float width) {
 void fragment() {
 	vec2 p = (UV - 0.5) * BOARD; // metres, board space x and z
 	int land = int(texture(land_map, UV).r * 8.0 + 0.5);
+	if ((painted & (1 << land)) != 0) {
+		discard;
+	}
 	vec4 st = land_state[land];
 
 	// A warm grey per land, in a checker so neighbours read apart.
