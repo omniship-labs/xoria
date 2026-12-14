@@ -119,7 +119,7 @@ The protocol:
 
 ## Theme, logo and fonts
 
-Colours and the reading font come from design-beacon: a script in tools/ turns its tokens into a Godot theme at build time, so the UI holds no raw colour values and System, Light and Dark match the org's other apps. The export needs Node on the Mac and a GitHub token with `read:packages` for the org's package registry; setting those up is MJ's step when issue G16 starts. The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
+Colours come from design-beacon: `tools/theme/export_theme.mjs` reads its colour tokens at a pinned commit, lays Xoria's skin over them (`tools/theme/xoria.css`, in the same format as the project skins in design-beacon) and writes `game/ui/theme_tokens.gd`, one set of colours for Light and one for Dark. The UI reads colours only through `XoriaPalette`, so it holds no raw colour values. design-beacon is a public repository, so the export needs only Node, no token; CI checks that the committed file matches the export. To change a colour, change the skin and run `node tools/theme/export_theme.mjs`. The reading font stays Inter, the stand-in the canvas uses, until design-beacon offers one that suits the game. The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
 
 ## Performance budgets
 

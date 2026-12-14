@@ -63,4 +63,4 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 - The web build has no threads: the computer players think in small slices each frame there.
 - A browser can't search the local network, so it always joins nearby play by code, QR code or Bluetooth.
 - Pirate cove rafts sway: field picking uses the same wave function as the water shader, so taps still land.
-- `npm install` for design-beacon needs a GitHub token with `read:packages` for the org's GitHub Packages registry.
+- UI colours come from `game/ui/theme_tokens.gd`, which `tools/theme/export_theme.mjs` writes from design-beacon's public repository: never edit it by hand, and run the export after changing `tools/theme/xoria.css`.
