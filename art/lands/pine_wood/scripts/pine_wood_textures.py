@@ -114,16 +114,41 @@ for i in range(17):
         d.polygon([(x0, y), (x0 + side * length * 0.45, y - rise - 13 * F), (x1, y - rise), (x0 + side * length * 0.5, y - rise * 0.25 + 6 * F)], fill=col)
 d.line([(128 * F, 510 * F), (128 * F, 24 * F)], fill=(98, 108, 46, 255), width=5 * F)
 fr.resize((256, 512), Image.LANCZOS).save(os.path.join(out, "fern.png"))
-# The logs: bark (with its moss and lichen) and the cut end, straight from the approved log picture.
+# Three logs and three rounds, the same layout each: bark, mirrored so it wraps, then the cut end.
+def atlas_of(side, end, name):
+    side = side.resize((384, 512), Image.LANCZOS)
+    atlas = Image.new("RGB", (1024, 512), (150, 84, 48))
+    atlas.paste(side, (0, 0))
+    atlas.paste(ImageOps.mirror(side), (384, 0))
+    atlas.paste(end.resize((256, 256), Image.LANCZOS), (768, 0))
+    atlas.save(os.path.join(out, name))
+
+
+def mossed(name, to):
+    """An old, weathered copy: greyer wood under patches of moss from the clearing picture."""
+    old = Image.open(os.path.join(out, name)).convert("RGB")
+    grey = Image.blend(old, old.convert("L").convert("RGB"), 0.45)
+    moss = picture("pw-tex-clearing_s103").resize((1024, 512), Image.LANCZOS)
+    n = np.random.default_rng(23).random((14, 28))
+    patch = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((1024, 512), Image.BICUBIC))
+    mask = np.where(patch > 140, 235, 0).astype(np.uint8)
+    mask[:, 768:] = 0  # the cut end stays clean
+    grey.paste(moss, (0, 0), Image.fromarray(mask))
+    grey.save(os.path.join(out, to))
+
+
+def cut(image, l, t, r, b):
+    k = image.width / 1200  # positions measured on a 1200 x 1200 view of each picture
+    return image.crop((int(l * k), int(t * k), int(r * k), int(b * k)))
+
+
 log = picture("pw-piece-log_s101")
-w, h = log.size
-box = lambda l, t, r, b: log.crop((int(l * w / 1200), int(t * h / 1200), int(r * w / 1200), int(b * h / 1200)))
-side = box(455, 165, 765, 735).resize((384, 512), Image.LANCZOS)
-atlas = Image.new("RGB", (1024, 512), (150, 84, 48))
-atlas.paste(side, (0, 0))
-atlas.paste(ImageOps.mirror(side), (384, 0))  # mirrored, so it wraps round without a join
-atlas.paste(box(372, 791, 786, 1108).resize((256, 256), Image.LANCZOS), (768, 0))
-atlas.save(os.path.join(out, "log.png"))
+atlas_of(cut(log, 455, 165, 765, 735), cut(log, 372, 791, 786, 1108), "log.png")
+# The second log lies at a slant in its picture, so stand it upright first.
+log = picture("pw-piece-log_s102").rotate(-56, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+atlas_of(cut(log, 462, 190, 700, 820), cut(log, 436, 890, 824, 1112), "log_b.png")
+mossed("log.png", "log_c.png")
+
 # The pine tree itself, from the approved tree picture: four needle fans and the trunk's bark.
 tree = picture("pw-piece-pine_s101")
 w, h = tree.size
@@ -155,18 +180,20 @@ for row in trunk:
     lo, hi = run[0] + len(run) // 10, run[-1] - len(run) // 10
     rows.append(np.stack([np.interp(np.linspace(lo, hi, 128), np.arange(row.shape[0]), row[:, c]) for c in range(3)], 1))
 Image.fromarray(np.array(rows).astype(np.uint8)).resize((128, 512), Image.LANCZOS).save(os.path.join(out, "pinetrunk.png"))
-# The ring's rounds, from the approved round picture: its sides unrolled flat, and its cut top.
-stump = np.asarray(picture("pw-piece-round_s102"), float)
-k = stump.shape[1] / 1200  # positions measured on a 1200 x 1200 view of it
-theta = np.linspace(-1.25, 1.25, 384)[None, :]
-down = np.linspace(0, 1, 512)[:, None]
-x = (600 + (330 + 20 * down ** 3) * np.sin(theta)) * k  # the foot flares a little
-y = (356 + 172 * np.cos(theta) + 505 * down) * k
-side = Image.fromarray(stump[np.clip(y, 0, stump.shape[0] - 1).astype(int), np.clip(x, 0, stump.shape[1] - 1).astype(int)].astype(np.uint8))
-atlas = Image.new("RGB", (1024, 512), (150, 84, 48))
-atlas.paste(side, (0, 0))
-atlas.paste(ImageOps.mirror(side), (384, 0))
-top = Image.fromarray(stump.astype(np.uint8)).crop((int(262 * k), int(180 * k), int(938 * k), int(520 * k)))
-atlas.paste(top.resize((256, 256), Image.LANCZOS), (768, 0))  # the tilted top, made round again
-atlas.save(os.path.join(out, "round.png"))
+# The rounds: their sides unrolled flat, and the tilted cut top made round again.
+def round_of(source, name, mid, half, top, down_by, box):
+    stump = np.asarray(picture(source), float)
+    k = stump.shape[1] / 1200
+    theta = np.linspace(-1.25, 1.25, 384)[None, :]
+    down = np.linspace(0, 1, 512)[:, None]
+    x = (mid + (half + 20 * down ** 3) * np.sin(theta)) * k  # the foot flares a little
+    y = (top + 172 * np.cos(theta) + down_by * down) * k
+    side = Image.fromarray(stump[np.clip(y, 0, stump.shape[0] - 1).astype(int),
+                                 np.clip(x, 0, stump.shape[1] - 1).astype(int)].astype(np.uint8))
+    atlas_of(side, cut(picture(source), *box), name)
+
+
+round_of("pw-piece-round_s102", "round.png", 600, 330, 356, 505, (262, 180, 938, 520))
+round_of("pw-piece-round_s101", "round_b.png", 600, 345, 322, 560, (256, 142, 940, 495))
+mossed("round.png", "round_c.png")
 print("textures written to", out)

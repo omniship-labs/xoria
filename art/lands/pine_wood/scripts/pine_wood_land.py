@@ -67,7 +67,8 @@ NEEDLES = material("needles-vcol", "needles.png", cutout=True, culling=False)  #
 TUFTS = material("tufts-vcol", "tufts.png", cutout=True, culling=False)
 PINEBARK = material("pinebark-vcol", "pinetrunk.png")
 # The approved log and round pictures, as on the marks: bark on the left three quarters, the cut end top right.
-LOG, ROUND = material("log-vcol", "log.png"), material("round-vcol", "round.png")
+LOGS = [material(f"log{v}-vcol", f"log{v}.png") for v in ("", "_b", "_c")]
+ROUNDS = [material(f"round{v}-vcol", f"round{v}.png") for v in ("", "_b", "_c")]
 FERN = material("fern-vcol", "fern.png", cutout=True, culling=False)
 PLAIN = material("plain-vcol")
 
@@ -474,7 +475,7 @@ def bark_band(s, a, b, ra, rb, mat, v0, v1, n=10):
     return x, y
 
 
-def log_mesh(length, radius):
+def log_mesh(length, radius, LOG):
     """A fallen log from the approved log picture, with its sawn branches."""
     s = Shape()
     a, b = Vector((-length / 2, 0, radius)), Vector((length / 2, 0, radius))
@@ -519,15 +520,21 @@ scatter([bush(51), bush(52, 16)], 22, "bush", lo=2.1, size=(0.7, 1.1))
 scatter([mushrooms(1), mushrooms(2)], 14, "shroom", size=(0.8, 1.2))
 scatter([rocks[0], rocks[1]], 16, "pebble", size=(0.35, 0.7))
 for i, (x, y, turn, length) in enumerate(((2.05, -4.2, 1.5, 1.3), (-4.1, -2.0, 0.1, 1.5), (4.3, 2.05, -0.12, 1.2), (-2.0, 4.6, 1.62, 1.0))):
-    place(f"log_{i}", log_mesh(length, 0.15), (x, y, 0.0), turn)
-stump = Shape()
-foot, neck, top = Vector((0, 0, 0)), Vector((0, 0, 0.09)), Vector((0, 0, 0.28))
-bark_band(stump, foot, neck, 0.23, 0.19, ROUND, 0.0, 0.3, 12)
-sx, sy = bark_band(stump, neck, top, 0.19, 0.185, ROUND, 0.3, 1.0, 12)
-cut_end(stump, top, sx, sy, 0.185, ROUND, 12)
-stump_mesh = stump.mesh("stump")
+    place(f"log_{i}", log_mesh(length, 0.15, LOGS[i % 3]), (x, y, 0.0), turn)
+
+
+def stump_mesh(ROUND):
+    stump = Shape()
+    foot, neck, top = Vector((0, 0, 0)), Vector((0, 0, 0.09)), Vector((0, 0, 0.28))
+    bark_band(stump, foot, neck, 0.23, 0.19, ROUND, 0.0, 0.3, 12)
+    sx, sy = bark_band(stump, neck, top, 0.19, 0.185, ROUND, 0.3, 1.0, 12)
+    cut_end(stump, top, sx, sy, 0.185, ROUND, 12)
+    return stump.mesh("stump")
+
+
+stumps = [stump_mesh(m) for m in ROUNDS]
 for i, (x, y) in enumerate(((2.35, 5.0), (-4.7, -2.25), (5.1, -1.75), (-1.55, 1.45))):
-    place(f"stump_{i}", stump_mesh, (x, y, 0.0), i)
+    place(f"stump_{i}", stumps[i % 3], (x, y, 0.0), i)
 
 # The Old Pine's great roots, running out along the paths.
 roots_shape = Shape()

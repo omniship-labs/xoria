@@ -2,6 +2,8 @@
 
     Blender -b -P art/lands/pine_wood/scripts/pine_wood_marks.py
 
+VARIANT=_b or VARIANT=_c builds the other two looks, with the same node names, for the game to pick from.
+
 Writes art/lands/pine_wood/models/pine_wood_marks.blend, assets/art/pine_wood/pine_wood_marks.glb and
 the preview art/lands/pine_wood/renders/pine_wood_marks_3d.png. Cross: barked logs.
 Ring: short log rounds. They are textured from the approved log and round pictures; shape alone tells them apart.
@@ -14,6 +16,7 @@ repo = next(p for p in map(str, __import__("pathlib").Path(__file__).resolve().p
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 rng = random.Random(7)
+V = os.environ.get("VARIANT", "")
 
 
 def linear(hexcode):
@@ -56,7 +59,7 @@ def textured(name, picture_name):
     return m
 
 
-LOG, ROUND = textured("log-vcol", "log.png"), textured("round-vcol", "round.png")
+LOG, ROUND = textured("log-vcol", f"log{V}.png"), textured("round-vcol", f"round{V}.png")
 
 
 def add(name, parent, verts, faces, colours, mat, at=(0, 0, 0), uvs=None):
@@ -173,31 +176,27 @@ def root(name):
     return e
 
 
-# Cross: a short centre log crossing, then four arm logs, centre first. Each pivot is at its base centre.
+# Cross: one whole log resting on another. The lower one rises first, then the upper drops across it.
 cross = root("cross")
-R = 0.2
-bars = []  # (angle, inner end, outer end, lift): one bar rides over the other at the centre
-for angle in (45, 135, 225, 315):
-    bars.append((math.radians(angle), 0.3 if angle in (45, 225) else 0.19, 1.45, 0.0))  # flush, so it reads as two whole logs
+R = 0.19
 
 
-def log_piece(name, angle, x0, x1, lift):
-    mid, length = (x0 + x1) / 2, x1 - x0
-    shape = log_shape(10, [-length / 2, 0, length / 2], R, 0.0, min(1.0, length / 1.1))
-    if length > 0.8:  # the arms keep their sawn branches, as in the picture
-        for along, up, side_ in ((-0.22, 70, 1), (0.2, 35, -1)):
-            d = Vector((0.25 * side_, side_ * math.cos(math.radians(up)), math.sin(math.radians(up))))
-            stub(shape, (along * length, d.y * R * 0.8, d.z * R * 0.8), d, 0.055, 0.17)
+def log_piece(name, angle, height, tilt):
+    length = 2.9
+    shape = log_shape(10, [-length / 2 + length * i / 4 for i in range(5)], R)
+    for along, up, side_ in ((-0.3, 70, 1), (0.28, 40, -1)):  # sawn branches, as in the picture
+        d = Vector((0.25 * side_, side_ * math.cos(math.radians(up)), math.sin(math.radians(up))))
+        stub(shape, (along * length, d.y * R * 0.8, d.z * R * 0.8), d, 0.055, 0.17)
     v, f, uv = shape
-    turn = Matrix.Rotation(angle, 3, "Z")
-    v = [tuple(turn @ Vector(p) + Vector((0, 0, R + lift))) for p in v]
-    add(name, cross, v, f, [shade((1, 1, 1), 0.06) for _ in f], LOG,
-        at=(mid * math.cos(angle), mid * math.sin(angle), 0), uvs=uv)
+    turn = Matrix.Rotation(angle, 3, "Z") @ Matrix.Rotation(tilt, 3, "Y")
+    v = [turn @ Vector(p) + Vector((0, 0, height)) for p in v]
+    base = min(p.z for p in v)  # the pivot sits at the centre of the piece's base
+    add(name, cross, [tuple(p - Vector((0, 0, base))) for p in v], f, [shade((1, 1, 1), 0.06) for _ in f], LOG,
+        at=(0, 0, base), uvs=uv)
 
 
-log_piece("piece_0", math.radians(45), -0.3, 0.3, 0.03)
-for i, (angle, x0, x1, lift) in enumerate(bars):
-    log_piece(f"piece_{i + 1}", angle, x0, x1, lift)
+log_piece("piece_0", math.radians(45), R * 0.9, 0.0)
+log_piece("piece_1", math.radians(135), 0.46, math.radians(10))  # one end near the ground
 
 
 def strip(parent, outline_pairs, z, at=(0, 0, 0)):
@@ -214,7 +213,7 @@ def strip(parent, outline_pairs, z, at=(0, 0, 0)):
 verts, faces = [], []
 for angle in (math.radians(45), math.radians(135)):
     d, s = Vector((math.cos(angle), math.sin(angle))), Vector((-math.sin(angle), math.cos(angle))) * 0.06
-    v, f = strip(cross, [(d * t + s, d * t - s) for t in (-1.38, 1.38)], 0.13 + (0.002 if angle > 1 else 0))
+    v, f = strip(cross, [(d * t + s, d * t - s) for t in (-0.9, 0.9)], 0.03 + (0.002 if angle > 1 else 0))
     faces += [tuple(i + len(verts) for i in face) for face in f]
     verts += v
 add("seam", cross, verts, faces, None, SEAM)
@@ -242,8 +241,8 @@ for r in (cross, ring):
         counts[f"{r.name}/{o.name.split('.')[0]}"] = len(o.data.loop_triangles)
 print("TRIS", counts)
 
-blend = os.path.join(repo, "art/lands/pine_wood/models/pine_wood_marks.blend")
-glb = os.path.join(repo, "assets/art/pine_wood/pine_wood_marks.glb")
+blend = os.path.join(repo, f"art/lands/pine_wood/models/pine_wood_marks{V}.blend")
+glb = os.path.join(repo, f"assets/art/pine_wood/pine_wood_marks{V}.glb")
 os.makedirs(os.path.dirname(glb), exist_ok=True)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
@@ -293,5 +292,5 @@ scene.collection.objects.link(sun)
 for name, tilt in (("top", 0), ("slant", 45)):
     camera.rotation_euler = (math.radians(tilt), 0, 0)
     camera.location = (0, -10 * math.sin(math.radians(tilt)), 10 * math.cos(math.radians(tilt)))
-    scene.render.filepath = os.path.join(repo, f"art/lands/pine_wood/renders/pine_wood_marks_{name}.png")
+    scene.render.filepath = os.path.join(repo, f"art/lands/pine_wood/renders/pine_wood_marks{V}_{name}.png")
     bpy.ops.render.render(write_still=True)
