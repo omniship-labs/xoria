@@ -115,13 +115,13 @@ The protocol:
 
 - Everything lives in Godot's user folder, which is browser storage on the web.
 - The current game saves after every move and resumes on launch.
-- Settings: theme (System, Light, Dark), camera flight on or off, sound and music levels, vibration, reduced motion, the rule toggles, and Mirrow's games with Forget.
+- Settings: theme (System, Light, Dark, Sky), camera flight on or off, sound and music levels, vibration, reduced motion, the rule toggles, and Mirrow's games with Forget.
 
 ## Theme, logo and fonts
 
 Colours come from design-beacon: `tools/theme/export_theme.mjs` reads its colour tokens at a pinned commit, lays Xoria's skin over them (`tools/theme/xoria.css`, in the same format as the project skins in design-beacon) and writes `game/ui/theme_tokens.gd`, one set of colours for Light and one for Dark. The UI reads colours only through `XoriaPalette`, so it holds no raw colour values. design-beacon is a public repository, so the export needs only Node, no token; CI checks that the committed file matches the export. To change a colour, change the skin and run `node tools/theme/export_theme.mjs`. The reading font stays Inter, the stand-in the canvas uses, until design-beacon offers one that suits the game.
 
-Light is the morning and Dark the night: Light gives frosted cream glass with dark text, Dark the warm dark glass of the canvas, and the world's sun, sky, ambient light and fog follow (a fresh early sun, or a cool moon under a deep blue sky). System follows the device where it can say, and Dark where it can't. The game changes theme at once, without a restart: `XoriaThemeSwitch` swaps each colour on screen for the same token of the other theme.
+Light is the morning and Dark the night: Light gives frosted cream glass with dark text, Dark the warm dark glass of the canvas, and the world's sun, sky, ambient light and fog follow (a fresh early sun, or a cool moon under a deep blue sky). System follows the device where it can say, and Dark where it can't. Sky follows the real sky: `XoriaSkyClock` (core) works out the sun's and moon's position from the device's local clock and date at a fixed latitude of 45 degrees north (no location is asked for) and the moon's phase from the date; once a second the world's light comes from whichever of the two gives more, blending from moonlight or starlight through a golden hour to full day, with shadows that move with it, and the menus use Light while the sun is up. The game changes theme at once, without a restart: `XoriaThemeSwitch` swaps each colour on screen for the same token of the other theme.
 
 The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
 
