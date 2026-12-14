@@ -101,6 +101,14 @@ One short brief per feature of the first release, in the shape studios use: what
 - **Player gets:** theme (System, Light, Dark), camera flight, sound and music, vibration, reduced motion and the rule toggles.
 - **Done when:** every setting survives a restart and every screen follows the theme.
 
+## 13a. Scoreboard
+
+- **Player gets:** a running tally of wins, losses and draws, one per opponent: each computer level and Mirrow, the two people sharing this device (Player 1 against Player 2), and each friend nearby. Against the computer or a friend it also keeps the current and best run of wins.
+- **Rules:** a game counts once, when it reaches Game over, including a friend nearby giving up; leaving partway doesn't count. The tally is kept on this device only and never sent anywhere. Reset in Settings clears all of it after a second tap.
+- **Shown:** on the Game over panel, the tally against this opponent; in Settings, a Scoreboard card with every opponent and Reset.
+- **Depends on:** 6 and the game record.
+- **Done when:** the tally survives a restart, every play mode adds to the right opponent, and Reset leaves nothing on the device.
+
 ## 14. Villagers
 
 - **Player gets:** small villagers who live in each land, gather round new marks and react to wins, with the work, goofing and quirks in section 5 of the Game design tab and each land's sheet.
