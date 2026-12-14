@@ -44,6 +44,18 @@ func poll() -> void:
 	pass
 
 
+## This device's code for "Can't find them?", or "" when it has none.
+func my_code() -> String:
+	return ""
+
+
+## Reaches the device a friend's code stands for. Once its hello comes back,
+## the friend shows up through peer_found with info["code"] true. Returns
+## false when the code can't be used (mistyped, or no network).
+func join_code(_code: String) -> bool:
+	return false
+
+
 ## Stops everything and lets peers know we're gone.
 func close() -> void:
 	stop_advertising()

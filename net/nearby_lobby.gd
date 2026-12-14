@@ -47,6 +47,8 @@ var away := false
 ## An invite this device sent that hasn't been answered.
 var outgoing: XoriaNearbyMatch
 
+## A friend's code was typed: whoever it reaches first is asked to play.
+var _ask_on_code := false
 var _rng := RandomNumberGenerator.new()
 ## The game being picked up again after its friend came back.
 var _resuming := ""
@@ -109,6 +111,21 @@ func play_with(friend_id: String) -> bool:
 	_send_invite(XoriaNearbyMatch.invite(transport, friend_id,
 		R.CROSS if _rng.randi() % 2 == 0 else R.RING, t), friend_id)
 	return true
+
+
+## Their code, then Play (Can't find them?): reaches the friend's device and
+## asks them to play as soon as it answers. Returns false for a code that
+## can't be used.
+func join_code(code: String) -> bool:
+	if not transport.join_code(code):
+		return false
+	_ask_on_code = true
+	return true
+
+
+## This device's code, or "" when it has none.
+func my_code() -> String:
+	return transport.my_code()
 
 
 ## Continue on a saved game: asks its friend to pick it up. Returns false when
@@ -216,6 +233,9 @@ func _on_peer_found(id: String, info: Dictionary) -> void:
 	var n := XoriaPlayerNames.clean(str(info.get("name", "")))
 	friends[id] = n if not n.is_empty() else "Friend"
 	games.rename_friend(id, friends[id])
+	if _ask_on_code and info.get("code", false):
+		_ask_on_code = false
+		play_with(id)
 	friends_changed.emit()
 	if current and away and current.friend_id == id:
 		# Back again: the side with the lower player id picks the game up.

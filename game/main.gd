@@ -279,7 +279,21 @@ func _setup_nearby() -> void:
 			scr.asking = lobby.games.friend_of(game_id)
 			scr.show_note("")
 		_refresh_nearby())
-	lobby.friends_changed.connect(_refresh_nearby)
+	scr.cant_find_pressed.connect(func() -> void:
+		screens.cant_find.show_code(lobby.my_code())
+		screens.show_screen(screens.cant_find))
+	screens.cant_find.back_pressed.connect(open_nearby)
+	screens.cant_find.play_pressed.connect(func(code: String) -> void:
+		if lobby.join_code(code):
+			screens.cant_find.show_note("Looking for them…")
+		else:
+			screens.cant_find.show_note("That code doesn't work. Check it with your friend."))
+	lobby.friends_changed.connect(func() -> void:
+		# A code reached the friend and they were asked: wait on the list.
+		if screens.current == screens.cant_find and lobby.outgoing:
+			open_nearby()
+			scr.asking = lobby.outgoing.friend_id
+		_refresh_nearby())
 	lobby.games_changed.connect(_refresh_nearby)
 	lobby.invited.connect(func(game_id: String, friend_name: String) -> void:
 		screens.invite.show_invite(game_id, friend_name, lobby.games.has(game_id)))
@@ -287,6 +301,8 @@ func _setup_nearby() -> void:
 		if screens.invite.game_id == game_id:
 			screens.invite.hide_invite())
 	lobby.declined.connect(func(friend_name: String) -> void:
+		if screens.current == screens.cant_find:
+			open_nearby()
 		scr.asking = ""
 		scr.show_note("%s can't play right now." % friend_name)
 		_refresh_nearby())
