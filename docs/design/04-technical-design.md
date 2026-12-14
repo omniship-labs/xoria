@@ -92,7 +92,7 @@ Title, Setup, then a loop of Choosing, Confirming, Placing, Land won or tied, an
 
 ## Nearby play
 
-Which link the game uses depends on the two devices, as the Nearby play board on the canvas shows:
+Players never see or choose any of this: the screens only show friends by name (UX spec). Which link the game uses depends on the two devices:
 
 - **App and app on the same Wi-Fi:** Godot's ENet over UDP, with a UDP broadcast so devices find each other. iOS asks for local network access, and broadcast discovery needs a multicast permission from Apple, so the code is the fallback.
 - **App and app with no shared Wi-Fi:** Bluetooth LE, or Apple's Multipeer Connectivity and Google's Nearby Connections, through small native plugins.
@@ -103,11 +103,13 @@ Which link the game uses depends on the two devices, as the Nearby play board on
 
 The protocol:
 
-- **Transport:** host, join with a code, send, receive and peer-left, with one adapter per link above.
-- **Messages:** hello (game version, rule toggles, seat), move, ack, resign, rematch and ping. The host checks every move against core, so a bad message can't break a game.
+- **Presence:** while A friend nearby is open (and while a nearby game is open), each app advertises its player's name and a stable random player id on every link it can use. No device names are read.
+- **Transport:** advertise, discover, connect to a peer or a code, send, receive and peer-left, with one adapter per link above.
+- **Messages:** hello (game version, player id and name), invite (new game or a game id to resume, rule toggles, seats), accept, decline, move, ack, resign, rematch and ping. The device that sent the invite hosts that game and checks every move against core, so a bad message can't break a game; on resume the same device hosts again.
+- **Games:** each nearby game has a game id and is saved on both devices with its game record and the friend's player id, so several can be in progress at once.
 - **Versions:** if the two devices run different rule versions, the older one is asked to update.
-- **Codes:** a 4-character code of letters and digits, such as K7RM, and a QR code holding the address and the code.
-- **Dropped links:** both sides keep the game for 60 seconds (**Default, to confirm**). The move list is the truth, so rejoining replays it.
+- **Codes:** behind "Can't find them?", a 4-character code of letters and digits, such as K7RM, that stands for the device's local address, and a QR code holding a link to the game served by the app, with the code in it.
+- **Dropped links:** a short drop reconnects on its own. Longer, the friend shows as away and the game stays saved on both devices until it ends or a player deletes it. The move list is the truth, so resuming replays it.
 
 ## Saves and settings
 

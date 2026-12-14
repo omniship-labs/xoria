@@ -12,15 +12,18 @@ Every screen, what it holds, how players move between them, and the states each 
 | Flight | The drone flight; a tap skips it | Drone flight frames |
 | Menu | Resume, Restart, Rules, Settings, Leave game | Menu |
 | Game over | The winning line of lands, Rematch, Replay, Menu | Game over, with a draw and a player leaving |
-| A friend nearby | Host or Join; the code and QR code; looking and connected | Nearby play |
+| First open | What should friends call you?, a playful default name, shuffle, Play | Phone: first open, your name |
+| A friend nearby | Friends nearby by name with Play; Your games with Continue or Away; Can't find them? | Phone: a friend nearby; A friend nearby: tap, play |
+| A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
+| Can't find them? | Your code and QR code; their code and Scan | Phone: can't find them? |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
-| Settings | Theme, camera flight, sound and music, vibration, reduced motion, rule toggles, Mirrow's games and Forget | Settings |
+| Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, rule toggles, Mirrow's games and Forget | Settings |
 | Replay | Step through a finished game | Later |
 
 ## How players move between screens
 
 1. Title, then Play, then New game, then the Play view.
-2. Title, then Play, then New game with A friend nearby, then Host or Join, then the Play view.
+2. Title, then Play, then New game with A friend nearby, then tap a friend (who taps Play on their banner), then the Play view.
 3. Play view, then Game over, then Rematch (back to the Play view) or Menu (back to the Title).
 4. The menu button opens Menu from the Play view at any time; closing it resumes.
 5. Opening the app with a saved game shows Continue above Play on the Title.
@@ -39,7 +42,7 @@ Every screen, what it holds, how players move between them, and the states each 
 - **Loading:** the world fades in; buttons wait until it can play.
 - **The computer thinking:** the computer's giant gathers a small storm; input stays open for camera moves only.
 - **Reconnecting:** a quiet banner, Reconnecting, with a count; the board stays visible.
-- **The other player left:** Waiting for the other player, then Leave game after a minute.
+- **Friend away:** Your friend is away, your game is saved, with Play something else and Wait here; the game waits in Your games and picks up when they return.
 - **Versions differ:** Update to play together, on the older device.
 - **No local network permission (iOS):** one line on what to allow, with a button that opens Settings.
 - **Play anywhere:** on the first move and whenever a send lands on a closed land, every open land glows and the camera rises to show the whole world.

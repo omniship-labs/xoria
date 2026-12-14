@@ -2,11 +2,12 @@
 #
 # MJ, 12 Dec 2026: the info site can go live now, but the playable game is not
 # hosted anywhere until 1.0.0 (builds ship only as GitHub Releases). So:
-#   /xoria/          site/ (pitch, screenshots, press kit, links to source and
+#   /                site/ (pitch, screenshots, press kit, links to source and
 #                    Releases), plus omniship-project.json for the org homepage
-#   /xoria/play/     only from v1.0.0: the web build of the latest published
+#   /play/           only from v1.0.0: the web build of the latest published
 #                    stable Release (1.0.0 or later)
-# Lives at https://omniship.dev/xoria/ (the org's custom Pages domain).
+# Lives at https://xoria.omniship.dev/ (custom domain set in the repo Pages settings;
+# the DNS record is a CNAME from xoria.omniship.dev to omniship-labs.github.io).
 # An Actions deploy replaces the whole site, so every run rebuilds all of it.
 name: Deploy Pages
 
