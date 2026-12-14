@@ -43,6 +43,13 @@ const FOCUS := Color(1.0, 248 / 255.0, 238 / 255.0, 0.9)
 const DANGER := Color("ffb4a0")
 const DANGER_EDGE := Color(1.0, 150 / 255.0, 120 / 255.0, 0.5)
 
+## A friend's dot: close by, or away. Rows of friends and saved games.
+const NEAR := Color("7ee08a")
+const AWAY := Color("8f826f")
+## A soft box around a row in a list, and its edge.
+const ROW := Color(1.0, 248 / 255.0, 238 / 255.0, 0.06)
+const ROW_EDGE := Color(1.0, 236 / 255.0, 210 / 255.0, 0.12)
+
 ## Lands on the small maps.
 const MAP_LAND := Color(0.36, 0.34, 0.31)
 const MAP_TIED := Color(0.5, 0.5, 0.5)

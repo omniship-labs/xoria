@@ -1,0 +1,269 @@
+class_name XoriaNearbyLobby
+extends RefCounted
+## Everything behind the A friend nearby screen (UX spec; Technical design,
+## Nearby play): who is close by, invites coming in, saved games, and the one
+## game open on this device. There is no Host or Join: tapping a friend sends
+## an invite, the friend taps Play, and whoever sent it hosts that game.
+##
+## Call poll() every frame. A friend who walks out of reach mid-game leaves the
+## game saved; when they come back the game picks up by itself if it is still
+## open, or waits in the saved games otherwise.
+
+const M = preload("res://net/messages.gd")
+const R = preload("res://core/rules.gd")
+
+## The list of friends close by changed.
+signal friends_changed
+## A friend asks to play (a new game, or a saved one to pick up).
+signal invited(game_id: String, friend_name: String)
+## An invite that was showing went away (the friend left or gave up).
+signal invite_withdrawn(game_id: String)
+## A game is on: open the play view.
+signal match_started(m: XoriaNearbyMatch, friend_name: String)
+## The friend said Later.
+signal declined(friend_name: String)
+## The friend in the open game walked out of reach; the game is saved.
+signal friend_away(game_id: String)
+## They're back and the game goes on.
+signal friend_back(game_id: String)
+## Saved games changed (one added, moved on or finished).
+signal games_changed
+
+var transport: XoriaTransport
+var games: XoriaNearbyGames
+var player_id := ""
+var player_name := ""
+## Rule toggles for new games this device invites to (swap rule always off:
+## it isn't played over the link yet).
+var toggles := {}
+## Friends close by: player id -> name.
+var friends := {}
+## Invites waiting on a Play or Later: game id -> [friend id, message].
+var pending := {}
+## The game open on this device, or null.
+var current: XoriaNearbyMatch
+## True while the friend in the open game is out of reach.
+var away := false
+## An invite this device sent that hasn't been answered.
+var outgoing: XoriaNearbyMatch
+
+var _rng := RandomNumberGenerator.new()
+## The game being picked up again after its friend came back.
+var _resuming := ""
+
+
+func _init(p_transport: XoriaTransport, p_games: XoriaNearbyGames, p_player_id: String,
+		p_player_name: String) -> void:
+	transport = p_transport
+	games = p_games
+	player_id = p_player_id
+	player_name = p_player_name
+	_rng.randomize()
+	transport.peer_found.connect(_on_peer_found)
+	transport.peer_lost.connect(_on_peer_lost)
+	transport.message_received.connect(_on_message)
+
+
+## Lets friends close by see this player.
+func open() -> void:
+	transport.advertise(player_id, {"name": player_name})
+
+
+func close() -> void:
+	transport.stop_advertising()
+
+
+func set_player_name(n: String) -> void:
+	player_name = n
+	open()
+
+
+func poll() -> void:
+	transport.poll()
+
+
+## Friends close by as [id, name] pairs, by name.
+func friend_list() -> Array:
+	var out := []
+	for id in friends:
+		out.append([id, friends[id]])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[1].naturalnocasecmp_to(b[1]) < 0)
+	return out
+
+
+func is_near(friend_id: String) -> bool:
+	return friends.has(friend_id)
+
+
+func name_of(friend_id: String) -> String:
+	return friends.get(friend_id, "")
+
+
+## Play next to a friend's name: a new game, with a coin toss for who plays
+## cross and moves first. Returns false when the friend isn't close by.
+func play_with(friend_id: String) -> bool:
+	if not is_near(friend_id):
+		return false
+	var t := toggles.duplicate()
+	t["swap_rule"] = false
+	_send_invite(XoriaNearbyMatch.invite(transport, friend_id,
+		R.CROSS if _rng.randi() % 2 == 0 else R.RING, t), friend_id)
+	return true
+
+
+## Continue on a saved game: asks its friend to pick it up. Returns false when
+## the friend isn't close by.
+func continue_game(game_id: String) -> bool:
+	var friend_id := games.friend_of(game_id)
+	if not is_near(friend_id):
+		return false
+	_send_invite(XoriaNearbyMatch.resume(transport, games, game_id), friend_id)
+	return true
+
+
+## Play on an invite's banner.
+func accept(game_id: String) -> bool:
+	if not pending.has(game_id):
+		return false
+	var friend_id: String = pending[game_id][0]
+	var m := XoriaNearbyMatch.from_invite(transport, friend_id, pending[game_id][1],
+		games.record(game_id))
+	pending.erase(game_id)
+	if m == null:
+		transport.send(friend_id, M.decline(game_id))
+		return false
+	_drop_current()
+	m.accept()
+	_set_current(m)
+	return true
+
+
+## Later on an invite's banner.
+func later(game_id: String) -> void:
+	if pending.has(game_id):
+		transport.send(pending[game_id][0], M.decline(game_id))
+		pending.erase(game_id)
+
+
+## Leaves the open game for now (Play something else): it stays saved.
+func leave_current() -> void:
+	_drop_current()
+
+
+## Gives up the open game: the friend wins and it is no longer saved.
+func resign_current() -> void:
+	if current:
+		current.resign()
+
+
+func friend_name_of(m: XoriaNearbyMatch) -> String:
+	var n := name_of(m.friend_id)
+	return n if not n.is_empty() else games.friend_name(m.game_id)
+
+
+func _send_invite(m: XoriaNearbyMatch, friend_id: String) -> void:
+	if outgoing:
+		outgoing.close()
+	outgoing = m
+	m.started.connect(func() -> void:
+		if outgoing == m:
+			outgoing = null
+		_drop_current()
+		_set_current(m)
+		if m.game_id == _resuming:
+			_resuming = ""
+			friend_back.emit(m.game_id))
+	m.declined.connect(func() -> void:
+		if outgoing == m:
+			outgoing = null
+		m.close()
+		declined.emit(name_of(friend_id)))
+
+
+func _set_current(m: XoriaNearbyMatch) -> void:
+	current = m
+	away = false
+	var friend_name := friend_name_of(m)
+	games.keep_match(m, friend_name)
+	m.move_played.connect(func(_mv: int, _mine: bool) -> void: _save(m))
+	m.record_reset.connect(func() -> void: _save(m))
+	m.ended.connect(func(_w: int) -> void:
+		games.remove(m.game_id)
+		games_changed.emit())
+	games_changed.emit()
+	match_started.emit(m, friend_name)
+
+
+func _save(m: XoriaNearbyMatch) -> void:
+	if m.state == XoriaNearbyMatch.State.PLAYING:
+		games.keep_match(m, friend_name_of(m))
+		games_changed.emit()
+
+
+func _drop_current() -> void:
+	if current:
+		if current.state == XoriaNearbyMatch.State.PLAYING:
+			games.keep_match(current, friend_name_of(current))
+		current.close()
+		current = null
+		away = false
+		games_changed.emit()
+
+
+func _on_peer_found(id: String, info: Dictionary) -> void:
+	if id == player_id:
+		return
+	var n := XoriaPlayerNames.clean(str(info.get("name", "")))
+	friends[id] = n if not n.is_empty() else "Friend"
+	games.rename_friend(id, friends[id])
+	friends_changed.emit()
+	if current and away and current.friend_id == id:
+		# Back again: the side with the lower player id picks the game up.
+		if player_id < id:
+			var game_id := current.game_id
+			games.keep_match(current, friends[id])
+			current.close()
+			current = null
+			_resuming = game_id
+			_send_invite(XoriaNearbyMatch.resume(transport, games, game_id), id)
+
+
+func _on_peer_lost(id: String) -> void:
+	if not friends.erase(id):
+		return
+	friends_changed.emit()
+	for game_id in pending.keys():
+		if pending[game_id][0] == id:
+			pending.erase(game_id)
+			invite_withdrawn.emit(game_id)
+	if current and current.friend_id == id and current.state == XoriaNearbyMatch.State.PLAYING:
+		away = true
+		games.keep_match(current, friend_name_of(current))
+		friend_away.emit(current.game_id)
+
+
+func _on_message(id: String, msg: Dictionary) -> void:
+	if msg["t"] != M.INVITE:
+		return
+	var game_id: String = msg["game"]
+	# The game open here came back (the friend lost us for a while, even if we
+	# didn't notice): pick it up at once.
+	var waiting := (current and current.game_id == game_id) \
+		or (outgoing and outgoing.game_id == game_id)
+	if waiting:
+		if outgoing and outgoing.game_id == game_id:
+			if player_id < id:
+				return # both asked at once: this side's invite wins
+			outgoing.close()
+			outgoing = null
+		var local := current.record if current and current.game_id == game_id else games.record(game_id)
+		var m := XoriaNearbyMatch.from_invite(transport, id, msg, local)
+		if m == null:
+			return
+		_drop_current()
+		m.accept()
+		_set_current(m)
+		friend_back.emit(game_id)
+		return
+	pending[game_id] = [id, msg]
+	invited.emit(game_id, name_of(id) if is_near(id) else games.friend_name(game_id))
