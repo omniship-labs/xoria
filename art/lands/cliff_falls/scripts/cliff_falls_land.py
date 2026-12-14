@@ -258,11 +258,6 @@ place("bright_fall", fall.mesh("bright_fall"))
 east = Shape()
 EX = 7.2
 east.face([(6, -6.0, 0), (EX, -6.0, 0), (EX, 6, 0), (6, 6, 0)], PLAIN, TURF_DARK)
-for y in range(-6, 10):
-    for z0 in (0, -3, -6):
-        x = EX + rng.uniform(-0.05, 0.2)
-        east.face([(x, y, z0), (x, y + 1, z0), (x + rng.uniform(-0.2, 0.2), y + 1, z0 - 3), (x, y, z0 - 3)], PLAIN,
-                  tuple(c * rng.uniform(0.7, 1.05) for c in SLATE_DARK))
 for i, y in enumerate((-5.9, -4.0, -2.0, 0.0, 2.0, 4.0, 5.9)):  # rope rail posts
     tube(east, (6.95, y, 0), (6.95, y, 0.7), 0.05, 0.04, 6, PLAIN, WOOD)
     if i:
@@ -294,25 +289,68 @@ for i in range(8):  # the slate ledge it pours over, and foam where it lands
 for i in range(6):
     blob(stream, (5.15 + rng.uniform(-0.5, 0.5), -7.1 + rng.uniform(-0.15, 0.15), -2.3), rng.uniform(0.15, 0.25),
          PLAIN, FOAM, 0.45, seed=1100 + i, rough=0.15)
-for i, y in enumerate((3.2, -1.6)):  # thin falls off the east edge into the cloud below
-    for r in range(4):
-        z0, z1 = -r * 2.2, -(r + 1) * 2.2
-        w0, w1 = 0.18 + 0.05 * r, 0.18 + 0.05 * (r + 1)
-        x0, x1 = EX + 0.05 + 0.1 * r ** 1.5, EX + 0.05 + 0.1 * (r + 1) ** 1.5
-        stream.face([(x0, y - w0, z0), (x1, y - w1, z1), (x1, y + w1, z1), (x0, y + w0, z0)], FALL, (1, 1, 1),
-                    [(0.3, 1 - r * 0.25), (0.3, 0.75 - r * 0.25), (0.7, 0.75 - r * 0.25), (0.7, 1 - r * 0.25)])
-    stream.face([(6.5, y - 0.2, 0.035), (EX + 0.05, y - 0.18, 0.01), (EX + 0.05, y + 0.18, 0.01), (6.5, y + 0.2, 0.035)],
-                WATER, POOL)
+for y in (3.2, -1.8):  # thin falls coming down the eastern crags, feeding the stream
+    top = Vector((9.0, y, 4.6))
+    pts = [top, Vector((8.4, y, 3.0)), Vector((7.9, y, 1.6)), Vector((7.4, y, 0.5)), Vector((6.9, y, 0.04))]
+    for r, (p, q) in enumerate(zip(pts, pts[1:])):
+        w0, w1 = 0.16 + 0.04 * r, 0.2 + 0.04 * r
+        stream.face([p + Vector((0, -w0, 0)), q + Vector((0, -w1, 0)), q + Vector((0, w1, 0)), p + Vector((0, w0, 0))],
+                    FALL, (1, 1, 1), [(0.3, 1 - r * 0.25), (0.3, 0.75 - r * 0.25), (0.7, 0.75 - r * 0.25), (0.7, 1 - r * 0.25)])
+    for i in range(4):
+        blob(stream, (6.95 + rng.uniform(-0.2, 0.2), y + rng.uniform(-0.35, 0.35), -0.02), rng.uniform(0.12, 0.2),
+             PLAIN, FOAM, 0.45, seed=int(1150 + y * 10 + i), rough=0.15)
 for i in range(30):  # stones along the stream
     y = rng.uniform(-7.0, 6.0)
     blob(stream, (6.5 + rng.choice((-0.38, 0.38)), y, -0.02), rng.uniform(0.08, 0.16), PLAIN, SLATE_WET, 0.5,
          seed=1000 + i, rough=0.2)
 place("stream", stream.mesh("stream"))
 
+# --- Beyond the right (east) edge: the land does not stop at the board. Mossy slate
+# ground runs on to a wall of slate crags, the same cliff as the north rim wrapping round
+# the corner, with thin falls coming down into the stream.
+beyond = Shape()
+for x0, y0, x1, y1 in ((7.2, -6.0, 13.0, 12.6), (6.0, 6.0, 7.2, 12.6)):
+    beyond.face([(x0, y0, -0.02), (x1, y0, -0.02), (x1, y1, -0.02), (x0, y1, -0.02)], PLAIN, TURF_DARK)
+for i in range(10):  # slate boulders and moss on the slope
+    x, y = rng.uniform(7.4, 9.6), rng.uniform(-5.8, 10.0)
+    blob(beyond, (x, y, -0.05), rng.uniform(0.25, 0.55), PLAIN,
+         rng.choice([SLATE, SLATE_DARK, SLATE_WET, GREENS[0]]), 0.6, seed=1700 + i, rough=0.3)
+for i in range(14):
+    fern(plants, rng.uniform(7.3, 9.4), rng.uniform(-5.8, 9.8), rng.uniform(0.8, 1.3), seed=1800 + i)
+crags = Shape()
+y = -6.6
+k = 0
+while y < 12.0:  # columns of painted cliff, taller toward the north-east corner
+    w = rng.uniform(0.9, 1.4)
+    x0 = 9.6 + rng.uniform(-0.3, 0.5)
+    top = 3.2 + 3.4 * max(0.0, (y + 6.0) / 18.0) + rng.uniform(-0.6, 0.8)
+    corners = [(x0, y), (x0, y + w), (x0 + 1.6, y + w), (x0 + 1.6, y)]
+    u0 = (k * 0.31) % 1.0
+    v = (top + 0.2) / 2.6
+    for (ax, ay), (bx, by) in zip(corners, corners[1:]):
+        crags.face([(ax, ay, -0.2), (bx, by, -0.2), (bx, by, top), (ax, ay, top)], CLIFF, (1, 1, 1),
+                   [(u0, 0), (u0 + 0.4, 0), (u0 + 0.4, v), (u0, v)])
+    crags.face([(x0, y, top), (x0 + 1.6, y, top), (x0 + 1.6, y + w, top), (x0, y + w, top)], PLAIN,
+               rng.choice([TURF, TURF_DARK]))
+    y += w * rng.uniform(0.8, 0.95)
+    k += 1
+x = 7.4
+while x < 10.0:  # the north cliff's columns carried round the corner
+    w = rng.uniform(0.9, 1.3)
+    top = 6.4 + rng.uniform(-0.5, 0.8)
+    corners = [(x, CY - 0.05), (x + w, CY - 0.05), (x + w, CY + 1.25)]
+    for (ax, ay), (bx, by) in zip(corners, corners[1:]):
+        crags.face([(ax, ay, PZ - 0.2), (bx, by, PZ - 0.2), (bx, by, top), (ax, ay, top)], CLIFF, (1, 1, 1),
+                   [(0, 0), (0.4, 0), (0.4, top / 2.6), (0, top / 2.6)])
+    crags.face([(x, CY - 0.05, top), (x + w, CY - 0.05, top), (x + w, CY + 1.25, top), (x, CY + 1.25, top)], PLAIN, TURF)
+    x += w * 0.9
+place("east_crags", crags.mesh("east_crags"))
+place("beyond_east", beyond.mesh("beyond_east"))
+
 # --- West: the border with the snowy ridge. Snow breaks up into patches over wet
 # slate and moss, reaching 1.2 m over the ridge's edge, short of its fields.
 west = Shape()
-for i in range(80):
+for i in range(55):
     y = rng.uniform(-6.0, 5.9)
     reach = rng.random() ** 1.6  # thick over the ridge, a few patches on our west lane
     x = -6.0 + 0.45 * reach - 1.1 * (1 - reach) ** 2
