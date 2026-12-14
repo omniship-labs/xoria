@@ -111,12 +111,15 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 	for f in list:
 		var id: String = f[0]
 		var waiting := asking == id
-		var row := _row(XoriaIcon.UNKNOWN, PAL.MUTED, f[1], true, "Asking…" if waiting else "")
-		var play := XoriaUI.button("Play", not waiting, true, 44)
-		play.custom_minimum_size.x = 84
-		play.pressed.connect(func() -> void: play_pressed.emit(id))
-		row.add_child(play)
-		row.set_meta("play", play)
+		var gap := lobby.version_gap(id)
+		var sub := "Asking…" if waiting else update_line(gap)
+		var row := _row(XoriaIcon.UNKNOWN, PAL.MUTED, f[1], true, sub)
+		if gap == 0:
+			var play := XoriaUI.button("Play", not waiting, true, 44)
+			play.custom_minimum_size.x = 84
+			play.pressed.connect(func() -> void: play_pressed.emit(id))
+			row.add_child(play)
+			row.set_meta("play", play)
 		row.set_meta("friend", id)
 		friend_rows.add_child(_wrap(row))
 	if list.is_empty() and note_label.text.is_empty():
@@ -134,7 +137,10 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 		var near := lobby.is_near(friend_id)
 		var theirs := R.RING if lobby.games.my_mark(game_id) == R.CROSS else R.CROSS
 		var sub := "Away"
-		if near:
+		if near and lobby.version_gap(friend_id) != 0:
+			sub = update_line(lobby.version_gap(friend_id))
+			near = false
+		elif near:
 			sub = "Your turn" if lobby.games.is_my_turn(game_id) else "Their turn"
 		var row := _row(XoriaIcon.CROSS if theirs == R.CROSS else XoriaIcon.RING,
 			PAL.colour_of(theirs), lobby.games.friend_name(game_id), near, sub)
@@ -146,6 +152,16 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 			row.set_meta("continue", cont)
 		games_rows.add_child(_wrap(row))
 	games_card.visible = not ids.is_empty()
+
+
+## The line under a friend whose game is another version: the older side
+## updates.
+static func update_line(gap: int) -> String:
+	if gap > 0:
+		return "Update Xoria to play together"
+	if gap < 0:
+		return "They need to update Xoria"
+	return ""
 
 
 ## Shows a line on the friends card (an answer to an invite), or clears it.

@@ -225,9 +225,9 @@ func _read_beacons(now: int) -> void:
 			continue
 		var was: Variant = _friends.get(id)
 		_friends[id] = {"name": b["name"], "ip": ip, "port": port, "seen": now,
-			"linked": was != null and was.get("linked", false)}
-		if was == null or was["name"] != b["name"]:
-			peer_found.emit(id, {"name": b["name"]})
+			"linked": was != null and was.get("linked", false), "protocol": int(b["protocol"])}
+		if was == null or was["name"] != b["name"] or was.get("protocol") != int(b["protocol"]):
+			peer_found.emit(id, {"name": b["name"], "protocol": int(b["protocol"])})
 
 
 func _on_event(kind: int, peer: ENetPacketPeer) -> void:
@@ -288,9 +288,11 @@ func _on_packet(peer: ENetPacketPeer, bytes: PackedByteArray) -> void:
 			# stays up.
 			var was: Variant = _friends.get(id)
 			_friends[id] = {"name": msg["name"], "ip": peer.get_remote_address(),
-				"port": peer.get_remote_port(), "seen": clock.call(), "linked": true}
+				"port": peer.get_remote_port(), "seen": clock.call(), "linked": true,
+				"protocol": int(msg["protocol"])}
 			if was == null or by_code:
-				peer_found.emit(id, {"name": msg["name"], "code": by_code})
+				peer_found.emit(id, {"name": msg["name"], "code": by_code,
+					"protocol": int(msg["protocol"])})
 		return
 	var from := _id_of(peer)
 	if from.is_empty():

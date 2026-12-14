@@ -98,8 +98,9 @@ func _ready() -> void:
 
 ## The computer thinks a little every frame and moves once the flight and the
 ## last mark have settled and no screen is open.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	lobby.poll()
+	_update_reconnect(delta)
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
 		or (session.is_nearby() and lobby.away))
 	if not in_game:
@@ -308,9 +309,12 @@ func _setup_nearby() -> void:
 		_refresh_nearby())
 	lobby.match_started.connect(start_nearby)
 	lobby.friend_away.connect(func(_game_id: String) -> void:
-		if in_game and session.is_nearby() and screens.current == null:
+		# A short drop picks up again by itself; a quiet line says so first.
+		if in_game and session.is_nearby():
 			play_view.cancel_preview()
-			screens.show_screen(screens.friend_away))
+			_reconnect_left = RECONNECT_SECONDS
+			screens.reconnecting.visible = true)
+	lobby.friend_back.connect(func(_game_id: String) -> void: _stop_reconnecting())
 	screens.invite.play_pressed.connect(func(game_id: String) -> void: lobby.accept(game_id))
 	screens.invite.later_pressed.connect(func(game_id: String) -> void: lobby.later(game_id))
 	screens.friend_away.play_else_pressed.connect(show_title)
@@ -320,6 +324,30 @@ func _setup_nearby() -> void:
 func _exit_tree() -> void:
 	if transport:
 		transport.close()
+
+
+## How long a dropped friend gets to come back before Your friend is away
+## shows, in seconds (after their device has been unheard for a few seconds).
+const RECONNECT_SECONDS := 10.0
+var _reconnect_left := 0.0
+
+
+func _update_reconnect(delta: float) -> void:
+	if _reconnect_left <= 0.0:
+		return
+	if not (in_game and session.is_nearby() and lobby.away):
+		_stop_reconnecting()
+		return
+	_reconnect_left -= delta
+	if _reconnect_left <= 0.0:
+		_stop_reconnecting()
+		if screens.current == null:
+			screens.show_screen(screens.friend_away)
+
+
+func _stop_reconnecting() -> void:
+	_reconnect_left = 0.0
+	screens.reconnecting.visible = false
 
 
 ## Opens A friend nearby.
@@ -390,4 +418,5 @@ func _leave_nearby() -> void:
 		nearby_match = null
 	if session.is_nearby():
 		session.set_local()
+	_stop_reconnecting()
 	_set_visible_nearby(false)
