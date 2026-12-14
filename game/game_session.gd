@@ -114,17 +114,31 @@ func resume(rec: XoriaRecord, my_mark: int) -> void:
 		turn_changed.emit(board())
 
 
-## Swap rule: whether the player to move may switch sides now. Only between
-## two people on this device for now (the computer and a friend nearby don't
-## swap).
+## Swap rule: whether the person to move may switch sides now: between two
+## people on this device, or against the computer on their own turn (the
+## computer swaps through computer_swap()). A friend nearby doesn't swap yet.
 func can_swap() -> bool:
-	return not is_vs_computer() and not is_nearby() and board().can_swap()
+	return not is_nearby() and not is_computer_turn() and board().can_swap()
 
 
 ## Switches sides: the marks stay, the players change which mark is theirs, and
 ## the same mark (now the other person's) moves next.
 func swap() -> bool:
-	if not can_swap() or not record.swap():
+	if not can_swap():
+		return false
+	return _swap_sides()
+
+
+## The computer switches sides on its turn (it plays ring after the first
+## cross). The person then plays ring and moves next.
+func computer_swap() -> bool:
+	if not is_computer_turn() or not board().can_swap():
+		return false
+	return _swap_sides()
+
+
+func _swap_sides() -> bool:
+	if not record.swap():
 		return false
 	seat_marks.reverse()
 	sides_swapped.emit(board())
@@ -179,23 +193,42 @@ func can_undo() -> bool:
 	return record.can_undo()
 
 
-## How many moves one Undo takes back. Against the computer Undo goes back to
-## the person's last move: their move and the computer's answer, or only their
-## move while the computer is still thinking (feature 8). 0 when the person
-## hasn't moved yet.
+## How many steps (moves, or a swap of sides) one Undo takes back. Against
+## the computer Undo goes back to the person's last step: their move and the
+## computer's answer, or only their move while the computer is still thinking
+## (feature 8). A swap counts as a step of whoever swapped. 0 when the person
+## hasn't done anything yet.
 func undo_steps() -> int:
 	if is_nearby():
 		return 0
 	if not is_vs_computer():
 		return 1 if record.can_undo() else 0
-	var moves := board().moves
-	var human := seat_marks[1 - computer_seat]
-	# Moves alternate cross, ring: move i was played by cross when i is even.
-	for i in range(moves.size() - 1, -1, -1):
-		var who := R.CROSS if i % 2 == 0 else R.RING
-		if who == human:
-			return moves.size() - i
+	var human := 1 - computer_seat
+	var steps := 0
+	var actors := _step_seats()
+	for i in range(actors.size() - 1, -1, -1):
+		steps += 1
+		if actors[i] == human:
+			return steps
 	return 0
+
+
+## The seat behind each step of the game so far, in order: every move, and the
+## swap of sides (always right after the first move) if there was one.
+func _step_seats() -> PackedInt32Array:
+	var b := board()
+	var out := PackedInt32Array()
+	for i in b.moves.size():
+		# Moves alternate cross, ring: move i was played by cross when i is even.
+		var seat := seat_of(R.CROSS if i % 2 == 0 else R.RING)
+		if i == 0 and b.swapped:
+			# The first mark went down before the sides switched.
+			seat = 1 - seat
+		out.append(seat)
+		if i == 0 and b.swapped:
+			# Ring's player swapped, and now plays cross.
+			out.append(seat_of(R.CROSS))
+	return out
 
 
 ## Takes back one move in a local game, or back to the person's last move
