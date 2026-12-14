@@ -1,0 +1,28 @@
+{
+ "land": "cliff_falls",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, huge sky with towering clouds, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: grey slate, green turf and moss, turquoise water, white spray under a saturated blue sky. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A gentle, friendly, peaceful mood.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "cf-concept-slant",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A bright blowy midday on a round green plateau high in the sky. Nine flat square fields of short turf in a neat 3 by 3 grid, each ringed by low stacked grey slate walls, joined by slate slab paths with ferns and moss in the cracks. Behind them a tall grey slate cliff, and off its shoulder one tall wide white waterfall pours into a deep turquoise pool, throwing mist and a faint rainbow across the fields. Long swaying rope bridges cross a misty chasm at the plateau's edge to the cliffs beyond, light-footed rope-walkers balancing with long poles, one hanging upside down from a bridge, a flock of swifts wheeling round the falls, mountain goats on slate ledges, snowy peaks to the far left, the plateau's far edge dropping away into clouds with thin falls spilling over it."
+  },
+  {
+   "name": "cf-play-top",
+   "width": 1024,
+   "height": 1024,
+   "view": "top",
+   "frame": "scene",
+   "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+   "text": "A round green plateau. Nine square fields of short green turf in a neat 3 by 3 grid, each ringed by low stacked grey slate walls, divided by slate slab paths with ferns and moss in the cracks. At the top edge a grey slate cliff with a white waterfall falling into a round deep turquoise pool, white spray drifting. Rope bridges lead off the plateau edge across a misty chasm. The fields themselves are crisp, open and evenly lit, with shadows only at the walls."
+  }
+ ]
+}
