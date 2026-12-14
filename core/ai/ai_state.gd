@@ -6,8 +6,8 @@ extends RefCounted
 ## is too slow for a search that looks at thousands of positions. This state
 ## plays a move in place with make() and takes it back with unmake(), and keeps
 ## the lands each player has won as 9-bit patterns so a game win is one lookup.
-## It follows exactly the same rules as XoriaBoard (tests/ai/test_ai_state.gd
-## checks that over many random games).
+## It follows exactly the same rules as XoriaBoard, rule toggles included
+## (tests/ai/test_ai_state.gd checks that over many random games).
 
 const R = preload("res://core/rules.gd")
 
@@ -20,6 +20,13 @@ var land_owner: PackedInt32Array
 var cross_lands: int = 0
 var ring_lands: int = 0
 var closed_lands: int = 0
+## Lands nobody may play in any more: the closed lands, or with open won
+## boards, the full ones.
+var shut_lands: int = 0
+## Rule toggles (XoriaBoard): a won land stays playable until it is full, and
+## a draw goes to whoever won more lands.
+var open_won_boards := false
+var most_boards_wins := false
 var sent_to: int = R.ANY_LAND
 var to_move: int = R.CROSS
 var winner: int = R.NONE
@@ -81,6 +88,10 @@ static func from_board(board: XoriaBoard) -> XoriaAIState:
 			s.ring_lands |= 1 << land
 		if o != R.NONE:
 			s.closed_lands |= 1 << land
+		if not board.is_land_open(land):
+			s.shut_lands |= 1 << land
+	s.open_won_boards = board.open_won_boards
+	s.most_boards_wins = board.most_boards_wins
 	s.sent_to = board.sent_to
 	s.to_move = board.to_move
 	s.winner = board.winner
@@ -95,6 +106,9 @@ func copy() -> XoriaAIState:
 	s.cross_lands = cross_lands
 	s.ring_lands = ring_lands
 	s.closed_lands = closed_lands
+	s.shut_lands = shut_lands
+	s.open_won_boards = open_won_boards
+	s.most_boards_wins = most_boards_wins
 	s.sent_to = sent_to
 	s.to_move = to_move
 	s.winner = winner
@@ -116,7 +130,7 @@ func playable_lands() -> int:
 		return 0
 	if sent_to != R.ANY_LAND:
 		return 1 << sent_to
-	return R.FULL & ~closed_lands
+	return R.FULL & ~shut_lands
 
 
 func legal_moves() -> PackedInt32Array:
@@ -139,9 +153,12 @@ func is_legal(move: int) -> bool:
 	return playable_lands() & (1 << land) != 0 and empty_fields(land) & (1 << (move % 9)) != 0
 
 
-## True when the move would win its land for the player to move.
+## True when the move would win its land for the player to move. A land
+## already won (open won boards) can't be won again.
 func wins_land(move: int) -> bool:
 	var land := move / 9
+	if land_owner[land] != R.NONE:
+		return false
 	var mine: int = cross[land] if to_move == R.CROSS else ring[land]
 	return completions[mine] & (1 << (move % 9)) != 0
 
@@ -154,6 +171,8 @@ func make(move: int) -> void:
 	_undo.append(move)
 	_undo.append(sent_to)
 	_undo.append(winner)
+	_undo.append(shut_lands)
+	_undo.append(land_owner[land])
 	var player := to_move
 	var mine: int
 	if player == R.CROSS:
@@ -162,23 +181,31 @@ func make(move: int) -> void:
 	else:
 		ring[land] |= bit
 		mine = ring[land]
-	if R.has_line(mine):
-		land_owner[land] = player
-		closed_lands |= 1 << land
-		if player == R.CROSS:
-			cross_lands |= 1 << land
-			if R.has_line(cross_lands):
-				winner = R.CROSS
-		else:
-			ring_lands |= 1 << land
-			if R.has_line(ring_lands):
-				winner = R.RING
-	elif (cross[land] | ring[land]) == R.FULL:
-		land_owner[land] = R.TIED
-		closed_lands |= 1 << land
-	if winner == R.NONE and closed_lands == R.FULL:
-		winner = R.TIED
-	if winner != R.NONE or closed_lands & bit:
+	var full := (cross[land] | ring[land]) == R.FULL
+	# A land is won once: with open won boards, later lines change nothing.
+	if land_owner[land] == R.NONE:
+		if R.has_line(mine):
+			land_owner[land] = player
+			closed_lands |= 1 << land
+			if player == R.CROSS:
+				cross_lands |= 1 << land
+				if R.has_line(cross_lands):
+					winner = R.CROSS
+			else:
+				ring_lands |= 1 << land
+				if R.has_line(ring_lands):
+					winner = R.RING
+		elif full:
+			land_owner[land] = R.TIED
+			closed_lands |= 1 << land
+	if open_won_boards:
+		if full:
+			shut_lands |= 1 << land
+	else:
+		shut_lands = closed_lands
+	if winner == R.NONE and shut_lands == R.FULL:
+		winner = _draw_winner()
+	if winner != R.NONE or shut_lands & bit:
 		sent_to = R.ANY_LAND
 	else:
 		sent_to = field
@@ -189,10 +216,12 @@ func make(move: int) -> void:
 ## Takes back the last move made with make().
 func unmake() -> void:
 	var n := _undo.size()
-	var prev_winner := _undo[n - 1]
-	var prev_sent := _undo[n - 2]
-	var move := _undo[n - 3]
-	_undo.resize(n - 3)
+	var prev_owner := _undo[n - 1]
+	var prev_shut := _undo[n - 2]
+	var prev_winner := _undo[n - 3]
+	var prev_sent := _undo[n - 4]
+	var move := _undo[n - 5]
+	_undo.resize(n - 5)
 	var land := move / 9
 	var bit := 1 << (move % 9)
 	var player := R.other(to_move)
@@ -200,16 +229,31 @@ func unmake() -> void:
 		cross[land] &= ~bit
 	else:
 		ring[land] &= ~bit
-	if land_owner[land] != R.NONE:
+	if land_owner[land] != prev_owner:
 		land_owner[land] = R.NONE
 		var lbit := ~(1 << land)
 		closed_lands &= lbit
 		cross_lands &= lbit
 		ring_lands &= lbit
+	shut_lands = prev_shut
 	winner = prev_winner
 	sent_to = prev_sent
 	to_move = player
 	ply -= 1
+
+
+## Who wins when no land is left to play in: nobody, or with most boards
+## wins, whoever won more lands (still nobody on equal counts).
+func _draw_winner() -> int:
+	if not most_boards_wins:
+		return R.TIED
+	var c: int = popcount[cross_lands]
+	var r: int = popcount[ring_lands]
+	if c > r:
+		return R.CROSS
+	if r > c:
+		return R.RING
+	return R.TIED
 
 
 ## A short text that names the position (marks, whose turn and where they are

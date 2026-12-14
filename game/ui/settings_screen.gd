@@ -6,14 +6,19 @@ extends Control
 ## music levels, vibration. Rules for new games: the rule toggles (issue #9),
 ## the same switches as on New game.
 ## Mirrow: how many of your games it has learned from, and Forget (issue #43).
+## Scoreboard: wins, losses and draws per opponent, and Reset (issue #150).
 ## Every change saves at once.
 
 signal back_pressed
 ## The person confirmed Forget: delete Mirrow's profile.
 signal forget_pressed
+## The person confirmed Reset: clear the scoreboard.
+signal reset_scoreboard_pressed
 
 const FORGET := "Forget"
 const FORGET_SURE := "Tap again to forget"
+const RESET := "Reset"
+const RESET_SURE := "Tap again to reset"
 
 var settings: XoriaSettings
 
@@ -31,6 +36,9 @@ var vibration_switch: XoriaSwitch
 var rule_switches := {}
 var mirrow_label: Label
 var forget_button: Button
+## One row per opponent, rebuilt by show_scoreboard().
+var score_rows: VBoxContainer
+var reset_button: Button
 
 var _margin: MarginContainer
 var _grid: GridContainer
@@ -87,6 +95,7 @@ func _init() -> void:
 	_build_sound()
 	_build_rules()
 	_build_mirrow()
+	_build_scoreboard()
 	set_portrait(false)
 
 
@@ -234,14 +243,7 @@ func _build_mirrow() -> void:
 	words.add_child(XoriaUI.label("Mirrow learns on this device only. Forget starts it fresh.", 14,
 		XoriaPalette.MUTED))
 	row.add_child(words)
-	forget_button = XoriaUI.button(FORGET, true, false, 44)
-	forget_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		forget_button.add_theme_color_override(c, XoriaPalette.DANGER)
-	forget_button.add_theme_stylebox_override("normal",
-		XoriaUI.pill(XoriaPalette.BUTTON, XoriaPalette.DANGER_EDGE, 20))
-	forget_button.add_theme_stylebox_override("hover",
-		XoriaUI.pill(XoriaPalette.BUTTON_HOVER, XoriaPalette.DANGER_EDGE, 20))
+	forget_button = _danger_button(FORGET)
 	forget_button.pressed.connect(_on_forget)
 	row.add_child(forget_button)
 	show_mirrow(0)
@@ -257,6 +259,104 @@ func show_mirrow(games: int) -> void:
 		mirrow_label.text = "Learned from %d of your games" % games
 	forget_button.text = FORGET
 	forget_button.disabled = games <= 0
+
+
+## The mockup's danger pill, as Forget uses: warm red words and edge.
+static func _danger_button(text: String) -> Button:
+	var b := XoriaUI.button(text, true, false, 44)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, XoriaPalette.DANGER)
+	b.add_theme_stylebox_override("normal",
+		XoriaUI.pill(XoriaPalette.BUTTON, XoriaPalette.DANGER_EDGE, 20))
+	b.add_theme_stylebox_override("hover",
+		XoriaUI.pill(XoriaPalette.BUTTON_HOVER, XoriaPalette.DANGER_EDGE, 20))
+	return b
+
+
+## Wins, losses and draws against each opponent, kept on this device only;
+## Reset asks once more, then clears it (issue #150).
+func _build_scoreboard() -> void:
+	var rows := card(_right, "Scoreboard")
+	score_rows = VBoxContainer.new()
+	score_rows.add_theme_constant_override("separation", 0)
+	rows.add_child(score_rows)
+	var row := _row(rows)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_child(XoriaUI.label("Kept on this device only. Reset starts it fresh.", 14,
+		XoriaPalette.MUTED))
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(words)
+	reset_button = _danger_button(RESET)
+	reset_button.pressed.connect(_on_reset)
+	row.add_child(reset_button)
+	show_scoreboard(null)
+
+
+## Fills the Scoreboard card: one row per opponent, the score on the right.
+func show_scoreboard(sb: XoriaScoreboard) -> void:
+	for c in score_rows.get_children():
+		score_rows.remove_child(c)
+		c.queue_free()
+	var list: Array[Dictionary] = []
+	if sb:
+		list = sb.entries()
+	reset_button.text = RESET
+	reset_button.disabled = list.is_empty()
+	if list.is_empty():
+		_score_row("No games yet", "Wins, losses and draws show here after each game", "")
+		return
+	for e in list:
+		var key: String = e.key
+		var who := str(e.name)
+		var kind := "Computer"
+		var score := "%d – %d" % [e.wins, e.losses]
+		if key == XoriaScoreboard.LOCAL:
+			who = "Player 1 – Player 2"
+			kind = "On this device"
+		elif key.begins_with(XoriaScoreboard.FRIEND_PREFIX):
+			kind = "Friend nearby"
+		var bits: Array[String] = [kind]
+		var ties: int = e.ties
+		bits.append("1 draw" if ties == 1 else "%d draws" % ties)
+		if key != XoriaScoreboard.LOCAL and e.best >= 2:
+			bits.append("best run %d" % e.best)
+		_score_row(who, " · ".join(bits), score)
+
+
+func _score_row(who: String, sub: String, score: String) -> void:
+	var line := ColorRect.new()
+	line.color = XoriaPalette.DIVIDER
+	line.custom_minimum_size = Vector2(0, 1)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	score_rows.add_child(line)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 12)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	score_rows.add_child(pad)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	pad.add_child(row)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 3)
+	words.add_child(XoriaUI.label(who, 16, XoriaPalette.CREAM, 600))
+	words.add_child(XoriaUI.label(sub, 14, XoriaPalette.MUTED))
+	row.add_child(words)
+	if not score.is_empty():
+		var s := XoriaUI.label(score, 20, XoriaPalette.CREAM, 600)
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.add_child(s)
+
+
+func _on_reset() -> void:
+	if reset_button.text != RESET_SURE:
+		reset_button.text = RESET_SURE
+		return
+	reset_scoreboard_pressed.emit()
+	show_scoreboard(null)
 
 
 func _on_forget() -> void:

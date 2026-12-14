@@ -179,21 +179,25 @@ func test_new_game_rule_switches_start_games_with_those_rules() -> void:
 	assert_true(main.session.record.toggles["open_won_boards"])
 
 
-func test_rules_stay_off_against_the_computer() -> void:
+func test_rules_apply_against_the_computer_too() -> void:
 	_main()
 	main.settings.set_value("most_boards_wins", true)
 	main.screens.title.play_button.pressed.emit()
 	var ng: XoriaNewGameScreen = main.screens.new_game
 	ng.set_vs_computer(true)
 	var sw: XoriaSwitch = ng.rule_switches["most_boards_wins"]
-	assert_true(sw.disabled)
-	assert_false(sw.on)
-	assert_eq(sw.tooltip_text, XoriaNewGameScreen.RULES_LATER_VS_COMPUTER)
+	assert_false(sw.disabled, "the computer plays the toggles (issue #151)")
+	assert_true(sw.on)
+	var open_sw: XoriaSwitch = ng.rule_switches["open_won_boards"]
+	open_sw.on = true
+	open_sw.toggled.emit(true)
+	assert_true(main.settings.open_won_boards, "changes the setting, as for two people")
 	ng.set_level(XoriaComputerLevels.Level.BEGINNER)
 	ng.start_button.pressed.emit()
-	assert_false(main.session.board().most_boards_wins, "the computer doesn't play the toggles yet")
-	ng.set_vs_computer(false)
-	assert_true(ng.rule_switches["most_boards_wins"].on, "back to two players: the setting again")
+	assert_true(main.session.is_vs_computer())
+	assert_true(main.session.board().most_boards_wins)
+	assert_true(main.session.board().open_won_boards)
+	assert_false(main.session.board().swap_rule)
 
 
 func test_swap_sides_in_a_local_game() -> void:
