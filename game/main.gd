@@ -95,7 +95,9 @@ func _ready() -> void:
 		if play_view.preview_move >= 0 and not play_view.locked:
 			play_view.place(play_view.preview_move))
 	screens.hud.cancel_pressed.connect(play_view.cancel_preview)
-	screens.hud.world_pressed.connect(func() -> void: rig.view_world())
+	screens.hud.world_pressed.connect(func() -> void:
+		rig.view_world()
+		world.clear_prop_fade())
 	screens.hud.recentre_pressed.connect(func() -> void:
 		if not session.board().is_over():
 			play_view.show_turn_view(session.board()))

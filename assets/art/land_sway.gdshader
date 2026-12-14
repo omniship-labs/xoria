@@ -14,6 +14,9 @@ uniform bool together = true; // one plant moves as one; false for baked grass
 uniform float sheen = 0.0; // how much a gust pales the plant
 varying float pale;
 uniform float flutter = 0.0; // extra shiver for needle cards
+// How far the game has faded this plant out of the way of the fields in play
+// (0 solid, 1 gone), as a dither so it stays in the opaque pass.
+instance uniform float fade = 0.0;
 
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
@@ -27,6 +30,17 @@ void vertex() {
 }
 
 void fragment() {
+	if (fade > 0.0 && !IN_SHADOW_PASS) {
+		// A 4 by 4 ordered dither: fade of the pixels drop out. The shadow
+		// stays whole, so the ground under it doesn't flicker.
+		ivec2 cell = ivec2(FRAGCOORD.xy) % 4;
+		int i = cell.x + cell.y * 4;
+		float bayer[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
+			3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+		if ((bayer[i] + 0.5) / 16.0 < fade) {
+			discard;
+		}
+	}
 	vec4 base = textured ? texture(albedo, UV) : vec4(1.0);
 	ALBEDO = base.rgb * COLOR.rgb * pale;
 	ROUGHNESS = 1.0;

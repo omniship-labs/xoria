@@ -28,6 +28,13 @@ const RING_COLOUR := Color("ffa04d")
 var _ground_material: ShaderMaterial
 ## The play signals over each painted land.
 var _overlays: Array[ShaderMaterial] = []
+## Fades props that stand in front of the fields of the land in play.
+var prop_fade := XoriaPropFade.new()
+## How much of each prop is faded now (0 solid, 1 gone), by node.
+var _faded := {}
+var _fade_tween: Tween
+## How long a prop takes to fade out of the way or back.
+@export var prop_fade_seconds := 0.35
 ## The wall of light round each land (shown on the land to play in).
 var _curtains: Array[ShaderMaterial] = []
 var _land_state: PackedVector4Array
@@ -259,6 +266,7 @@ func _add_painted_land(land: int) -> void:
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
 	lands.add_child(node)
+	prop_fade.add_land(node, board.global_transform.affine_inverse())
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
 	var plane := PlaneMesh.new()
@@ -469,6 +477,77 @@ func reset_lands() -> void:
 	for l in 9:
 		_land_state[l] = Vector4.ZERO
 	_push_state()
+	clear_prop_fade(true)
+
+
+# --- Props in the way ---------------------------------------------------------
+
+## The centres of a land's fields in board space, from its field_0 to field_8
+## markers, so a field raised above the ground is tested where it is.
+func field_centres(land: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var node := lands.get_node_or_null("Land%d" % land) as Node3D
+	for field in 9:
+		var marker := node.get_node_or_null("field_%d" % field) as Node3D if node else null
+		if marker:
+			out.append(board.global_transform.affine_inverse() * marker.global_position)
+		else:
+			out.append(G.field_center(R.move_of(land, field)))
+	return out
+
+
+## Fades whatever hides a field of this land from this camera pose (a rig
+## pose: target, distance, pitch), and brings back what no longer does.
+func fade_props_for(land: int, pose: Dictionary, instant: bool = false) -> void:
+	var goal := {}
+	for node in prop_fade.in_the_way(field_centres(land), pose):
+		goal[node] = 1.0 - XoriaPropFade.FADED
+	_fade_props_to(goal, instant)
+
+
+## Brings every faded prop back.
+func clear_prop_fade(instant: bool = false) -> void:
+	_fade_props_to({}, instant)
+
+
+## The props faded now.
+func faded_props() -> Array:
+	return _faded.keys().filter(func(n: Node) -> bool: return _faded[n] > 0.0)
+
+
+func _fade_props_to(goal: Dictionary, instant: bool) -> void:
+	var start := _faded.duplicate()
+	var nodes := {}
+	for n in start:
+		nodes[n] = true
+	for n in goal:
+		nodes[n] = true
+	if _fade_tween and _fade_tween.is_valid():
+		_fade_tween.kill()
+	var blend := func(k: float) -> void:
+		for n: GeometryInstance3D in nodes:
+			if not is_instance_valid(n):
+				continue
+			var v: float = lerpf(start.get(n, 0.0), goal.get(n, 0.0), k)
+			_set_fade(n, v)
+	if instant or prop_fade_seconds <= 0.0 or not is_inside_tree():
+		blend.call(1.0)
+		return
+	_fade_tween = create_tween()
+	_fade_tween.tween_method(blend, 0.0, 1.0, prop_fade_seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Fades one prop: swaying plants dither out in their own shader (the fade
+## instance uniform in land_sway.gdshader), plain materials through the
+## engine's own transparency.
+func _set_fade(n: GeometryInstance3D, v: float) -> void:
+	if v <= 0.0:
+		_faded.erase(n)
+	else:
+		_faded[n] = v
+	n.set_instance_shader_parameter("fade", v)
+	n.transparency = v
 
 
 func set_reduced_motion(on: bool) -> void:

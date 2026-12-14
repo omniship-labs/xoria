@@ -228,9 +228,12 @@ func show_turn_view(b: XoriaBoard) -> void:
 	_instant_next_view = false
 	if b.may_play_anywhere():
 		rig.view_world(instant)
+		world.clear_prop_fade()
 		cursor_cell = Vector2i(4, 4)
 	else:
 		rig.view_land(b.sent_to, instant)
+		# Whatever stands in front of this land's fields fades out of the way.
+		world.fade_props_for(b.sent_to, rig.land_pose(b.sent_to), instant)
 		cursor_cell = G.grid_cell(R.move_of(b.sent_to, 4))
 
 
