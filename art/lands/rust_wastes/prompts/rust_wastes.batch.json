@@ -83,6 +83,22 @@
    "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Rolling red sand dunes run right through the board: nine squarish fields of swept smooth red sand in a 3 by 3 grid lie over the dunes, some on slopes, some in hollows, some on crests, each edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, with low wind-carved dune ridges between them and broken stone columns where they meet. Behind the board on a dune a huge old rusted engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, being repaired by small cheerful tinkerers in goggles with spanners, ladders and a welder throwing sparks, panels hanging open. A patched-up buggy with a tall flag races over a dune crest in a trail of dust. Sparse dry pines and stacked logs on the far dunes at the back. White almond blossom at the front left corner.",
    "init": "xoria_rw_layout.png",
    "denoise": 0.75
+  },
+  {
+   "name": "rw-piece-wall",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A short straight section of low wall seen straight from the front, side on, built of large pale sun-bleached salvaged stone blocks with old worn carvings, patched with riveted rusty iron plates bolted across some joints, red sand drifted against its foot. Natural colours only: pale cream stone, orange-brown rust, dull bare metal. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "rw-piece-sand",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of smooth wind-rippled red desert sand seen from directly above, fine ripples, a few small pebbles and dry tufts of grass, even soft light, no shadows, seamless texture, filling the whole frame."
   }
  ]
 }
