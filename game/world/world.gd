@@ -12,6 +12,9 @@ const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
 const GROUND_SHADER := preload("res://game/world/ground.gdshader")
 const SIGNALS_SHADER := preload("res://game/world/land_signals.gdshader")
+const CURTAIN_SHADER := preload("res://game/world/land_curtain.gdshader")
+## How tall the wall of light round the land to play in stands, in metres.
+const CURTAIN_HEIGHT := 2.0
 
 ## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
 const CROSS_COLOUR := Color("55c8ff")
@@ -25,6 +28,8 @@ const RING_COLOUR := Color("ffa04d")
 var _ground_material: ShaderMaterial
 ## The play signals over each painted land.
 var _overlays: Array[ShaderMaterial] = []
+## The wall of light round each land (shown on the land to play in).
+var _curtains: Array[ShaderMaterial] = []
 var _land_state: PackedVector4Array
 var _land_map: ImageTexture
 
@@ -86,6 +91,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_placeholder_lands()
 	_build_outer_ring()
+	_build_curtains()
 	_push_state()
 
 
@@ -263,6 +269,9 @@ func _add_painted_land(land: int) -> void:
 	mat.set_shader_parameter("land", land)
 	mat.set_shader_parameter("cross_colour", CROSS_COLOUR)
 	mat.set_shader_parameter("ring_colour", RING_COLOUR)
+	# Drawn after the land's own see-through parts (snow, needles, mist), so
+	# those never cover the signals.
+	mat.render_priority = 1
 	overlay.material_override = mat
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	overlay.position = G.land_center(land) + Vector3(0, 0.07, 0)  # above its paths
@@ -334,11 +343,62 @@ func _build_outer_ring() -> void:
 
 # --- Land signals ------------------------------------------------------------
 
-func _push_state() -> void:
+## A wall of light round every land's edge, one mesh per land, lit only on the
+## land to play in. Four open sides, UV.y running from the foot (0) to the top.
+func _build_curtains() -> void:
+	var half := G.LAND_SIZE * 0.5
+	var corners := [Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(half, 0, half),
+		Vector3(-half, 0, half)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 4:
+		var a: Vector3 = corners[i]
+		var b: Vector3 = corners[(i + 1) % 4]
+		var up := Vector3(0, CURTAIN_HEIGHT, 0)
+		var quad := [[a, Vector2(0, 0)], [b, Vector2(1, 0)], [b + up, Vector2(1, 1)],
+			[a, Vector2(0, 0)], [b + up, Vector2(1, 1)], [a + up, Vector2(0, 1)]]
+		for v in quad:
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	var mesh := st.commit()
+	for land in 9:
+		var mat := ShaderMaterial.new()
+		mat.shader = CURTAIN_SHADER
+		mat.set_shader_parameter("land", land)
+		mat.render_priority = 1
+		var curtain := MeshInstance3D.new()
+		curtain.name = "Curtain%d" % land
+		curtain.mesh = mesh
+		curtain.material_override = mat
+		curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		curtain.position = G.land_center(land)
+		effects.add_child(curtain)
+		_curtains.append(mat)
+
+
+## Every material that shows the play signals.
+func _signal_materials() -> Array[ShaderMaterial]:
+	var all: Array[ShaderMaterial] = []
 	if _ground_material:
-		_ground_material.set_shader_parameter("land_state", _land_state)
-	for mat in _overlays:
+		all.append(_ground_material)
+	all.append_array(_overlays)
+	all.append_array(_curtains)
+	return all
+
+
+func _push_state() -> void:
+	for mat in _signal_materials():
 		mat.set_shader_parameter("land_state", _land_state)
+
+
+## The player whose colour the glow shows.
+var _glow_player := R.CROSS
+
+
+func _push_glow_colour() -> void:
+	var colour := CROSS_COLOUR if _glow_player == R.CROSS else RING_COLOUR
+	for mat in _signal_materials():
+		mat.set_shader_parameter("glow_colour", colour)
 
 
 ## How long the land glow takes to fade from one turn to the next.
@@ -349,9 +409,8 @@ var _glow_tween: Tween
 ## Glow on the lands the player may play in, in that player's colour; the
 ## others dim. Pass an empty list to clear.
 func set_playable(lands_open: Array[int], player: int) -> void:
-	var colour := CROSS_COLOUR if player == R.CROSS else RING_COLOUR
-	for mat in [_ground_material] + _overlays:
-		mat.set_shader_parameter("glow_colour", colour)
+	_glow_player = player
+	_push_glow_colour()
 	# The glow and the dimming fade in over glow_fade_seconds, never pop.
 	var start: Array[Vector2] = []
 	var goal: Array[Vector2] = []
@@ -413,7 +472,7 @@ func reset_lands() -> void:
 
 
 func set_reduced_motion(on: bool) -> void:
-	for mat in [_ground_material] + _overlays:
+	for mat in _signal_materials():
 		mat.set_shader_parameter("time_scale", 0.0 if on else 1.0)
 
 

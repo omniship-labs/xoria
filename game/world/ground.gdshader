@@ -57,7 +57,7 @@ void fragment() {
 		base = vec3(g * 0.72);
 	}
 
-	base *= 1.0 - st.w * 0.45;
+	base *= 1.0 - st.w * 0.55;
 
 	// The grid: lanes between fields, walls between lands.
 	float field_lines = grid_line(q, 4.0, 0.08);
@@ -73,10 +73,13 @@ void fragment() {
 		base = vec3(0.17, 0.16, 0.15);
 	}
 
-	float pulse = 0.85 + 0.15 * sin(TIME * 2.4 * time_scale);
-	// The land to play in takes the mover's colour, with a soft pulsing glow.
-	base = mix(base, glow_colour * 0.75, st.x * 0.3);
-	vec3 glow = glow_colour * st.x * 0.1 * pulse;
+	float pulse = 0.78 + 0.22 * sin(TIME * 2.4 * time_scale);
+	// The land to play in takes the mover's colour, with a soft pulsing glow
+	// that is strongest round its edge.
+	vec2 in_land = abs(fract(q / 12.0) - 0.5) * 12.0; // metres from the land's centre
+	float rim = smoothstep(4.3, 5.5, max(in_land.x, in_land.y));
+	base = mix(base, glow_colour * 0.75, st.x * mix(0.3, 0.7, rim));
+	vec3 glow = glow_colour * st.x * mix(0.1, 0.3, rim) * pulse;
 	// The send preview: a softer white-gold light.
 	vec3 send = vec3(1.0, 0.94, 0.8) * st.y * 0.16;
 
