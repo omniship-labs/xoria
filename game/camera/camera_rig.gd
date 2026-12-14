@@ -14,10 +14,11 @@ signal flight_started
 const G = preload("res://game/world/board_geometry.gd")
 const M = preload("res://game/camera/camera_math.gd")
 
-enum View { PLAY, WORLD, FREE }
+enum View { PLAY, WORLD, FREE, TITLE }
 
 @export var world: XoriaWorld
 @export var vfov := 50.0
+var _fov_tween: Tween
 ## How far down the play and world views look: -90 is straight down, -60 is the
 ## slight slant (30 degrees off straight) chosen on 14 Dec.
 @export var play_pitch := -60.0
@@ -126,13 +127,47 @@ func world_pose() -> Dictionary:
 	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, 1.04)
 
 
+## The title view, framed like the key art: a long lens from far off and low,
+## so the board sits flat under the title with the cloud giants and the
+## mountains behind it. Fits the board's width on a narrow screen.
+const TITLE_FOV := 30.0
+const TITLE_PITCH := -22.0
+const TITLE_DISTANCE := 90.0
+const TITLE_TARGET := Vector3(0, 0, -12)
+
+
+func title_pose() -> Dictionary:
+	var widen := maxf(1.0, (16.0 / 9.0) / maxf(aspect(), 0.1))
+	return {"target": TITLE_TARGET, "distance": TITLE_DISTANCE * widen, "pitch": TITLE_PITCH}
+
+
+func view_title() -> void:
+	view = View.TITLE
+	land = -1
+	_set_fov(TITLE_FOV, true)
+	_go(title_pose(), true)
+
+
+## Moves the lens to `fov`, in a short glide unless `instant`.
+func _set_fov(fov: float, instant: bool) -> void:
+	if _fov_tween:
+		_fov_tween.kill()
+	if instant or not is_inside_tree() or is_equal_approx(camera.fov, fov):
+		camera.fov = fov
+		return
+	_fov_tween = create_tween()
+	_fov_tween.tween_property(camera, "fov", fov, 0.9).set_trans(Tween.TRANS_SINE)
+
+
 func view_land(l: int, instant: bool = false) -> void:
+	_set_fov(vfov, instant)
 	view = View.PLAY
 	land = l
 	_go(land_pose(l), instant)
 
 
 func view_world(instant: bool = false) -> void:
+	_set_fov(vfov, instant)
 	view = View.WORLD
 	land = -1
 	_go(world_pose(), instant)
@@ -442,6 +477,8 @@ func _on_resize() -> void:
 			_go(land_pose(land), true)
 		View.WORLD:
 			_go(world_pose(), true)
+		View.TITLE:
+			_go(title_pose(), true)
 
 
 # --- Moving the camera yourself ----------------------------------------------

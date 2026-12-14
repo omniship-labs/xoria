@@ -15,6 +15,8 @@ const SIGNALS_SHADER := preload("res://game/world/land_signals.gdshader")
 const CURTAIN_SHADER := preload("res://game/world/land_curtain.gdshader")
 ## How tall the wall of light round the land to play in stands, in metres.
 const CURTAIN_HEIGHT := 2.0
+## How far the rock island under the board reaches down, in metres.
+const ISLAND_DEPTH := 14.0
 
 ## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
 const CROSS_COLOUR := Color("55c8ff")
@@ -51,11 +53,13 @@ const MORNING := {
 	"light_energy": 1.0,
 	"sky_top": Color(0.42, 0.63, 0.9),
 	"sky_horizon": Color(1.0, 0.87, 0.74),
-	"ground_horizon": Color(0.88, 0.84, 0.78),
-	"ground_bottom": Color(0.36, 0.35, 0.33),
+	"ground_horizon": Color(0.8, 0.87, 0.96),
+	"ground_bottom": Color(0.55, 0.7, 0.9),
 	"ambient": Color(0.9, 0.88, 0.86),
 	"ambient_energy": 0.32,
 	"fog": Color(0.86, 0.86, 0.88),
+	"cloud": Color(0.98, 0.97, 0.95),
+	"cloud_shade": Color(0.5, 0.55, 0.68),
 }
 const NIGHT := {
 	"light_rotation": Vector3(-40.0, -140.0, 0.0),
@@ -63,11 +67,13 @@ const NIGHT := {
 	"light_energy": 0.65,
 	"sky_top": Color(0.025, 0.04, 0.1),
 	"sky_horizon": Color(0.13, 0.16, 0.28),
-	"ground_horizon": Color(0.09, 0.1, 0.15),
-	"ground_bottom": Color(0.03, 0.03, 0.05),
+	"ground_horizon": Color(0.12, 0.15, 0.27),
+	"ground_bottom": Color(0.05, 0.07, 0.14),
 	"ambient": Color(0.45, 0.53, 0.78),
 	"ambient_energy": 0.5,
 	"fog": Color(0.1, 0.13, 0.23),
+	"cloud": Color(0.36, 0.42, 0.6),
+	"cloud_shade": Color(0.08, 0.1, 0.18),
 }
 
 ## A low golden sun, for the hour after sunrise and before sunset in the Sky
@@ -77,11 +83,13 @@ const GOLDEN := {
 	"light_energy": 0.95,
 	"sky_top": Color(0.44, 0.6, 0.8),
 	"sky_horizon": Color(0.98, 0.82, 0.66),
-	"ground_horizon": Color(0.86, 0.8, 0.72),
-	"ground_bottom": Color(0.34, 0.33, 0.32),
+	"ground_horizon": Color(0.92, 0.84, 0.8),
+	"ground_bottom": Color(0.6, 0.68, 0.84),
 	"ambient": Color(0.86, 0.8, 0.76),
 	"ambient_energy": 0.3,
 	"fog": Color(0.8, 0.74, 0.7),
+	"cloud": Color(1.0, 0.92, 0.84),
+	"cloud_shade": Color(0.55, 0.52, 0.62),
 }
 ## A sun or moon lower than this still lights the board from this height, so
 ## its shadows stay on the board instead of stretching away for ever.
@@ -89,6 +97,8 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
+## The clouds round the board and the two cloud giants.
+var sky_giants: XoriaSkyGiants
 
 
 func _ready() -> void:
@@ -97,7 +107,11 @@ func _ready() -> void:
 	_land_map = make_land_map()
 	_build_ground()
 	_build_placeholder_lands()
-	_build_outer_ring()
+	_build_island()
+	_build_mountains()
+	sky_giants = XoriaSkyGiants.new()
+	add_child(sky_giants)
+	_apply_look(NIGHT if night else MORNING)
 	_build_curtains()
 	_push_state()
 
@@ -171,6 +185,8 @@ func _apply_look(look: Dictionary) -> void:
 		sun.rotation_degrees = look.light_rotation
 		sun.light_color = look.light_colour
 		sun.light_energy = look.light_energy
+	if sky_giants:
+		sky_giants.set_colours(look.cloud, look.cloud_shade)
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node == null or env_node.environment == null:
 		return
@@ -287,66 +303,113 @@ func _add_painted_land(land: int) -> void:
 	_overlays.append(mat)
 
 
-## The world past the board: a lower, plain ring of land with grey hills and
-## trees, several times the board's width, so the world feels bigger.
-func _build_outer_ring() -> void:
-	var outer := MeshInstance3D.new()
-	outer.name = "OuterRing"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(400, 400)
-	outer.mesh = plane
+## The board floats in the sky (key art, issue #26): no ground round it, just
+## a rock island under the nine lands, its cliffs narrowing as they fall away
+## into the clouds below.
+func _build_island() -> void:
+	var rock := MeshInstance3D.new()
+	rock.name = "Island"
+	var c := CylinderMesh.new()
+	# Four sides, turned square to the board: the top is the board's outline.
+	c.radial_segments = 4
+	c.rings = 1
+	c.top_radius = G.HALF_BOARD * sqrt(2.0) + 0.3
+	c.bottom_radius = G.HALF_BOARD * 0.7
+	c.height = ISLAND_DEPTH
+	rock.mesh = c
+	rock.rotation.y = PI * 0.25
+	rock.position.y = -ISLAND_DEPTH * 0.5 - 0.05
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.3, 0.3, 0.29)
+	mat.albedo_color = Color(0.55, 0.4, 0.3)
 	mat.roughness = 1.0
-	outer.material_override = mat
-	outer.position.y = -0.05
-	add_child(outer)
+	rock.material_override = mat
+	add_child(rock)
 
+
+## A range of jagged snowy mountains behind the board and round its sides,
+## rising out of the cloud sea far below (storyboard, board 03): grey-blue
+## rock, snow from about halfway up, flat faces like the lands. Taller at the
+## back, lower towards the sides; none in front, so the view stays open.
+func _build_mountains() -> void:
+	var range_node := Node3D.new()
+	range_node.name = "Mountains"
+	add_child(range_node)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 1.6
-	cone.height = 5.0
-	cone.radial_segments = 6
-	var tree_mat := StandardMaterial3D.new()
-	tree_mat.albedo_color = Color(0.27, 0.29, 0.28)
-	cone.material = tree_mat
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = cone
-	var transforms: Array[Transform3D] = []
-	while transforms.size() < 500:
-		var p := Vector3(rng.randf_range(-150, 150), 0, rng.randf_range(-150, 150))
-		if absf(p.x) < G.HALF_BOARD + 3 and absf(p.z) < G.HALF_BOARD + 3:
-			continue
-		var s := rng.randf_range(0.6, 1.6)
-		var t := Transform3D(Basis().scaled(Vector3(s, s, s)), p + Vector3(0, 2.5 * s, 0))
-		transforms.append(t)
-	mm.instance_count = transforms.size()
-	for i in transforms.size():
-		mm.set_instance_transform(i, transforms[i])
-	var trees := MultiMeshInstance3D.new()
-	trees.name = "Trees"
-	trees.multimesh = mm
-	add_child(trees)
-
-	# Grey mountains on the horizon, north rim tallest.
-	var mountain_mat := StandardMaterial3D.new()
-	mountain_mat.albedo_color = Color(0.5, 0.53, 0.58)
-	for i in 28:
-		var a := TAU * i / 28.0
+	rng.seed = 31
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	# The play haze would wash them to white; they get their own light haze.
+	mat.vertex_color_is_srgb = true
+	mat.disable_fog = true
+	var count := 40
+	for i in count:
+		# From the left side round the back to the right side.
+		var t := float(i) / (count - 1)
+		var a := lerpf(-PI * 0.62, PI * 0.62, t) + rng.randf_range(-0.04, 0.04)
+		var back := cos(a)  # 1 straight behind, lower to the sides
+		var dist := rng.randf_range(72.0, 98.0) + (1.0 - back) * 8.0
+		var pos := Vector3(sin(a) * dist, MOUNTAIN_FOOT, -12.0 - cos(a) * dist)
+		var height := rng.randf_range(30.0, 46.0) * lerpf(0.7, 1.0, maxf(back, 0.0))
+		var radius := height * rng.randf_range(0.8, 1.15)
 		var m := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.0
-		c.bottom_radius = rng.randf_range(18, 30)
-		var north := 1.0 + maxf(0.0, -cos(a)) * 0.8
-		c.height = rng.randf_range(25, 45) * north
-		c.radial_segments = 5
-		m.mesh = c
-		m.material_override = mountain_mat
-		m.position = Vector3(sin(a) * 170, c.height * 0.5 - 2, -cos(a) * 170)
-		add_child(m)
+		m.mesh = _peak_mesh(rng, radius, height)
+		m.material_override = mat
+		m.position = pos
+		m.rotation.y = rng.randf_range(0.0, TAU)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		range_node.add_child(m)
+
+
+## Where the mountains stand: well under the cloud sea, so their feet are lost
+## in it.
+const MOUNTAIN_FOOT := -34.0
+
+
+## One jagged peak: rings of rock pulled in and out at random, a leaning tip,
+## and a snow line with a ragged edge. Flat shaded.
+func _peak_mesh(rng: RandomNumberGenerator, radius: float, height: float) -> ArrayMesh:
+	var sides := rng.randi_range(6, 8)
+	var levels := [0.0, 0.22, 0.42, 0.6, 0.76, 0.9]
+	var lean := Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12)) * height
+	var rings: Array = []
+	for li in levels.size():
+		var h: float = levels[li]
+		var ring := PackedVector3Array()
+		var shrink := pow(1.0 - h, 1.5)
+		for k in sides:
+			var a := TAU * k / sides + rng.randf_range(-0.25, 0.25)
+			var r := radius * shrink * rng.randf_range(0.6, 1.3)
+			var off := lean * h
+			ring.append(Vector3(cos(a) * r + off.x, h * height * rng.randf_range(0.94, 1.06),
+				sin(a) * r + off.y))
+		rings.append(ring)
+	var tip := Vector3(lean.x, height, lean.y)
+	var snow_line := height * rng.randf_range(0.5, 0.62)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tri := func(p: Vector3, q: Vector3, r: Vector3) -> void:
+		var mid := (p + q + r) / 3.0
+		var n := (q - p).cross(r - p).normalized()
+		# Snow on gentle, high faces; bare rock on the steep ones.
+		var snowy := mid.y > snow_line + rng.randf_range(-4.0, 4.0) and n.y > 0.22
+		var rock := Color(0.36, 0.37, 0.41).lerp(Color(0.5, 0.5, 0.54), clampf(mid.y / height, 0.0, 1.0))
+		var c := Color(0.88, 0.9, 0.94) if snowy else rock * rng.randf_range(0.9, 1.08)
+		for v in [p, q, r]:
+			st.set_color(c)
+			st.set_normal(n)
+			st.add_vertex(v)
+	for li in rings.size() - 1:
+		var lo: PackedVector3Array = rings[li]
+		var hi: PackedVector3Array = rings[li + 1]
+		for k in sides:
+			var k2 := (k + 1) % sides
+			tri.call(lo[k], hi[k], lo[k2])
+			tri.call(lo[k2], hi[k], hi[k2])
+	var top: PackedVector3Array = rings[rings.size() - 1]
+	for k in sides:
+		tri.call(top[k], tip, top[(k + 1) % sides])
+	return st.commit()
 
 
 # --- Land signals ------------------------------------------------------------
@@ -551,6 +614,8 @@ func _set_fade(n: GeometryInstance3D, v: float) -> void:
 
 
 func set_reduced_motion(on: bool) -> void:
+	if sky_giants:
+		sky_giants.still = on
 	for mat in _signal_materials():
 		mat.set_shader_parameter("time_scale", 0.0 if on else 1.0)
 

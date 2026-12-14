@@ -201,7 +201,7 @@ func show_title() -> void:
 	play_view.land_results.sync_to(XoriaBoard.new_game())
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
-	rig.view_world(true)
+	rig.view_title()
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
