@@ -150,6 +150,10 @@ jobs:
             test -e "$2" || { echo "::error::Export $1 produced no $2"; exit 1; }
           }
           export_one Web build/web/index.html
+          # The apps carry the web build, to serve it to a friend without the
+          # app on the local network (nearby play, Can't find them?).
+          rm -f xoria-web.zip
+          (cd build/web && zip -q -r ../../xoria-web.zip .)
           if [ "$TARGETS" = "all" ]; then
             export_one macOS build/macos/Xoria.zip
             export_one Windows build/windows/Xoria.exe

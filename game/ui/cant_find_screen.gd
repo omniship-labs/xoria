@@ -1,9 +1,9 @@
 class_name XoriaCantFindScreen
 extends Control
 ## Can't find them? (UX spec; canvas board "Phone: can't find them?"). This
-## device's code, and a box for the friend's code with Play. The QR code
-## (for a friend without the app) and Scan come with the browser join and the
-## phone builds; until then the card shows the code alone.
+## device's QR code and code, and a box for the friend's code with Play. The
+## QR code opens the game in a friend's browser (shown only when this app
+## carries the web build). Scan comes with the phone builds.
 
 signal back_pressed
 signal play_pressed(code: String)
@@ -12,6 +12,7 @@ const PAL = preload("res://game/ui/palette.gd")
 
 var back_button: Button
 var code_label: Label
+var qr: XoriaQrView
 var code_note: Label
 var their_code: LineEdit
 var play_button: Button
@@ -43,6 +44,11 @@ func _init() -> void:
 
 	var mine := _card()
 	mine.alignment = BoxContainer.ALIGNMENT_CENTER
+	qr = XoriaQrView.new()
+	qr.custom_minimum_size = Vector2(196, 196)
+	qr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	qr.visible = false
+	mine.add_child(qr)
 	code_label = XoriaUI.label("", 30, PAL.CREAM, 700)
 	code_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -87,8 +93,11 @@ func _card() -> VBoxContainer:
 	return col
 
 
-## Shows this device's code (or a dash and a line saying there is none).
-func show_code(code: String) -> void:
+## Shows this device's code (or a dash and a line saying there is none), and
+## the QR code for its link when there is one.
+func show_code(code: String, link: String = "") -> void:
+	qr.text = link
+	qr.visible = not link.is_empty()
 	code_label.text = " ".join(code.split("")) if not code.is_empty() else "–"
 	code_note.text = "Your code" if not code.is_empty() else "No code right now. Use theirs."
 

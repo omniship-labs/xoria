@@ -157,6 +157,10 @@ func show_title() -> void:
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
+	if _nearby_first:
+		_nearby_first = false
+		open_nearby()
+		return
 	screens.show_screen(screens.title)
 
 
@@ -250,6 +254,9 @@ func undo() -> void:
 ## Friends close by can see this player: only while A friend nearby or a
 ## nearby game is open (Technical design, Nearby play, Presence).
 var _visible_nearby := false
+## The page came from a friend's app: A friend nearby opens instead of the
+## title, once.
+var _nearby_first := false
 
 
 func _set_visible_nearby(on: bool) -> void:
@@ -265,11 +272,22 @@ func _set_visible_nearby(on: bool) -> void:
 
 
 func _setup_nearby() -> void:
+	var from_app := ""
 	if transport == null:
-		# A browser can't reach UDP: it will join by code (#64).
-		transport = XoriaTransport.new() if OS.has_feature("web") else XoriaEnetTransport.new()
+		if OS.has_feature("web"):
+			# A browser can't reach UDP: it plays only with the app it came from.
+			from_app = XoriaSocketTransport.url_for_page()
+			var socket := XoriaSocketTransport.new()
+			socket.url = from_app
+			transport = socket if not from_app.is_empty() else XoriaTransport.new()
+		else:
+			transport = XoriaEnetTransport.new()
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
+	if not from_app.is_empty():
+		# Opened from a friend's QR code: straight to them after the name.
+		lobby.ask_first_found()
+		_nearby_first = true
 	var scr := screens.nearby
 	scr.back_pressed.connect(func() -> void:
 		_set_visible_nearby(false)
@@ -281,7 +299,7 @@ func _setup_nearby() -> void:
 			scr.show_note("")
 		_refresh_nearby())
 	scr.cant_find_pressed.connect(func() -> void:
-		screens.cant_find.show_code(lobby.my_code())
+		screens.cant_find.show_code(lobby.my_code(), lobby.browser_link())
 		screens.show_screen(screens.cant_find))
 	screens.cant_find.back_pressed.connect(open_nearby)
 	screens.cant_find.play_pressed.connect(func(code: String) -> void:

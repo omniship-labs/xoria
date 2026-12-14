@@ -4,6 +4,8 @@
 *.translation
 export/
 build/
+# The web build the apps carry, made at export
+xoria-web.zip
 # OS
 .DS_Store
 .mcp/

@@ -309,3 +309,12 @@ func test_a_friend_on_another_version_is_asked_to_update() -> void:
 	for l in row.find_children("*", "Label", true, false):
 		texts.append((l as Label).text)
 	assert_has(texts, "Update Xoria to play together")
+
+
+func test_cant_find_them_shows_a_qr_code_when_there_is_a_link() -> void:
+	var scr: XoriaCantFindScreen = main.screens.cant_find
+	scr.show_code("K7RM", "http://192.168.1.23:47865/#K7RM")
+	assert_true(scr.qr.visible)
+	assert_eq(scr.code_label.text, "K 7 R M")
+	scr.show_code("K7RM", "")
+	assert_false(scr.qr.visible, "no web build to serve: the code alone")
