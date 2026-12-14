@@ -55,6 +55,7 @@ func _ready() -> void:
 	screens.title.settings_pressed.connect(func() -> void: open_settings(screens.title))
 	screens.menu.settings_pressed.connect(func() -> void: open_settings(screens.menu))
 	screens.settings.forget_pressed.connect(computer.forget_mirrow)
+	screens.settings.reset_scoreboard_pressed.connect(func() -> void: scoreboard.reset())
 	screens.first_open.chosen.connect(func(n: String) -> void:
 		settings.set_value("player_name", n)
 		show_title())
@@ -129,6 +130,7 @@ func apply_settings() -> void:
 
 func open_settings(return_to: Control) -> void:
 	screens.settings.show_mirrow(computer.mirrow_games())
+	screens.settings.show_scoreboard(scoreboard)
 	screens.show_settings(return_to)
 
 
