@@ -119,6 +119,59 @@ for i, (x, y) in enumerate(spots):
     place(f"tree_{i}", kinds[i % 3], (x, y, 0), rng.uniform(0, 6.28), (k, k, k * rng.uniform(0.95, 1.2)))
 
 
+# --- More pines: a thicker belt on both sides, and a stand behind the hall -------
+def pine_at(name, x, y, k):
+    place(name, kinds[rng.randrange(3)], (x, y, 0), rng.uniform(0, 6.28), (k, k, k * rng.uniform(0.95, 1.2)))
+
+
+for i, y in enumerate((5.6, 4.7, 3.1, 1.3, -1.4, -2.7, -4.3, -4.9)):
+    pine_at(f"belt_w_{i}", -5.75 + rng.uniform(-0.15, 0.2), y + rng.uniform(-0.2, 0.2), rng.uniform(0.11, 0.18))
+    pine_at(f"belt_e_{i}", 5.78 + rng.uniform(-0.15, 0.12), y + rng.uniform(-0.3, 0.3), rng.uniform(0.11, 0.18))
+for i in range(34):  # behind and beside the hall and lake, at the foot of the peaks
+    x = -6.0 + 12.0 * i / 33 + rng.uniform(-0.2, 0.2)
+    y = rng.uniform(9.0, 10.1) if -5.8 < x < -1.2 else rng.uniform(10.0, 10.5)
+    if 0.2 < x < 3.0:
+        continue  # leave the frozen fall in view
+    pine_at(f"back_{i}", x, y, rng.uniform(0.2, 0.34))
+
+
+# --- The border with the pine wood (west): the snow breaks up into patches, the
+# pines cross the line, and the wood's ferns and needles show through the snow.
+# Reaches 1.2 m over the pine wood's edge, short of its fields.
+border = Shape()
+for i in range(190):
+    y = rng.uniform(-6.0, 5.9)
+    reach = rng.random() ** 1.5  # thick by the line, thinning westward
+    x = -6.0 - 1.2 * reach + rng.uniform(-0.05, 0.2)
+    size = (0.5 - 0.34 * reach) * rng.uniform(0.7, 1.2)
+    # Low mounds, so they sit over the wood's grass and paths.
+    blob(border, (x, y, -0.02), size, PLAIN, SNOW if i % 3 else SNOW_SHADE, 0.32, seed=400 + i, rough=0.3)
+NEEDLE, FERN_GREEN = linear((150, 96, 52)), linear((92, 128, 66))
+for i in range(260):  # fallen needles blown onto the ridge
+    x = -6.0 + 1.3 * rng.random() ** 2
+    y = rng.uniform(-5.9, 5.9)
+    a = rng.uniform(0, 6.28)
+    d, side = Vector((math.cos(a), math.sin(a), 0)) * 0.11, Vector((-math.sin(a), math.cos(a), 0)) * 0.016
+    at = Vector((x, y, 0.04))
+    border.face([at - d, at + side * 1.0 - d * 0.1, at + d, at - side - d * 0.1], PLAIN, NEEDLE)
+for i in range(26):  # fern fronds poking through
+    x = -6.0 + rng.uniform(-0.3, 0.55)
+    y = rng.uniform(-5.7, 5.7)
+    for k in range(5):
+        a = k * 1.256 + rng.uniform(-0.3, 0.3)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-out.y, out.x, 0)) * 0.05
+        base = Vector((x, y, 0.02))
+        tip = base + out * 0.3 + Vector((0, 0, 0.14))
+        mid = base + out * 0.15 + Vector((0, 0, 0.14))
+        for tri in ((base, mid - side, mid + side), (mid - side, tip, mid + side)):
+            border.face(list(tri), NEEDLES, FERN_GREEN)
+            border.face(list(tri)[::-1], NEEDLES, FERN_GREEN)
+place("border_pine_wood", border.mesh("border"))
+for i, y in enumerate((5.2, 2.2, -0.2, -2.9, -5.2)):
+    pine_at(f"cross_{i}", -6.35 - rng.uniform(0, 0.45), y + rng.uniform(-0.3, 0.3), rng.uniform(0.15, 0.22))
+
+
 # --- Slate rocks under snow caps -----------------------------------------------
 def rock(seed, radius=0.45):
     s = Shape()
