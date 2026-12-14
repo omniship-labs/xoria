@@ -243,9 +243,10 @@ place("pool", pool.mesh("pool"))
 
 cliff = Shape()
 CY, TOP = 10.4, 12.0
+LIPZ = TOP * 0.82  # where the river leaves the notch
 for i in range(12):  # broad slate columns, each a little different, rising behind the pool
     x0 = -4.4 + i * 1.0 + rng.uniform(-0.1, 0.1)
-    top = TOP * rng.uniform(0.78, 1.05) if not 1.6 < x0 < 3.0 else TOP * 0.92
+    top = TOP * rng.uniform(0.86, 1.05) if not 1.2 < x0 < 3.3 else LIPZ  # a notch the river cuts
     if i < 2:
         top = 4.4 + 0.5 * i  # the low west shoulder the rope bridge lands on
     jut = rng.uniform(-0.25, 0.3)
@@ -260,22 +261,58 @@ for i in range(12):  # broad slate columns, each a little different, rising behi
                 (x0 + 1.06, CY + 1.25 + jut, top), (x0, CY + 1.25 + jut, top)], PLAIN, TURF)
 place("cliff", cliff.mesh("cliff"))
 
-# The Bright Fall: a wide curtain from the cliff's lip into the pool, in strips the game scrolls.
+# The Bright Fall, shaped like a real one: the river runs out of a notch in the cliff,
+# arcs out from the lip, crashes onto a rock shelf halfway down and breaks into uneven
+# strands with ragged edges, which fan out into the pool. Each strand's u runs 0 to 1
+# across it, so the shader can feather its edges; v follows height, so all of it scrolls
+# as one body of water.
 fall = Shape()
-lip = [(PX - 0.7, CY - 0.15, TOP * 0.92), (PX + 0.7, CY - 0.15, TOP * 0.92)]
-rows = 6
-for r in range(rows):
-    t0, t1 = r / rows, (r + 1) / rows
-    z0, z1 = lip[0][2] + (PZ - lip[0][2]) * t0, lip[0][2] + (PZ - lip[0][2]) * t1
-    y0, y1 = CY - 0.15 - 0.55 * t0 ** 2, CY - 0.15 - 0.55 * t1 ** 2
-    w0, w1 = 0.7 + 0.35 * t0, 0.7 + 0.35 * t1
-    for k in range(4):
-        u0, u1 = k / 4 * 2 - 1, (k + 1) / 4 * 2 - 1
-        colour = (1, 1, 1)
-        fall.face([(PX + u0 * w0, y0, z0), (PX + u0 * w1, y1, z1), (PX + u1 * w1, y1, z1), (PX + u1 * w0, y0, z0)],
-                  FALL, colour, [((u0 + 1) / 2, 1 - t0), ((u0 + 1) / 2, 1 - t1), ((u1 + 1) / 2, 1 - t1), ((u1 + 1) / 2, 1 - t0)])
-for i in range(10):  # churned foam where it lands
-    blob(fall, (PX + rng.uniform(-1.0, 1.0), CY - 0.85 + rng.uniform(-0.3, 0.25), PZ - 0.04), rng.uniform(0.16, 0.3),
+MID = PZ + (LIPZ - PZ) * 0.5  # the shelf
+LIPY = CY - 0.05
+
+
+def strand(centre, width, z_top, z_bottom, y_top, throw, rows, seed, fan=0.0):
+    """One falling sheet: thrown out by `throw` metres as it drops, edges wavering."""
+    r = random.Random(seed)
+    phase = r.uniform(0, 6.28)
+    pts = []
+    for k in range(rows + 1):
+        t = k / rows
+        z = z_top + (z_bottom - z_top) * t
+        y = y_top - throw * math.sqrt(t)  # out fast at the top, then straight down
+        w = width * (1 + 0.6 * fan * t) * (1 + 0.06 * math.sin(k * 0.9 + phase))
+        x = centre + 0.04 * math.sin(k * 0.7 + phase) + fan * 0.5 * t * (1 if centre > PX else -1)
+        pts.append((x, y, z, w))
+    for k in range(rows):
+        (x0, y0, z0, w0), (x1, y1, z1, w1) = pts[k], pts[k + 1]
+        for c in range(2):
+            u0, u1 = c / 2, (c + 1) / 2
+            quad = [(x0 - w0 / 2 + w0 * u0, y0, z0), (x1 - w1 / 2 + w1 * u0, y1, z1),
+                    (x1 - w1 / 2 + w1 * u1, y1, z1), (x0 - w0 / 2 + w0 * u1, y0, z0)]
+            fall.face(quad, FALL, (1, 1, 1), [(u0, z0 / 3), (u0, z1 / 3), (u1, z1 / 3), (u1, z0 / 3)])
+
+
+# The river on the cliff top, running to the lip.
+for c in range(2):
+    u0, u1 = c / 2, (c + 1) / 2
+    x0, x1 = PX - 0.75 + 1.5 * u0, PX - 0.75 + 1.5 * u1
+    fall.face([(x0, CY + 1.3, LIPZ + 0.05), (x0, LIPY, LIPZ + 0.02), (x1, LIPY, LIPZ + 0.02), (x1, CY + 1.3, LIPZ + 0.05)],
+              WATER, POOL)
+strand(PX, 1.5, LIPZ + 0.02, MID + 0.1, LIPY, 0.75, 12, 41)            # the upper drop, arcing out
+for i in range(6):  # the shelf: rounded wet slate jutting out halfway down, white with foam
+    x = PX - 1.0 + i * 0.4
+    blob(fall, (x, LIPY - 0.7, MID - 0.25 + rng.uniform(-0.08, 0.08)), rng.uniform(0.38, 0.5), PLAIN,
+         rng.choice([SLATE_WET, SLATE]), 0.6, seed=860 + i, rough=0.3)
+for i in range(9):
+    blob(fall, (PX + rng.uniform(-0.9, 0.9), LIPY - 0.75 + rng.uniform(-0.3, 0.2), MID + 0.05), rng.uniform(0.14, 0.24),
+         PLAIN, FOAM, 0.5, seed=880 + i, rough=0.2)
+strand(PX - 0.5, 0.7, MID + 0.05, PZ + 0.02, LIPY - 1.1, 0.35, 6, 42, fan=0.3)    # the lower strands
+strand(PX + 0.38, 0.5, MID + 0.05, PZ + 0.02, LIPY - 1.15, 0.3, 6, 43, fan=0.4)
+strand(PX + 1.05, 0.16, MID - 0.1, PZ + 0.02, LIPY - 0.95, 0.15, 5, 44)            # a thin side trickle
+for i in range(16):  # churned white water where it lands
+    a = rng.uniform(0, 6.28)
+    d = rng.uniform(0.0, 0.9)
+    blob(fall, (PX + math.cos(a) * d * 1.3, LIPY - 1.6 + math.sin(a) * d * 0.6, PZ - 0.04), rng.uniform(0.14, 0.3),
          PLAIN, FOAM, 0.45, seed=900 + i, rough=0.15)
 place("bright_fall", fall.mesh("bright_fall"))
 
@@ -413,7 +450,7 @@ place("high_pass", pass_.mesh("high_pass"))
 # --- South: the border with the pirate cove. Sand drifts up from the cove over the
 # slate, with a few small palms, reaching 1.2 m over the cove's edge.
 south = Shape()
-for i in range(60):
+for i in range(44):
     x = rng.uniform(-6.0, 6.0)
     reach = rng.random() ** 1.6
     y = -6.0 + 0.4 * reach - 1.1 * (1 - reach) ** 2

@@ -7,7 +7,8 @@ extends "res://assets/art/land_post_import.gd"
 const FALLING := preload("res://assets/art/falling_water.gdshader")
 const STILL := preload("res://assets/art/still_water.gdshader")
 ## Where the water lands, as cliff_falls_land.py places it (Godot axes).
-const SPRAY := [Vector3(2.4, 1.9, -9.6), Vector3(5.15, -2.1, 7.0)]
+# Where the falls land: the pool, the Bright Fall's shelf halfway down, and the cove.
+const SPRAY := [Vector3(2.4, 1.9, -8.8), Vector3(2.4, 6.9, -9.6), Vector3(5.15, -2.1, 7.0)]
 
 
 func _post_import(scene: Node) -> Object:
