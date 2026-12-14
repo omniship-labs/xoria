@@ -26,7 +26,7 @@ rng = random.Random({"": 85, "_b": 125, "_c": 126}[V])
 
 RUST = material(f"rust{V}", os.path.join(art, f"textures/rust{V}.png"))
 GEAR = material(f"gear{V}", os.path.join(art, f"textures/gear{V}.png"))
-SEAM = material("seam")
+SEAM = material("seam", os.path.join(art, "textures/sand.png"))  # one sand colour: the game keeps a seam's own material
 SAND = [linear((184, 88, 50)), linear((168, 76, 44)), linear((198, 104, 62))]
 WHITE = (1, 1, 1)
 

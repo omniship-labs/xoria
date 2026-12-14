@@ -33,18 +33,22 @@ def rust(cross, angle, body, flange, inside):
 
 
 rust_a = rust(pic("rw-piece-cross_s103"), -41, (560, 462, 880, 590), (893, 420, 1015, 605), (25, 450, 110, 590))
+# The picture's bare-metal patches catch the game's sun as near white: warm them toward rust.
+rust_a = Image.blend(ImageEnhance.Brightness(rust_a).enhance(0.9), Image.new("RGB", rust_a.size, (140, 66, 34)), 0.15)
 rust_a.save(OUT / "rust.png")
 # Two more looks for the marks: a browner, flakier rust and a darker, older one.
-ImageEnhance.Color(ImageEnhance.Brightness(rust_a.transpose(Image.FLIP_LEFT_RIGHT)).enhance(1.08)).enhance(1.35).save(OUT / "rust_b.png")
+warm = Image.new("RGB", rust_a.size, (150, 70, 36))
+Image.blend(ImageEnhance.Brightness(rust_a.transpose(Image.FLIP_LEFT_RIGHT)).enhance(0.95), warm, 0.22).save(OUT / "rust_b.png")
 ImageEnhance.Brightness(ImageEnhance.Color(rust_a).enhance(0.75)).enhance(0.78).save(OUT / "rust_c.png")
 
 # --- Gear: the face seen square on (a planar map on the gear's top), and a strip of its rim.
 g = pic("rw-piece-ring_s101").crop((130, 70, 910, 900)).resize((1024, 1024))
 face = Image.new("RGB", (1024, 1280))
 face.paste(g, (0, 0))
-face.paste(g.crop((95, 440, 280, 580)).rotate(90, expand=True).resize((1024, 256)), (0, 1024))  # a band of the face, for the sides
+face.paste(g.crop((170, 450, 260, 570)).rotate(90, expand=True).resize((1024, 256)), (0, 1024))  # a band of the face, for the sides
+face = face.resize((1024, 1024))  # textures stay at 1024 px; the UVs are in fractions
 face.save(OUT / "gear.png")
-ImageEnhance.Color(ImageEnhance.Brightness(face).enhance(1.08)).enhance(1.35).save(OUT / "gear_b.png")
+Image.blend(ImageEnhance.Brightness(face).enhance(0.95), Image.new("RGB", face.size, (150, 70, 36)), 0.22).save(OUT / "gear_b.png")
 ImageEnhance.Brightness(ImageEnhance.Color(face).enhance(0.75)).enhance(0.78).save(OUT / "gear_c.png")
 
 # --- Wall: a run of pale salvaged stone with riveted rust plates.
@@ -54,7 +58,7 @@ wall = pic("rw-piece-wall_s101")
 courses = Image.new("RGB", (850, 520))
 courses.paste(wall.crop((0, 236, 850, 516)), (0, 0))
 courses.paste(wall.crop((0, 626, 850, 866)), (0, 280))
-courses.resize((1024, 512)).save(OUT / "wall.png")
+ImageEnhance.Color(ImageEnhance.Brightness(courses).enhance(0.84)).enhance(1.15).resize((1024, 512)).save(OUT / "wall.png")
 
 # --- Sand: a tile of rippled red sand, for the dunes.
 sand = pic(os.environ.get("SAND", "rw-piece-sand_s101")).resize((1024, 1024))
@@ -112,13 +116,18 @@ for row in range(3):
         box = (cx - half, cy - half, cx + half, cy + half)
         f = Image.new("RGBA", (S, S), (196, 98, 56, 255))
         f = blobs(f, [(204, 108, 62), (186, 90, 52), (212, 120, 72)], 120, (24, 80), 18, 140, box)
-        df = ImageDraw.Draw(f)
-        for k in range(46):  # broom strokes in gentle arcs
-            y0 = box[1] + rng.uniform(0, 2 * half)
-            df.arc((box[0] - 80, y0 - 30, box[2] + 80, y0 + 30), 200, 340, fill=(178, 84, 48, 255), width=2)
         mask = Image.new("L", (S, S), 0)
         ImageDraw.Draw(mask).rounded_rectangle(box, radius=26, fill=255)
         img.paste(f, (0, 0), mask.filter(ImageFilter.GaussianBlur(5)))
+
+# South, by the leaking pipeline: dark wet earth. East, toward the green: the first grass.
+wet = Image.new("L", (S, S), 0)
+for _ in range(16):
+    x, yy = rng.uniform(0, S), rng.uniform((6 + 4.9) * PX, S)  # image rows run north to south
+    r = rng.uniform(50, 130)
+    ImageDraw.Draw(wet).ellipse((x - r, yy - r * 0.5, x + r, yy + r * 0.5), fill=150)
+img.paste(Image.new("RGBA", (S, S), (96, 54, 36, 255)), (0, 0), wet.filter(ImageFilter.GaussianBlur(30)))
+img = blobs(img, [(104, 126, 62), (86, 112, 54), (120, 138, 70)], 160, (8, 22), 4, 170, (m(5.65), 0, S, S))
 
 img = ImageEnhance.Contrast(img.convert("RGB")).enhance(1.04)
 img.save(OUT / "ground.png")
