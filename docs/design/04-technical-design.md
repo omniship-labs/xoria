@@ -75,7 +75,7 @@ Title, Setup, then a loop of Choosing, Confirming, Placing, Land won or tied, an
 ## World and rendering
 
 - **Renderers:** Forward+ on desktop, Mobile on phones and headsets, Compatibility (WebGL 2) on the web. The art must look right in Compatibility first, since most people see the web build first.
-- **The painted look:** one shared material for terrain, props and villagers, with a brush-stroke texture and soft shading, and a palette per land mixed at the borders by the land map. A painted sky dome and layered height fog give the depth; the fog thins straight above the land in play so fields stay crisp. No full-screen effects, so every build shows the same world.
+- **The painted look:** one shared material for terrain, props and villagers, with a brush-stroke texture and soft shading, and a palette per land mixed at the borders by the land map. A painted sky dome and distance haze give the depth. The haze begins past the far edge of the board, as seen from the highest view, so the lands and fields in play stay crisp and full in colour. No full-screen effects, so every build shows the same world.
 - **Terrain:** one mesh for the board and a lower-detail ring beyond it. A land map texture stores which land each point belongs to; the art blend, the sound blend and the villagers' land all read it. The grid lines are drawn by the ground's own shader.
 - **Picking a field** is maths, not physics: a ray meets the ground, or in the pirate cove the raft under it at its current position, and the point gives the field.
 - **Marks:** one scene per land, built from its material, with a shared rising and settling animation.
