@@ -1,6 +1,6 @@
 extends GutTest
-## Light and Dark themes (issue #21): the Look setting moves the menus
-## between Light and Dark without a restart.
+## Light and Dark themes (issue #21): the Look setting moves the menus and the
+## world between morning (Light) and night (Dark) without a restart.
 
 const MAIN := preload("res://game/main.tscn")
 const PATH := "user://test_theme_settings.cfg"
@@ -59,16 +59,18 @@ func test_light_and_dark_choices() -> void:
 	assert_true(XoriaThemeSwitch.is_dark(XoriaSettings.ThemeChoice.DARK))
 
 
-func test_the_look_setting_changes_the_menus() -> void:
+func test_the_look_setting_changes_menus_and_world() -> void:
 	var main := _main()
 	await wait_frames(2)
 	main.settings.set_value("theme", XoriaSettings.ThemeChoice.LIGHT)
 	assert_false(PAL.dark)
+	assert_false(main.world.night, "morning in the world")
 	assert_eq(XoriaUI.theme().get_color("font_color", "Label"), XoriaThemeTokens.LIGHT.CREAM)
 	var glass := XoriaUI.theme().get_stylebox("panel", "PanelContainer") as StyleBoxFlat
 	assert_eq(glass.bg_color, XoriaThemeTokens.LIGHT.GLASS)
 	main.settings.set_value("theme", XoriaSettings.ThemeChoice.DARK)
 	assert_true(PAL.dark)
+	assert_true(main.world.night, "night in the world")
 	assert_eq(glass.bg_color, XoriaThemeTokens.DARK.GLASS)
 
 
@@ -100,6 +102,7 @@ func test_the_game_opens_in_the_saved_theme() -> void:
 	var main := _main()
 	await wait_frames(2)
 	assert_false(PAL.dark)
+	assert_false(main.world.night)
 
 
 func test_the_logo_keeps_its_colours() -> void:

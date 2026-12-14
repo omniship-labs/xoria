@@ -96,6 +96,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 14 Dec | Several nearby games can be in progress at once. When a friend goes away the game is saved on both devices and resumes when they return; meanwhile the player is free to start other games. A player can ping a friend who is close by, to pick up a shared game or start a new one |
 | 14 Dec | The code and QR code are a fallback behind "Can't find them?": the QR code lets a friend without the app join from a browser, and the code covers devices without a camera or when finding each other fails |
 | 14 Dec | The play and world views look down at a slight slant, 30 degrees off straight down, instead of straight down, so trunks, sides and places read as a 3D world. Drone flights start and end on that view |
+| 14 Dec | The Light theme is the morning and the Dark theme is the night, for the menus and for the light in the world. Dark keeps the canvas's warm dark glass; Light is frosted cream glass with dark text. Both are made in the game engine from design-beacon's tokens, with no new art |
 
 ## Open questions
 
