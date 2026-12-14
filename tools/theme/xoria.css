@@ -1,0 +1,98 @@
+/* Xoria's skin over design-beacon's tokens, in the same format as the
+   project skins in design-beacon's colors.css (data-brand on a scope; only
+   the skinnable aliases move).
+
+   Light is the morning: frosted cream glass and dark warm text over a world
+   in early sun. Dark is the night: the warm dark glass and cream text of the
+   mockups on the canvas "Xoria visuals and UX", over a moonlit world.
+
+   tools/theme/export_theme.mjs turns this, with design-beacon's own tokens,
+   into game/ui/theme_tokens.gd. Never put a colour straight into game/ui:
+   add a token here and run the export. */
+
+[data-brand="xoria"] {
+  /* Text: strong (titles, buttons), body, muted (labels, notes), and the
+     text on an accent pill. */
+  --text-strong:      #2B2118;
+  --text-body:        #4A3A2A;
+  --text-muted:       #6A5944;
+  --text-on-accent:   var(--osl-paper);
+
+  /* The wash over the world behind a screen, and the top and bottom fade. */
+  --surface-page:     #F6EFE4;
+
+  /* The primary pill (Play, Place, Start) and its hover. */
+  --accent:           #3A2C20;
+  --accent-press:     #4E3D2E;
+  --focus-ring:       rgba(43, 33, 24, 0.85);
+  --border:           rgba(90, 60, 30, 0.12);
+
+  /* Player colours in the interface, a shade deeper so they read on cream. */
+  --xoria-cross:      #1F9BE0;
+  --xoria-ring:       #EC8227;
+
+  --xoria-glass:        rgba(255, 250, 242, 0.74);
+  --xoria-glass-edge:   rgba(255, 255, 255, 0.70);
+  --xoria-glass-shadow: rgba(60, 40, 20, 0.16);
+  --xoria-panel-soft:   rgba(255, 250, 242, 0.55);
+
+  --xoria-button:       rgba(255, 250, 242, 0.78);
+  --xoria-button-edge:  rgba(90, 60, 30, 0.22);
+  --xoria-button-hover: rgba(255, 255, 255, 0.94);
+
+  --xoria-track:        rgba(90, 60, 30, 0.08);
+  --xoria-track-edge:   rgba(90, 60, 30, 0.14);
+  --xoria-switch-off:   rgba(43, 33, 24, 0.16);
+
+  --xoria-danger:       #B8432C;
+  --xoria-danger-edge:  rgba(184, 67, 44, 0.45);
+
+  --xoria-near:         var(--osl-success);
+  --xoria-away:         #8A7C68;
+  --xoria-row:          rgba(90, 60, 30, 0.05);
+  --xoria-row-edge:     rgba(90, 60, 30, 0.13);
+
+  --xoria-map-land:     #CFC4B4;
+  --xoria-map-tied:     #A9A39A;
+}
+
+[data-brand="xoria"][data-theme="dark"] {
+  --text-strong:      #FFF8EE;
+  --text-body:        #EFE2CF;
+  --text-muted:       #E6D9C6;
+  --text-on-accent:   #2A1A0C;
+
+  --surface-page:     #0D0B09;
+
+  --accent:           #FFE7C2;
+  --accent-press:     #FFF2DC;
+  --focus-ring:       rgba(255, 248, 238, 0.90);
+  --border:           rgba(255, 236, 210, 0.10);
+
+  --xoria-cross:      #55C8FF;
+  --xoria-ring:       #FFA04D;
+
+  --xoria-glass:        rgba(24, 19, 14, 0.66);
+  --xoria-glass-edge:   rgba(255, 236, 210, 0.18);
+  --xoria-glass-shadow: rgba(0, 0, 0, 0.30);
+  --xoria-panel-soft:   rgba(13, 11, 9, 0.55);
+
+  --xoria-button:       rgba(24, 19, 14, 0.70);
+  --xoria-button-edge:  rgba(255, 236, 210, 0.28);
+  --xoria-button-hover: rgba(48, 38, 28, 0.85);
+
+  --xoria-track:        rgba(0, 0, 0, 0.28);
+  --xoria-track-edge:   rgba(255, 236, 210, 0.14);
+  --xoria-switch-off:   rgba(255, 248, 238, 0.16);
+
+  --xoria-danger:       #FFB4A0;
+  --xoria-danger-edge:  rgba(255, 150, 120, 0.50);
+
+  --xoria-near:         #7EE08A;
+  --xoria-away:         #8F826F;
+  --xoria-row:          rgba(255, 248, 238, 0.06);
+  --xoria-row-edge:     rgba(255, 236, 210, 0.12);
+
+  --xoria-map-land:     #5C574F;
+  --xoria-map-tied:     #808080;
+}
