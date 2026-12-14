@@ -214,7 +214,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** hot wind, creaking metal, a far-off engine revving, welding hiss, scrap clanging, spanner wind chimes, a buggy horn, crows.
 
-**Marks:** natural colours only, no paint or glow. Decision (14 Dec): a cross is two big rusted pipes, one fallen at an angle across the other; a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
+**Marks:** natural colours only, no paint or glow. Decision (14 Dec, revised): a cross is one welded X-shaped junction of big rusted pipes, lying flat, with riveted open ends (as in the approved picture `rw-piece-cross_s101`); crossed pipes stood on end also mark the lane junctions; a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
 
 **At ground level:** ripples in the red sand, cracked flagstones, flaking rust with bright metal showing through at worn edges, bolts and rivets, sun-bleached stone with old carvings, dry tufts of grass. **In Ultra on desktop:** heat shimmer over the sand, light scattering in the dust, glints on worn chrome.
 

@@ -4,8 +4,8 @@
 
 VARIANT=_b or VARIANT=_c builds the other two looks, with the same node names, for the game to pick
 from; each uses its own rust pictures (textures/rust, gear and their _b, _c). Natural colours only.
-Both marks lie down on the sand (decision, 14 Dec). Cross: two big rusted pipes, the first lying
-flat, the second fallen across its middle at an angle, one end on the sand. Ring: one big rusted
+Both marks lie down on the sand (decision, 14 Dec). Cross: one welded X-shaped pipe junction, like
+the approved picture rw-piece-cross_s101, lying flat: four arms with riveted, open ends. Ring: one big rusted
 gear wheel lying flat, its middle open, in arcs that rise one by one.
 """
 import json, math, os, random, re, struct, sys
@@ -62,7 +62,7 @@ def smooth(mesh):
     return mesh
 
 
-def pipe(s, a, b, r, n=9):
+def pipe(s, a, b, r, n=9, open_a=True):
     """A rusted pipe from a to b: the body, a riveted flange flaring at each end, and the dark
     inside of each open mouth. Texture: body on the top half (u along, v round), the flange
     bottom left, the inside bottom right."""
@@ -84,7 +84,7 @@ def pipe(s, a, b, r, n=9):
         u0, u1 = fl / L, 1 - fl / L
         c = (body_a[i] + body_b[j]) / 2
         F(s, [body_a[i], body_a[j], body_b[j], body_b[i]], RUST, WHITE, [(u0, v0), (u0, v1), (u1, v1), (u1, v0)], c - axis(c))
-    for end, inward in ((a, z), (b, -z)):
+    for end, inward in ((a, z), (b, -z))[0 if open_a else 1:]:
         back, mouth = rim(end + inward * fl, r), rim(end, rf)
         lip, deep = rim(end, ri), rim(end + inward * inner_depth, ri)
         for i in range(n):
@@ -100,27 +100,32 @@ def pipe(s, a, b, r, n=9):
         F(s, deep, RUST, (0.2, 0.18, 0.17), [(0.9, 0.2)] * n, -inward)
 
 
-# Cross: the first pipe lies flat on the sand along one diagonal; the second has fallen across
-# its middle at an angle, its low end on the sand and its high end in the air.
+# Cross: one welded X-shaped pipe junction lying flat on the sand. Each arm is a piece that runs
+# from the weld in the middle out to its open, riveted end; a welded collar hides the joint.
 cross = node("cross", None)
-R = 0.27
-L0 = rng.uniform(2.75, 2.9)
-d0 = Vector((math.cos(math.radians(45)), math.sin(math.radians(45)), 0))
-s = Shape()
-pipe(s, -d0 * L0 / 2 + Vector((0, 0, R)), d0 * L0 / 2 + Vector((0, 0, R)), R)
-node("piece_0", cross, smooth(s.mesh("cross0")))
-L1 = rng.uniform(2.6, 2.8)
-ang = math.radians(135 + rng.uniform(-6, 6))
-d1 = Vector((math.cos(ang), math.sin(ang), 0))
-low = -d1 * (L1 / 2) + Vector((0, 0, R))       # resting on the sand
-mid = Vector((0, 0, 3 * R))                     # lying across the first pipe
-high = low + (mid - low) * 2
-s = Shape()
-pipe(s, low, high, R * 0.95)
-node("piece_1", cross, smooth(s.mesh("cross1")))
+R = 0.26
+ARMS = [a + rng.uniform(-3, 3) for a in (40, 140, 220, 320)]
+L = 1.36
+for k, deg in enumerate(ARMS):
+    d = Vector((math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0))
+    mid = d * L / 2
+    s = Shape()
+    pipe(s, d * 0.0 + Vector((0, 0, R)) - mid, d * L + Vector((0, 0, R)) - mid, R, open_a=False)
+    node(f"piece_{k}", cross, smooth(s.mesh(f"cross{k}")), (mid.x, mid.y, 0))
+s = Shape()  # the weld collar: a low, wide drum round the middle
+n = 18
+lo = [Vector((math.cos(2 * math.pi * i / n) * R * 1.25, math.sin(2 * math.pi * i / n) * R * 1.12, 0.04)) for i in range(n)]
+hi = [Vector((p.x * 0.85, p.y * 0.85, R * 2.1)) for p in lo]
+for i in range(n):
+    j = (i + 1) % n
+    F(s, [lo[i], lo[j], hi[j], hi[i]], RUST, (0.85, 0.8, 0.76), [(0.2, 0.55 + 0.4 * i / n), (0.2, 0.55 + 0.4 * (i + 1) / n), (0.5, 0.55 + 0.4 * (i + 1) / n), (0.5, 0.55 + 0.4 * i / n)], (lo[i] + lo[j]) / 2)
+top = Vector((0, 0, R * 2.3))
+for i in range(n):
+    F(s, [hi[i], hi[(i + 1) % n], top], RUST, (0.9, 0.85, 0.8), [(0.3, 0.75), (0.31, 0.75), (0.3, 0.76)], Vector((0, 0, 1)))
+node(f"piece_{len(ARMS)}", cross, smooth(s.mesh("cross_weld")))
 seam = Shape()  # red sand drifted against the pipes
 for i in range(14):
-    a = math.radians(rng.choice((45, 135, 225, 315))) + rng.uniform(-0.06, 0.06)
+    a = math.radians(rng.choice(ARMS)) + rng.uniform(-0.06, 0.06)
     dd = rng.uniform(0.25, 1.3)
     rr = rng.uniform(0.14, 0.22)
     disc(seam, (math.cos(a) * dd, math.sin(a) * dd, 0.006), rr, rr * 0.7, SEAM, rng.choice(SAND), 7, 0.25, rng.randrange(999))
