@@ -8,6 +8,7 @@ extends Control
 signal back_pressed
 signal play_pressed(friend_id: String)
 signal continue_pressed(game_id: String)
+signal cant_find_pressed
 
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
@@ -20,6 +21,7 @@ var looking_label: Label
 ## A short line on the friends card: nobody yet, or an answer to an invite.
 var note_label: Label
 var games_card: PanelContainer
+var cant_find_button: Button
 var _col: VBoxContainer
 var _panel_width := 560.0
 var _cards: Array[PanelContainer] = []
@@ -71,6 +73,11 @@ func _init() -> void:
 	games_rows = VBoxContainer.new()
 	games_rows.add_theme_constant_override("separation", 8)
 	games_card.get_child(0).add_child(games_rows)
+	cant_find_button = XoriaUI.button("Can't find them?", true, false, 44)
+	cant_find_button.flat = true
+	cant_find_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cant_find_button.pressed.connect(func() -> void: cant_find_pressed.emit())
+	_col.add_child(cant_find_button)
 	_size_cards()
 
 

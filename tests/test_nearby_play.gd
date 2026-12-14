@@ -257,3 +257,19 @@ func test_session_resume_picks_up_a_record() -> void:
 	assert_false(s.is_friend_turn(), "ring to move, and that's you")
 	rec.play(R.move_of(4, 0))
 	assert_eq(s.record.move_count(), 1, "the session keeps its own copy")
+
+
+func test_cant_find_them_shows_codes() -> void:
+	open_friend_list()
+	main.screens.nearby.cant_find_button.pressed.emit()
+	var scr: XoriaCantFindScreen = main.screens.cant_find
+	assert_eq(main.screens.current, scr)
+	assert_eq(scr.code_label.text, "–", "the test link has no code")
+	assert_true(scr.play_button.disabled, "Play waits for four characters")
+	scr.their_code.text = "k7rm"
+	scr.their_code.text_changed.emit("k7rm")
+	assert_false(scr.play_button.disabled)
+	scr.play_button.pressed.emit()
+	assert_string_contains(scr.note_label.text, "doesn't work")
+	scr.back_pressed.emit()
+	assert_eq(main.screens.current, main.screens.nearby)

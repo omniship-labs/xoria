@@ -32,8 +32,16 @@ const MAX_PACKET := 16384
 var beacon_targets: Array = [["255.255.255.255", DISCOVERY_PORT]]
 ## The port to hear beacons on (0 to let the system pick, for tests).
 var discovery_port := DISCOVERY_PORT
-## The ENet port (0: the system picks one, sent in the beacon).
-var game_port := 0
+## The ENet port codes lead to. Every app tries it first.
+const CODE_PORT := 47864
+
+## The ENet port to listen on. If it is taken (another app on this machine)
+## the system picks one: beacons still work, codes don't.
+var game_port := CODE_PORT
+## The port a friend's code leads to (tests point it elsewhere).
+var code_port := CODE_PORT
+## This device's local address; "" looks it up.
+var local_ip := ""
 ## Milliseconds now. Tests swap in their own clock.
 var clock: Callable = Time.get_ticks_msec
 
@@ -77,8 +85,33 @@ func _open() -> bool:
 		push_warning("Nearby play: can't listen for friends on port %d" % discovery_port)
 	_host = ENetConnection.new()
 	if _host.create_host_bound("*", game_port, MAX_PEERS) != OK:
-		_host = null
+		_host = ENetConnection.new()
+		if _host.create_host_bound("*", 0, MAX_PEERS) != OK:
+			_host = null
+			return false
+	return true
+
+
+func _my_ip() -> String:
+	return local_ip if not local_ip.is_empty() else XoriaCodes.local_ip()
+
+
+func my_code() -> String:
+	if not _open() or enet_port() != CODE_PORT and code_port == CODE_PORT:
+		return ""
+	return XoriaCodes.encode(_my_ip())
+
+
+func join_code(code: String) -> bool:
+	var ip := XoriaCodes.decode(code, _my_ip())
+	if ip.is_empty() or not _open():
 		return false
+	if ip == _my_ip() and enet_port() == code_port:
+		return false # our own code
+	var peer := _host.connect_to_host(ip, code_port, 1)
+	if peer == null:
+		return false
+	_pending[peer] = {"id": "", "queue": [], "since": clock.call()}
 	return true
 
 
@@ -128,7 +161,7 @@ func poll() -> void:
 		_beacon()
 	_read_beacons(now)
 	for id in _friends.keys():
-		if now - int(_friends[id]["seen"]) > LOST_MS:
+		if not _friends[id].get("linked", false) and now - int(_friends[id]["seen"]) > LOST_MS:
 			_friends.erase(id)
 			peer_lost.emit(id)
 	for p in _pending.keys():
@@ -191,7 +224,8 @@ func _read_beacons(now: int) -> void:
 		if port <= 0 or port > 65535:
 			continue
 		var was: Variant = _friends.get(id)
-		_friends[id] = {"name": b["name"], "ip": ip, "port": port, "seen": now}
+		_friends[id] = {"name": b["name"], "ip": ip, "port": port, "seen": now,
+			"linked": was != null and was.get("linked", false)}
 		if was == null or was["name"] != b["name"]:
 			peer_found.emit(id, {"name": b["name"]})
 
@@ -200,7 +234,7 @@ func _on_event(kind: int, peer: ENetPacketPeer) -> void:
 	match kind:
 		ENetConnection.EVENT_CONNECT:
 			_say_hello(peer)
-			if _pending.has(peer):
+			if _pending.has(peer) and not (_pending[peer]["id"] as String).is_empty():
 				var p: Dictionary = _pending[peer]
 				_pending.erase(peer)
 				_links[p["id"]] = peer
@@ -209,7 +243,12 @@ func _on_event(kind: int, peer: ENetPacketPeer) -> void:
 					peer.send(0, (text as String).to_utf8_buffer(), ENetPacketPeer.FLAG_RELIABLE)
 		ENetConnection.EVENT_DISCONNECT:
 			_pending.erase(peer)
+			var gone: String = _who.get(peer, "")
 			_who.erase(peer)
+			if not gone.is_empty() and _friends.has(gone) and _friends[gone].get("linked", false) \
+					and not _who.values().has(gone):
+				_friends.erase(gone)
+				peer_lost.emit(gone)
 			for id in _links.keys():
 				if _links[id] == peer:
 					_links.erase(id)
@@ -242,6 +281,16 @@ func _on_packet(peer: ENetPacketPeer, bytes: PackedByteArray) -> void:
 		_who[peer] = id
 		if not _links.has(id):
 			_links[id] = peer
+		var by_code := _pending.has(peer)
+		_pending.erase(peer)
+		if not _friends.has(id) or by_code:
+			# Reached by a code (either side): a friend for as long as the link
+			# stays up.
+			var was: Variant = _friends.get(id)
+			_friends[id] = {"name": msg["name"], "ip": peer.get_remote_address(),
+				"port": peer.get_remote_port(), "seen": clock.call(), "linked": true}
+			if was == null or by_code:
+				peer_found.emit(id, {"name": msg["name"], "code": by_code})
 		return
 	var from := _id_of(peer)
 	if from.is_empty():

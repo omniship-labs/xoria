@@ -128,3 +128,55 @@ func test_a_whole_game_starts_over_the_link() -> void:
 		assert_true(pump_until(func() -> bool:
 			return alex.current.record.move_count() == n and sam.current.record.move_count() == n))
 	assert_eq(alex.current.record.moves(), sam.current.record.moves())
+
+
+# --- Codes (issue #64) ---------------------------------------------------------------
+
+func test_codes_round_trip() -> void:
+	for ip in ["192.168.1.23", "10.0.255.255", "172.16.0.0", "192.168.0.1"]:
+		var code := XoriaCodes.encode(ip)
+		assert_eq(code.length(), 4)
+		assert_eq(XoriaCodes.decode(code, "%s.%s.9.9" % [ip.split(".")[0], ip.split(".")[1]]), ip)
+	assert_eq(XoriaCodes.encode("not an address"), "")
+
+
+func test_codes_forgive_case_and_look_alike_letters() -> void:
+	var code := XoriaCodes.encode("192.168.4.10")
+	var sloppy := code.to_lower().replace("0", "o").replace("1", "l")
+	assert_eq(XoriaCodes.decode(sloppy, "192.168.4.1"), "192.168.4.10")
+
+
+func test_most_typos_are_caught() -> void:
+	var code := XoriaCodes.encode("192.168.4.10")
+	var caught := 0
+	var tries := 0
+	for i in 4:
+		for ch in XoriaCodes.ALPHABET:
+			if ch == code[i]:
+				continue
+			tries += 1
+			var typo := code.substr(0, i) + ch + code.substr(i + 1)
+			if XoriaCodes.decode(typo, "192.168.4.1").is_empty():
+				caught += 1
+	assert_gt(float(caught) / tries, 0.9)
+
+
+func test_a_code_reaches_the_friend_and_asks_them() -> void:
+	# No beacons: as if the network blocked them.
+	a.beacon_targets = []
+	b.beacon_targets = []
+	a.local_ip = "127.0.0.1"
+	b.local_ip = "127.0.0.1"
+	b.code_port = a.enet_port()
+	var alex := XoriaNearbyLobby.new(a, XoriaNearbyGames.load_from(PATHS[0]), "aaaa0001", "Alex")
+	var sam := XoriaNearbyLobby.new(b, XoriaNearbyGames.load_from(PATHS[1]), "bbbb0002", "Sam")
+	a.code_port = a.enet_port()
+	var code := alex.my_code()
+	assert_eq(code, XoriaCodes.encode("127.0.0.1"))
+	assert_true(sam.join_code(code))
+	assert_true(pump_until(func() -> bool: return alex.pending.size() == 1), "Alex is asked to play")
+	assert_true(alex.is_near("bbbb0002"))
+	assert_true(sam.is_near("aaaa0001"))
+	assert_true(alex.accept(alex.pending.keys()[0]))
+	assert_true(pump_until(func() -> bool: return sam.current != null))
+	assert_false(sam.join_code("ZZZZ!"), "a mistyped code is refused")

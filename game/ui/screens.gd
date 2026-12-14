@@ -14,6 +14,8 @@ var game_over: XoriaGameOverScreen
 var first_open: XoriaNameScreen
 ## A friend nearby: friends close by and saved games.
 var nearby: XoriaNearbyScreen
+## Can't find them?: codes.
+var cant_find: XoriaCantFindScreen
 ## The friend in the open game walked out of reach.
 var friend_away: XoriaFriendAwayScreen
 ## A friend wants to play: shown over any screen, and over the game.
@@ -44,6 +46,7 @@ func _init() -> void:
 	first_open = XoriaNameScreen.new()
 	nearby = XoriaNearbyScreen.new()
 	friend_away = XoriaFriendAwayScreen.new()
+	cant_find = XoriaCantFindScreen.new()
 	hud = XoriaHud.new()
 	hud.visible = false
 	add_child(hud)
@@ -58,7 +61,7 @@ func _init() -> void:
 
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
-	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away]
+	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
