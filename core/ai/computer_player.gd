@@ -20,6 +20,9 @@ extends RefCounted
 
 const R = preload("res://core/rules.gd")
 
+## The land in the middle of the grid.
+const MIDDLE_LAND := 4
+
 ## Name shown to the team and in tests, such as "Beginner".
 var level_name: String = "Computer"
 ## The random seed this player was given.
@@ -126,6 +129,15 @@ func _out_of_time() -> bool:
 	if work_limit > 0 and work_done >= work_limit:
 		return true
 	return Time.get_ticks_usec() >= _deadline_usec
+
+
+## Swap rule: whether the computer, playing ring, switches sides after
+## cross's first move. One simple rule for every level for now: it takes
+## the cross when the first mark went into the middle land, the strongest
+## opening. Personalities may override this. When the person swaps instead,
+## the computer just plays the other mark; nothing to decide.
+func wants_swap(board: XoriaBoard) -> bool:
+	return board.can_swap() and R.land_of(board.moves[0]) == MIDDLE_LAND
 
 
 ## Overridden by each level ---------------------------------------------------
