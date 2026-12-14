@@ -194,6 +194,10 @@ func test_a_friend_walking_away_saves_the_game_with_a_way_out() -> void:
 	sam_link.reachable = false
 	for i in 4:
 		main.lobby.poll()
+	assert_true(main.screens.reconnecting.visible, "a quiet line first")
+	assert_null(main.screens.current)
+	main._process(main.RECONNECT_SECONDS + 0.1)
+	assert_false(main.screens.reconnecting.visible)
 	assert_eq(main.screens.current, main.screens.friend_away)
 	main._process(0.0)
 	assert_true(main.play_view.picks_blocked, "nothing to play while they're away")
@@ -273,3 +277,35 @@ func test_cant_find_them_shows_codes() -> void:
 	assert_string_contains(scr.note_label.text, "doesn't work")
 	scr.back_pressed.emit()
 	assert_eq(main.screens.current, main.screens.nearby)
+
+
+func test_a_short_drop_picks_up_by_itself() -> void:
+	start_with_sam()
+	var game_id: String = main.nearby_match.game_id
+	sam_link.reachable = false
+	for i in 4:
+		main.lobby.poll()
+	assert_true(main.screens.reconnecting.visible)
+	sam_link.reachable = true
+	pump()
+	pump()
+	assert_false(main.screens.reconnecting.visible, "back before the wait ran out")
+	assert_null(main.screens.current, "still on the board")
+	assert_true(main.in_game)
+	assert_eq(main.nearby_match.game_id, game_id)
+	main._process(main.RECONNECT_SECONDS + 0.1)
+	assert_null(main.screens.current, "no away screen afterwards")
+
+
+func test_a_friend_on_another_version_is_asked_to_update() -> void:
+	sam.close()
+	sam_link.advertise(SAM, {"name": "Sam", "protocol": XoriaNetMessages.PROTOCOL + 1})
+	pump()
+	open_friend_list()
+	var row := friend_row(main.screens.nearby, 0)
+	assert_false(row.has_meta("play"), "no Play until the versions match")
+	assert_false(main.lobby.play_with(SAM))
+	var texts := []
+	for l in row.find_children("*", "Label", true, false):
+		texts.append((l as Label).text)
+	assert_has(texts, "Update Xoria to play together")

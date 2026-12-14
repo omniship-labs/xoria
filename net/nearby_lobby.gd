@@ -38,6 +38,9 @@ var player_name := ""
 var toggles := {}
 ## Friends close by: player id -> name.
 var friends := {}
+## The message version each friend's game speaks: player id -> number. A
+## friend on another version can't be played until the older one updates.
+var versions := {}
 ## Invites waiting on a Play or Later: game id -> [friend id, message].
 var pending := {}
 ## The game open on this device, or null.
@@ -68,7 +71,7 @@ func _init(p_transport: XoriaTransport, p_games: XoriaNearbyGames, p_player_id: 
 
 ## Lets friends close by see this player.
 func open() -> void:
-	transport.advertise(player_id, {"name": player_name})
+	transport.advertise(player_id, {"name": player_name, "protocol": M.PROTOCOL})
 
 
 func close() -> void:
@@ -97,6 +100,16 @@ func is_near(friend_id: String) -> bool:
 	return friends.has(friend_id)
 
 
+## Whether a friend's game speaks the same version as this one.
+func same_version(friend_id: String) -> bool:
+	return int(versions.get(friend_id, M.PROTOCOL)) == M.PROTOCOL
+
+
+## A friend's game is newer (+1), the same (0) or older (-1).
+func version_gap(friend_id: String) -> int:
+	return signi(int(versions.get(friend_id, M.PROTOCOL)) - M.PROTOCOL)
+
+
 func name_of(friend_id: String) -> String:
 	return friends.get(friend_id, "")
 
@@ -104,7 +117,7 @@ func name_of(friend_id: String) -> String:
 ## Play next to a friend's name: a new game, with a coin toss for who plays
 ## cross and moves first. Returns false when the friend isn't close by.
 func play_with(friend_id: String) -> bool:
-	if not is_near(friend_id):
+	if not is_near(friend_id) or not same_version(friend_id):
 		return false
 	var t := toggles.duplicate()
 	t["swap_rule"] = false
@@ -132,7 +145,7 @@ func my_code() -> String:
 ## the friend isn't close by.
 func continue_game(game_id: String) -> bool:
 	var friend_id := games.friend_of(game_id)
-	if not is_near(friend_id):
+	if not is_near(friend_id) or not same_version(friend_id):
 		return false
 	_send_invite(XoriaNearbyMatch.resume(transport, games, game_id), friend_id)
 	return true
@@ -232,6 +245,8 @@ func _on_peer_found(id: String, info: Dictionary) -> void:
 		return
 	var n := XoriaPlayerNames.clean(str(info.get("name", "")))
 	friends[id] = n if not n.is_empty() else "Friend"
+	var v: Variant = info.get("protocol", M.PROTOCOL)
+	versions[id] = int(v) if M._is_int(v) else M.PROTOCOL
 	games.rename_friend(id, friends[id])
 	if _ask_on_code and info.get("code", false):
 		_ask_on_code = false
@@ -251,6 +266,7 @@ func _on_peer_found(id: String, info: Dictionary) -> void:
 func _on_peer_lost(id: String) -> void:
 	if not friends.erase(id):
 		return
+	versions.erase(id)
 	friends_changed.emit()
 	for game_id in pending.keys():
 		if pending[game_id][0] == id:
@@ -266,6 +282,9 @@ func _on_message(id: String, msg: Dictionary) -> void:
 	if msg["t"] != M.INVITE:
 		return
 	var game_id: String = msg["game"]
+	if not same_version(id):
+		transport.send(id, M.decline(game_id))
+		return
 	# The game open here came back (the friend lost us for a while, even if we
 	# didn't notice): pick it up at once.
 	var waiting := (current and current.game_id == game_id) \

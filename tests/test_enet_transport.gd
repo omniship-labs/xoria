@@ -56,9 +56,13 @@ func pump_until(done: Callable, step_ms: int = 100) -> bool:
 
 func test_apps_find_each_other_by_name() -> void:
 	var found := {}
-	a.peer_found.connect(func(id: String, info: Dictionary) -> void: found[id] = info["name"])
+	var versions := {}
+	a.peer_found.connect(func(id: String, info: Dictionary) -> void:
+		found[id] = info["name"]
+		versions[id] = info["protocol"])
 	assert_true(pump_until(func() -> bool: return found.has("bbbb0002")))
 	assert_eq(found["bbbb0002"], "Sam")
+	assert_eq(versions["bbbb0002"], M.PROTOCOL, "the beacon says which version it speaks")
 	assert_eq(a.peers(), PackedStringArray(["bbbb0002"]))
 
 

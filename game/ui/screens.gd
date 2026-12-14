@@ -20,6 +20,8 @@ var cant_find: XoriaCantFindScreen
 var friend_away: XoriaFriendAwayScreen
 ## A friend wants to play: shown over any screen, and over the game.
 var invite: XoriaInviteBanner
+## A quiet line at the top while a friend's link drops for a moment.
+var reconnecting: Control
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
 var hud: XoriaHud
 var current: Control
@@ -55,8 +57,24 @@ func _init() -> void:
 		add_child(s)
 	invite = XoriaInviteBanner.new()
 	add_child(invite)
+	reconnecting = _quiet_banner("Reconnecting…")
+	add_child(reconnecting)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
 	settings.back_pressed.connect(func() -> void: show_screen(_settings_return))
+
+
+func _quiet_banner(text: String) -> Control:
+	var dock := MarginContainer.new()
+	dock.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	dock.add_theme_constant_override("margin_top", 84)
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock.visible = false
+	var pill := XoriaUI.glass_panel(999, 8, 18)
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock.add_child(pill)
+	pill.add_child(XoriaUI.label(text, 14, XoriaPalette.MUTED, 500))
+	return dock
 
 
 ## Every screen that shows one at a time.
