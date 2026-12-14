@@ -121,6 +121,57 @@ Thin blue smoke rises from the camp.
 
 **For headsets and phones:** the sparkle lives in the snow material, the glow through ice is a material effect, falling snow is light particles, and furrows are painted onto a small trail texture, never full-screen effects. Phones keep fewer lanterns lit and shorter furrows.
 
+## Cliff falls (top right)
+
+**Mood:** a bright, blowy midday on a high plateau. A saturated blue sky with towering white clouds, a tall grey slate cliff, and a waterfall so bright that everything near it looks sharper than life. Mist drifts across the fields and a faint rainbow hangs in it. It belongs to the rope-walkers, a light-footed, fearless crew who string the bridges over the chasm and would rather walk a rope than a path.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Saska, the chief rope-walker:** wiry and sunburnt, a coil of rope over each shoulder and a long balancing pole carried everywhere, even indoors. Never takes the ground when a rope will do, and greets every placed mark by walking out over the chasm on the nearest line and back. On a land win, Saska walks a tightrope strung right along the winning line, does a slow cartwheel in the middle, and the swifts follow them across (Default, to confirm). The other three are Tobin, who ties every knot and checks it twice; Lune, who mends the bridges plank by plank; and Fenn, who keeps the swifts and can whistle any of them down.
+- **Concept sketch:** low across the turquoise pool, the falls roaring behind, a rainbow in the spray, Saska mid-rope over the chasm with the pole, Lune swinging a new plank into a bridge, Fenn with swifts circling, a rope-walker hanging upside down by their knees eating an apple, goats on the slate ledges, and the nine fields on the plateau top behind stacked slate walls.
+- **Story:** The rope-walkers say the first of them crossed the chasm by accident, chasing a hat the wind took. Now they keep the plateau tied to the world: every bridge is re-strung each spring, and the oldest rope, Saska says, is older than the cliff. When the giants set their board on the plateau, the rope-walkers strung a line round it before the first move, just in case it blew away.
+
+**Signature place, the Bright Fall:** one tall waterfall that runs out of a notch in the slate cliff on the north side, arcs out from the lip, crashes onto a rock shelf halfway down and breaks into uneven strands that fall into a deep turquoise pool, with a rainbow standing in its spray whenever the sun is out. Behind the curtain of water is the rope-walkers' spool cave, where the ropes are wound and dried. From high above, the white plume of the falls and the turquoise pool are how you find cliff falls on the map. It must stay clearly apart from jungle falls: here it is open slate, sky and wind, with a broad white fall; jungle falls is a thin fall hidden in green.
+
+**Light:** high clear sun with firm shadow edges and sparkles on the falling water. When a field is chosen, a warm shaft of light lands on it through the spray, and the rainbow leans toward it.
+
+**Fields:** each of the nine fields is the flat turf top of its own rugged slate stack, ringed with a low slate kerb and kept clear in the middle for the marks. The stacks stand at different heights, from about 2 m at the front to 8 m at the back, rising toward the falls so none hides another from the play view (decision, 14 Dec). Rope bridges join neighbouring stacks of similar height and rope ladders join the rest; the chasms between them are the grid lines. Ferns and moss grow on every ledge.
+
+**Borders:**
+
+- North: the slate cliff rises into the tall peaks of the north rim; the Bright Fall comes off its shoulder.
+- East: the outer edge of the board. Past it, mossy slate ground with ferns and boulders runs to a wall of tall crags that wraps round the north-east corner, and two thin falls come down the crags into the stream.
+- West, to the snowy ridge: the only border with tall peaks between two lands. A high pass crosses them on a long rope bridge over a misty gorge; the snowy ridge's meltwater runs under it and feeds the Bright Fall. Snow patches thin into wet slate and moss on the cliff falls side.
+- South, to the pirate cove: the pool's stream runs south along the east edge and pours over a slate ledge into the cove near its north-east corner (decision, 14 Dec). Pale sand and a few small palms drift up from the cove.
+- South-west, to the village green: the plateau falls away in grassy terraces with a rope bridge or two to the green's lanes.
+
+**What the camera touches:**
+
+- Flying through the spray soaks the lens with droplets that run off, and the rainbow shifts as the camera moves.
+- Rope bridges sway and creak as it passes, and a loose plank swings.
+- Ferns in the slate walls shiver, and moss sheds a few drops.
+- A pass low over the pool throws up a ripple and a little spray. The pool is deep enough to look into but not to dive in.
+- Swifts scatter and wheel round the camera, then settle on the cliff.
+- Brushing a rope-walker's line sets it bouncing, and they wobble and wave their pole.
+
+**Life:**
+
+- **At work:** Lune swinging planks into a bridge; two rope-walkers hauling a new line across the chasm with a pulley; Tobin tying and testing knots on a post; one winding rope on the big spool by the cave; one carrying a stack of slates to mend a wall; Fenn on a ledge with swifts coming and going. The nearest rope-walker turns and points their pole at the field just played.
+- **Goofing off:** one hanging upside down by their knees from a bridge, eating an apple; two racing across the same rope from opposite ends and meeting in the middle; one jumping off a ledge into the pool; a child walking a rope a hand's width off the ground with great seriousness; one asleep in a rope hammock slung over the chasm.
+- **Animals:** swifts in a swirling flock round the falls; mountain goats on the slate ledges; a heron fishing at the pool's edge; a fat marmot sunning on a wall.
+
+**Weather:** clear and blowy by default, with big clouds sailing past. Now and then the wind drops and the mist from the falls thickens across the fields, then the wind returns and clears it (Default, to confirm).
+
+**Sound:** the roar of the falls, near and far, wind in the ropes, creaking planks, slate clacking, swifts screaming, a whistle from Fenn.
+
+**Marks:** natural colours only, no paint or glow. A cross of two long slate slabs laid over each other, a ring of slate slabs stood on edge in a circle like a little drystone wall. Three variants each, picked at random. The great mark on a win is a tall cross or ring of stacked slate; the rope-walkers string ropes from it to the walls and the swifts land along them.
+
+**At ground level:** split slate with crisp edges and lichen, wet dark slate near the pool, moss and ferns in every crack, rope frayed and knotted, planks worn pale in the middle. **In Ultra on desktop:** light scattering through the spray, caustics on the pool floor, sharp sparkles on the falling water.
+
+**Assets:** the Bright Fall and its pool, the spool cave behind it; the slate cliff and ledges; stacked slate walls and slab paths; rope bridges in two lengths, posts, pulleys and the big spool; rope hammock; ferns, moss, a few hardy wind-bent trees; the overflow falls on the east edge; rapids and slate steps for the south seam; goats, swifts, a heron, a marmot.
+
+**For headsets and phones:** the falls are scrolling water cards with a spray particle at the foot, the rainbow is one soft card, mist is layered height fog, and the lens droplets are a light overlay that fades fast. Phones keep fewer swifts and one overflow fall.
+
 ## Next
 
-Cliff falls, then the rest in grid order: rust wastes, village green, pirate cove, blossom hills, jungle falls and standing stones.
+The rest in grid order: rust wastes, village green, pirate cove, blossom hills, jungle falls and standing stones.

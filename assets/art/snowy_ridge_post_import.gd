@@ -98,15 +98,17 @@ func _blow(box: Vector3, direction: Vector3, slow: float, fast: float, gravity: 
 
 
 func _snowfall(dot: Texture2D) -> GPUParticles3D:
-	var blow := _blow(Vector3(7.5, 0.6, 9.0), WIND_DIR + Vector3(0, -0.75, 0), 0.9, 1.7, Vector3(0.45, -0.12, 0.18))
-	var snow := _cloud(dot, "snowfall", 900, 6.0, Vector2(0.11, 0.11), 0.95, blow)
-	snow.position = Vector3(-1.5, 6.5, -2.0)
+	# Starts upwind and falls steeply, so the snow lands on the ridge and
+	# not on the neighbouring lands downwind.
+	var blow := _blow(Vector3(4.0, 0.6, 7.0), WIND_DIR + Vector3(0, -1.6, 0), 1.0, 1.6, Vector3(0.08, -0.25, 0.03))
+	var snow := _cloud(dot, "snowfall", 700, 5.0, Vector2(0.11, 0.11), 0.95, blow)
+	snow.position = Vector3(-2.5, 6.0, -3.0)
 	return snow
 
 
 ## Loose snow skimming the ground in streaks.
 func _spindrift(dot: Texture2D) -> GPUParticles3D:
-	var blow := _blow(Vector3(6.0, 0.08, 6.0), WIND_DIR, 2.6, 5.0, Vector3.ZERO)
+	var blow := _blow(Vector3(3.0, 0.08, 4.0), WIND_DIR, 2.0, 3.4, Vector3.ZERO)
 	blow.spread = 4.0
 	blow.flatness = 1.0
 	blow.particle_flag_align_y = true
@@ -115,7 +117,7 @@ func _spindrift(dot: Texture2D) -> GPUParticles3D:
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
 	(drift.draw_pass_1 as QuadMesh).orientation = PlaneMesh.FACE_Y
-	drift.position = Vector3(0, 0.22, 0)
+	drift.position = Vector3(-3.0, 0.22, -1.6)  # upwind, so it fades before the border
 	blow.color_ramp = _fading()
 	return drift
 

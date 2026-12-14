@@ -1,0 +1,70 @@
+{
+ "land": "cliff_falls",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, huge sky with towering clouds, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: grey slate, green turf and moss, turquoise water, white spray under a saturated blue sky. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A gentle, friendly, peaceful mood.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "cf-concept-slant",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A bright blowy midday on a round green plateau high in the mountains, ringed by a stone-edged path. Nine flat square fields of short green turf in a neat 3 by 3 grid, each ringed by low stacked grey slate walls, divided by slate slab paths with ferns and moss in the cracks. Behind them a tall grey slate cliff, and off its shoulder one tall wide white waterfall pours into a deep round turquoise pool, throwing white spray and a faint rainbow across the fields. Light-footed rope-walkers balancing with long poles, one hanging upside down from a bridge, a flock of swifts wheeling round the falls, mountain goats on slate ledges. The land is not an island: only the far right side ends in a sheer cliff edge with thin falls spilling into clouds below. On the left a long rope bridge crosses a narrow misty gorge between tall snowy peaks to snowy land beyond, with patches of snow fading into wet slate and moss. In the foreground the pool's stream runs down in white rapids over stepped slate ledges toward a distant sandy cove with palms, and grassy terraces step down at the front left toward a green valley."
+  },
+  {
+   "name": "cf-play-top",
+   "width": 1024,
+   "height": 1024,
+   "view": "top",
+   "frame": "scene",
+   "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+   "text": "A round green plateau ringed by a stone-edged path. Nine square fields of short green turf in a neat 3 by 3 grid filling the plateau, each ringed by low stacked grey slate walls, divided by straight slate slab paths with ferns and moss in the cracks. At the top edge a grey slate cliff with a white waterfall falling into a round deep turquoise pool, white spray drifting. Only the right edge drops away as a sheer cliff into clouds. On the left a rope bridge crosses a narrow gorge to snowy ground; at the bottom a stream runs off in white rapids down slate ledges, and grassy terraces step down at the bottom left. The fields themselves are crisp, open and evenly lit, with shadows only at the walls."
+  },
+  {
+   "name": "cf-concept-raised",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "The nine walled fields of short green turf sit low on a flat sunken shelf, and the land rises above them all round in tall stepped terraces of stacked grey slate and grassy ledges, higher at the back where the slate cliff and the wide white waterfall stand, so the board lies in a shallow green bowl below the land. A bright blowy midday on a round green plateau high in the mountains, ringed by a stone-edged path. Nine flat square fields of short green turf in a neat 3 by 3 grid, each ringed by low stacked grey slate walls, divided by slate slab paths with ferns and moss in the cracks. Behind them a tall grey slate cliff, and off its shoulder one tall wide white waterfall pours into a deep round turquoise pool, throwing white spray and a faint rainbow across the fields. Light-footed rope-walkers balancing with long poles, one hanging upside down from a bridge, a flock of swifts wheeling round the falls, mountain goats on slate ledges. The land is not an island: only the far right side ends in a sheer cliff edge with thin falls spilling into clouds below. On the left a long rope bridge crosses a narrow misty gorge between tall snowy peaks to snowy land beyond, with patches of snow fading into wet slate and moss. In the foreground the pool's stream runs down in white rapids over stepped slate ledges toward a distant sandy cove with palms, and grassy terraces step down at the front left toward a green valley.",
+   "init": "cf-E.png",
+   "denoise": 0.62
+  },
+  {
+   "name": "cf-piece-cross",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "An X shape made of exactly two long flat slabs of split grey slate, no more, the second laid diagonally across the middle of the first, forming one simple X with four arms, seen at a three-quarter view from slightly above. Natural slate colours only, crisp split edges, fine layered grain on the sides, a few spots of pale lichen and moss in the gap where they cross. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "cf-piece-ring",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A small ring of flat grey slate slabs stood on edge and leaning together in a circle like a little drystone wall, seen at a three-quarter view from slightly above. Natural slate colours only, crisp split edges, layered grain, moss and a few tiny ferns in the joints, the middle of the ring open. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "cf-piece-wall",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A short straight section of low drystone wall of stacked flat grey slate, seen at a three-quarter view from slightly above. Each slate distinct with crisp split edges and layered grain, moss and small ferns growing in the cracks, a capstone row on top. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "cf-piece-bridge",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A long rope bridge of worn pale wooden planks hung on thick frayed ropes between two weathered wooden posts, seen from the side at a slight angle, sagging gently in the middle. Knots and lashings at every post, one loose plank. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  }
+ ]
+}
