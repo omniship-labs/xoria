@@ -25,6 +25,15 @@ var in_game := false
 ## Ask for the player's name on first open (tests that aren't about it turn
 ## this off before _ready).
 var ask_name := true
+## How this device reaches friends close by (play mode 4). Tests put a fake
+## link here before _ready; the base reaches nobody.
+var transport: XoriaTransport
+## Where nearby games in progress are kept (tests point it elsewhere).
+var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
+## Friends close by, invites and saved nearby games.
+var lobby: XoriaNearbyLobby
+## The nearby game on the board, or null.
+var nearby_match: XoriaNearbyMatch
 
 
 func _ready() -> void:
@@ -32,6 +41,7 @@ func _ready() -> void:
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
 	settings = XoriaSettings.load_from(settings_path)
+	_setup_nearby()
 	settings.changed.connect(apply_settings)
 	apply_settings()
 	screens.settings.show_settings(settings)
@@ -43,6 +53,7 @@ func _ready() -> void:
 		show_title())
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
+	screens.new_game.nearby_pressed.connect(open_nearby)
 	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
 		if screens.new_game.vs_computer:
@@ -77,6 +88,7 @@ func _ready() -> void:
 	play_view.preview_changed.connect(func(mv: int, chosen: bool) -> void:
 		screens.hud.show_confirm(session, mv if chosen else -1))
 	session.move_played.connect(func(_m: int, _p: int, _b: XoriaBoard) -> void: tap())
+	session.move_played.connect(_send_nearby_move)
 	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended", "sides_swapped"]:
 		session.connect(sig, func(_a = null, _b = null, _c = null) -> void: refresh_hud())
 	play_view.lock_changed.connect(func(_on: bool) -> void: refresh_hud())
@@ -87,7 +99,9 @@ func _ready() -> void:
 ## The computer thinks a little every frame and moves once the flight and the
 ## last mark have settled and no screen is open.
 func _process(_delta: float) -> void:
-	play_view.picks_blocked = in_game and session.is_computer_turn()
+	lobby.poll()
+	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
+		or (session.is_nearby() and lobby.away))
 	if not in_game:
 		return
 	computer.update(screens.current == null and not play_view.locked and not rig.is_flying())
@@ -99,6 +113,10 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	XoriaAudioLevels.apply(settings)
+	if lobby.player_name != settings.player_name:
+		lobby.player_name = settings.player_name
+		if _visible_nearby:
+			lobby.open()
 
 
 func open_settings(return_to: Control) -> void:
@@ -122,6 +140,7 @@ func tap() -> void:
 
 func show_title() -> void:
 	computer.cancel()
+	_leave_nearby()
 	in_game = false
 	screens.in_game = false
 	play_view.set_process_unhandled_key_input(false)
@@ -183,6 +202,9 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	var seat := -1 if winner == XoriaRules.TIED else session.seat_of(winner)
 	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
+	if session.is_nearby():
+		# A rematch asks the friend again, with a new coin toss.
+		screens.game_over.note_label.text = ""
 	screens.show_screen(screens.game_over)
 	# Fit the whole world between the headline and the Game over panel, so the
 	# winning lands and the light joining them stay in view.
@@ -191,8 +213,16 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	rig.view_world()
 
 
-## A clean game with the other player first.
+## A clean game with the other player first. With a friend nearby, asks them
+## again from the friend list.
 func rematch() -> void:
+	if session.is_nearby():
+		var friend_id := nearby_match.friend_id if nearby_match else ""
+		show_title()
+		open_nearby()
+		if not friend_id.is_empty():
+			ask_friend(friend_id)
+		return
 	screens.hide_all()
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
@@ -212,3 +242,130 @@ func undo() -> void:
 		return
 	computer.cancel()
 	session.undo()
+
+
+# --- A friend nearby (play mode 4) ---------------------------------------------
+
+## Friends close by can see this player: only while A friend nearby or a
+## nearby game is open (Technical design, Nearby play, Presence).
+var _visible_nearby := false
+
+
+func _set_visible_nearby(on: bool) -> void:
+	if on and settings.needs_name():
+		on = false
+	if on == _visible_nearby:
+		return
+	_visible_nearby = on
+	if on:
+		lobby.open()
+	else:
+		lobby.close()
+
+
+func _setup_nearby() -> void:
+	if transport == null:
+		transport = XoriaTransport.new()
+	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
+		settings.player_id, settings.player_name)
+	var scr := screens.nearby
+	scr.back_pressed.connect(func() -> void:
+		_set_visible_nearby(false)
+		screens.show_screen(screens.new_game))
+	scr.play_pressed.connect(ask_friend)
+	scr.continue_pressed.connect(func(game_id: String) -> void:
+		if lobby.continue_game(game_id):
+			scr.asking = lobby.games.friend_of(game_id)
+			scr.show_note("")
+		_refresh_nearby())
+	lobby.friends_changed.connect(_refresh_nearby)
+	lobby.games_changed.connect(_refresh_nearby)
+	lobby.invited.connect(func(game_id: String, friend_name: String) -> void:
+		screens.invite.show_invite(game_id, friend_name, lobby.games.has(game_id)))
+	lobby.invite_withdrawn.connect(func(game_id: String) -> void:
+		if screens.invite.game_id == game_id:
+			screens.invite.hide_invite())
+	lobby.declined.connect(func(friend_name: String) -> void:
+		scr.asking = ""
+		scr.show_note("%s can't play right now." % friend_name)
+		_refresh_nearby())
+	lobby.match_started.connect(start_nearby)
+	lobby.friend_away.connect(func(_game_id: String) -> void:
+		if in_game and session.is_nearby() and screens.current == null:
+			play_view.cancel_preview()
+			screens.show_screen(screens.friend_away))
+	screens.invite.play_pressed.connect(func(game_id: String) -> void: lobby.accept(game_id))
+	screens.invite.later_pressed.connect(func(game_id: String) -> void: lobby.later(game_id))
+	screens.friend_away.play_else_pressed.connect(show_title)
+	screens.friend_away.wait_pressed.connect(func() -> void: screens.hide_all())
+
+
+## Opens A friend nearby.
+func open_nearby() -> void:
+	_set_visible_nearby(true)
+	screens.nearby.asking = ""
+	screens.nearby.show_note("")
+	screens.show_screen(screens.nearby)
+	_refresh_nearby()
+
+
+## Play next to a friend's name: asks them to play a new game.
+func ask_friend(friend_id: String) -> void:
+	lobby.toggles = settings.rule_toggles()
+	if lobby.play_with(friend_id):
+		screens.nearby.asking = friend_id
+		screens.nearby.show_note("")
+	_refresh_nearby()
+
+
+func _refresh_nearby() -> void:
+	if screens.current == screens.nearby:
+		screens.nearby.show_lobby(lobby)
+
+
+## A nearby game is on: the board shows it as it stands, this player in seat 0.
+func start_nearby(m: XoriaNearbyMatch, friend_name: String) -> void:
+	computer.cancel()
+	_set_visible_nearby(true)
+	nearby_match = m
+	screens.nearby.asking = ""
+	screens.invite.hide_invite()
+	session.set_nearby(friend_name)
+	in_game = true
+	screens.in_game = true
+	screens.hide_all()
+	play_view.set_process_unhandled_key_input(true)
+	ray_input.set_process_unhandled_input(true)
+	rig.extra_bottom_px = 0.0
+	rig.extra_top_px = 0.0
+	session.resume(m.record, m.my_mark)
+	m.move_played.connect(func(mv: int, mine: bool) -> void:
+		if mine or nearby_match != m:
+			return
+		if not session.play(mv):
+			session.resume(m.record, m.my_mark))
+	m.record_reset.connect(func() -> void:
+		if nearby_match == m:
+			session.resume(m.record, m.my_mark))
+	m.ended.connect(func(w: int) -> void:
+		# The friend gave up: the board isn't over, so Game over shows here.
+		if nearby_match == m and not session.board().is_over() and w != XoriaRules.NONE:
+			play_view.set_locked(true)
+			show_game_over(w, 0))
+
+
+## This player's move on a nearby board goes to the friend.
+func _send_nearby_move(mv: int, player: int, _b: XoriaBoard) -> void:
+	if session.is_nearby() and nearby_match and player == nearby_match.my_mark \
+			and nearby_match.record.move_count() < session.record.move_count():
+		nearby_match.play(mv)
+
+
+## Leaving the board: a nearby game stays saved for later.
+func _leave_nearby() -> void:
+	if nearby_match:
+		lobby.leave_current()
+		nearby_match = null
+	if session.is_nearby():
+		session.set_local()
+	_set_visible_nearby(false)

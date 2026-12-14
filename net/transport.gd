@@ -18,9 +18,10 @@ signal peer_lost(peer_id: String)
 signal message_received(peer_id: String, msg: Dictionary)
 
 
-## Starts telling players close by who we are (player id and name).
+## Starts telling players close by who we are (player id and name). This base
+## reaches nobody: it is what the game holds until a real link is plugged in.
 func advertise(_player_id: String, _info: Dictionary) -> void:
-	push_error("XoriaTransport.advertise is not implemented")
+	pass
 
 
 func stop_advertising() -> void:

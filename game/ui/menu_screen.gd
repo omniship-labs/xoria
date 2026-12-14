@@ -11,6 +11,8 @@ signal settings_pressed
 signal leave_pressed
 
 var resume_button: Button
+## Hidden in a nearby game: one side can't start it over alone.
+var restart_button: Button
 var map: XoriaMiniMap
 var subtitle: Label
 
@@ -56,6 +58,7 @@ func _init() -> void:
 	resume_button = XoriaUI.button("Resume", true, true, 52)
 	resume_button.pressed.connect(func() -> void: resume_pressed.emit())
 	var restart := XoriaUI.button("Restart", true, false, 52)
+	restart_button = restart
 	restart.pressed.connect(func() -> void: restart_pressed.emit())
 	var rules := XoriaUI.button("Rules", true, false, 52)
 	rules.pressed.connect(func() -> void: rules_pressed.emit())
@@ -72,7 +75,11 @@ func show_game(session: XoriaGameSession) -> void:
 	var b := session.board()
 	map.board = b
 	var mover := XoriaHud.seat_name(session, session.seat_of(b.to_move))
-	if session.is_vs_computer():
+	restart_button.visible = not session.is_nearby()
+	if session.is_nearby():
+		subtitle.text = "You against %s. %s to move. Leaving keeps the game saved." % [
+			session.friend_name, mover]
+	elif session.is_vs_computer():
 		var lv: String = XoriaNewGameScreen.LEVELS[session.computer_level][0]
 		subtitle.text = "You against the computer (%s). %s to move." % [lv, mover]
 	else:

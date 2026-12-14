@@ -241,6 +241,10 @@ static func consequence(session: XoriaGameSession, move: int) -> String:
 ## A seat's name: "Player 1" and "Player 2" on one device; against the
 ## computer "You" and "The computer" (lower case inside a sentence).
 static func seat_name(session: XoriaGameSession, seat: int, capital: bool = true) -> String:
+	if session.is_nearby():
+		if seat == session.friend_seat:
+			return session.friend_name
+		return "You" if capital else "you"
 	if not session.is_vs_computer():
 		return "Player %d" % (seat + 1)
 	if seat == session.computer_seat:
@@ -277,7 +281,8 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 			status = "Draw" if b.winner == R.TIED else ("Wins" if b.winner == mark else "")
 			active = b.winner == mark
 		elif b.to_move == mark:
-			status = "Thinking" if is_computer else "Your move"
+			status = "Thinking" if is_computer else ("Their move" if seat == session.friend_seat \
+				else "Your move")
 			active = true
 		chips[seat].name_label.text = seat_name(session, seat)
 		chips[seat].set_portrait(XoriaPortraits.for_level(session.computer_level) if is_computer else null)
@@ -289,6 +294,9 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 		elif session.is_vs_computer():
 			_turn_text = "The computer wins" if session.seat_of(b.winner) == session.computer_seat \
 				else "You win"
+		elif session.is_nearby():
+			_turn_text = "%s wins" % session.friend_name \
+				if session.seat_of(b.winner) == session.friend_seat else "You win"
 		else:
 			_turn_text = "Player %d wins" % (session.seat_of(b.winner) + 1)
 	else:

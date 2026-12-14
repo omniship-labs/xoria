@@ -32,6 +32,17 @@ export const SHOTS = [
     steps: [...PAST_NAME, { click: { desktop: [0.415, 0.89], phone: [0.256, 0.905] } }, { wait: 2000 }],
   },
   {
+    name: 'nearby',
+    about: 'A friend nearby, from New game (nobody close by in the test)',
+    steps: [
+      ...PAST_NAME,
+      { click: { desktop: [0.415, 0.89], phone: [0.256, 0.905] } },
+      { wait: 2000 },
+      { click: { desktop: [0.694, 0.362], phone: [0.488, 0.379] } },
+      { wait: 1000 },
+    ],
+  },
+  {
     name: 'settings',
     about: 'Settings after pressing the gear on the title',
     steps: [...PAST_NAME, { click: { desktop: [0.63, 0.89], phone: [0.867, 0.905] } }, { wait: 1000 }],
