@@ -98,7 +98,7 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 13. Settings and themes
 
-- **Player gets:** theme (System, Light, Dark), camera flight, sound and music, vibration, reduced motion and the rule toggles.
+- **Player gets:** theme (System, Light, Dark, or Sky, which follows the real sun and moon), camera flight, sound and music, vibration, reduced motion and the rule toggles.
 - **Done when:** every setting survives a restart and every screen follows the theme.
 
 ## 13a. Scoreboard
