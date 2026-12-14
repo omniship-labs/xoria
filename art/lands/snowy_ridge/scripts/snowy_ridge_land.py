@@ -291,8 +291,10 @@ def peak(s, x, y, height, radius, seed):
 
 
 peaks = Shape()
-for x, y, h, rr, seed in ((-5.4, 10.6, 3.6, 2.3, 1), (-2.8, 11.2, 5.2, 2.5, 2), (0.3, 12.0, 3.4, 2.0, 3),
-                          (3.6, 11.3, 5.8, 2.6, 4), (5.9, 10.4, 3.4, 2.1, 5)):
+# Rising toward cliff falls, so the north rim climbs west to east; the low one on the east
+# end sits under the rope bridge that leaves the tallest peak's shoulder.
+for x, y, h, rr, seed in ((-5.4, 10.6, 6.8, 2.9, 1), (-2.8, 11.2, 8.6, 3.1, 2), (0.3, 12.0, 7.2, 2.6, 3),
+                          (3.6, 11.3, 11.0, 3.3, 4), (5.9, 10.4, 5.0, 2.1, 5)):
     peak(peaks, x, y, h, rr, seed)
 place("peaks", peaks.mesh("peaks"))
 

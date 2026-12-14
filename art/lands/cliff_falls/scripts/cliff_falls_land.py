@@ -34,6 +34,8 @@ PLAIN = material("plain-vcol")
 FERN = material("fern-vcol")  # the game sways these in the wind
 PALM = material("needles-vcol")
 WATER = material("water-vcol")
+ROPES = material("rope-vcol")  # bridges: the game swings them in the gusts
+RAINBOW = material("rainbow")  # the game paints the bands and fades it
 FALL = material("fall", os.path.join(tex, "fall.png"))  # the game scrolls it downward
 CLIFF = material("cliff", os.path.join(tex, "cliff.png"))
 
@@ -188,6 +190,22 @@ place("field_kerbs", walls.mesh("field_kerbs"))
 bridges = Shape()
 
 
+def swinging(s, start, a, b):
+    """Hand the faces added since `start` to the rope material, each corner's u set to
+    how far it may swing: nothing at the anchored ends, most in the middle."""
+    a, b = Vector(a), Vector(b)
+    span = b - a
+    for fi in range(len(s.faces)):
+        if fi < start:
+            continue
+        s.mats[fi] = ROPES
+        weights = []
+        for vi in s.faces[fi]:
+            t = max(0.0, min(1.0, (Vector(s.verts[vi]) - a).dot(span) / span.length_squared))
+            weights.append((math.sin(math.pi * t), 0))
+        s.uvs[fi] = weights
+
+
 def rope_bridge(s, a, b, sag=0.35):
     """Planks hung on two hand ropes from a to b, sagging in the middle."""
     a, b = Vector(a), Vector(b)
@@ -213,7 +231,9 @@ for i, (cx, cy) in enumerate(centres):
             continue
         a = (cx + dx * (HALF - 0.1), cy + dy * (HALF - 0.1), HEIGHTS[i] + 0.02)
         b = (cx + dx * (4 - HALF + 0.1), cy + dy * (4 - HALF + 0.1), HEIGHTS[j] + 0.02)
+        start = len(bridges.faces)
         rope_bridge(bridges, a, b)
+        swinging(bridges, start, a, b)
 place("rope_bridges", bridges.mesh("rope_bridges"))
 
 # --- North: the land rises in slate terraces to the cliff, the pool and the fall --
@@ -251,7 +271,7 @@ for i in range(12):  # broad slate columns, each a little different, rising behi
     x0 = -4.4 + i * 1.0 + rng.uniform(-0.1, 0.1)
     top = TOP * rng.uniform(0.86, 1.05) if not 1.2 < x0 < 3.3 else LIPZ  # a notch the river cuts
     if i < 2:
-        top = 4.4 + 0.5 * i  # the low west shoulder the rope bridge lands on
+        top = 7.0 + 0.5 * i  # the west shoulder the rope bridge lands on
     jut = rng.uniform(-0.25, 0.3)
     u0 = (i % 2) * 0.5 + rng.uniform(0, 0.02)
     v = (top - PZ) / 2.6  # the painted cliff, about 2.6 m to a repeat
@@ -318,6 +338,20 @@ for i in range(16):  # churned white water where it lands
     blob(fall, (PX + math.cos(a) * d * 1.3, LIPY - 1.6 + math.sin(a) * d * 0.6, PZ - 0.04), rng.uniform(0.14, 0.3),
          PLAIN, FOAM, 0.45, seed=900 + i, rough=0.15)
 place("bright_fall", fall.mesh("bright_fall"))
+
+# The rainbow standing in the spray: one arc card facing the play view, v across the bands
+# (0 inside, 1 outside), u along the arc; the game paints and fades it.
+bow = Shape()
+BOW_C = Vector((PX + 0.3, LIPY - 2.0, PZ + 4.0))  # high in the spray, above the stack tops
+for k in range(20):
+    a0, a1 = math.radians(20 + 140 * k / 20), math.radians(20 + 140 * (k + 1) / 20)
+    pts = []
+    for a in (a0, a1):
+        for r in (2.9, 3.5):
+            pts.append(BOW_C + Vector((math.cos(a) * r, -0.25 * math.sin(a), math.sin(a) * r)))
+    bow.face([pts[0], pts[2], pts[3], pts[1]], RAINBOW, (1, 1, 1),
+             [(k / 20, 0), ((k + 1) / 20, 0), ((k + 1) / 20, 1), (k / 20, 1)])
+place("rainbow", bow.mesh("rainbow"))
 
 # --- East: the world's edge. A slate lip, a rope rail, a sheer drop, and the pool's
 # overflow running along the edge and spilling over it in thin falls.
@@ -434,7 +468,7 @@ pass_ = Shape()
 
 # The snowy ridge's own peaks stand just west of here (built in snowy_ridge_land.py); the bridge
 # leaves the shoulder of its tallest one and crosses the gorge to the cliff's low west shoulder.
-bridge_a, bridge_b = Vector((-7.3, 11.0, 4.0)), Vector((-4.2, 11.0, 4.4))
+bridge_a, bridge_b = Vector((-6.9, 11.0, 6.8)), Vector((-4.2, 11.0, 7.0))
 planks = 22
 for k in range(planks):
     t = (k + 0.5) / planks
@@ -448,6 +482,7 @@ for side in (-0.32, 0.32):
 for end in (bridge_a, bridge_b):
     for side in (-0.34, 0.34):
         tube(pass_, end + Vector((0, side, -0.2)), end + Vector((0, side, 0.75)), 0.05, 0.045, 6, PLAIN, WOOD)
+swinging(pass_, 0, bridge_a, bridge_b)
 place("high_pass", pass_.mesh("high_pass"))
 
 # --- South: the border with the pirate cove. Sand drifts up from the cove over the
