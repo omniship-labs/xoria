@@ -562,6 +562,61 @@ for i in range(5):
     more.face([Vector((x + 0.035 * math.cos(t), 1.5 + 0.03 * (i % 2) + 0.035 * math.sin(t), 0.081)) for t in (2 * math.pi * j / 6 for j in range(6))], PLAIN, paints[(i + 1) % 3])
 place("painters_awning", more.mesh("awning"))
 
+# --- The north rim: the wood rolls on past the board's north and west edges, into
+# the tall peaks along the north (the same slate and snow as the snowy ridge's).
+beyond = Shape()
+SHADED = material("forestfloor-vcol", "clearing.png")  # darker under the trees
+for x0, y0, x1, y1 in ((-12.5, -6, -6, 6), (-12.5, 6, 6, 12.6)):
+    u, v = (x1 - x0) / 4, (y1 - y0) / 4
+    beyond.face([(x0, y0, -0.02), (x1, y0, -0.02), (x1, y1, -0.02), (x0, y1, -0.02)], SHADED, (0.3, 0.42, 0.34),
+                [(0, 0), (u, 0), (u, v), (0, v)])
+place("beyond_ground", beyond.mesh("beyond_ground"))
+
+
+def peak(sh, x, y, height, radius, seed):
+    r = random.Random(seed)
+    n = 9
+    rings = []
+    for z, k in ((0.0, 1.0), (0.42, 0.66), (0.72, 0.36)):
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * (i + 0.5 * len(rings)) / n
+            d = radius * k * r.uniform(0.75, 1.2)
+            ring.append(Vector((x + math.cos(a) * d, y + math.sin(a) * d * 0.62, height * z * r.uniform(0.85, 1.15))))
+        rings.append(ring)
+    tip = Vector((x + r.uniform(-0.3, 0.3), y, height))
+    snow, shade, slate = linear((244, 247, 252)), linear((206, 218, 238)), linear((92, 100, 116))
+    for low, high in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            for tri in ((low[i], low[j], high[j]), (low[i], high[j], high[i])):
+                tone = r.uniform(0.75, 1.15)
+                sh.face(list(tri), PLAIN, shade if r.random() < 0.16 else tuple(c * tone for c in slate))
+    for i in range(n):
+        sh.face([rings[-1][i], rings[-1][(i + 1) % n], tip], PLAIN, snow if i % 3 else linear((246, 222, 218)))
+
+
+rim_peaks = Shape()
+for x, y, h, rr, seed in ((-10.8, 10.8, 4.4, 2.3, 11), (-7.4, 11.4, 5.6, 2.6, 12), (-3.6, 11.9, 3.8, 2.2, 13),
+                          (0.2, 11.3, 5.0, 2.5, 14), (3.0, 11.9, 3.2, 1.9, 15)):
+    peak(rim_peaks, x, y, h, rr, seed)
+place("peaks", rim_peaks.mesh("peaks"))
+
+edge_rng = random.Random(33)
+stood = []
+while len(stood) < 46:  # thickest by the board's edge, thinning into the hills
+    if len(stood) % 2:
+        x, y = -6.4 - 5.4 * edge_rng.random() ** 1.4, edge_rng.uniform(-5.8, 9.0)
+    else:
+        x, y = edge_rng.uniform(-11.6, 5.0), 6.4 + 3.6 * edge_rng.random() ** 1.4
+    if any((x - a) ** 2 + (y - b) ** 2 < 1.1 for a, b in stood):
+        continue
+    stood.append((x, y))
+    k = edge_rng.uniform(0.2, 0.32)
+    place(f"edge_{len(stood)}", kinds[len(stood) % 3], (x, y, -0.02), edge_rng.uniform(0, 6.28),
+          (k, k, k * edge_rng.uniform(0.95, 1.2)))
+
+
 bpy.context.view_layer.update()
 total = 0
 for o in scene.collection.objects:
