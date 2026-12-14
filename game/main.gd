@@ -10,7 +10,7 @@ extends Node
 
 ## Height of the Game over panel and of its headline, with their margins, in
 ## UI pixels.
-const GAME_OVER_PANEL_PX := 236.0
+const GAME_OVER_PANEL_PX := 272.0
 const GAME_OVER_HEADLINE_PX := 230.0
 
 var session := XoriaGameSession.new()
@@ -21,6 +21,12 @@ var screens: XoriaScreens
 var settings: XoriaSettings
 ## Where settings are kept (tests point it elsewhere before _ready).
 var settings_path := XoriaSettings.DEFAULT_PATH
+## Wins, losses and draws per opponent (issue #150), loaded at launch.
+var scoreboard: XoriaScoreboard
+## Where the scoreboard is kept (tests point it elsewhere before _ready).
+var scoreboard_path := XoriaScoreboard.DEFAULT_PATH
+## The game last counted on the scoreboard, so a game counts once.
+var _counted: XoriaRecord
 var in_game := false
 ## Ask for the player's name on first open (tests that aren't about it turn
 ## this off before _ready).
@@ -41,6 +47,7 @@ func _ready() -> void:
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
 	settings = XoriaSettings.load_from(settings_path)
+	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
 	_setup_nearby()
 	settings.changed.connect(apply_settings)
 	apply_settings()
@@ -207,6 +214,12 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	var seat := -1 if winner == XoriaRules.TIED else session.seat_of(winner)
 	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
+	var key := count_game(winner)
+	if key.is_empty():
+		screens.game_over.show_tally({})
+	else:
+		screens.game_over.show_tally(scoreboard.tally(key), screens.game_over.seat_names[0],
+			opponent_name())
 	if session.is_nearby():
 		# A rematch asks the friend again, with a new coin toss.
 		screens.game_over.note_label.text = ""
@@ -216,6 +229,43 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	rig.extra_bottom_px = GAME_OVER_PANEL_PX
 	rig.extra_top_px = GAME_OVER_HEADLINE_PX
 	rig.view_world()
+
+
+## Counts the game that just ended on the scoreboard, once, from seat 0's
+## side. Returns the opponent's key, or "" when there is nothing to count.
+func count_game(winner: int) -> String:
+	var key := opponent_key()
+	if key.is_empty() or _counted == session.record:
+		return key
+	_counted = session.record
+	var outcome := XoriaScoreboard.Outcome.TIE
+	if winner != XoriaRules.TIED:
+		outcome = XoriaScoreboard.Outcome.WIN if session.seat_of(winner) == 0 \
+			else XoriaScoreboard.Outcome.LOSS
+	scoreboard.record(key, opponent_name(), outcome)
+	return key
+
+
+## Which scoreboard tally the game on the board counts towards.
+func opponent_key() -> String:
+	if session.is_nearby():
+		var id := nearby_match.friend_id if nearby_match else ""
+		return "" if id.is_empty() else XoriaScoreboard.friend_key(id)
+	if session.is_vs_computer():
+		return XoriaScoreboard.computer_key(session.computer_level)
+	return XoriaScoreboard.LOCAL
+
+
+## The opponent as the scoreboard shows them: the computer's level, the
+## friend's name, or Player 2.
+func opponent_name() -> String:
+	if session.is_nearby():
+		return session.friend_name
+	if session.is_vs_computer():
+		for entry in XoriaNewGameScreen.LEVELS:
+			if entry[2] == session.computer_level:
+				return entry[0]
+	return "Player 2"
 
 
 ## A clean game with the other player first. With a friend nearby, asks them

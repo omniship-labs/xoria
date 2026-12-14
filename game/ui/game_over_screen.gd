@@ -1,7 +1,8 @@
 class_name XoriaGameOverScreen
 extends Control
 ## Game over: the headline at the top, and a bottom panel with a small map of
-## the final lands, Rematch and Menu (UX spec, feature 6, mockup "Game over").
+## the final lands, the scoreboard against this opponent (issue #150), Rematch
+## and Menu (UX spec, feature 6, mockup "Game over").
 ## The camera shows the whole world above the panel, with the winning lands
 ## joined by light. There is no Replay button until replay exists (feature 11,
 ## play mode 2).
@@ -22,6 +23,10 @@ const LINES := {
 var result_label: RichTextLabel
 var detail_label: Label
 var note_label: Label
+## The scoreboard against this opponent (issue #150): "You 3 – 1 Casual",
+## and under it the draws and any run of wins.
+var tally_label: Label
+var tally_note: Label
 var map: XoriaMiniMap
 var rematch_button: Button
 var _top: MarginContainer
@@ -86,6 +91,16 @@ func _init() -> void:
 	col.custom_minimum_size = Vector2(220, 0)
 	_col = col
 	row.add_child(col)
+	var tally := VBoxContainer.new()
+	tally.add_theme_constant_override("separation", 0)
+	col.add_child(tally)
+	tally_label = XoriaUI.label("", 18, PAL.CREAM, 600)
+	tally_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tally.add_child(tally_label)
+	tally_note = XoriaUI.label("", 13, PAL.MUTED)
+	tally_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tally.add_child(tally_note)
+	tally.visible = false
 	rematch_button = XoriaUI.button("Rematch", true, true, 52)
 	rematch_button.pressed.connect(func() -> void: rematch_pressed.emit())
 	col.add_child(rematch_button)
@@ -144,6 +159,23 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 		detail_label.text = "Three lands in a row%s, joined by light" % (", " + where if where != "" else "")
 	var first: String = seat_names[next_seat]
 	note_label.text = "%s %s first next time" % [first, "go" if first == "You" else "goes"]
+
+
+## Shows the scoreboard against this opponent: me is seat 0's name (You or
+## Player 1), them the opponent's. An empty tally hides it.
+func show_tally(t: Dictionary, me: String = "", them: String = "") -> void:
+	var box := tally_label.get_parent() as Control
+	box.visible = not t.is_empty()
+	if t.is_empty():
+		return
+	tally_label.text = "%s %d – %d %s" % [me, t.wins, t.losses, them]
+	var bits: Array[String] = []
+	var ties: int = t.ties
+	bits.append("1 draw" if ties == 1 else "%d draws" % ties)
+	# Runs of wins are the person's own against the computer or a friend.
+	if t.streak >= 2 and me == "You":
+		bits.append("%d wins in a row" % t.streak)
+	tally_note.text = " · ".join(bits)
 
 
 func on_shown() -> void:
