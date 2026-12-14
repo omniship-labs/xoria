@@ -39,7 +39,7 @@ Each fact lives in one tab, and the others point to it.
 - **Readability:** in every land and on every border, a tester can find the land to play in, the open fields and each mark in under a second from the play view, on a phone.
 - **Look:** the world matches the shared style and each land its flavour in the Art bible, every border fades over its band with no hard line, and every land holds up at ground level in Explore.
 - **Computer:** each level beats the one below most of the time; Mirrow picks up a scripted habit within 5 games; Expert answers within its time budget on a mid-range phone.
-- **Nearby play:** two phones, or a phone and a browser, find each other and finish a game with no internet.
+- **Nearby play:** two phones, or a phone and a browser, find each other and finish a game with no internet, in two taps when both have the app; a game with a friend who goes away resumes when they return.
 - **Speed:** the performance budgets in the Technical design tab hold.
 - **Privacy:** Mirrow's saved games never leave the device, and forgetting them clears them.
 - **Headset-ready:** the rules under Built ready for headsets in the Technical design tab hold, and the XR test scene runs on a Quest 3.
@@ -88,6 +88,10 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 12 Dec | project.config.json is the editable source of the project's facts, and the web deploy writes omniship-project.json next to the export for the org homepage, as murmur and envdock do |
 | 12 Dec | The drone flight dips to villager eye height (about 2 to 3 m) and flies level to the next land so you see it as the people living there do, then rises and turns to look straight down: about 3 s between neighbours and 4 s corner to corner, a tap eases it into its stop, it glides to rest on the play view with no snap, and each land may give its own route once its model exists |
 | 12 Dec | Player colours are cross #55c8ff (sky blue) and ring #ffa04d (amber), from the mockups canvas |
+| 14 Dec | Nearby play has no Host or Join step. Everyone on the A friend nearby screen can be seen by friends close by: you tap a friend's name, they accept, and the game starts. No screen names the link (Wi-Fi, Bluetooth, network, address or browser), and the screens carry no explanations beyond a one-line hint |
+| 14 Dec | Each player chooses a name the first time the game opens, with a playful default they can shuffle or change. Device names are not used, because phones and browsers don't reliably share them |
+| 14 Dec | Several nearby games can be in progress at once. When a friend goes away the game is saved on both devices and resumes when they return; meanwhile the player is free to start other games. A player can ping a friend who is close by, to pick up a shared game or start a new one |
+| 14 Dec | The code and QR code are a fallback behind "Can't find them?": the QR code lets a friend without the app join from a browser, and the code covers devices without a camera or when finding each other fails |
 
 ## Open questions
 

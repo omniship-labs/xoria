@@ -46,7 +46,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 6. Game over
 
 - **Player gets:** the winning three lands joined by light, the giants reacting, and Rematch and Menu. A Replay button appears only once replay exists (feature 11).
-- **Edge cases:** a draw; the other player leaves during nearby play.
+- **Edge cases:** a draw; the other player goes away during nearby play (the game is saved, not ended).
 - **Depends on:** 5.
 - **Done when:** each ending reaches this screen and Rematch starts a clean game with the other player first.
 
@@ -76,12 +76,12 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 10. Nearby play
 
-- **Player gets:** two devices near each other play with no account and no internet.
-- **Rules:** one device hosts and shows a code and a QR code; the other joins. The host checks every move.
-- **States:** looking, connected, reconnecting, the other player left, versions differ.
-- **Edge cases:** the link drops for under a minute (the game resumes); a browser joins an app; iOS asks for local network access.
+- **Player gets:** two devices near each other play with no account and no internet, in two taps: tap a friend's name, the friend taps Play.
+- **Rules:** no Host or Join choice and no technical words on screen. Each player has a name chosen on first open. Friends close by are listed by name; tapping one sends an invite the friend accepts or puts off. The inviting device checks every move. Several nearby games can be in progress; a game with a friend who goes away is saved and resumes when they return. A player can ping a friend close by to pick up a shared game or start a new one. A code and QR code sit behind "Can't find them?".
+- **States:** looking, a friend wants to play, connected, reconnecting, friend away, versions differ.
+- **Edge cases:** a short drop reconnects on its own; a friend away for hours (the game waits, the player plays other games); a friend without the app scans the QR code and plays in a browser; iOS asks for local network access; two friends invite each other at the same time (one invite wins).
 - **Depends on:** 1 to 7.
-- **Done when:** two phones, and a phone and a browser, find each other and finish a game with no internet.
+- **Done when:** two phones, and a phone and a browser, find each other and finish a game with no internet; a game interrupted by a friend leaving resumes later from the same move.
 
 ## 11. Undo, history and replay
 
