@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Xoria">
-  <!-- Placeholder mark until the key art exists: a 3x3 board with an X and an O. -->
-  <rect width="96" height="96" rx="22" fill="#FFF6EA"/>
-  <g stroke="#3A2E24" stroke-opacity=".25" stroke-width="3" stroke-linecap="round">
-    <path d="M37 18v60M59 18v60M18 37h60M18 59h60"/>
-  </g>
-  <path d="M20 20l12 12M32 20L20 32" stroke="#1E7BFF" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="70" cy="70" r="6.5" fill="none" stroke="#FF7A1A" stroke-width="5"/>
-  <path d="M42 42l12 12M54 42L42 54" stroke="#1E7BFF" stroke-width="5" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Xoria"><title>Xoria</title><defs><linearGradient id="xoria-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2118"/><stop offset="1" stop-color="#120e0a"/></linearGradient></defs><rect width="512" height="512" rx="115" fill="url(#xoria-bg)"/><rect x="10" y="10" width="492" height="492" rx="106" fill="none" stroke="#ffecd2" stroke-opacity="0.16" stroke-width="4"/><circle cx="300.00" cy="212.00" r="118.00" stroke="#ffa04d" stroke-width="64.00" fill="none"/><path d="M100.00 200.00L312.00 412.00M312.00 200.00L100.00 412.00" stroke="#0d0b09" stroke-width="68.00" stroke-linecap="round" fill="none"/><path d="M100.00 200.00L312.00 412.00M312.00 200.00L100.00 412.00" stroke="#55c8ff" stroke-width="52.00" stroke-linecap="round" fill="none"/></svg>
