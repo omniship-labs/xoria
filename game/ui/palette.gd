@@ -1,58 +1,83 @@
 class_name XoriaPalette
 extends RefCounted
-## UI colours and fonts in one place, from the mockups on MJ's canvas "Xoria
-## visuals and UX". Placeholder values until the design-beacon theme export
-## lands (issue #21): then these come from its tokens, never raw values, and
-## nothing else in game/ui changes.
+## UI colours and fonts in one place, for the Light and Dark themes (issue
+## #21). Dark follows the mockups on MJ's canvas "Xoria visuals and UX".
 
-## Player colours: cross a bright sky blue, ring an amber-orange. Used for the
-## marks, the land glow, the ground and the UI.
-const CROSS := Color("55c8ff")
-const RING := Color("ffa04d")
+## The theme in use: Light (morning) or Dark (night). XoriaUI.apply_theme()
+## changes it; set_dark() alone only swaps the colours below.
+static var dark := true
 
-## Text.
-const CREAM := Color("fff8ee")
-const SOFT := Color("efe2cf")
-const MUTED := Color("e6d9c6")
-const INK := Color("2a1a0c")
+## Every colour comes from game/ui/theme_tokens.gd (made from design-beacon's
+## tokens by tools/theme/export_theme.mjs), never a raw value here. The names
+## say what a colour is for in the Dark look of the mockups; in Light the
+## same name holds its morning partner (CREAM is then dark text, and so on).
 
-## Behind panels, and the dark overlay over the world behind a screen.
-const BACKDROP := Color("0d0b09")
-const PANEL_SOFT := Color(0.051, 0.043, 0.035, 0.55)
+## Player colours in the interface: cross a bright sky blue, ring an
+## amber-orange. The marks and glows in the world keep their own colours.
+static var CROSS: Color
+static var RING: Color
+
+## Text: strong, body, muted, and the text on a primary pill.
+static var CREAM: Color
+static var SOFT: Color
+static var MUTED: Color
+static var INK: Color
+
+## The wash over the world behind a screen, and the top and bottom fade.
+static var BACKDROP: Color
+static var PANEL_SOFT: Color
 
 ## Glass panels and their edge.
-const GLASS := Color(24 / 255.0, 19 / 255.0, 14 / 255.0, 0.66)
-const GLASS_EDGE := Color(1.0, 236 / 255.0, 210 / 255.0, 0.18)
-const GLASS_SHADOW := Color(0, 0, 0, 0.28)
+static var GLASS: Color
+static var GLASS_EDGE: Color
+static var GLASS_SHADOW: Color
 
-## Buttons: a normal pill and the primary (cream) pill.
-const BUTTON := Color(24 / 255.0, 19 / 255.0, 14 / 255.0, 0.7)
-const BUTTON_EDGE := Color(1.0, 236 / 255.0, 210 / 255.0, 0.28)
-const BUTTON_HOVER := Color(48 / 255.0, 38 / 255.0, 28 / 255.0, 0.85)
-const PRIMARY := Color("ffe7c2")
-const PRIMARY_HOVER := Color("fff2dc")
+## Buttons: a normal pill and the primary pill.
+static var BUTTON: Color
+static var BUTTON_EDGE: Color
+static var BUTTON_HOVER: Color
+static var PRIMARY: Color
+static var PRIMARY_HOVER: Color
 
 ## Segmented controls and switches.
-const TRACK := Color(0, 0, 0, 0.28)
-const TRACK_EDGE := Color(1.0, 236 / 255.0, 210 / 255.0, 0.14)
-const SWITCH_OFF := Color(1.0, 248 / 255.0, 238 / 255.0, 0.16)
-const DIVIDER := Color(1.0, 236 / 255.0, 210 / 255.0, 0.1)
-const FOCUS := Color(1.0, 248 / 255.0, 238 / 255.0, 0.9)
+static var TRACK: Color
+static var TRACK_EDGE: Color
+static var SWITCH_OFF: Color
+static var DIVIDER: Color
+static var FOCUS: Color
 
 ## A button that throws something away, such as Mirrow's Forget.
-const DANGER := Color("ffb4a0")
-const DANGER_EDGE := Color(1.0, 150 / 255.0, 120 / 255.0, 0.5)
+static var DANGER: Color
+static var DANGER_EDGE: Color
 
 ## A friend's dot: close by, or away. Rows of friends and saved games.
-const NEAR := Color("7ee08a")
-const AWAY := Color("8f826f")
+static var NEAR: Color
+static var AWAY: Color
 ## A soft box around a row in a list, and its edge.
-const ROW := Color(1.0, 248 / 255.0, 238 / 255.0, 0.06)
-const ROW_EDGE := Color(1.0, 236 / 255.0, 210 / 255.0, 0.12)
+static var ROW: Color
+static var ROW_EDGE: Color
 
 ## Lands on the small maps.
-const MAP_LAND := Color(0.36, 0.34, 0.31)
-const MAP_TIED := Color(0.5, 0.5, 0.5)
+static var MAP_LAND: Color
+static var MAP_TIED: Color
+
+
+static func _static_init() -> void:
+	set_dark(true)
+
+
+## Fills every colour from the Light or Dark tokens.
+static func set_dark(on: bool) -> void:
+	dark = on
+	var tokens: Dictionary = XoriaThemeTokens.DARK if on else XoriaThemeTokens.LIGHT
+	for key in tokens:
+		(XoriaPalette as Script).set(key, tokens[key])
+
+
+## The tokens of one theme, by palette name.
+static func tokens(is_dark: bool) -> Dictionary:
+	return XoriaThemeTokens.DARK if is_dark else XoriaThemeTokens.LIGHT
+
 
 const DISPLAY_FONT := preload("res://assets/ui/fonts/Almendra-Regular.ttf")
 const DISPLAY_FONT_BOLD := preload("res://assets/ui/fonts/Almendra-Bold.ttf")
