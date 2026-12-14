@@ -186,9 +186,9 @@ def crossed_pipes(name, x, y, tall, seed):
     s = Shape()
     yaw = r.uniform(0, math.pi)
     along = Vector((math.cos(yaw), math.sin(yaw), 0))
-    across = Vector((-along.y, along.x, 0)) * 0.12  # the two pipes pass each other, not through
+    across = Vector((-along.y, along.x, 0)) * 0.06  # the two pipes pass each other, not through
     z = height(x, y) - 0.2
-    rad = 0.16
+    rad = 0.075
     for sign in (-1, 1):
         foot = Vector((x, y, z)) + along * sign * tall * 0.38 + across * sign
         head = Vector((x, y, z)) - along * sign * tall * 0.3 + across * sign + Vector((0, 0, tall))
@@ -223,7 +223,7 @@ def gear(s, x, y, rad, tilt, seed):
                PLAIN, IRON_DARK)
 
 
-for k, (x, y, tall) in enumerate(((-2, 2, 1.7), (2, 2, 1.3), (2, -2, 1.9))):
+for k, (x, y, tall) in enumerate(((-2, 2, 0.75), (2, 2, 0.6), (2, -2, 0.85))):
     crossed_pipes(f"pipes_{k}", x, y, tall, 40 + k)
 scrap = Shape()
 gear(scrap, -2.05, -2.0, 0.62, 12, 51)
@@ -255,8 +255,8 @@ def wheel(s, centre, axis, r, w, spokes, colour):
     tube(s, centre - axis * w * 0.7, centre + axis * w * 0.7, 0.16 * r, 0.16 * r, 8, PLAIN, IRON_DARK)
 
 
-EX, EY = -9.0, 1.4
-K = 0.5  # the engine at the scale of the land: about the size of two fields
+EX, EY = -8.4, 1.6
+K = 0.3  # the engine at the scale of the land: shorter than the pine wood's trees (2.2-3.3 m)
 EZ = height(EX, EY)
 engine = Shape()
 yaw = math.radians(-18)
@@ -305,26 +305,27 @@ for t in (0.45, 0.85):
 panel = back + (front - back) * 0.6 - side * 1.56 * K
 box(repair, panel - Vector((0, 0, 0.3 * K)), (1.1 * K, 0.06, 0.9 * K), PLAIN, IRON, turn=Matrix.Rotation(yaw + 0.5, 3, "Z"))
 for k in range(5):
-    p = Vector((EX + rng.uniform(-1.6, 1.6), EY - 1.5 + rng.uniform(-0.5, 0.4), 0))
+    p = Vector((EX + rng.uniform(-1.0, 1.0), EY - 0.9 + rng.uniform(-0.3, 0.25), 0))
     p.z = height(p.x, p.y) + 0.12
-    box(repair, p, (rng.uniform(0.25, 0.4), rng.uniform(0.18, 0.28), 0.2), PLAIN, rng.choice((FLAG, IRON, WOOD)),
+    box(repair, p, (rng.uniform(0.14, 0.22), rng.uniform(0.1, 0.16), 0.12), PLAIN, rng.choice((FLAG, IRON, WOOD)),
         turn=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"))
 place("engine_repairs", repair.mesh("engine_repairs"))
 
 # A patched-up buggy with a tall flag, parked on the dunes south of the engine.
 buggy = Shape()
-bx, by = -8.4, -3.6
+bx, by = -7.6, -3.0
 bz = height(bx, by)
 turn = Matrix.Rotation(math.radians(35), 3, "Z")
-at = lambda v: Vector((bx, by, bz)) + turn @ Vector(v)
-box(buggy, at((0, 0, 0.65)), (1.6, 0.9, 0.35), PLAIN, IRON, turn=turn)
-box(buggy, at((-0.3, 0, 0.95)), (0.5, 0.6, 0.3), PLAIN, WOOD, turn=turn)
+BK = 0.5  # the buggy at the scale of the land
+at = lambda v: Vector((bx, by, bz)) + turn @ (Vector(v) * BK)
+box(buggy, at((0, 0, 0.65)), (1.6 * BK, 0.9 * BK, 0.35 * BK), PLAIN, IRON, turn=turn)
+box(buggy, at((-0.3, 0, 0.95)), (0.5 * BK, 0.6 * BK, 0.3 * BK), PLAIN, WOOD, turn=turn)
 for wx in (-0.6, 0.6):
     for wy in (-0.55, 0.55):
-        wheel(buggy, at((wx, wy, 0.38)), turn @ Vector((0, 1, 0)), 0.38, 0.2, 5, IRON_DARK)
+        wheel(buggy, at((wx, wy, 0.38)), turn @ Vector((0, 1, 0)), 0.38 * BK, 0.2 * BK, 5, IRON_DARK)
 pole_top = at((-0.7, -0.3, 3.0))
 tube(buggy, at((-0.7, -0.3, 0.8)), pole_top, 0.03, 0.025, 4, PLAIN, WOOD_PALE)
-for face in ([pole_top, pole_top + Vector((0.7, 0.15, -0.15)), pole_top + Vector((0, 0, -0.45))],):
+for face in ([pole_top, pole_top + Vector((0.7, 0.15, -0.15)) * BK, pole_top + Vector((0, 0, -0.45)) * BK],):
     buggy.face(face, PLAIN, FLAG)
     buggy.face(face[::-1], PLAIN, FLAG)
 place("buggy", buggy.mesh("buggy"))
