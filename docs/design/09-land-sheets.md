@@ -131,18 +131,18 @@ Thin blue smoke rises from the camp.
 - **Concept sketch:** low across the turquoise pool, the falls roaring behind, a rainbow in the spray, Saska mid-rope over the chasm with the pole, Lune swinging a new plank into a bridge, Fenn with swifts circling, a rope-walker hanging upside down by their knees eating an apple, goats on the slate ledges, and the nine fields on the plateau top behind stacked slate walls.
 - **Story:** The rope-walkers say the first of them crossed the chasm by accident, chasing a hat the wind took. Now they keep the plateau tied to the world: every bridge is re-strung each spring, and the oldest rope, Saska says, is older than the cliff. When the giants set their board on the plateau, the rope-walkers strung a line round it before the first move, just in case it blew away.
 
-**Signature place, the Bright Fall:** one tall, wide waterfall pouring off the slate cliff on the north-east side of the plateau into a deep turquoise pool, with a rainbow standing in its spray whenever the sun is out. Behind the curtain of water is the rope-walkers' spool cave, where the ropes are wound and dried. From high above, the white plume of the falls and the turquoise pool are how you find cliff falls on the map. It must stay clearly apart from jungle falls: here it is open slate, sky and wind, with a broad white fall; jungle falls is a thin fall hidden in green.
+**Signature place, the Bright Fall:** one tall waterfall that runs out of a notch in the slate cliff on the north side, arcs out from the lip, crashes onto a rock shelf halfway down and breaks into uneven strands that fall into a deep turquoise pool, with a rainbow standing in its spray whenever the sun is out. Behind the curtain of water is the rope-walkers' spool cave, where the ropes are wound and dried. From high above, the white plume of the falls and the turquoise pool are how you find cliff falls on the map. It must stay clearly apart from jungle falls: here it is open slate, sky and wind, with a broad white fall; jungle falls is a thin fall hidden in green.
 
 **Light:** high clear sun with firm shadow edges and sparkles on the falling water. When a field is chosen, a warm shaft of light lands on it through the spray, and the rainbow leans toward it.
 
-**Fields:** nine flat fields of short turf cut into the round plateau top, each ringed with low stacked slate walls, kept clear in the middle for the marks. The grid lines are slate-slab paths between the walls, with ferns and moss in every crack and a rope rail where a path runs near an edge.
+**Fields:** each of the nine fields is the flat turf top of its own rugged slate stack, ringed with a low slate kerb and kept clear in the middle for the marks. The stacks stand at different heights, from about 2 m at the front to 8 m at the back, rising toward the falls so none hides another from the play view (decision, 14 Dec). Rope bridges join neighbouring stacks of similar height and rope ladders join the rest; the chasms between them are the grid lines. Ferns and moss grow on every ledge.
 
 **Borders:**
 
 - North: the slate cliff rises into the tall peaks of the north rim; the Bright Fall comes off its shoulder.
-- East: the outer edge of the world. The plateau ends in a sheer cliff, and the pool's overflow spills off the edge in thin falls that turn to mist and cloud far below.
+- East: the outer edge of the board. Past it, mossy slate ground with ferns and boulders runs to a wall of tall crags that wraps round the north-east corner, and two thin falls come down the crags into the stream.
 - West, to the snowy ridge: the only border with tall peaks between two lands. A high pass crosses them on a long rope bridge over a misty gorge; the snowy ridge's meltwater runs under it and feeds the Bright Fall. Snow patches thin into wet slate and moss on the cliff falls side.
-- South, to the pirate cove: the pool's stream runs south in rapids down stepped slate ledges, widening as it goes, until the first palms and pale sand show where it meets the cove.
+- South, to the pirate cove: the pool's stream runs south along the east edge and pours over a slate ledge into the cove near its north-east corner (decision, 14 Dec). Pale sand and a few small palms drift up from the cove.
 - South-west, to the village green: the plateau falls away in grassy terraces with a rope bridge or two to the green's lanes.
 
 **What the camera touches:**
