@@ -62,3 +62,23 @@ func test_a_land_sits_above_the_controls_band() -> void:
 			assert_true(north_edge >= -half.y - 0.001, "top on screen")
 			assert_true(south_edge <= half.y * (1.0 - 2.0 * share) + 0.001,
 				"bottom clear of the band at aspect %f share %f" % [aspect, share])
+
+
+## The play view is slanted: all four corners of a land must still sit on
+## screen, between the control bands.
+func test_a_slanted_land_sits_between_the_bands() -> void:
+	var tv := tan(deg_to_rad(50.0) * 0.5)
+	for aspect in [16.0 / 9.0, 4.0 / 3.0, 9.0 / 19.5]:
+		for bands in [[0.14, 0.24], [0.2, 0.25]]:
+			var fit := M.fit_above_band(G.LAND_SIZE, 50.0, aspect, 1.0, bands[0], bands[1], -60.0)
+			var target := Vector3(0, 0, fit.y)
+			var camera := Transform3D(M.pose_basis(-60.0), M.pose_position(target, fit.x, -60.0))
+			for x in [-6.0, 6.0]:
+				for z in [-6.0, 6.0]:
+					var p := camera.affine_inverse() * Vector3(x, 0, z)
+					var across: float = p.x / (-p.z * tv * aspect)
+					var up: float = p.y / (-p.z * tv)
+					var msg := "aspect %f bands %s corner %s" % [aspect, str(bands), str(Vector2(x, z))]
+					assert_true(absf(across) <= 1.001, "on screen sideways " + msg)
+					assert_true(up <= 1.0 - 2.0 * bands[1] + 0.001, "clear of the top " + msg)
+					assert_true(up >= -(1.0 - 2.0 * bands[0]) - 0.001, "clear of the bottom " + msg)

@@ -95,6 +95,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 14 Dec | Each player chooses a name the first time the game opens, with a playful default they can shuffle or change. Device names are not used, because phones and browsers don't reliably share them |
 | 14 Dec | Several nearby games can be in progress at once. When a friend goes away the game is saved on both devices and resumes when they return; meanwhile the player is free to start other games. A player can ping a friend who is close by, to pick up a shared game or start a new one |
 | 14 Dec | The code and QR code are a fallback behind "Can't find them?": the QR code lets a friend without the app join from a browser, and the code covers devices without a camera or when finding each other fails |
+| 14 Dec | The play and world views look down at a slight slant, 30 degrees off straight down, instead of straight down, so trunks, sides and places read as a 3D world. Drone flights start and end on that view |
 
 ## Open questions
 
