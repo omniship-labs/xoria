@@ -113,10 +113,10 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	XoriaAudioLevels.apply(settings)
-	# Friends close by see this player once they have a name.
-	if not settings.needs_name() and (lobby.player_name != settings.player_name or not _advertising):
-		_advertising = true
-		lobby.set_player_name(settings.player_name)
+	if lobby.player_name != settings.player_name:
+		lobby.player_name = settings.player_name
+		if _visible_nearby:
+			lobby.open()
 
 
 func open_settings(return_to: Control) -> void:
@@ -246,7 +246,21 @@ func undo() -> void:
 
 # --- A friend nearby (play mode 4) ---------------------------------------------
 
-var _advertising := false
+## Friends close by can see this player: only while A friend nearby or a
+## nearby game is open (Technical design, Nearby play, Presence).
+var _visible_nearby := false
+
+
+func _set_visible_nearby(on: bool) -> void:
+	if on and settings.needs_name():
+		on = false
+	if on == _visible_nearby:
+		return
+	_visible_nearby = on
+	if on:
+		lobby.open()
+	else:
+		lobby.close()
 
 
 func _setup_nearby() -> void:
@@ -255,7 +269,9 @@ func _setup_nearby() -> void:
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
 	var scr := screens.nearby
-	scr.back_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
+	scr.back_pressed.connect(func() -> void:
+		_set_visible_nearby(false)
+		screens.show_screen(screens.new_game))
 	scr.play_pressed.connect(ask_friend)
 	scr.continue_pressed.connect(func(game_id: String) -> void:
 		if lobby.continue_game(game_id):
@@ -286,6 +302,7 @@ func _setup_nearby() -> void:
 
 ## Opens A friend nearby.
 func open_nearby() -> void:
+	_set_visible_nearby(true)
 	screens.nearby.asking = ""
 	screens.nearby.show_note("")
 	screens.show_screen(screens.nearby)
@@ -309,6 +326,7 @@ func _refresh_nearby() -> void:
 ## A nearby game is on: the board shows it as it stands, this player in seat 0.
 func start_nearby(m: XoriaNearbyMatch, friend_name: String) -> void:
 	computer.cancel()
+	_set_visible_nearby(true)
 	nearby_match = m
 	screens.nearby.asking = ""
 	screens.invite.hide_invite()
@@ -350,3 +368,4 @@ func _leave_nearby() -> void:
 		nearby_match = null
 	if session.is_nearby():
 		session.set_local()
+	_set_visible_nearby(false)

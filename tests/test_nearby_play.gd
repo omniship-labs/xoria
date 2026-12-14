@@ -142,8 +142,19 @@ func test_moves_go_both_ways() -> void:
 		assert_eq(main.nearby_match.record.move_count(), i + 1)
 
 
+func test_hidden_until_a_friend_nearby_opens() -> void:
+	assert_false(sam.is_near(ALEX), "not visible on the title")
+	open_friend_list()
+	pump()
+	assert_true(sam.is_near(ALEX))
+	main.screens.nearby.back_pressed.emit()
+	pump()
+	assert_false(sam.is_near(ALEX), "hidden again after Back")
+
+
 func test_a_friend_asking_shows_a_banner_and_play_starts() -> void:
-	main.screens.show_screen(main.screens.title)
+	open_friend_list()
+	pump()
 	assert_true(sam.play_with(ALEX))
 	pump()
 	var banner: XoriaInviteBanner = main.screens.invite
@@ -161,6 +172,8 @@ func test_a_friend_asking_shows_a_banner_and_play_starts() -> void:
 func test_later_on_the_banner_tells_the_friend() -> void:
 	var said_later := []
 	sam.declined.connect(func(n: String) -> void: said_later.append(n))
+	open_friend_list()
+	pump()
 	assert_true(sam.play_with(ALEX))
 	pump()
 	main.screens.invite.later_button.pressed.emit()
