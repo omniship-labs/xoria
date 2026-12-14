@@ -1,0 +1,116 @@
+{
+ "land": "snowy_ridge",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, huge sky with towering clouds, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. The snow is white with soft pink-gold light and slate-blue shadows; the only warm glow comes from lanterns. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A gentle, friendly, peaceful mood.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "sr-concept-slant",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A high snowfield at dawn, still and clean. Nine flat square clearings of smooth packed snow in a neat 3 by 3 grid, joined by packed snow paths lined with wooden marker poles, rope and small ice lanterns. At the north side stands a long hall built of cut ice blocks against a slate-blue cliff, warm lanterns glowing gold inside its walls. Beside it a frozen lake with square blocks cut from it, two sturdy cheerful ice masons working a long saw, a sled of ice blocks, a snowball fight, a snowman in a hat, goats on a rock, snow-capped slate rocks, frosted pines bowed under snow, white peaks behind, long blue shadows from a low sun, fine snow glittering in the air."
+  },
+  {
+   "name": "sr-play-top",
+   "width": 1024,
+   "height": 1024,
+   "view": "top",
+   "frame": "scene",
+   "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered mist and atmospheric depth fading to soft blue-grey, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+   "text": "A high snowfield at dawn. Nine square clearings of smooth packed snow in a neat 3 by 3 grid, divided by trodden snow paths lined with wooden marker poles, rope and small glowing ice lanterns. Round the edge of the grid stand snow-capped slate rocks and frosted pines bowed under snow. A long hall of cut ice blocks with a warm gold glow inside stands at the north edge, a small frozen lake with a neat pattern of square cut-outs beside it. The clearings themselves are crisp, open and evenly lit, with long blue shadows only at the edges."
+  },
+  {
+   "name": "sr-piece-bar",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A single long straight bar of clear blue-white glacier ice lying on its side, seen at a three-quarter view from slightly above. Squared edges, saw marks and chisel chips on every face, trapped bubbles and fine white cracks inside, a thin dusting of snow along the top. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-piece-block",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A single cut block of clear blue-white ice, a slightly uneven cube like the brick of a snow hut, seen at a three-quarter view from slightly above. Saw marks on the faces, chipped rounded corners, trapped bubbles and white cracks inside, a small cap of snow on top. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-piece-pine",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "One whole snow-laden pine tree, seen from the side at eye level, the full tree from roots to tip. A straight dark trunk, clear tiers of drooping dark green branches bowed under thick soft white snow, small icicles at the branch tips. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-piece-hall",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A long low hall built of cut blue-white ice blocks with a snow-covered flat roof, three arched doorways and windows glowing warm gold from lanterns inside, icicles along the eaves, seen at a three-quarter view from slightly above, the whole building. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-piece-rock",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A single large craggy slate-grey rock with a thick soft cap of white snow, seen at a three-quarter view from slightly above, clear flat fractured faces and ledges. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-piece-lantern",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A single wooden marker pole with a small glowing amber ice lantern hanging from its top, a short length of rope tied round it, snow on the cap, seen from the side at eye level, the whole pole. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-tex-snow",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "Seamless flat texture seen from straight above, smooth packed white snow shovelled flat, faint shovel strokes, subtle pale blue and soft pink tints, painted with loose visible brush strokes in a soft muted palette, even flat light with no shadows, no horizon, fills the whole frame edge to edge."
+  },
+  {
+   "name": "sr-tex-path",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "Seamless flat texture seen from straight above, a trodden snow path, deeper blue-grey packed snow with many small boot prints and thin sled runner tracks, painted with loose visible brush strokes in a soft muted palette, even flat light with no shadows, no horizon, fills the whole frame edge to edge."
+  },
+  {
+   "name": "sr-piece-lake",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A round frozen lake of deep blue clear ice seen from above at a slant, ringed by a low bank of snow, cut ice blocks stacked and floating round its far edge, a neat row of square cut-outs showing dark blue water, pale cracks and swirls in the ice, isolated alone on a pure plain white background, filling the frame with a small margin, soft even light, painted with loose visible brush strokes, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-piece-peak",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A row of tall craggy slate-grey mountain peaks covered in snow, with one frozen waterfall of blue-white ice pouring down a cleft in the middle peak and ending at the foot of the mountains, seen from the front from a little above, the whole range isolated on a pure plain white background, soft pink-gold light and slate-blue shadows, painted with loose visible brush strokes, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "sr-ice-fields",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised game board seen from above at a slight slant, loose visible brush strokes, soft muted palette. Nine square panes of thin pale frozen ice in a neat 3 by 3 grid, divided by packed snow paths with small wooden marker poles and ice lanterns. In three of the panes a round hole has been broken through the ice, showing dark deep blue water, with a ring of small snow-capped cut ice blocks around each hole. In three other panes two long bars of clear ice lie crosswise in a big letter X, with fine white cracks spreading in the ice under them. The other three panes are smooth, clean and empty. Clear bold shapes, soft even light, no text."
+  }
+ ]
+}

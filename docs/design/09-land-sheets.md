@@ -84,12 +84,12 @@ Thin blue smoke rises from the camp.
 
 **Light:** low dawn sun from the east, through a pass in the peaks, so every pole, rock and mason throws a long blue shadow. When a field is chosen, the warm sunlight slides onto it and the rest of the snow stays cool blue. The lanterns are the land's one warm glow.
 
-**Fields:** nine flat clearings of packed snow, shovelled smooth by the masons, kept clear in the middle for the marks. The grid lines are packed-snow paths lined with marker poles and rope, with a small ice lantern on every other pole.
+**Fields:** nine panes of thin pale ice, edged with snow and kept clear in the middle for the marks. The grid lines are packed-snow paths, with marker poles and small ice lanterns.
 
 **Borders:**
 
 - West, to the pine wood: the frosted pines thin out as the ground drops, frost turns to wet needles and the snow ends in patches.
-- North: the snowfield runs up into the tall peaks of the north rim.
+- North: the snowfield runs up into the tall peaks of the north rim, with a frozen waterfall coming down into the cut lake. The hall, the lake and the peaks stand beyond the board's north edge.
 - East, to cliff falls: the only border with tall peaks between two lands. A high pass crosses them on a rope bridge over a gorge, and the meltwater under it is where the cliff falls' water begins.
 - South, to the village green: low foothills where the snow melts into small streams, then snowdrops, then grass. The masons trade ice blocks down this road for the bakery's bread.
 
@@ -113,7 +113,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** wind over the snow, the creak of snow, ice saws and the tap of chisels, sled runners, icicles tinkling, a low horn from the hall at dawn, ravens.
 
-**Marks:** a cross of two long ice bars, a ring of cut ice blocks laid like the first row of a snow hut. The great mark on a win is a tall cross or ring of clear ice; the masons set the last block in place and light lanterns inside it, so it glows gold from within like the hall.
+**Marks:** a cross of two long ice bars laid on the pane with cracks spreading under them; a ring is a round hole broken through the ice, dark water inside and snow-capped cut blocks round it. The great mark on a win is a tall cross or ring of clear ice; the masons set the last block in place and light lanterns inside it, so it glows gold from within like the hall.
 
 **At ground level:** wind ripples and hard crust that sparkles, saw marks and chips on the lake ice, hare tracks, rocks poking through the snow, blue shadows in every dip. **In Ultra on desktop:** lantern light glowing through the ice walls and marks, blue light in the deep drifts and icicles, and sharper long shadows.
 
