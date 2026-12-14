@@ -1,32 +1,62 @@
 # Licensing
 
+Xoria has two parts with different terms: the code, which is open source, and the game's content, which is not.
+
+| Part | What it covers | Terms |
+| --- | --- | --- |
+| Code | GDScript, scenes, shaders, tests, tools, workflows, the info site's code | GNU Affero General Public License v3.0 (`LICENSE`) |
+| Game content | Pictures, textures, 3D models, animation, music, sound, voices, story and character text, store and key art, under `assets/`, `art/` and `site/` unless a file says otherwise | Copyright 2026 omniship-labs. All rights reserved (see Game content) |
+| Fonts | `assets/ui/fonts/` | Each font's own open licence (see Fonts) |
+| Third-party code | See Third-party code | Its own licence |
+| Name and logo | "Xoria", the Xoria logo and the player characters' names and looks | Not licensed (see Name and logo) |
+
+`LICENSE` holds the AGPL text only. Where it and this file differ on what counts as content, this file wins.
+
 ## Code
 
-Xoria's code is under the GNU Affero General Public License v3.0 (`LICENSE`). The iOS and Vision Pro apps need a dual-licence setup before store submission (see `docs/design/04-technical-design.md`, Licence and stores).
+The code is under the GNU Affero General Public License v3.0. You may use, study, change and share it, including for money, as long as you keep it under the same licence and share your source.
 
-Third-party code shipped in this repo:
+The iOS and Vision Pro apps need a dual-licence setup before store submission, because the AGPL clashes with Apple's App Store terms (see `docs/design/04-technical-design.md`, Licence and stores).
+
+## Game content
+
+Game content is not open source. You may download it with the source and use it to build and play Xoria for yourself, and you may show it in videos, streams, reviews and screenshots of the game. You may not copy it into other projects, sell it, or ship it in your own build or copy of the game without written permission from omniship-labs.
+
+If you build your own version of Xoria from this code, replace the content with your own or with content whose licence allows it.
+
+Some content is made with open image, 3D and music models that omniship-labs runs itself. Where the law gives such output no copyright, omniship-labs claims none; nothing here grants rights that do not exist.
+
+### Where content comes from
+
+Every piece of content belongs to omniship-labs or to no one: outputs of open models omniship-labs runs (such as Z-Image-Turbo, TRELLIS.2 and ACE-Step), CC0 or public domain. Nothing under CC BY, NC, or terms where someone else keeps rights. Fonts are the only exception: open source fonts (such as the SIL Open Font Licence) or fonts free to use with attribution, with the licence and credit recorded in the Fonts table.
+
+## Name and logo
+
+The name Xoria, its logo and the player characters (Ixen, Olu and Mirrow) identify the official game. A version you build and share from this code must use another name and logo and must not suggest it is the official game.
+
+## Contributions
+
+By opening a pull request you agree that your contribution is under the AGPL-3.0 (code) or the Game content terms above (content), and that omniship-labs may also release it under other terms. That second right is what lets the same code ship in app stores whose terms clash with the AGPL.
+
+## Third-party code
 
 | Component | Where | Licence | Source |
 | --- | --- | --- | --- |
 | Godot Engine (not vendored, used to build) | | MIT | https://godotengine.org |
 | GUT, Godot Unit Test | `addons/gut/` | MIT | https://github.com/bitwes/Gut |
 
-## Assets
-
-The rule (`AGENTS.md`): every asset is MJ's or no one's. Outputs of open models MJ runs, CC0 or public domain. Nothing under CC BY, NC, or terms where someone else keeps rights. Fonts are the exception: open source fonts (such as the SIL Open Font Licence) or fonts free to use with attribution, with the licence and credit recorded in the Fonts table below (MJ, 12 Dec).
-
-### Fonts
+## Fonts
 
 | Font | Path | Licence | Attribution | Source |
 | --- | --- | --- | --- | --- |
 | Almendra Regular and Bold | `assets/ui/fonts/` (licence in `assets/ui/fonts/OFL.txt`) | SIL OFL 1.1, Reserved Font Name "Almendra", used unmodified | Almendra by Ana Sanfelippo | https://github.com/google/fonts/tree/main/ofl/almendra (downloaded 12 Dec 2026) |
 | Inter 4.1 Regular, Medium, SemiBold and Bold (reading font) | `assets/ui/fonts/` (licence in `assets/ui/fonts/Inter-OFL.txt`) | SIL OFL 1.1, used unmodified | Inter by Rasmus Andersson and the Inter Project Authors | https://github.com/rsms/inter/releases/tag/v4.1 (downloaded 12 Dec 2026) |
 
-### Other assets
+## Asset record
 
 Record every asset here when it is added, with enough to show its origin later (for generated assets: model, prompt file, seed).
 
-| Asset | Path | Made by or from | Licence or owner | Prompt, seed or link | Approved by MJ |
+| Asset | Path | Made by or from | Licence or owner | Prompt, seed or link | Approved |
 | --- | --- | --- | --- | --- | --- |
-| Pages screenshots (title, New game, phone title) | `site/screens/` | Captured from the game's web build by the visual tests, 12 Dec 2026 | MJ | `tests/visual/shots.mjs` | Pending |
-| Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for MJ, 12 Dec 2026 | MJ | none, hand-written SVG | Pending |
+| Pages screenshots (title, New game, phone title) | `site/screens/` | Captured from the game's web build by the visual tests, 12 Dec 2026 | omniship-labs | `tests/visual/shots.mjs` | Pending |
+| Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for omniship-labs, 12 Dec 2026 | omniship-labs | none, hand-written SVG | Pending |

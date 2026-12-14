@@ -22,4 +22,4 @@ Everything runs in GitHub Actions on Linux runners; Godot exports web, macOS, Wi
 - Every pull request also gets visual tests (`visual.yml`, `tests/visual/`): screenshots of the web build at desktop and phone sizes, base vs head, posted as a PR comment.
 - Builds are unsigned for now: macOS is ad-hoc signed and Windows is unsigned. Signing secrets would go in the `release` and `nightly` environments.
 
-Code licence: AGPL-3.0 (`LICENSE`). Asset licences: `LICENSING.md`.
+Licensing: the code is AGPL-3.0 (`LICENSE`); art, sound and story are all rights reserved. Details, fonts and the asset record: `LICENSING.md`.
