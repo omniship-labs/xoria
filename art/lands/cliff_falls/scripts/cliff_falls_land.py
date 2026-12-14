@@ -89,9 +89,10 @@ def fern(s, x, y, size=1.0, seed=0):
 
 
 centres = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
+HEIGHTS = [2.4, 3.0, 2.0, 1.6, 2.2, 1.2, 0.9, 1.5, 0.6]  # each field's pillar, field_0 to field_8
 for i, (x, y) in enumerate(centres):
     e = bpy.data.objects.new(f"field_{i}", None)
-    e.location = (x, y, 0)
+    e.location = (x, y, HEIGHTS[i])
     scene.collection.objects.link(e)
 
 # The ground: one painted picture, flat: turf fields and slate-slab paths.
@@ -106,24 +107,85 @@ for line in (-6, -2, 2, 6):
     nav.face([(-6, lo, 0.011), (6, lo, 0.011), (6, hi, 0.011), (-6, hi, 0.011)], PLAIN, SLATE)
 nav_object = place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
-# --- A low drystone wall round every field, with a gap to walk in on the south --
 walls = Shape()
 plants = Shape()
-H, IN, T = 0.34, 1.82, 0.2  # height, distance from the field centre, thickness
+# --- The fields: each the turf top of its own slate pillar, at its own height ------
+# The field empties carry these heights (docs/import-format.md, issue #185). Higher toward
+# the falls in the north, never two neighbours alike. Rope bridges join neighbouring tops.
+pillars = Shape()
+HALF = 1.8  # a pillar top is 3.6 m across, so a mark's 3.4 m clear circle fits
 for i, (cx, cy) in enumerate(centres):
-    for side in range(4):
-        turn = Matrix.Rotation(side * math.pi / 2, 3, "Z")
-        runs = [(-IN - T / 2, -0.32), (0.32, IN + T / 2)] if side == 0 else [(-IN - T / 2, IN + T / 2)]
-        for a, b in runs:
-            p = turn @ Vector((a, -IN, 0)) + Vector((cx, cy, 0))
-            q = turn @ Vector((b, -IN, 0)) + Vector((cx, cy, 0))
-            slab(walls, p.xy, q.xy, T, -0.02, H + rng.uniform(-0.03, 0.03), WALL, SLATE_TOP, tile=0.75)
-    for k in range(4):  # ferns at the foot of the wall, outside it
+    h = HEIGHTS[i]
+    # Sides: the painted cliff, a little ragged, from below the ground to the top.
+    corners = [(-HALF, -HALF), (HALF, -HALF), (HALF, HALF), (-HALF, HALF)]
+    for k in range(4):
+        (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
+        steps = 4
+        for j in range(steps):
+            t0, t1 = j / steps, (j + 1) / steps
+            p0 = Vector((cx + ax + (bx - ax) * t0, cy + ay + (by - ay) * t0, 0))
+            p1 = Vector((cx + ax + (bx - ax) * t1, cy + ay + (by - ay) * t1, 0))
+            out = Vector((by - ay, ax - bx, 0)).normalized() * rng.uniform(0.0, 0.08)
+            u0 = (i * 0.37 + k * 0.5 + t0) % 1.0
+            v = (h + 0.3) / 2.6
+            pillars.face([p0 + out - Vector((0, 0, 0.3)), p1 + out - Vector((0, 0, 0.3)), p1 + Vector((0, 0, h)),
+                          p0 + Vector((0, 0, h))], CLIFF, (1, 1, 1), [(u0, 0), (u0 + 0.25, 0), (u0 + 0.25, v), (u0, v)])
+    # Top: this field's square of the painted ground, so its turf matches the picture.
+    uv = lambda x, y: ((x + 6) / 12, (y + 6) / 12)
+    top = [(cx - HALF, cy - HALF), (cx + HALF, cy - HALF), (cx + HALF, cy + HALF), (cx - HALF, cy + HALF)]
+    pillars.face([(x, y, h) for x, y in top], GROUND, (1, 1, 1), [uv(x, y) for x, y in top])
+    # A low slate kerb round the rim, broken where the bridges land.
+    for k in range(4):
+        turn = Matrix.Rotation(k * math.pi / 2, 3, "Z")
+        for a, b in ((-HALF, -0.45), (0.45, HALF)):
+            p = turn @ Vector((a, -HALF + 0.08, 0)) + Vector((cx, cy, 0))
+            q = turn @ Vector((b, -HALF + 0.08, 0)) + Vector((cx, cy, 0))
+            slab(walls, p.xy, q.xy, 0.16, h - 0.02, h + 0.16 + rng.uniform(-0.02, 0.03), WALL, SLATE_TOP, tile=0.6)
+    for k in range(5):  # ferns and moss on the rim
         a = rng.uniform(0, 6.28)
-        r = IN + 0.22
-        x, y = cx + max(-r, min(r, math.cos(a) * r * 1.4)), cy + max(-r, min(r, math.sin(a) * r * 1.4))
-        fern(plants, x, y, rng.uniform(0.7, 1.1), seed=i * 10 + k)
-place("field_walls", walls.mesh("field_walls"))
+        r = HALF - 0.25
+        x, y = cx + max(-r, min(r, math.cos(a) * r * 1.5)), cy + max(-r, min(r, math.sin(a) * r * 1.5))
+        fern(plants, x, y, rng.uniform(0.6, 1.0), seed=i * 10 + k)
+    for j in range(3):  # moss hanging on the sides
+        side = rng.choice(((HALF + 0.02, 0), (-HALF - 0.02, 0), (0, HALF + 0.02), (0, -HALF - 0.02)))
+        along = rng.uniform(-1.4, 1.4)
+        x = cx + (side[0] if side[0] else along)
+        y = cy + (side[1] if side[1] else along)
+        blob(pillars, (x, y, h * rng.uniform(0.3, 0.9)), rng.uniform(0.15, 0.28), PLAIN, rng.choice(GREENS), 0.8,
+             seed=600 + i * 5 + j, rough=0.3)
+place("field_pillars", pillars.mesh("field_pillars"))
+place("field_kerbs", walls.mesh("field_kerbs"))
+
+bridges = Shape()
+
+
+def rope_bridge(s, a, b, sag=0.35):
+    """Planks hung on two hand ropes from a to b, sagging in the middle."""
+    a, b = Vector(a), Vector(b)
+    n = max(6, int((b - a).length / 0.22))
+    d = (b - a).normalized()
+    side = Vector((-d.y, d.x, 0)).normalized() * 0.3
+    for k in range(n):
+        t = (k + 0.5) / n
+        p = a.lerp(b, t) - Vector((0, 0, sag * math.sin(math.pi * t)))
+        turn = Matrix.Rotation(math.atan2(d.y, d.x), 3, "Z")
+        box(s, p, (0.13, 0.56, 0.035), PLAIN, tuple(c * rng.uniform(0.85, 1.15) for c in WOOD), turn, 0.008, rng)
+    for sd in (-1, 1):
+        pts = [a.lerp(b, k / 8) + side * sd + Vector((0, 0, 0.55 - (sag - 0.1) * math.sin(math.pi * k / 8))) for k in range(9)]
+        for p, q in zip(pts, pts[1:]):
+            tube(s, p, q, 0.016, 0.016, 3, PLAIN, ROPE)
+        for end in (a, b):
+            tube(s, end + side * sd, end + side * sd + Vector((0, 0, 0.62)), 0.04, 0.035, 5, PLAIN, WOOD)
+
+
+for i, (cx, cy) in enumerate(centres):
+    for j, (dx, dy) in ((i + 1, (1, 0)), (i + 3, (0, -1))):
+        if j > 8 or (dx and i % 3 == 2):
+            continue
+        a = (cx + dx * (HALF - 0.1), cy + dy * (HALF - 0.1), HEIGHTS[i] + 0.02)
+        b = (cx + dx * (4 - HALF + 0.1), cy + dy * (4 - HALF + 0.1), HEIGHTS[j] + 0.02)
+        rope_bridge(bridges, a, b)
+place("rope_bridges", bridges.mesh("rope_bridges"))
 
 # --- North: the land rises in slate terraces to the cliff, the pool and the fall --
 north = Shape()
