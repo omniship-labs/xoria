@@ -98,6 +98,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 14 Dec | The scoreboard keeps wins, losses and draws per opponent on this device only. It shows as a line on the Game over panel and as a Scoreboard card in Settings with Reset; the Title screen gets no new button |
 | 14 Dec | The play and world views look down at a slight slant, 30 degrees off straight down, instead of straight down, so trunks, sides and places read as a 3D world. Drone flights start and end on that view |
 | 14 Dec | Snowy ridge: the fields are panes of thin ice; a cross is two ice bars on the pane, a ring a hole broken through it. Tall peaks on its north edge, with a frozen waterfall into the cut lake |
+| 14 Dec | Logo: XORIA with the X and O drawn as the cross and ring marks and RIA in Almendra, with ULTIMATE TIC TAC TOE under it. The app icon is the two marks on warm dark glass for now; a painted floating island of the nine lands may replace it once the lands are finished |
 
 ## Open questions
 
