@@ -1,36 +1,137 @@
 @tool
 extends "res://assets/art/land_post_import.gd"
-## The snowy ridge in the same wind as the other lands: the snowy pines sway
-## and fine snow blows across.
+## The snowy ridge's weather, in the same wind as the other lands: snow falls
+## and slants, gusts drag loose snow across the ground, plumes blow off the
+## peaks and the snowy pines sway.
+
+const SNOW_GROUND := preload("res://assets/art/snow_ground.gdshader")
+const WHITE := Color(0.97, 0.98, 1.0)
+## The peak tips on the north rim, as snowy_ridge_land.py places them.
+const PEAKS := [Vector3(-5.4, 3.5, -10.6), Vector3(-2.8, 5.1, -11.2), Vector3(0.3, 3.3, -12.0),
+	Vector3(3.6, 5.7, -11.3), Vector3(5.9, 3.3, -10.4)]
 
 
 func _post_import(scene: Node) -> Object:
 	var done := {}
 	for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = node.mesh
-		if done.has(mesh) or not _has(mesh, "needles"):
+		if done.has(mesh):
 			continue
 		done[mesh] = true
 		for i in mesh.get_surface_count():
-			var from := mesh.surface_get_material(i)
-			if from.resource_name.begins_with("needles"):
+			var from := mesh.surface_get_material(i) as BaseMaterial3D
+			if from == null:
+				continue
+			if from.resource_name == "ground":
+				var drifting := ShaderMaterial.new()
+				drifting.resource_name = from.resource_name
+				drifting.shader = SNOW_GROUND
+				drifting.set_shader_parameter("albedo", from.albedo_texture)
+				mesh.surface_set_material(i, drifting)
+			elif from.resource_name.begins_with("needles"):
 				var swaying := _swaying(from)
 				swaying.set_shader_parameter("top", maxf(mesh.get_aabb().end.y, 0.2))
+				swaying.set_shader_parameter("sway", 0.6)  # these trees are placed small
 				swaying.set_shader_parameter("sheen", 0.25)
 				mesh.surface_set_material(i, swaying)
-	var snow := _blowing_snow()
-	scene.add_child(snow)
-	snow.owner = scene
+	var dot := _soft_dot()
+	var extras: Array[GPUParticles3D] = [_snowfall(dot), _spindrift(dot)]
+	for i in PEAKS.size():
+		extras.append(_plume(dot, i))
+	for extra in extras:
+		scene.add_child(extra)
+		extra.owner = scene
 	return scene
 
 
-func _blowing_snow() -> GPUParticles3D:
-	var particles := _loose_needles()
-	particles.name = "blowing_snow"
-	particles.amount = 220
-	var blow := particles.process_material as ParticleProcessMaterial
-	blow.gravity = Vector3(0.0, -0.3, 0.0)
-	var flake := particles.draw_pass_1 as QuadMesh
-	flake.size = Vector2(0.05, 0.05)
-	(flake.material as StandardMaterial3D).albedo_color = Color(0.97, 0.98, 1.0)
+## A round flake with a soft edge.
+func _soft_dot() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)])
+	var dot := GradientTexture2D.new()
+	dot.gradient = fade
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	dot.width = 32
+	dot.height = 32
+	return dot
+
+
+func _cloud(dot: Texture2D, name: String, amount: int, life: float, size: Vector2, alpha: float,
+		blow: ParticleProcessMaterial) -> GPUParticles3D:
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	look.billboard_keep_scale = true
+	look.vertex_color_use_as_albedo = true
+	look.albedo_color = Color(WHITE, alpha)
+	look.albedo_texture = dot
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.material = look
+	var particles := GPUParticles3D.new()
+	particles.name = name
+	particles.amount = amount
+	particles.lifetime = life
+	particles.preprocess = life
+	particles.process_material = blow
+	particles.draw_pass_1 = quad
+	particles.visibility_aabb = AABB(Vector3(-18, -8, -22), Vector3(36, 18, 40))
 	return particles
+
+
+func _blow(box: Vector3, direction: Vector3, slow: float, fast: float, gravity: Vector3) -> ParticleProcessMaterial:
+	var blow := ParticleProcessMaterial.new()
+	blow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	blow.emission_box_extents = box
+	blow.direction = direction.normalized()
+	blow.spread = 14.0
+	blow.initial_velocity_min = slow
+	blow.initial_velocity_max = fast
+	blow.gravity = gravity
+	blow.scale_min = 0.6
+	blow.scale_max = 1.4
+	return blow
+
+
+func _snowfall(dot: Texture2D) -> GPUParticles3D:
+	var blow := _blow(Vector3(7.5, 0.6, 9.0), WIND_DIR + Vector3(0, -0.75, 0), 0.9, 1.7, Vector3(0.45, -0.12, 0.18))
+	var snow := _cloud(dot, "snowfall", 900, 6.0, Vector2(0.11, 0.11), 0.95, blow)
+	snow.position = Vector3(-1.5, 6.5, -2.0)
+	return snow
+
+
+## Loose snow skimming the ground in streaks.
+func _spindrift(dot: Texture2D) -> GPUParticles3D:
+	var blow := _blow(Vector3(6.0, 0.08, 6.0), WIND_DIR, 2.6, 5.0, Vector3.ZERO)
+	blow.spread = 4.0
+	blow.flatness = 1.0
+	blow.particle_flag_align_y = true
+	var drift := _cloud(dot, "spindrift", 260, 1.6, Vector2(0.06, 0.6), 0.55, blow)
+	var look := (drift.draw_pass_1 as QuadMesh).material as StandardMaterial3D
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	(drift.draw_pass_1 as QuadMesh).orientation = PlaneMesh.FACE_Y
+	drift.position = Vector3(0, 0.22, 0)
+	blow.color_ramp = _fading()
+	return drift
+
+
+func _plume(dot: Texture2D, peak: int) -> GPUParticles3D:
+	var blow := _blow(Vector3(0.15, 0.1, 0.15), WIND_DIR + Vector3(0, 0.12, 0), 0.9, 1.8, Vector3(0.2, -0.05, 0.0))
+	blow.color_ramp = _fading()
+	var plume := _cloud(dot, "plume_%d" % peak, 70, 2.8, Vector2(0.7, 0.45), 0.4, blow)
+	plume.position = PEAKS[peak]
+	return plume
+
+
+func _fading() -> GradientTexture1D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	return ramp
