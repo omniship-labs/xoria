@@ -136,6 +136,17 @@ func join_code(code: String) -> bool:
 	return true
 
 
+## Asks the first friend reached by a code (or the app a browser page came
+## from) to play, as soon as they answer.
+func ask_first_found() -> void:
+	_ask_on_code = true
+
+
+## The link for the QR code, or "".
+func browser_link() -> String:
+	return transport.browser_link()
+
+
 ## This device's code, or "" when it has none.
 func my_code() -> String:
 	return transport.my_code()

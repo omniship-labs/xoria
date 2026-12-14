@@ -49,6 +49,11 @@ var player_id := ""
 var info := {}
 var advertising := false
 
+## Serves the web build to a friend without the app, and their browser's
+## WebSocket. Tests swap in their own.
+var web := XoriaWebHost.new()
+## Browsers on a WebSocket: WebSocketPeer -> true once hello was sent.
+var _sockets := {}
 var _udp: PacketPeerUDP
 var _host: ENetConnection
 var _next_beacon := 0
@@ -89,7 +94,18 @@ func _open() -> bool:
 		if _host.create_host_bound("*", 0, MAX_PEERS) != OK:
 			_host = null
 			return false
+	if web.start():
+		web.socket_opened.connect(func(ws: WebSocketPeer) -> void: _sockets[ws] = false)
 	return true
+
+
+## The link a QR code holds, for a friend without the app; "" when this app
+## has no web build to serve or no network.
+func browser_link() -> String:
+	var code := my_code()
+	if code.is_empty() or not web.is_serving():
+		return ""
+	return web.url(_my_ip(), code)
 
 
 func _my_ip() -> String:
@@ -133,9 +149,7 @@ func send(peer_id: String, msg: Dictionary) -> bool:
 		return false
 	var text := JSON.stringify(msg)
 	if _links.has(peer_id):
-		var p: ENetPacketPeer = _links[peer_id]
-		if p.get_state() == ENetPacketPeer.STATE_CONNECTED:
-			p.send(0, text.to_utf8_buffer(), ENetPacketPeer.FLAG_RELIABLE)
+		if _send_on(_links[peer_id], text):
 			return true
 		_links.erase(peer_id)
 	for p in _pending:
@@ -145,6 +159,8 @@ func send(peer_id: String, msg: Dictionary) -> bool:
 	if not _friends.has(peer_id):
 		return false
 	var f: Dictionary = _friends[peer_id]
+	if not f.has("ip"):
+		return false
 	var peer := _host.connect_to_host(f["ip"], f["port"], 1)
 	if peer == null:
 		return false
@@ -173,13 +189,21 @@ func poll() -> void:
 		if ev[0] == ENetConnection.EVENT_NONE or ev[0] == ENetConnection.EVENT_ERROR:
 			break
 		_on_event(ev[0], ev[1])
+	web.poll()
+	for ws in _sockets.keys():
+		_poll_socket(ws)
 
 
 func close() -> void:
 	advertising = false
+	for ws in _sockets:
+		(ws as WebSocketPeer).close()
+	_sockets.clear()
+	web.stop()
 	if _host:
 		for id in _links:
-			(_links[id] as ENetPacketPeer).peer_disconnect_later()
+			if _links[id] is ENetPacketPeer:
+				(_links[id] as ENetPacketPeer).peer_disconnect_later()
 		_host.flush()
 		_host.destroy()
 		_host = null
@@ -240,34 +264,66 @@ func _on_event(kind: int, peer: ENetPacketPeer) -> void:
 				_links[p["id"]] = peer
 				_who[peer] = p["id"]
 				for text in p["queue"]:
-					peer.send(0, (text as String).to_utf8_buffer(), ENetPacketPeer.FLAG_RELIABLE)
+					_send_on(peer, text)
 		ENetConnection.EVENT_DISCONNECT:
-			_pending.erase(peer)
-			var gone: String = _who.get(peer, "")
-			_who.erase(peer)
-			if not gone.is_empty() and _friends.has(gone) and _friends[gone].get("linked", false) \
-					and not _who.values().has(gone):
-				_friends.erase(gone)
-				peer_lost.emit(gone)
-			for id in _links.keys():
-				if _links[id] == peer:
-					_links.erase(id)
-					# Both sides opened a link: carry on over the other one.
-					for other in _who:
-						if _who[other] == id:
-							_links[id] = other
-							break
+			_link_closed(peer)
 		ENetConnection.EVENT_RECEIVE:
 			while peer.get_available_packet_count() > 0:
 				_on_packet(peer, peer.get_packet())
 
 
-func _say_hello(peer: ENetPacketPeer) -> void:
-	var h := M.hello(player_id, str(info.get("name", "")))
-	peer.send(0, JSON.stringify(h).to_utf8_buffer(), ENetPacketPeer.FLAG_RELIABLE)
+## A link closed: a friend reached only through it is gone.
+func _link_closed(peer: Object) -> void:
+	_pending.erase(peer)
+	var gone: String = _who.get(peer, "")
+	_who.erase(peer)
+	if not gone.is_empty() and _friends.has(gone) and _friends[gone].get("linked", false) \
+			and not _who.values().has(gone):
+		_friends.erase(gone)
+		peer_lost.emit(gone)
+	for id in _links.keys():
+		if _links[id] == peer:
+			_links.erase(id)
+			# Both sides opened a link: carry on over the other one.
+			for other in _who:
+				if _who[other] == id:
+					_links[id] = other
+					break
 
 
-func _on_packet(peer: ENetPacketPeer, bytes: PackedByteArray) -> void:
+func _poll_socket(ws: WebSocketPeer) -> void:
+	ws.poll()
+	match ws.get_ready_state():
+		WebSocketPeer.STATE_OPEN:
+			if not _sockets[ws]:
+				_sockets[ws] = true
+				_say_hello(ws)
+			while ws.get_available_packet_count() > 0:
+				_on_packet(ws, ws.get_packet())
+		WebSocketPeer.STATE_CLOSED:
+			_sockets.erase(ws)
+			_link_closed(ws)
+
+
+## Sends on an ENet link or a browser's WebSocket. False when it's closed.
+func _send_on(peer: Object, text: String) -> bool:
+	if peer is ENetPacketPeer:
+		if (peer as ENetPacketPeer).get_state() != ENetPacketPeer.STATE_CONNECTED:
+			return false
+		(peer as ENetPacketPeer).send(0, text.to_utf8_buffer(), ENetPacketPeer.FLAG_RELIABLE)
+		return true
+	if peer is WebSocketPeer:
+		if (peer as WebSocketPeer).get_ready_state() != WebSocketPeer.STATE_OPEN:
+			return false
+		return (peer as WebSocketPeer).send_text(text) == OK
+	return false
+
+
+func _say_hello(peer: Object) -> void:
+	_send_on(peer, JSON.stringify(M.hello(player_id, str(info.get("name", "")))))
+
+
+func _on_packet(peer: Object, bytes: PackedByteArray) -> void:
 	if bytes.size() > MAX_PACKET:
 		return
 	var json := JSON.new()
@@ -287,8 +343,7 @@ func _on_packet(peer: ENetPacketPeer, bytes: PackedByteArray) -> void:
 			# Reached by a code (either side): a friend for as long as the link
 			# stays up.
 			var was: Variant = _friends.get(id)
-			_friends[id] = {"name": msg["name"], "ip": peer.get_remote_address(),
-				"port": peer.get_remote_port(), "seen": clock.call(), "linked": true,
+			_friends[id] = {"name": msg["name"], "seen": clock.call(), "linked": true,
 				"protocol": int(msg["protocol"])}
 			if was == null or by_code:
 				peer_found.emit(id, {"name": msg["name"], "code": by_code,
@@ -300,5 +355,5 @@ func _on_packet(peer: ENetPacketPeer, bytes: PackedByteArray) -> void:
 	message_received.emit(from, msg)
 
 
-func _id_of(peer: ENetPacketPeer) -> String:
+func _id_of(peer: Object) -> String:
 	return _who.get(peer, "")

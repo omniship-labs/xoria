@@ -56,6 +56,12 @@ func join_code(_code: String) -> bool:
 	return false
 
 
+## The link a QR code holds, so a friend without the app plays in their
+## browser; "" when this device can't serve the game.
+func browser_link() -> String:
+	return ""
+
+
 ## Stops everything and lets peers know we're gone.
 func close() -> void:
 	stop_advertising()
