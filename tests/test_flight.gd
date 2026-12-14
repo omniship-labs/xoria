@@ -98,7 +98,7 @@ func test_level_flight_never_below_the_floor_or_looking_up() -> void:
 			assert_true(f["pitch"] <= 0.0, "never looks past level")
 
 
-## MJ: "flight was choppy when it reached destination". The last frames must
+## Decision (12 Dec): no choppy landing at the end of a flight. The last frames must
 ## glide into the play view: each step no bigger than the one before, and the
 ## last flight frame within a hair of the final pose, with no snap after it.
 func test_arrival_glides_into_the_play_view() -> void:
