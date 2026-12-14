@@ -162,25 +162,39 @@ place("field_walls", walls.mesh("field_walls"))
 place("wall_posts", posts.mesh("wall_posts"))
 
 
-# --- Where the lanes cross: broken stone columns and half-buried gears. --------
-def column(name, x, y, tall, seed):
+def cylinder(s, a, b, r, n, mat, colour=(1, 1, 1), uv_len=1.0, caps=True):
+    a, b = Vector(a), Vector(b)
+    z = (b - a).normalized()
+    x = z.orthogonal().normalized()
+    y = z.cross(x)
+    rim = lambda c: [c + (x * math.cos(2 * math.pi * i / n) + y * math.sin(2 * math.pi * i / n)) * r for i in range(n)]
+    low, high = rim(a), rim(b)
+    L = (b - a).length / uv_len
+    for i in range(n):
+        j = (i + 1) % n
+        v0, v1 = 0.5 + 0.5 * i / n, 0.5 + 0.5 * (i + 1) / n
+        s.face([low[i], low[j], high[j], high[i]], mat, colour, [(0, v0), (0, v1), (L, v1), (L, v0)])
+    if caps:
+        s.face(low[::-1], mat, tuple(c * 0.7 for c in colour), [(0.6, 0.2)] * n)
+        s.face(high, mat, tuple(c * 0.7 for c in colour), [(0.6, 0.2)] * n)
+
+
+# --- Where the lanes cross: big crossed pipes standing up, like the cross mark, and half-buried gears.
+def crossed_pipes(name, x, y, tall, seed):
+    """Two rusted pipes stood on end, leaning across each other in an X."""
     r = random.Random(seed)
     s = Shape()
-    z = height(x, y) - 0.15
-    n, rad = 10, 0.27
-    box(s, (0, 0, z + 0.12), (0.72, 0.72, 0.24), PLAIN, STONE_DARK, jitter=0.03, rng=r)
-    ring = lambda zz, rr: [Vector((math.cos(2 * math.pi * k / n) * rr, math.sin(2 * math.pi * k / n) * rr, zz)) for k in range(n)]
-    low = ring(z + 0.24, rad)
-    tops = [z + tall - r.uniform(0, 0.35) for _ in range(n)]  # a broken, jagged top
-    high = [Vector((p.x * 0.93, p.y * 0.93, t)) for p, t in zip(low, tops)]
-    for k in range(n):
-        j = (k + 1) % n
-        shade = STONE if k % 2 else tuple(c * 0.9 for c in STONE)  # flutes
-        s.face([low[k], low[j], high[j], high[k]], PLAIN, shade)
-    centre = Vector((0, 0, sum(tops) / n - 0.1))
-    for k in range(n):
-        s.face([high[k], high[(k + 1) % n], centre], PLAIN, STONE_DARK)
-    return place(name, s.mesh(name), (x, y, 0))
+    yaw = r.uniform(0, math.pi)
+    along = Vector((math.cos(yaw), math.sin(yaw), 0))
+    across = Vector((-along.y, along.x, 0)) * 0.12  # the two pipes pass each other, not through
+    z = height(x, y) - 0.2
+    rad = 0.16
+    for sign in (-1, 1):
+        foot = Vector((x, y, z)) + along * sign * tall * 0.38 + across * sign
+        head = Vector((x, y, z)) - along * sign * tall * 0.3 + across * sign + Vector((0, 0, tall))
+        cylinder(s, foot, head, rad, 9, RUST, uv_len=1.5)
+        cylinder(s, head - (head - foot).normalized() * 0.1, head, rad * 1.35, 9, RUST, (0.75, 0.7, 0.66), uv_len=0.3)
+    return place(name, s.mesh(name), (0, 0, 0))
 
 
 def gear(s, x, y, rad, tilt, seed):
@@ -209,8 +223,8 @@ def gear(s, x, y, rad, tilt, seed):
                PLAIN, IRON_DARK)
 
 
-for k, (x, y, tall) in enumerate(((-2, 2, 1.9), (2, 2, 1.3), (2, -2, 2.3))):
-    column(f"column_{k}", x, y, tall, 40 + k)
+for k, (x, y, tall) in enumerate(((-2, 2, 1.7), (2, 2, 1.3), (2, -2, 1.9))):
+    crossed_pipes(f"pipes_{k}", x, y, tall, 40 + k)
 scrap = Shape()
 gear(scrap, -2.05, -2.0, 0.62, 12, 51)
 gear(scrap, -6.0, -2.0, 0.55, 18, 53)
@@ -219,23 +233,6 @@ place("gears", scrap.mesh("gears"))
 
 
 # --- The Old Engine, past the west edge: a huge boiler half-sunk in the dunes, mid-repair. ---
-def cylinder(s, a, b, r, n, mat, colour=(1, 1, 1), uv_len=1.0, caps=True):
-    a, b = Vector(a), Vector(b)
-    z = (b - a).normalized()
-    x = z.orthogonal().normalized()
-    y = z.cross(x)
-    rim = lambda c: [c + (x * math.cos(2 * math.pi * i / n) + y * math.sin(2 * math.pi * i / n)) * r for i in range(n)]
-    low, high = rim(a), rim(b)
-    L = (b - a).length / uv_len
-    for i in range(n):
-        j = (i + 1) % n
-        v0, v1 = 0.5 + 0.5 * i / n, 0.5 + 0.5 * (i + 1) / n
-        s.face([low[i], low[j], high[j], high[i]], mat, colour, [(0, v0), (0, v1), (L, v1), (L, v0)])
-    if caps:
-        s.face(low[::-1], mat, tuple(c * 0.7 for c in colour), [(0.6, 0.2)] * n)
-        s.face(high, mat, tuple(c * 0.7 for c in colour), [(0.6, 0.2)] * n)
-
-
 def wheel(s, centre, axis, r, w, spokes, colour):
     centre, axis = Vector(centre), Vector(axis).normalized()
     x = axis.orthogonal().normalized()
@@ -258,58 +255,59 @@ def wheel(s, centre, axis, r, w, spokes, colour):
     tube(s, centre - axis * w * 0.7, centre + axis * w * 0.7, 0.16 * r, 0.16 * r, 8, PLAIN, IRON_DARK)
 
 
-EX, EY = -10.4, 1.2
+EX, EY = -9.0, 1.4
+K = 0.5  # the engine at the scale of the land: about the size of two fields
 EZ = height(EX, EY)
 engine = Shape()
 yaw = math.radians(-18)
 dirn = Vector((math.cos(yaw), math.sin(yaw), 0.08))
-front, back = Vector((EX, EY, EZ + 0.9)) + dirn * 2.5, Vector((EX, EY, EZ + 0.9)) - dirn * 2.5
-cylinder(engine, back, front, 1.45, 16, RUST, uv_len=2.5)
+front, back = Vector((EX, EY, EZ + 0.9 * K)) + dirn * 2.5 * K, Vector((EX, EY, EZ + 0.9 * K)) - dirn * 2.5 * K
+cylinder(engine, back, front, 1.45 * K, 16, RUST, uv_len=2.5)
 for t in (0.18, 0.5, 0.82):  # riveted bands round the boiler
     c = back + (front - back) * t
-    cylinder(engine, c - dirn * 0.12, c + dirn * 0.12, 1.53, 16, RUST, (0.75, 0.7, 0.68), uv_len=0.5)
-cylinder(engine, front, front + dirn * 0.4, 1.1, 14, RUST, (0.8, 0.8, 0.8))  # the smokebox door
+    cylinder(engine, c - dirn * 0.12 * K, c + dirn * 0.12 * K, 1.53 * K, 16, RUST, (0.75, 0.7, 0.68), uv_len=0.5)
+cylinder(engine, front, front + dirn * 0.4 * K, 1.1 * K, 14, RUST, (0.8, 0.8, 0.8))  # the smokebox door
 side = Vector((-dirn.y, dirn.x, 0)).normalized()
 for t, rr in ((0.25, 1.55), (0.72, 1.4)):
-    c = back + (front - back) * t + side * 1.6 - Vector((0, 0, 0.4))
-    wheel(engine, c, side, rr * 0.85, 0.3, 8, IRON)
+    c = back + (front - back) * t + side * 1.6 * K - Vector((0, 0, 0.4 * K))
+    wheel(engine, c, side, rr * 0.85 * K, 0.3 * K, 8, IRON)
 place("old_engine", engine.mesh("old_engine"))
 
 chimney = Shape()
-foot = back + (front - back) * 0.7 + Vector((0, 0, 1.6))
-top = foot + Vector((0.25, 0.15, 3.6))
-cylinder(chimney, foot, top, 0.36, 10, RUST, (0.62, 0.55, 0.5), uv_len=2)
-cylinder(chimney, top, top + Vector((0.02, 0.01, 0.35)), 0.5, 10, RUST, (0.6, 0.55, 0.5))
+foot = back + (front - back) * 0.7 + Vector((0, 0, 1.6 * K))
+top = foot + Vector((0.25, 0.15, 3.6)) * K
+cylinder(chimney, foot, top, 0.36 * K, 10, RUST, (0.62, 0.55, 0.5), uv_len=2)
+cylinder(chimney, top, top + Vector((0.02, 0.01, 0.35)) * K, 0.5 * K, 10, RUST, (0.6, 0.55, 0.5))
 place("engine_chimney", chimney.mesh("engine_chimney"))
-print("CHIMNEY_TOP_GODOT", (round(top.x, 2), round(top.z + 0.4, 2), round(-top.y, 2)))
+print("CHIMNEY_TOP_GODOT", (round(top.x, 2), round(top.z + 0.4 * K, 2), round(-top.y, 2)))
 
 crane = Shape()  # on the boiler's back, lifting a wheel off for mending
-mast = back + (front - back) * 0.35 + Vector((0, 0, 1.7))
-tip = mast + Vector((0, 0, 3.0))
-jib = tip + side * 2.6 + Vector((0, 0, -0.4))
+mast = back + (front - back) * 0.35 + Vector((0, 0, 1.7 * K))
+tip = mast + Vector((0, 0, 3.0 * K))
+jib = tip + (side * 2.6 + Vector((0, 0, -0.4))) * K
 for a, b in ((mast, tip), (tip, jib)):
-    tube(crane, a, b, 0.09, 0.07, 6, PLAIN, IRON_DARK)
-hook = jib - Vector((0, 0, 1.7))
+    tube(crane, a, b, 0.09 * K, 0.07 * K, 6, PLAIN, IRON_DARK)
+hook = jib - Vector((0, 0, 1.7 * K))
 tube(crane, jib, hook, 0.015, 0.015, 4, PLAIN, WOOD_PALE)
-wheel(crane, hook - Vector((0, 0, 0.9)), side, 0.9, 0.22, 6, IRON)
+wheel(crane, hook - Vector((0, 0, 0.9 * K)), side, 0.9 * K, 0.22 * K, 6, IRON)
 place("engine_crane", crane.mesh("engine_crane"))
 
 repair = Shape()  # ladders against the boiler, an open panel, toolboxes and scrap
 for t in (0.45, 0.85):
-    base = back + (front - back) * t - side * 2.1
+    base = back + (front - back) * t - side * 2.1 * K
     base.z = height(base.x, base.y)
-    top_ = back + (front - back) * t - side * 1.0 + Vector((0, 0, 1.3))
+    top_ = back + (front - back) * t - side * 1.0 * K + Vector((0, 0, 1.3 * K))
     for off in (-0.22, 0.22):
-        tube(repair, base + dirn * off, top_ + dirn * off, 0.04, 0.04, 4, PLAIN, WOOD)
-    for k in range(1, 8):
-        p = base + (top_ - base) * k / 8
-        tube(repair, p - dirn * 0.22, p + dirn * 0.22, 0.03, 0.03, 4, PLAIN, WOOD_PALE)
-panel = back + (front - back) * 0.6 - side * 1.56
-box(repair, panel - Vector((0, 0, 0.3)), (1.1, 0.06, 0.9), PLAIN, IRON, turn=Matrix.Rotation(yaw + 0.5, 3, "Z"))
+        tube(repair, base + dirn * off * K, top_ + dirn * off * K, 0.04, 0.04, 4, PLAIN, WOOD)
+    for k in range(1, 5):
+        p = base + (top_ - base) * k / 5
+        tube(repair, p - dirn * 0.22 * K, p + dirn * 0.22 * K, 0.03, 0.03, 4, PLAIN, WOOD_PALE)
+panel = back + (front - back) * 0.6 - side * 1.56 * K
+box(repair, panel - Vector((0, 0, 0.3 * K)), (1.1 * K, 0.06, 0.9 * K), PLAIN, IRON, turn=Matrix.Rotation(yaw + 0.5, 3, "Z"))
 for k in range(5):
-    p = Vector((EX + rng.uniform(-3, 3), EY - 2.6 + rng.uniform(-0.8, 0.6), 0))
+    p = Vector((EX + rng.uniform(-1.6, 1.6), EY - 1.5 + rng.uniform(-0.5, 0.4), 0))
     p.z = height(p.x, p.y) + 0.12
-    box(repair, p, (rng.uniform(0.3, 0.6), rng.uniform(0.2, 0.35), 0.25), PLAIN, rng.choice((FLAG, IRON, WOOD)),
+    box(repair, p, (rng.uniform(0.25, 0.4), rng.uniform(0.18, 0.28), 0.2), PLAIN, rng.choice((FLAG, IRON, WOOD)),
         turn=Matrix.Rotation(rng.uniform(0, 3), 3, "Z"))
 place("engine_repairs", repair.mesh("engine_repairs"))
 

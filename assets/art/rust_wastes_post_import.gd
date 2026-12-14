@@ -9,7 +9,7 @@ extends "res://assets/art/land_post_import.gd"
 const DUST := Color(0.78, 0.42, 0.24)
 const SMOKE := Color(0.22, 0.2, 0.2)
 ## The chimney's top, as rust_wastes_land.py places it (Godot axes).
-const CHIMNEY := Vector3(-9.2, 8.4, -1.04)
+const CHIMNEY := Vector3(-8.4, 5.76, -1.32)
 ## Where the dust devil spins: on the outer dunes past the west edge.
 const DEVIL := Vector3(-8.0, 1.0, 2.6)
 
