@@ -67,11 +67,13 @@ func _rippling(from: BaseMaterial3D) -> ShaderMaterial:
 func _loose_needles() -> GPUParticles3D:
 	var blow := ParticleProcessMaterial.new()
 	blow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	blow.emission_box_extents = Vector3(6.0, 2.0, 6.0)
+	# Upwind side only, slow and short-lived, so needles settle inside the
+	# land instead of blowing into the next one.
+	blow.emission_box_extents = Vector3(3.5, 2.0, 4.5)
 	blow.direction = WIND_DIR
 	blow.spread = 8.0
-	blow.initial_velocity_min = 1.4
-	blow.initial_velocity_max = 3.0
+	blow.initial_velocity_min = 0.8
+	blow.initial_velocity_max = 1.6
 	blow.gravity = Vector3(0.0, -0.12, 0.0)
 	blow.angle_min = -180.0
 	blow.angle_max = 180.0
@@ -88,13 +90,13 @@ func _loose_needles() -> GPUParticles3D:
 
 	var particles := GPUParticles3D.new()
 	particles.name = "loose_needles"
-	particles.position = Vector3(0.0, 2.4, 0.0)
-	particles.amount = 90
-	particles.lifetime = 5.0
-	particles.preprocess = 5.0
+	particles.position = Vector3(-2.5, 2.4, -1.2)
+	particles.amount = 70
+	particles.lifetime = 3.0
+	particles.preprocess = 3.0
 	particles.process_material = blow
 	particles.draw_pass_1 = needle
-	particles.visibility_aabb = AABB(Vector3(-14, -4, -14), Vector3(28, 9, 28))
+	particles.visibility_aabb = AABB(Vector3(-6, -4, -6), Vector3(12, 9, 12))
 	return particles
 
 
