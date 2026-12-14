@@ -10,9 +10,9 @@ signal changed
 const DEFAULT_PATH := "user://settings.cfg"
 const SECTION := "settings"
 
-enum ThemeChoice { SYSTEM, LIGHT, DARK }
+enum ThemeChoice { SYSTEM, LIGHT, DARK, SKY }
 
-## System, Light or Dark.
+## System, Light, Dark, or Sky (follows the real sun and moon).
 var theme := ThemeChoice.SYSTEM
 ## The drone flies between lands after each move. Off cuts straight there.
 var camera_flight := true
@@ -113,7 +113,7 @@ static func _type_ok(key: String, v: Variant, default: Variant) -> bool:
 static func _clean(key: String, v: Variant) -> Variant:
 	match key:
 		"theme":
-			return clampi(int(v), ThemeChoice.SYSTEM, ThemeChoice.DARK)
+			return clampi(int(v), ThemeChoice.SYSTEM, ThemeChoice.SKY)
 		"sound", "music":
 			return clampf(float(v), 0.0, 1.0)
 		"player_name":

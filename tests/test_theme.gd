@@ -113,3 +113,77 @@ func test_the_logo_keeps_its_colours() -> void:
 		func(l: Label) -> bool: return l.text == "ULTIMATE TIC TAC TOE")
 	assert_eq(logos.size(), 1)
 	assert_eq((logos[0] as Label).get_theme_color("font_color"), XoriaThemeTokens.DARK.CREAM)
+
+
+# --- Sky: the real sun and moon -------------------------------------------------
+
+func _sky(month: int, day: int, hour: int, minute: int = 0, year: int = 2026) -> XoriaSkyClock:
+	var local := {"year": year, "month": month, "day": day, "hour": hour, "minute": minute, "second": 0}
+	return XoriaSkyClock.at(local, Time.get_unix_time_from_datetime_dict(local))
+
+
+func _sky_main(sky: XoriaSkyClock) -> Node:
+	var s := XoriaSettings.load_from(PATH)
+	s.set_value("theme", XoriaSettings.ThemeChoice.SKY)
+	var main: Node = MAIN.instantiate()
+	main.ask_name = false
+	main.settings_path = PATH
+	main.fixed_sky = sky
+	add_child_autofree(main)
+	return main
+
+
+func test_settings_offers_sky() -> void:
+	var main := _main()
+	await wait_frames(2)
+	var labels: Array = main.screens.settings.theme_segments.map(func(b: Button) -> String: return b.text)
+	assert_eq(labels, ["System", "Light", "Dark", "Sky"])
+
+
+func test_sky_at_noon_is_light_with_the_sun_in_the_south() -> void:
+	var main := _sky_main(_sky(6, 21, 12))
+	await wait_frames(2)
+	assert_false(PAL.dark, "menus use Light by day")
+	assert_false(main.world.night)
+	var sun: DirectionalLight3D = main.world.get_node("Sun")
+	assert_true(sun.shadow_enabled, "the sun casts shadows")
+	assert_almost_eq(sun.rotation_degrees.y, 0.0, 1.0, "light from the south")
+	assert_almost_eq(-sun.rotation_degrees.x, 68.4, 1.0, "as high as the summer sun")
+
+
+func test_sky_at_night_is_dark_and_lit_by_the_moon() -> void:
+	var full := _sky(1, 26, 0, 0, 2024)
+	var main := _sky_main(full)
+	await wait_frames(2)
+	assert_true(PAL.dark, "menus use Dark at night")
+	assert_true(main.world.night)
+	var sun: DirectionalLight3D = main.world.get_node("Sun")
+	assert_true(sun.light_color.is_equal_approx(XoriaWorld.NIGHT.light_colour), "moonlight colour")
+	assert_gt(sun.light_energy, 0.5, "a full moon lights the board")
+
+
+func test_a_new_moon_night_is_darker_than_a_full_moon_night() -> void:
+	var full := XoriaWorld.sky_look(_sky(1, 26, 0, 0, 2024))
+	var new := XoriaWorld.sky_look(_sky(1, 11, 0, 0, 2024))
+	assert_gt(full.light_energy, new.light_energy)
+	assert_lt(new.light_energy, 0.25, "starlight only")
+
+
+func test_the_sun_moves_and_its_shadows_with_it() -> void:
+	var morning := XoriaWorld.sky_look(_sky(9, 1, 9))
+	var afternoon := XoriaWorld.sky_look(_sky(9, 1, 15))
+	assert_gt(morning.light_rotation.y, 0.0, "morning light from the east")
+	assert_lt(afternoon.light_rotation.y, 0.0, "afternoon light from the west")
+
+
+func test_sky_keeps_moving_while_the_game_runs() -> void:
+	var main := _sky_main(_sky(9, 1, 9))
+	await wait_frames(2)
+	var sun: DirectionalLight3D = main.world.get_node("Sun")
+	var before := sun.rotation_degrees
+	main.fixed_sky = _sky(9, 1, 15)
+	await wait_seconds(main.SKY_STEP + 0.2)
+	assert_ne(sun.rotation_degrees, before)
+	main.fixed_sky = _sky(9, 1, 23)
+	await wait_seconds(main.SKY_STEP + 0.2)
+	assert_true(PAL.dark, "the menus turn Dark after sunset")

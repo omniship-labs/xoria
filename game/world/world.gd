@@ -58,7 +58,24 @@ const NIGHT := {
 	"fog": Color(0.1, 0.13, 0.23),
 }
 
-## Night (Dark) or morning (Light).
+## A low golden sun, for the hour after sunrise and before sunset in the Sky
+## theme (the look the world had before themes).
+const GOLDEN := {
+	"light_colour": Color(1.0, 0.82, 0.6),
+	"light_energy": 0.95,
+	"sky_top": Color(0.44, 0.6, 0.8),
+	"sky_horizon": Color(0.98, 0.82, 0.66),
+	"ground_horizon": Color(0.86, 0.8, 0.72),
+	"ground_bottom": Color(0.34, 0.33, 0.32),
+	"ambient": Color(0.86, 0.8, 0.76),
+	"ambient_energy": 0.3,
+	"fog": Color(0.8, 0.74, 0.7),
+}
+## A sun or moon lower than this still lights the board from this height, so
+## its shadows stay on the board instead of stretching away for ever.
+const MIN_SHADOW_ELEVATION := 12.0
+
+## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
 
 
@@ -75,7 +92,67 @@ func _ready() -> void:
 ## Lights the world for the night (Dark) or the morning (Light).
 func set_night(on: bool) -> void:
 	night = on
-	var look: Dictionary = NIGHT if on else MORNING
+	_apply_look(NIGHT if on else MORNING)
+
+
+## Lights the world from the real sky (the Sky theme): the sun moves with the
+## clock and casts its shadows by day, the moon by night, as bright as its
+## phase. Called again as time passes.
+func set_sky(sky: XoriaSkyClock) -> void:
+	night = not sky.is_day()
+	_apply_look(sky_look(sky))
+
+
+## The light for a moment of the real sky: night blends to the golden hour and
+## on to full day as the sun climbs; the light comes from whichever of the sun
+## and the moon gives more of it.
+static func sky_look(sky: XoriaSkyClock) -> Dictionary:
+	var day := blend(GOLDEN, MORNING, smoothstep(4.0, 25.0, sky.sun_elevation))
+	var moonlit := NIGHT.duplicate()
+	var moon_up := smoothstep(-4.0, 6.0, sky.moon_elevation)
+	var glow := sky.moon_light * moon_up
+	# Starlight keeps a moonless night playable: the board still reads.
+	moonlit.light_energy = 0.18 + 0.52 * glow
+	moonlit.ambient_energy = 0.45 + 0.1 * glow
+	moonlit.sky_horizon = (NIGHT.sky_horizon as Color).darkened(0.3 * (1.0 - glow))
+	var look := blend(moonlit, day, sky.daylight())
+	var sun_strength: float = day.light_energy * smoothstep(-4.0, 6.0, sky.sun_elevation)
+	if sun_strength >= moonlit.light_energy:
+		look.light_energy = sun_strength
+		look.light_colour = day.light_colour
+		look.light_rotation = light_rotation(sky.sun_elevation, sky.sun_azimuth)
+	else:
+		look.light_energy = moonlit.light_energy
+		look.light_colour = NIGHT.light_colour
+		# With the moon down, faint starlight falls from high overhead.
+		var el := lerpf(70.0, maxf(sky.moon_elevation, MIN_SHADOW_ELEVATION), moon_up)
+		look.light_rotation = light_rotation(el, sky.moon_azimuth)
+	return look
+
+
+## A DirectionalLight3D's rotation (degrees) for light from a body at an
+## elevation and an azimuth (from north towards east), with north along -Z
+## and east along +X.
+static func light_rotation(elevation: float, azimuth: float) -> Vector3:
+	return Vector3(-maxf(elevation, MIN_SHADOW_ELEVATION), 180.0 - azimuth, 0.0)
+
+
+## Every colour and number of two looks, mixed: 0 is all `a`, 1 all `b`.
+static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	var out := {}
+	for key in a:
+		if not b.has(key):
+			out[key] = a[key]
+		elif a[key] is Color:
+			out[key] = (a[key] as Color).lerp(b[key], t)
+		elif a[key] is float:
+			out[key] = lerpf(a[key], b[key], t)
+		else:
+			out[key] = b[key] if t >= 0.5 else a[key]
+	return out
+
+
+func _apply_look(look: Dictionary) -> void:
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
 		sun.rotation_degrees = look.light_rotation

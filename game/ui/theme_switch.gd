@@ -13,14 +13,17 @@ extends RefCounted
 const PAL = preload("res://game/ui/palette.gd")
 const FIXED := &"fixed_colours"
 
-## The setting's System, Light or Dark as dark or not. System follows the
-## device where it can say; where it can't, Dark, the look of the mockups.
-static func is_dark(choice: int) -> bool:
+## The setting's System, Light, Dark or Sky as dark or not. System follows
+## the device where it can say; where it can't, Dark, the look of the mockups.
+## Sky is Light while the sun is up and Dark after sunset (`sky` or now).
+static func is_dark(choice: int, sky: XoriaSkyClock = null) -> bool:
 	match choice:
 		XoriaSettings.ThemeChoice.LIGHT:
 			return false
 		XoriaSettings.ThemeChoice.DARK:
 			return true
+		XoriaSettings.ThemeChoice.SKY:
+			return not (sky if sky else XoriaSkyClock.now()).is_day()
 	if DisplayServer.is_dark_mode_supported():
 		return DisplayServer.is_dark_mode()
 	return true

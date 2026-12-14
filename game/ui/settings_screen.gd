@@ -186,9 +186,17 @@ func _save_name() -> void:
 
 func _build_look() -> void:
 	var rows := card(_left, "Look")
-	var seg := XoriaUI.segmented(["System", "Light", "Dark"])
+	var seg := XoriaUI.segmented(["System", "Light", "Dark", "Sky"])
 	for b in seg.get_meta("segments"):
 		theme_segments.append(b)
+		# Four choices: slimmer pills so they fit across a phone.
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			var t := XoriaUI.theme()
+			var type := "Segment" if t.has_stylebox(state, "Segment") else "Button"
+			var box := t.get_stylebox(state, type).duplicate() as StyleBox
+			box.content_margin_left = 10
+			box.content_margin_right = 10
+			b.add_theme_stylebox_override(state, box)
 	for i in theme_segments.size():
 		theme_segments[i].pressed.connect(func() -> void: _change("theme", i))
 	var pad := MarginContainer.new()
