@@ -35,6 +35,15 @@ var my_mark := R.CROSS
 var record: XoriaRecord
 var state := State.INVITING
 var winner := R.NONE
+## Moves to send again once accepted (see from_invite's local).
+var _resend := PackedInt32Array()
+
+
+## True when a holds every move of b, in order, and more, under the same rules.
+static func _extends(a: XoriaRecord, b: XoriaRecord) -> bool:
+	if a.toggles != b.toggles or a.move_count() <= b.move_count():
+		return false
+	return a.moves().slice(0, b.move_count()) == b.moves()
 
 
 ## Invites a friend: a new game, or a saved record to pick up (its game id
@@ -52,9 +61,22 @@ static func invite(p_transport: XoriaTransport, p_friend_id: String, my_mark_: i
 	return m
 
 
+## Picks up a saved game: invites its friend with the record as this device
+## has it. Returns null when the game isn't saved here.
+static func resume(p_transport: XoriaTransport, games: XoriaNearbyGames, p_game_id: String) -> XoriaNearbyMatch:
+	var rec := games.record(p_game_id)
+	if rec == null:
+		return null
+	return invite(p_transport, games.friend_of(p_game_id), games.my_mark(p_game_id), rec.toggles,
+		rec, p_game_id)
+
+
 ## The other side of an invite. Returns null when the invite's record doesn't
-## replay cleanly.
-static func from_invite(p_transport: XoriaTransport, p_friend_id: String, msg: Dictionary) -> XoriaNearbyMatch:
+## replay cleanly. local is this device's copy of a saved game being picked
+## up: when it has moves the inviter missed (this side moved just before the
+## link dropped), it is kept and those moves are sent again on accept.
+static func from_invite(p_transport: XoriaTransport, p_friend_id: String, msg: Dictionary,
+		local: XoriaRecord = null) -> XoriaNearbyMatch:
 	if not M.validate(msg) or msg.get("t") != M.INVITE:
 		return null
 	var rec: XoriaRecord
@@ -64,7 +86,12 @@ static func from_invite(p_transport: XoriaTransport, p_friend_id: String, msg: D
 		rec = XoriaRecord.from_dict(msg["record"])
 		if rec == null:
 			return null
+	var resend := PackedInt32Array()
+	if local != null and _extends(local, rec):
+		resend = local.moves().slice(rec.move_count())
+		rec = local
 	var m := XoriaNearbyMatch.new()
+	m._resend = resend
 	m._setup(p_transport, p_friend_id, msg["game"])
 	m.is_host = false
 	m.my_mark = R.RING if int(msg["mark"]) == R.CROSS else R.CROSS
@@ -85,6 +112,10 @@ func accept() -> void:
 	if state != State.INVITED:
 		return
 	transport.send(friend_id, M.accept(game_id))
+	var base := record.move_count() - _resend.size()
+	for i in _resend.size():
+		transport.send(friend_id, M.move(game_id, base + i, _resend[i]))
+	_resend = PackedInt32Array()
 	_start()
 
 
