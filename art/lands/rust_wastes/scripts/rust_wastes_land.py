@@ -186,9 +186,9 @@ def crossed_pipes(name, x, y, tall, seed):
     s = Shape()
     yaw = r.uniform(0, math.pi)
     along = Vector((math.cos(yaw), math.sin(yaw), 0))
-    across = Vector((-along.y, along.x, 0)) * 0.06  # the two pipes pass each other, not through
+    across = Vector((-along.y, along.x, 0)) * 0.12  # the two pipes pass each other, not through
     z = height(x, y) - 0.2
-    rad = 0.075
+    rad = 0.16
     for sign in (-1, 1):
         foot = Vector((x, y, z)) + along * sign * tall * 0.38 + across * sign
         head = Vector((x, y, z)) - along * sign * tall * 0.3 + across * sign + Vector((0, 0, tall))
@@ -223,7 +223,7 @@ def gear(s, x, y, rad, tilt, seed):
                PLAIN, IRON_DARK)
 
 
-for k, (x, y, tall) in enumerate(((-2, 2, 0.75), (2, 2, 0.6), (2, -2, 0.85))):
+for k, (x, y, tall) in enumerate(((-2, 2, 1.7), (2, 2, 1.3), (2, -2, 1.9))):
     crossed_pipes(f"pipes_{k}", x, y, tall, 40 + k)
 scrap = Shape()
 gear(scrap, -2.05, -2.0, 0.62, 12, 51)
