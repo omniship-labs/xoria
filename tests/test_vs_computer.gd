@@ -188,6 +188,7 @@ var main: Node
 
 func _start_main(level: int, first_seat: int) -> void:
 	main = MAIN.instantiate()
+	main.ask_name = false # first-open name screen has its own tests
 	add_child_autofree(main)
 	main.rig.flights_enabled = false
 	main.computer.min_think_ms = 0

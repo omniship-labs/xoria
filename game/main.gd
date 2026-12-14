@@ -22,6 +22,9 @@ var settings: XoriaSettings
 ## Where settings are kept (tests point it elsewhere before _ready).
 var settings_path := XoriaSettings.DEFAULT_PATH
 var in_game := false
+## Ask for the player's name on first open (tests that aren't about it turn
+## this off before _ready).
+var ask_name := true
 
 
 func _ready() -> void:
@@ -35,6 +38,9 @@ func _ready() -> void:
 	screens.title.settings_pressed.connect(func() -> void: open_settings(screens.title))
 	screens.menu.settings_pressed.connect(func() -> void: open_settings(screens.menu))
 	screens.settings.forget_pressed.connect(computer.forget_mirrow)
+	screens.first_open.chosen.connect(func(n: String) -> void:
+		settings.set_value("player_name", n)
+		show_title())
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.settings = settings
@@ -128,6 +134,9 @@ func show_title() -> void:
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	rig.view_world(true)
+	if ask_name and settings.needs_name():
+		screens.show_screen(screens.first_open)
+		return
 	screens.show_screen(screens.title)
 
 

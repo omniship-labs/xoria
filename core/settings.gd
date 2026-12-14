@@ -28,12 +28,18 @@ var vibration := true
 var most_boards_wins := false
 var open_won_boards := false
 var swap_rule := false
+## What friends nearby see (UX spec, First open). Empty until the player picks
+## one, which is how the game knows to ask.
+var player_name := ""
+## A random id that stays the same for this player, so friends recognise them
+## and saved nearby games know whose they are. Made on first load.
+var player_id := ""
 
 ## Where save() writes; tests point it elsewhere.
 var path := DEFAULT_PATH
 
 const KEYS := ["theme", "camera_flight", "reduced_motion", "sound", "music", "vibration",
-	"most_boards_wins", "open_won_boards", "swap_rule"]
+	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id"]
 const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule"]
 
 
@@ -43,6 +49,11 @@ func rule_toggles() -> Dictionary:
 	for k in RULE_KEYS:
 		d[k] = get(k)
 	return d
+
+
+## True until the player has picked the name friends see.
+func needs_name() -> bool:
+	return player_name.is_empty()
 
 
 ## Sets one setting by name, keeps it in range, saves and tells listeners.
@@ -76,12 +87,15 @@ static func load_from(p: String = DEFAULT_PATH) -> XoriaSettings:
 	s.path = p
 	var cfg := ConfigFile.new()
 	if not FileAccess.file_exists(p) or cfg.load(p) != OK:
+		s.player_id = _new_id()
 		return s
 	for k in KEYS:
 		if cfg.has_section_key(SECTION, k):
 			var v: Variant = cfg.get_value(SECTION, k)
 			if _type_ok(k, v, s.get(k)):
 				s.set(k, _clean(k, v))
+	if s.player_id.is_empty():
+		s.player_id = _new_id()
 	return s
 
 
@@ -91,6 +105,8 @@ static func _type_ok(key: String, v: Variant, default: Variant) -> bool:
 			return typeof(v) == TYPE_BOOL
 		TYPE_INT, TYPE_FLOAT:
 			return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
+		TYPE_STRING:
+			return typeof(v) == TYPE_STRING
 	return false
 
 
@@ -100,4 +116,24 @@ static func _clean(key: String, v: Variant) -> Variant:
 			return clampi(int(v), ThemeChoice.SYSTEM, ThemeChoice.DARK)
 		"sound", "music":
 			return clampf(float(v), 0.0, 1.0)
+		"player_name":
+			return XoriaPlayerNames.clean(str(v))
+		"player_id":
+			var id := str(v)
+			return id if _is_id(id) else _new_id()
 	return bool(v)
+
+
+static func _is_id(id: String) -> bool:
+	if id.length() < 8 or id.length() > 64:
+		return false
+	for ch in id:
+		if not ch in "0123456789abcdef":
+			return false
+	return true
+
+
+static func _new_id() -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	return "%08x%08x" % [rng.randi(), rng.randi()]

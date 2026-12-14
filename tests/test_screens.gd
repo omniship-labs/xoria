@@ -8,6 +8,7 @@ var main: Node
 
 func before_each() -> void:
 	main = MAIN.instantiate()
+	main.ask_name = false # first-open name screen has its own tests
 	add_child_autofree(main)
 
 

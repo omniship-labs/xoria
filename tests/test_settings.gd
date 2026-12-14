@@ -23,6 +23,7 @@ func _remove(p: String) -> void:
 
 func _main() -> Node:
 	main = MAIN.instantiate()
+	main.ask_name = false # first-open name screen has its own tests
 	main.settings_path = PATH
 	add_child_autofree(main)
 	return main
@@ -72,7 +73,12 @@ func test_a_broken_file_gives_defaults() -> void:
 	f.store_string("this is not a settings file [[[")
 	f.close()
 	var s := XoriaSettings.load_from(PATH)
-	assert_eq(s.to_dict(), XoriaSettings.new().to_dict())
+	var got := s.to_dict()
+	var want := XoriaSettings.new().to_dict()
+	assert_eq(got["player_id"].length(), 16, "a fresh player id is made")
+	got.erase("player_id")
+	want.erase("player_id")
+	assert_eq(got, want)
 
 
 func test_a_bad_value_gives_that_default_only() -> void:
@@ -251,3 +257,44 @@ func test_vibration_switch_saves_and_stops_the_tap() -> void:
 	main.start_game(0)
 	main.session.play(40)
 	assert_eq(main.taps, 1, "vibration off: no tap")
+
+
+func test_a_new_player_has_an_id_but_no_name() -> void:
+	var s := XoriaSettings.load_from("user://no_such_settings.cfg")
+	assert_true(s.needs_name())
+	assert_eq(s.player_id.length(), 16)
+
+
+func test_name_and_id_survive_a_restart() -> void:
+	var s := XoriaSettings.load_from(PATH)
+	s.set_value("player_name", "  Sunny   Cloud ")
+	var again := XoriaSettings.load_from(PATH)
+	assert_eq(again.player_name, "Sunny Cloud", "cleaned on the way in")
+	assert_eq(again.player_id, s.player_id, "the id stays the same")
+	assert_false(again.needs_name())
+
+
+func test_a_broken_id_is_replaced() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value(XoriaSettings.SECTION, "player_id", "not hex!")
+	cfg.set_value(XoriaSettings.SECTION, "player_name", 42)
+	cfg.save(PATH)
+	var s := XoriaSettings.load_from(PATH)
+	assert_ne(s.player_id, "not hex!")
+	assert_eq(s.player_id.length(), 16)
+	assert_true(s.needs_name(), "a name that isn't text is ignored")
+
+
+func test_settings_screen_saves_a_typed_name() -> void:
+	_main()
+	main.settings.set_value("player_name", "Sunny Cloud")
+	main.screens.title.settings_button.pressed.emit()
+	var edit: LineEdit = main.screens.settings.name_edit
+	assert_eq(edit.text, "Sunny Cloud")
+	edit.text = "Mossy Kite"
+	edit.text_submitted.emit(edit.text)
+	assert_eq(main.settings.player_name, "Mossy Kite")
+	edit.text = "   "
+	edit.text_submitted.emit(edit.text)
+	assert_eq(main.settings.player_name, "Mossy Kite", "an empty name keeps the old one")
+	assert_eq(edit.text, "Mossy Kite")
