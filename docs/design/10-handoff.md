@@ -61,6 +61,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 11 Dec | One shared painterly style in the manner of fantasy concept art, with a light flavour for each land, because nine full styles made the map look patchy |
 | 13 Dec | Pine wood fields are dirt, with mossy ways between them, so the grid reads at a glance (MJ) |
 | 13 Dec | Marks keep their land's natural colour, with no blue or amber paint or glow: the cross and ring shapes are enough to tell them apart (MJ) |
+| 14 Dec | Tall props stay where the art puts them; in the play view, anything that stands in front of a field of the land in play fades see-through, and comes back when the view moves on (applies to every land) |
 | 11 Dec | Headsets come after the first release with no rework or engine change, in the order Meta Quest, Apple Vision Pro, phone AR |
 | 11 Dec | Explore mode in the first release: drone flight low or high, no walking, with a photo mode; every land polished at ground level |
 | 11 Dec | A desktop Ultra setting for ray tracing, on top of a look that works without it |
