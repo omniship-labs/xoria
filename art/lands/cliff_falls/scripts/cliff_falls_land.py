@@ -89,7 +89,7 @@ def fern(s, x, y, size=1.0, seed=0):
 
 
 centres = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
-HEIGHTS = [2.4, 3.0, 2.0, 1.6, 2.2, 1.2, 0.9, 1.5, 0.6]  # each field's pillar, field_0 to field_8
+HEIGHTS = [7.0, 8.0, 6.4, 5.2, 6.0, 4.6, 2.8, 3.6, 2.2]  # each field's pillar, field_0 to field_8
 for i, (x, y) in enumerate(centres):
     e = bpy.data.objects.new(f"field_{i}", None)
     e.location = (x, y, HEIGHTS[i])
@@ -116,20 +116,46 @@ pillars = Shape()
 HALF = 1.8  # a pillar top is 3.6 m across, so a mark's 3.4 m clear circle fits
 for i, (cx, cy) in enumerate(centres):
     h = HEIGHTS[i]
-    # Sides: the painted cliff, a little ragged, from below the ground to the top.
+    # Sides: real rock. A grid of the painted cliff whose points push in and out with
+    # height and place (the same noise on both faces of a corner, so no cracks), flaring
+    # wider toward the foot like a sea stack, with ledges where the strata step out.
+    rows = max(3, int(h / 1.3))
     corners = [(-HALF, -HALF), (HALF, -HALF), (HALF, HALF), (-HALF, HALF)]
+    cols = 4
+
+    def rock(x, y, z, k_out):
+        n = math.sin(x * 2.1 + z * 1.7 + i) * 0.5 + math.sin(y * 2.7 - z * 2.3 + i * 1.3) * 0.5
+        strata = 0.12 * math.sin(z * 3.1 + i * 0.7)
+        flare = 0.38 * (1 - z / h) ** 1.6
+        return k_out * (0.1 + 0.16 * n + strata + flare)
+
     for k in range(4):
         (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
-        steps = 4
-        for j in range(steps):
-            t0, t1 = j / steps, (j + 1) / steps
-            p0 = Vector((cx + ax + (bx - ax) * t0, cy + ay + (by - ay) * t0, 0))
-            p1 = Vector((cx + ax + (bx - ax) * t1, cy + ay + (by - ay) * t1, 0))
-            out = Vector((by - ay, ax - bx, 0)).normalized() * rng.uniform(0.0, 0.08)
-            u0 = (i * 0.37 + k * 0.5 + t0) % 1.0
-            v = (h + 0.3) / 2.6
-            pillars.face([p0 + out - Vector((0, 0, 0.3)), p1 + out - Vector((0, 0, 0.3)), p1 + Vector((0, 0, h)),
-                          p0 + Vector((0, 0, h))], CLIFF, (1, 1, 1), [(u0, 0), (u0 + 0.25, 0), (u0 + 0.25, v), (u0, v)])
+        normal = Vector((by - ay, ax - bx, 0)).normalized()
+        grid = []
+        for r in range(rows + 1):
+            z = -0.4 + (h + 0.4) * r / rows if r < rows else h
+            line = []
+            for c in range(cols + 1):
+                t = c / cols
+                x, y = cx + ax + (bx - ax) * t, cy + ay + (by - ay) * t
+                if r == rows:
+                    line.append(Vector((x, y, h)))
+                    continue
+                d = rock(x, y, z, 1.0)
+                corner = Vector((0, 0, 0))
+                if c in (0, cols):  # push corners out along both faces' normals, so they meet
+                    other = Vector((ay - (corners[k - 1][1]), (corners[k - 1][0]) - ax, 0)).normalized() if c == 0 \
+                        else Vector((corners[(k + 2) % 4][1] - by, bx - corners[(k + 2) % 4][0], 0)).normalized()
+                    corner = other * d
+                line.append(Vector((x, y, z)) + normal * d + corner)
+            grid.append(line)
+        for r in range(rows):
+            for c in range(cols):
+                u0, u1 = (i * 0.37 + k * 0.5 + c / cols) % 1.0, (i * 0.37 + k * 0.5 + c / cols) % 1.0 + 1 / cols
+                v0, v1 = grid[r][c].z / 2.6 + 0.2, grid[r + 1][c].z / 2.6 + 0.2
+                pillars.face([grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]], CLIFF, (1, 1, 1),
+                             [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
     # Top: this field's square of the painted ground, so its turf matches the picture.
     uv = lambda x, y: ((x + 6) / 12, (y + 6) / 12)
     top = [(cx - HALF, cy - HALF), (cx + HALF, cy - HALF), (cx + HALF, cy + HALF), (cx - HALF, cy + HALF)]
@@ -146,7 +172,7 @@ for i, (cx, cy) in enumerate(centres):
         r = HALF - 0.25
         x, y = cx + max(-r, min(r, math.cos(a) * r * 1.5)), cy + max(-r, min(r, math.sin(a) * r * 1.5))
         fern(plants, x, y, rng.uniform(0.6, 1.0), seed=i * 10 + k)
-    for j in range(3):  # moss hanging on the sides
+    for j in range(2):  # moss hanging on the sides
         side = rng.choice(((HALF + 0.02, 0), (-HALF - 0.02, 0), (0, HALF + 0.02), (0, -HALF - 0.02)))
         along = rng.uniform(-1.4, 1.4)
         x = cx + (side[0] if side[0] else along)
@@ -216,7 +242,7 @@ for i in range(26):  # a rim of wet slate stones
 place("pool", pool.mesh("pool"))
 
 cliff = Shape()
-CY, TOP = 10.4, 7.2
+CY, TOP = 10.4, 12.0
 for i in range(12):  # broad slate columns, each a little different, rising behind the pool
     x0 = -4.4 + i * 1.0 + rng.uniform(-0.1, 0.1)
     top = TOP * rng.uniform(0.78, 1.05) if not 1.6 < x0 < 3.0 else TOP * 0.92
@@ -350,7 +376,7 @@ place("beyond_east", beyond.mesh("beyond_east"))
 # --- West: the border with the snowy ridge. Snow breaks up into patches over wet
 # slate and moss, reaching 1.2 m over the ridge's edge, short of its fields.
 west = Shape()
-for i in range(55):
+for i in range(40):
     y = rng.uniform(-6.0, 5.9)
     reach = rng.random() ** 1.6  # thick over the ridge, a few patches on our west lane
     x = -6.0 + 0.45 * reach - 1.1 * (1 - reach) ** 2
