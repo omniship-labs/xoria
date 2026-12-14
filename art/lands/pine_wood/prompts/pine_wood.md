@@ -37,7 +37,7 @@ Every prompt is built the same way: **shared line + view words + piece line + cl
 
 ## Prompts (piece lines)
 
-**3D piece pictures (MJ, 13 Dec: "make sure that each model has details!"):** one object per picture, filling the frame, on plain white, with the surface detail spelled out (bark plates, moss, lichen, resin, needles, cones, growth rings, cracks). The tree is made both whole (`pw-piece-pine`) and as parts (`pw-part-trunk`, `pw-part-branch`) to compare in TRELLIS.2. Tall pieces are 1024 wide by 1344 high.
+**3D piece pictures (every model needs surface detail):** one object per picture, filling the frame, on plain white, with the surface detail spelled out (bark plates, moss, lichen, resin, needles, cones, growth rings, cracks). The tree is made both whole (`pw-piece-pine`) and as parts (`pw-part-trunk`, `pw-part-branch`) to compare in TRELLIS.2. Tall pieces are 1024 wide by 1344 high.
 
 ### 1. `pw-concept-slant` (1344×768)
 

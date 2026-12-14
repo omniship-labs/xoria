@@ -1,6 +1,6 @@
 # Pine wood art: handoff (13 Dec 2026)
 
-Land art for the pine wood, issue #83 (Land art epic #81). Worktree `~/dev/_git/omniship-labs/xoria-art`, branch `art/83-pine-wood`, made from main at 90203c6. **Local commits only. Push and open a draft PR only after MJ types "yes" in the thread.**
+Land art for the pine wood, issue #83 (Land art epic #81). Worktree `~/dev/_git/omniship-labs/xoria-art`, branch `art/83-pine-wood`, made from main at 90203c6. **Local commits only. Pushing and opening a draft PR need MJ's approval.**
 
 Why pine wood first: it is first in the land-sheet order (`docs/design/09-land-sheets.md`) and has a full sheet. Village green (#27) has the lowest issue number but no sheet yet.
 
@@ -25,8 +25,8 @@ Not made yet: the detailed 3D piece pictures (`pw-piece-pine`, `pw-part-trunk`, 
 
 ## MJ's feedback so far
 
-- "This is perfect!" (13 Dec), said about the plan and the first concepts. **MJ has not picked a concept number yet.** Default until they do: s101 or s103, which have the clearest grid.
-- "make sure that each model has details!": every 3D piece starts from its own picture, with one object filling the frame on plain white and the surface detail written out. These prompts are already in the plan file under "3D piece pictures".
+- MJ approved the plan and the first concepts on 13 Dec. **MJ has not picked a concept number yet.** Default until they do: s101 or s103, which have the clearest grid.
+- Every model needs surface detail: each 3D piece starts from its own picture, with one object filling the frame on plain white and the surface detail written out. These prompts are already in the plan file under "3D piece pictures".
 
 ## Prompt fixes pending
 
