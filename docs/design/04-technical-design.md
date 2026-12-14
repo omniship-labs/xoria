@@ -119,7 +119,11 @@ The protocol:
 
 ## Theme, logo and fonts
 
-Colours come from design-beacon: `tools/theme/export_theme.mjs` reads its colour tokens at a pinned commit, lays Xoria's skin over them (`tools/theme/xoria.css`, in the same format as the project skins in design-beacon) and writes `game/ui/theme_tokens.gd`, one set of colours for Light and one for Dark. The UI reads colours only through `XoriaPalette`, so it holds no raw colour values. design-beacon is a public repository, so the export needs only Node, no token; CI checks that the committed file matches the export. To change a colour, change the skin and run `node tools/theme/export_theme.mjs`. The reading font stays Inter, the stand-in the canvas uses, until design-beacon offers one that suits the game. The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
+Colours come from design-beacon: `tools/theme/export_theme.mjs` reads its colour tokens at a pinned commit, lays Xoria's skin over them (`tools/theme/xoria.css`, in the same format as the project skins in design-beacon) and writes `game/ui/theme_tokens.gd`, one set of colours for Light and one for Dark. The UI reads colours only through `XoriaPalette`, so it holds no raw colour values. design-beacon is a public repository, so the export needs only Node, no token; CI checks that the committed file matches the export. To change a colour, change the skin and run `node tools/theme/export_theme.mjs`. The reading font stays Inter, the stand-in the canvas uses, until design-beacon offers one that suits the game.
+
+Light is the morning and Dark the night: Light gives frosted cream glass with dark text, Dark the warm dark glass of the canvas, and the world's sun, sky, ambient light and fog follow (a fresh early sun, or a cool moon under a deep blue sky). System follows the device where it can say, and Dark where it can't. The game changes theme at once, without a restart: `XoriaThemeSwitch` swaps each colour on screen for the same token of the other theme.
+
+The display font, Almendra, and the logo are game assets in `assets/ui/`, as the Art bible and the canvas's Brand tab set out.
 
 ## Performance budgets
 

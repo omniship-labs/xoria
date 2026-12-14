@@ -29,18 +29,71 @@ var _land_state: PackedVector4Array
 var _land_map: ImageTexture
 
 
+## The light of the Light theme (morning) and the Dark theme (night), issue
+## #21. Both keep the sun low so its light rakes across the board and the
+## shadows are long and soft: a fresh early sun from the east, or a cool moon
+## from the south-west under a deep blue sky.
+const MORNING := {
+	"light_rotation": Vector3(-26.0, 62.0, 0.0),
+	"light_colour": Color(1.0, 0.91, 0.78),
+	"light_energy": 1.0,
+	"sky_top": Color(0.42, 0.63, 0.9),
+	"sky_horizon": Color(1.0, 0.87, 0.74),
+	"ground_horizon": Color(0.88, 0.84, 0.78),
+	"ground_bottom": Color(0.36, 0.35, 0.33),
+	"ambient": Color(0.9, 0.88, 0.86),
+	"ambient_energy": 0.32,
+	"fog": Color(0.86, 0.86, 0.88),
+}
+const NIGHT := {
+	"light_rotation": Vector3(-40.0, -140.0, 0.0),
+	"light_colour": Color(0.6, 0.71, 1.0),
+	"light_energy": 0.65,
+	"sky_top": Color(0.025, 0.04, 0.1),
+	"sky_horizon": Color(0.13, 0.16, 0.28),
+	"ground_horizon": Color(0.09, 0.1, 0.15),
+	"ground_bottom": Color(0.03, 0.03, 0.05),
+	"ambient": Color(0.45, 0.53, 0.78),
+	"ambient_energy": 0.5,
+	"fog": Color(0.1, 0.13, 0.23),
+}
+
+## Night (Dark) or morning (Light).
+var night := true
+
+
 func _ready() -> void:
-	# A low, warm golden sun from the south-west, so the light rakes across
-	# the board and the shadows are long and soft.
-	var sun := get_node_or_null("Sun") as DirectionalLight3D
-	if sun:
-		sun.rotation_degrees = Vector3(-32.0, -140.0, 0.0)
+	set_night(night)
 	_land_state.resize(9)
 	_land_map = make_land_map()
 	_build_ground()
 	_build_placeholder_lands()
 	_build_outer_ring()
 	_push_state()
+
+
+## Lights the world for the night (Dark) or the morning (Light).
+func set_night(on: bool) -> void:
+	night = on
+	var look: Dictionary = NIGHT if on else MORNING
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.rotation_degrees = look.light_rotation
+		sun.light_color = look.light_colour
+		sun.light_energy = look.light_energy
+	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if env_node == null or env_node.environment == null:
+		return
+	var env := env_node.environment
+	env.ambient_light_color = look.ambient
+	env.ambient_light_energy = look.ambient_energy
+	env.fog_light_color = look.fog
+	var sky := env.sky.sky_material as ProceduralSkyMaterial if env.sky else null
+	if sky:
+		sky.sky_top_color = look.sky_top
+		sky.sky_horizon_color = look.sky_horizon
+		sky.ground_horizon_color = look.ground_horizon
+		sky.ground_bottom_color = look.ground_bottom
 
 
 ## The land map: one pixel per metre over the board, red = land / 8. The art

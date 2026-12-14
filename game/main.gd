@@ -135,9 +135,11 @@ func apply_settings() -> void:
 			lobby.open()
 
 
-## Light or Dark, as the Look setting says.
+## Light is the morning and Dark the night, in the menus and in the world.
 func apply_theme() -> void:
-	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme), screens)
+	var dark := XoriaThemeSwitch.is_dark(settings.theme)
+	XoriaUI.apply_theme(dark, screens)
+	world.set_night(dark)
 
 
 func open_settings(return_to: Control) -> void:
