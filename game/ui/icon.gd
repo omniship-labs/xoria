@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE }
 
 var kind := CROSS:
 	set(v):
@@ -92,6 +92,13 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			for y in [-0.6, 0.0, 0.6]:
 				draw_circle(c + Vector2(-r * 0.85, y * r), w * 0.6, col)
 				_cap_line(c + Vector2(-r * 0.4, y * r), c + Vector2(r, y * r), col, w)
+		SHUFFLE:
+			# Two arrows passing each other: another name.
+			for sgn in [-1.0, 1.0]:
+				var y: float = sgn * r * 0.45
+				var tip: Vector2 = c + Vector2(sgn * r, y)
+				_cap_line(c + Vector2(-sgn * r, y), tip, col, w)
+				_cap_line(tip, tip + Vector2(-sgn * r * 0.4, -r * 0.35), col, w)
 
 
 func _cap_line(a: Vector2, b: Vector2, col: Color, w: float) -> void:

@@ -11,6 +11,7 @@ var session: XoriaGameSession
 
 func before_each() -> void:
 	main = MAIN.instantiate()
+	main.ask_name = false # first-open name screen has its own tests
 	add_child_autofree(main)
 	view = main.get_node("PlayView")
 	session = main.session

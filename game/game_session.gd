@@ -34,6 +34,11 @@ var games_played := 0
 var computer_seat := -1
 ## The computer's level (XoriaComputerLevels.Level) when computer_seat is 1.
 var computer_level := 0
+## A friend nearby (play mode 4) on their own device: they sit in seat 1 and
+## this player in seat 0. -1 when nobody plays from another device.
+var friend_seat := -1
+## The friend's name, for the bar and Game over.
+var friend_name := ""
 ## The rule toggles of the current game (XoriaRecord.toggles), kept for a
 ## rematch.
 var toggles := {}
@@ -97,10 +102,23 @@ func play(move: int) -> bool:
 	return true
 
 
+## Picks up a game where it stands (a friend nearby): my_mark is the mark this
+## player has in it. The record is copied, so the session owns its own.
+func resume(rec: XoriaRecord, my_mark: int) -> void:
+	record = XoriaRecord.from_dict(rec.to_dict())
+	toggles = record.toggles.duplicate()
+	seat_marks = [my_mark, R.RING if my_mark == R.CROSS else R.CROSS]
+	first_seat = 0 if my_mark == R.CROSS else 1
+	started.emit(board())
+	if not board().is_over():
+		turn_changed.emit(board())
+
+
 ## Swap rule: whether the player to move may switch sides now. Only between
-## two people on this device for now (the computer doesn't swap).
+## two people on this device for now (the computer and a friend nearby don't
+## swap).
 func can_swap() -> bool:
-	return not is_vs_computer() and board().can_swap()
+	return not is_vs_computer() and not is_nearby() and board().can_swap()
 
 
 ## Switches sides: the marks stay, the players change which mark is theirs, and
@@ -121,12 +139,31 @@ func is_vs_computer() -> bool:
 ## Two people on one device: whatever level was picked before is dropped.
 func set_local() -> void:
 	computer_seat = -1
+	friend_seat = -1
 
 
 ## The computer plays seat 1 at this level from the next start().
 func set_computer(level: int) -> void:
 	computer_seat = 1
 	computer_level = level
+	friend_seat = -1
+
+
+## A friend nearby plays seat 1 from their own device.
+func set_nearby(p_friend_name: String) -> void:
+	computer_seat = -1
+	friend_seat = 1
+	friend_name = p_friend_name
+
+
+func is_nearby() -> bool:
+	return friend_seat >= 0
+
+
+## The friend nearby is to move: picks here wait for their move.
+func is_friend_turn() -> bool:
+	var b := board()
+	return is_nearby() and not b.is_over() and seat_to_move() == friend_seat
 
 
 func is_computer_turn() -> bool:
@@ -135,6 +172,8 @@ func is_computer_turn() -> bool:
 
 
 func can_undo() -> bool:
+	if is_nearby():
+		return false
 	if is_vs_computer():
 		return undo_steps() > 0
 	return record.can_undo()
@@ -145,6 +184,8 @@ func can_undo() -> bool:
 ## move while the computer is still thinking (feature 8). 0 when the person
 ## hasn't moved yet.
 func undo_steps() -> int:
+	if is_nearby():
+		return 0
 	if not is_vs_computer():
 		return 1 if record.can_undo() else 0
 	var moves := board().moves

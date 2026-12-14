@@ -3,12 +3,14 @@ extends Control
 ## New game: who you're playing, who starts and the rule toggles (UX spec,
 ## mockup "New game"). Two players on this device, or the computer (play mode
 ## 2, issue #41) with its level cards, Mirrow among them; a friend nearby
-## (play mode 4) shows but waits. The rule toggles are the same as in Settings
+## (play mode 4) opens its own screen. The rule toggles are the same as in Settings
 ## (Rules for new games) and change them there too; against the computer they
 ## stay off, as its search doesn't play them yet.
 
 signal start_pressed(first_seat: int)
 signal back_pressed
+## A friend nearby: their own screen, with friends close by and saved games.
+signal nearby_pressed
 
 const RULES := [
 	["Most boards wins", "On a draw, whoever won more lands wins", "most_boards_wins"],
@@ -110,8 +112,10 @@ func _init() -> void:
 	who_segments = who.get_meta("segments")
 	who_segments[0].pressed.connect(func() -> void: set_vs_computer(false))
 	who_segments[1].pressed.connect(func() -> void: set_vs_computer(true))
-	who_segments[2].disabled = true
-	who_segments[2].tooltip_text = "Comes with nearby play"
+	who_segments[2].pressed.connect(func() -> void:
+		# The choice stays on this device's players; the friend list opens.
+		who_segments[1 if vs_computer else 0].button_pressed = true
+		nearby_pressed.emit())
 	col.add_child(who)
 	col.add_child(_gap(8))
 

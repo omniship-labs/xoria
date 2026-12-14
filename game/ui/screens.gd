@@ -10,6 +10,14 @@ var menu: XoriaMenuScreen
 var rules: XoriaRulesScreen
 var settings: XoriaSettingsScreen
 var game_over: XoriaGameOverScreen
+## First open: the name friends see.
+var first_open: XoriaNameScreen
+## A friend nearby: friends close by and saved games.
+var nearby: XoriaNearbyScreen
+## The friend in the open game walked out of reach.
+var friend_away: XoriaFriendAwayScreen
+## A friend wants to play: shown over any screen, and over the game.
+var invite: XoriaInviteBanner
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
 var hud: XoriaHud
 var current: Control
@@ -33,14 +41,24 @@ func _init() -> void:
 	rules = XoriaRulesScreen.new()
 	settings = XoriaSettingsScreen.new()
 	game_over = XoriaGameOverScreen.new()
+	first_open = XoriaNameScreen.new()
+	nearby = XoriaNearbyScreen.new()
+	friend_away = XoriaFriendAwayScreen.new()
 	hud = XoriaHud.new()
 	hud.visible = false
 	add_child(hud)
-	for s in [title, new_game, menu, rules, settings, game_over]:
+	for s in all_screens():
 		s.visible = false
 		add_child(s)
+	invite = XoriaInviteBanner.new()
+	add_child(invite)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
 	settings.back_pressed.connect(func() -> void: show_screen(_settings_return))
+
+
+## Every screen that shows one at a time.
+func all_screens() -> Array:
+	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
@@ -62,13 +80,13 @@ func _fit_to_window() -> void:
 	if tall == portrait and is_node_ready():
 		return
 	portrait = tall
-	for s in [title, new_game, menu, rules, settings, game_over, hud]:
+	for s in all_screens() + [hud, invite]:
 		s.set_portrait(tall)
 
 
 ## Shows one screen (or none, for the play view).
 func show_screen(screen: Control) -> void:
-	for s in [title, new_game, menu, rules, settings, game_over]:
+	for s in all_screens():
 		s.visible = s == screen
 	current = screen
 	hud.visible = in_game and (screen == null)
