@@ -4,8 +4,8 @@
 
 VARIANT=_b or VARIANT=_c builds the other two looks, with the same node names, for the game to pick
 from; each uses its own slate picture (textures/slate, slate_b, slate_c). Natural slate colours only.
-Cross: two long split slabs, the second laid across the first. Ring: slates stood on edge in a
-circle like a little drystone wall, moss in the joints. Shape alone tells them apart.
+Cross: two long split slabs, the second laid across the first. Ring: flat slates stacked two
+and three high into a low drystone circle, moss and ferns in the joints. Shape alone tells them apart.
 """
 import json, math, os, random, re, struct, sys
 from pathlib import Path
@@ -35,10 +35,10 @@ def node(name, parent, mesh=None, at=(0, 0, 0)):
     return o
 
 
-def slate(s, length, width, thick, turn, ragged=0.03):
+def slate(s, length, width, thick, turn, ragged=0.03, n=6):
     """One split slab, its base at z 0: slate face on top and bottom, the layered edge on the
     sides. The long edges are ragged, as split slate is."""
-    n = 6  # points along each long edge
+    # n: points along each long edge
     left, right = [], []
     for k in range(n + 1):
         x = -length / 2 + length * k / n
@@ -74,17 +74,27 @@ for i in range(14):
     disc(seam, (math.cos(a) * d, math.sin(a) * d, 0.006), r, r * 0.7, SEAM, rng.choice(MOSS), 7, 0.25, rng.randrange(999))
 node("seam", cross, seam.mesh("seam"))
 
-# Ring: slates stood on edge, leaning a little, in a closed circle.
+# Ring: a low drystone circle. Each piece is a little stack of flat slates, the
+# biggest laid on top as a capstone overhanging a touch, each turned a little.
 ring = node("ring", None)
 COUNT = {"": 12, "_b": 13, "_c": 11}[V]
 for i in range(COUNT):
     a = math.pi / 2 - 2 * math.pi * i / COUNT + rng.uniform(-0.04, 0.04)
     s = Shape()
-    h = rng.uniform(0.42, 0.56)
-    w = 2 * math.pi * 1.18 / COUNT * rng.uniform(1.0, 1.12)
-    # Stood on edge: the slab's length becomes its width, its width its height, and it faces outward.
-    slate(s, w, h, 0.1, Matrix.Rotation(a + math.pi / 2, 3, "Z") @ Matrix.Rotation(math.pi / 2 + math.radians(rng.uniform(-9, 9)), 3, "X"))
-    s.verts = [(x, y, z + h / 2) for x, y, z in s.verts]
+    z = 0.0
+    layers = 4 if rng.random() < 0.55 else 3
+    for k in range(layers):
+        cap = k == layers - 1
+        start = len(s.verts)
+        w = 2 * math.pi * 1.18 / COUNT * (rng.uniform(1.05, 1.15) if cap else rng.uniform(0.85, 1.0))
+        d = rng.uniform(0.5, 0.58) if cap else rng.uniform(0.4, 0.5)
+        t = rng.uniform(0.08, 0.11)
+        turn = Matrix.Rotation(a + math.pi / 2 + math.radians(rng.uniform(-10, 10)), 3, "Z") @ \
+            Matrix.Rotation(math.radians(rng.uniform(-4, 4)), 3, "X")
+        slate(s, w, d, t, turn, ragged=0.025, n=3)
+        jx, jy = rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04)
+        s.verts[start:] = [(x + jx, y + jy, zz + z) for x, y, zz in s.verts[start:]]
+        z += t * 0.95
     node(f"piece_{i}", ring, s.mesh(f"ring{i}"), (1.18 * math.cos(a), 1.18 * math.sin(a), 0))
 seam = Shape()
 for i in range(COUNT * 2):  # moss in the joints and along the foot
