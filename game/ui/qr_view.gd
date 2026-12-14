@@ -1,7 +1,8 @@
 class_name XoriaQrView
 extends Control
 ## Draws a QR code (XoriaQr) as dark squares on a cream card with a quiet
-## border, as on the Can't find them? board.
+## border, as on the Can't find them? board. Always the night colours, so the
+## code stays dark on light in both themes, as scanners expect.
 
 const PAL = preload("res://game/ui/palette.gd")
 ## Light squares around the code, as the standard asks.
@@ -19,7 +20,7 @@ func _draw() -> void:
 	if _modules.is_empty():
 		return
 	var box := StyleBoxFlat.new()
-	box.bg_color = PAL.CREAM
+	box.bg_color = PAL.tokens(true).CREAM
 	box.set_corner_radius_all(16)
 	draw_style_box(box, Rect2(Vector2.ZERO, size))
 	var n := _modules.size() + QUIET * 2
@@ -29,4 +30,4 @@ func _draw() -> void:
 		var row: Array = _modules[y]
 		for x in row.size():
 			if row[x]:
-				draw_rect(Rect2(origin + Vector2(x, y) * cell, Vector2.ONE * cell), PAL.INK)
+				draw_rect(Rect2(origin + Vector2(x, y) * cell, Vector2.ONE * cell), PAL.tokens(true).INK)

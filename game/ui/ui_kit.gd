@@ -8,11 +8,29 @@ extends RefCounted
 const PAL = preload("res://game/ui/palette.gd")
 
 static var _theme: Theme
+## Whether _theme was last coloured for Dark.
+static var _theme_dark := true
+
+
+## Moves the palette, the shared theme and everything under `root` to Light
+## (morning) or Dark (night). Does nothing if the theme is already that one.
+static func apply_theme(dark: bool, root: Node = null) -> void:
+	var from := PAL.tokens(PAL.dark)
+	var to := PAL.tokens(dark)
+	if _theme and _theme_dark != dark:
+		XoriaThemeSwitch.swap_theme(_theme, PAL.tokens(_theme_dark), to)
+		_theme_dark = dark
+	if PAL.dark == dark:
+		return
+	PAL.set_dark(dark)
+	if root:
+		XoriaThemeSwitch.swap_tree(root, from, to)
 
 
 static func theme() -> Theme:
 	if _theme:
 		return _theme
+	_theme_dark = PAL.dark
 	var t := Theme.new()
 	t.default_font = PAL.reading(400)
 	t.default_font_size = 16
@@ -33,6 +51,21 @@ static func theme() -> Theme:
 	focus.draw_center = false
 	t.set_stylebox("focus", "Button", focus)
 	t.set_stylebox("panel", "PanelContainer", glass(28, 30))
+	# Text fields: a soft sunken box, as the tracks of segmented controls.
+	var field := pill(PAL.TRACK, PAL.TRACK_EDGE, 16)
+	field.set_corner_radius_all(14)
+	field.content_margin_top = 10
+	field.content_margin_bottom = 10
+	t.set_stylebox("normal", "LineEdit", field)
+	var field_focus := field.duplicate() as StyleBoxFlat
+	field_focus.border_color = PAL.FOCUS
+	t.set_stylebox("focus", "LineEdit", field_focus)
+	t.set_stylebox("read_only", "LineEdit", field)
+	t.set_color("font_color", "LineEdit", PAL.CREAM)
+	t.set_color("font_placeholder_color", "LineEdit", Color(PAL.MUTED, 0.7))
+	t.set_color("caret_color", "LineEdit", PAL.CREAM)
+	t.set_color("selection_color", "LineEdit", Color(PAL.CROSS, 0.35))
+	t.set_color("font_selected_color", "LineEdit", PAL.CREAM)
 	# Primary buttons: cream pills with dark text.
 	t.set_type_variation("PrimaryButton", "Button")
 	t.set_stylebox("normal", "PrimaryButton", pill(PAL.PRIMARY, PAL.PRIMARY))
@@ -244,6 +277,10 @@ static func logo(size: int = 140, sub_em: float = 0.38) -> Control:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 0)
+	# The wordmark keeps its night colours in both themes: it sits on the
+	# world, not on glass, and its dark glow keeps it readable on a bright sky.
+	col.set_meta(XoriaThemeSwitch.FIXED, true)
+	var night := PAL.tokens(true)
 	var word := RichTextLabel.new()
 	word.bbcode_enabled = true
 	word.fit_content = true
@@ -257,7 +294,8 @@ static func logo(size: int = 140, sub_em: float = 0.38) -> Control:
 	word.add_theme_constant_override("shadow_offset_x", 0)
 	word.add_theme_constant_override("shadow_offset_y", 4)
 	word.text = "[center][color=#%s]X[/color][color=#%s]O[/color][color=#%s]RIA[/color][/center]" % [
-		PAL.CROSS.to_html(false), PAL.RING.to_html(false), PAL.CREAM.to_html(false)]
+		(night.CROSS as Color).to_html(false), (night.RING as Color).to_html(false),
+		(night.CREAM as Color).to_html(false)]
 	word.custom_minimum_size = Vector2(size * 4.2, 0)
 	col.add_child(word)
 	var sub_size := maxi(24, size * 24 / 140)
@@ -266,7 +304,7 @@ static func logo(size: int = 140, sub_em: float = 0.38) -> Control:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_override("font", PAL.spaced(PAL.DISPLAY_FONT, sub_em, sub_size))
 	sub.add_theme_font_size_override("font_size", sub_size)
-	sub.add_theme_color_override("font_color", PAL.CREAM)
+	sub.add_theme_color_override("font_color", night.CREAM)
 	sub.add_theme_constant_override("shadow_outline_size", 14)
 	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
 	col.add_child(sub)
