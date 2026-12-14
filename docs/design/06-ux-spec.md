@@ -11,13 +11,13 @@ Every screen, what it holds, how players move between them, and the states each 
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
 | Menu | Resume, Restart, Rules, Settings, Leave game | Menu |
-| Game over | The winning line of lands, Rematch, Replay, Menu | Game over, with a draw and a player leaving |
+| Game over | The winning line of lands, the scoreboard against this opponent, Rematch, Replay, Menu | Game over, with a draw and a player leaving |
 | First open | What should friends call you?, a playful default name, shuffle, Play | Phone: first open, your name |
 | A friend nearby | Friends nearby by name with Play; Your games with Continue or Away; Can't find them? | Phone: a friend nearby; A friend nearby: tap, play |
 | A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
 | Can't find them? | Your code and QR code; their code and Scan | Phone: can't find them? |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
-| Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, rule toggles, Mirrow's games and Forget | Settings |
+| Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
 | Replay | Step through a finished game | Later |
 
 ## How players move between screens
