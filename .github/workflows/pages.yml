@@ -1,6 +1,6 @@
 # Deploy the GitHub Pages info site through GitHub Actions (no gh-pages branch).
 #
-# MJ, 12 Dec 2026: the info site can go live now, but the playable game is not
+# The info site is live, but the playable game is not
 # hosted anywhere until 1.0.0 (builds ship only as GitHub Releases). So:
 #   /                site/ (pitch, screenshots, press kit, links to source and
 #                    Releases), plus omniship-project.json for the org homepage

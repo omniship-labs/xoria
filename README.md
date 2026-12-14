@@ -1,10 +1,70 @@
 # Xoria: Ultimate Tic Tac Toe
 
-Ultimate tic-tac-toe played across nine lands of one living, painted 3D world, built in Godot 4.7 with GDScript, for omniship-labs.
+[![build](https://github.com/omniship-labs/xoria/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/omniship-labs/xoria/actions/workflows/build.yml)
+[![nightly](https://github.com/omniship-labs/xoria/actions/workflows/nightly.yml/badge.svg)](https://github.com/omniship-labs/xoria/releases)
+[![Code licence: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0-blue)](LICENSE)
+[![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 
-- Start with `AGENTS.md`, then "At a glance" in `docs/design/01-game-design.md`.
-- The work is tracked in GitHub issues: four track labels with an epic each, and one milestone per play mode.
-- Tests: GUT, run headless with `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`. CI runs them on every pull request.
+Ultimate tic-tac-toe played across nine lands of one living, painted 3D world. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
+
+![Xoria title screen](site/screens/title-desktop.png)
+
+> **Status: early development.** Nothing is released yet. Nightly test builds for web, macOS, Windows and Linux are on the [Releases page](https://github.com/omniship-labs/xoria/releases). The game will not be hosted anywhere before 1.0.0.
+
+## The game
+
+Nine small tic-tac-toe boards sit inside one big board. The cell you play in a small board decides which small board your opponent must play in next. Win three small boards in a row to win the game. The full rules are in [`docs/design/01-game-design.md`](docs/design/01-game-design.md).
+
+- **One painted world:** nine lands, each with its own flavour, its own marks and its own way of showing a win.
+- **Computer opponents** with their own personalities, including Mirrow, which learns from your games.
+- **Plays anywhere, offline:** web, desktop and phone first; headsets later.
+
+## Roadmap
+
+Work is planned as five play modes, each a [milestone](https://github.com/omniship-labs/xoria/milestones):
+
+| Play mode | What it adds |
+| --- | --- |
+| 1. Local play | Two players on one device |
+| 2. Against the computer | Computer opponents, from easy to expert, and Mirrow |
+| 3. Explore and photo mode | Wander the world and take pictures |
+| 4. Nearby play | Host or join a game on another device close by |
+| 5. Headsets | Meta Quest, then Apple Vision Pro |
+
+The work is split into four tracks (game, computer players, graphics, audio), each with an epic and a label. See the [project board](https://github.com/orgs/omniship-labs/projects/2) and [`docs/design/08-production-plan.md`](docs/design/08-production-plan.md).
+
+## Build and run from source
+
+1. Install [Godot 4.7](https://godotengine.org/download) (standard build, GDScript only).
+2. Clone this repository and open `project.godot` in Godot, or run it from a terminal:
+
+   ```sh
+   git clone https://github.com/omniship-labs/xoria.git
+   cd xoria
+   godot --path .
+   ```
+
+3. Run the tests (GUT, headless):
+
+   ```sh
+   godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+   ```
+
+Export settings for web, macOS, Windows and Linux are in `export_presets.cfg`.
+
+## Repository layout
+
+| Path | What is there |
+| --- | --- |
+| `core/` | Rules, board, scoreboard, settings and computer players (`core/ai/`), with no scene code |
+| `game/` | Scenes and scripts: camera, world, marks, screens, input, audio |
+| `net/` | Nearby play: transports, lobby, join codes |
+| `assets/` | Game content used at run time: models, textures, fonts, sound |
+| `art/` | Source art: prompts, paintings, Blender files and the scripts that build them |
+| `tests/` | GUT tests and visual screenshot tests (`tests/visual/`) |
+| `docs/design/` | Design documents: rules, art bible, story, technical design, UX and audio |
+| `site/` | The info site |
+| `.github/` | CI workflows and templates |
 
 ## Builds and releases
 
@@ -16,10 +76,25 @@ Everything runs in GitHub Actions on Linux runners; Godot exports web, macOS, Wi
 | Nightly | Daily at 03:00 UTC when main changed, or by hand (`nightly.yml`) | A prerelease on the Releases page with all four builds; the newest 3 are kept |
 | Stable | Push a tag like `v0.1.0` on main (`release.yml`) | A draft Release with all four builds (web zip included). From v1.0.0, publishing it also puts the web build at https://xoria.omniship.dev/play/ |
 
-- All three channels share `build-xoria.yml`. Export settings are in `export_presets.cfg`.
+- All three channels share `build-xoria.yml`.
 - Versions come from tags only: CI stamps `application/config/version` in `project.godot` on every build (test builds read like `0.1.0-dev.42.ab12cd3`).
-- No hosting before 1.0.0 (MJ, 12 Dec 2026): builds ship only as GitHub Releases. The info site in `site/` (pitch, screenshots, press kit, links to source and Releases) deploys to https://xoria.omniship.dev/ through GitHub Actions (`pages.yml`) with `omniship-project.json` for the org homepage, made from `project.config.json`. From v1.0.0 the latest stable web build is added at `/play/`.
-- Every pull request also gets visual tests (`visual.yml`, `tests/visual/`): screenshots of the web build at desktop and phone sizes, base vs head, posted as a PR comment.
-- Builds are unsigned for now: macOS is ad-hoc signed and Windows is unsigned. Signing secrets would go in the `release` and `nightly` environments.
+- Builds ship only as GitHub Releases before 1.0.0. The info site in `site/` (pitch, screenshots, press kit, links to source and Releases) deploys to https://xoria.omniship.dev/ through `pages.yml`, together with `omniship-project.json` for the omniship-labs homepage, made from `project.config.json`.
+- Every pull request also gets visual tests (`visual.yml`): screenshots of the web build at desktop and phone sizes, base against head, posted as a PR comment.
+- Builds are unsigned for now: macOS is ad-hoc signed and Windows is unsigned.
 
-Licensing: the code is AGPL-3.0 (`LICENSE`); art, sound and story are all rights reserved. Details, fonts and the asset record: `LICENSING.md`.
+## Contributing
+
+Bug reports and ideas are welcome in [issues](https://github.com/omniship-labs/xoria/issues). Before a pull request, read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md). To report a security problem, see [`SECURITY.md`](SECURITY.md).
+
+## Licence
+
+- **Code:** [GNU AGPL-3.0](LICENSE).
+- **Art, sound and story:** copyright omniship-labs, all rights reserved.
+- **Fonts and third-party code:** their own open licences.
+- **Name and logo:** "Xoria", its logo and its characters are not licensed for other builds.
+
+The details, the font credits and the asset record are in [`LICENSING.md`](LICENSING.md).
+
+---
+
+Made by [omniship-labs](https://github.com/omniship-labs).
