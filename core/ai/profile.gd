@@ -50,8 +50,15 @@ func learn(record: XoriaRecord, player_side: int) -> bool:
 		return false
 	var state := XoriaAIState.from_board(XoriaBoard.new_game(record.toggles))
 	var played_first := false
-	for mv in record.moves():
-		if state.to_move == player_side:
+	var moves := record.moves()
+	for i in moves.size():
+		var mv := moves[i]
+		# After a swap of sides, the first mark was played by whoever now
+		# plays ring.
+		var mine := state.to_move == player_side
+		if i == 0 and final.swapped:
+			mine = not mine
+		if mine:
 			if not played_first:
 				_bump(first_moves, mv)
 			elif state.sent_to == R.ANY_LAND:
