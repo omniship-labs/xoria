@@ -92,7 +92,10 @@ centres = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
 HEIGHTS = [7.0, 8.0, 6.4, 5.2, 6.0, 4.6, 2.8, 3.6, 2.2]  # each field's pillar, field_0 to field_8
 for i, (x, y) in enumerate(centres):
     e = bpy.data.objects.new(f"field_{i}", None)
-    e.location = (x, y, HEIGHTS[i])
+    # The empties stay on the ground, as docs/import-format.md and tests/test_land_art.gd
+    # require today; each carries its stack's height as an extra for #185 to read.
+    e.location = (x, y, 0)
+    e["field_height"] = HEIGHTS[i]
     scene.collection.objects.link(e)
 
 # The ground: one painted picture, flat: turf fields and slate-slab paths.
@@ -499,7 +502,7 @@ bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(art, "models/cliff_falls.blend"), compress=True, relative_remap=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(repo, "assets/art/cliff_falls/cliff_falls.glb"), export_format="GLB",
                           export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
-                          export_lights=False)
+                          export_lights=False, export_extras=True)
 
 # Previews: the play view's slant, the view from straight above, and a low painting view.
 nav_object.hide_render = True
