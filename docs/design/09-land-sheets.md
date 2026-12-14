@@ -182,11 +182,11 @@ Thin blue smoke rises from the camp.
 - **Concept sketch:** low across the red sand at sunset, the Old Engine half-buried behind, its chimney smoking, Wexa up a ladder with a spanner, two patched-up buggies with tall flags racing past in a trail of dust, Ondo welding in a shower of sparks, a tinker asleep in a hammock strung between two broken columns, a dust devil spinning in the distance, and a lizard on a warm gear.
 - **Story:** the tinkerers' grandparents built engines to win the giants' favour, and the engines burned the ground to dust. Now the tinkerers dig the old machines out one bolt at a time and make them do something useful, or at least something loud. When the giants' board came down in the wastes, Wexa walked round it twice, tapped it, and asked what it ran on.
 
-**Signature place, the Old Engine:** one huge old engine half-buried in the dunes at the north-west, tilted, with great rusted wheels, pipes and a tall crooked chimney. The tinkerers have turned it into their workshop: doors cut into its side, a crane on its back, lamps in its windows and lines of washing between its pipes. From high above, its chimney's thin smoke and the ring of tracks round it are how you find the rust wastes on the map.
+**Signature place, the Old Engine:** one huge old engine half-buried in the dunes at the north-west, tilted, with great rusted wheels, pipes and a tall crooked chimney. Decision (14 Dec): the engine is kept from the first concepts and is always being hacked at and fixed: tinkerers swarm over it with spanners, welders and ropes, panels hang open and a wheel is half off. They have also turned it into their workshop: doors cut into its side, a crane on its back, lamps in its windows and lines of washing between its pipes. From high above, its chimney's thin smoke and the ring of tracks round it are how you find the rust wastes on the map.
 
 **Light:** low warm sun from the west through hazy dust, so the air glows orange and every column and engine throws a long purple shadow. When a field is chosen, the dust clears over it for a moment and a clean shaft of sun lands on it. Welding sparks and the workshop lamps are the land's small bright accents.
 
-**Fields:** nine squares of hard-packed red sand, swept smooth, edged with low walls of salvaged stone blocks and welded scrap plates, and kept clear in the middle for the marks. The grid lines are paths of cracked old flagstones half-covered in drifting sand. Broken stone columns and half-buried engine parts stand where the paths cross.
+**Fields:** nine squarish patches of hard-packed red sand over the rolling dunes, swept smooth, edged with low walls of salvaged stone blocks and welded scrap plates, and kept clear in the middle for the marks. The grid lines are paths of cracked old flagstones half-covered in drifting sand. Broken stone columns and half-buried engine parts stand where the paths cross. Decision (14 Dec): the land is shaped by real dunes, so it reads in 3D: tall red dunes roll round the board and between it and the engine, with sand spilling over the outer walls. The fields need only be squarish, not flat: they lie over the dunes on slopes, hollows and low crests, and each mark tilts to sit on its field.
 
 **Borders:**
 
@@ -214,7 +214,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** hot wind, creaking metal, a far-off engine revving, welding hiss, scrap clanging, spanner wind chimes, a buggy horn, crows.
 
-**Marks:** natural colours only, no paint or glow. A cross of two rusted iron girders laid across each other and bolted where they cross; a ring of broken stone column drums set in a circle and bound by a welded iron band. Three variants each, picked at random. The great mark on a win is a tall cross or ring of stacked girders and column drums; the tinkerers bolt on a chimney and it puffs a smoke ring.
+**Marks:** natural colours only, no paint or glow. Decision (14 Dec): a cross is two big rusted pipes, one fallen at an angle across the other; a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
 
 **At ground level:** ripples in the red sand, cracked flagstones, flaking rust with bright metal showing through at worn edges, bolts and rivets, sun-bleached stone with old carvings, dry tufts of grass. **In Ultra on desktop:** heat shimmer over the sand, light scattering in the dust, glints on worn chrome.
 
