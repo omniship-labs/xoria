@@ -7,14 +7,17 @@ const R = preload("res://core/rules.gd")
 const L = XoriaComputerLevels.Level
 const MAIN := preload("res://game/main.tscn")
 const PROFILE := "user://test_mirrow_profile.json"
+const SETTINGS := "user://test_vs_computer_settings.cfg"
 
 
 func before_each() -> void:
 	DirAccess.remove_absolute(PROFILE)
+	DirAccess.remove_absolute(SETTINGS)
 
 
 func after_all() -> void:
 	DirAccess.remove_absolute(PROFILE)
+	DirAccess.remove_absolute(SETTINGS)
 
 
 # --- The session -----------------------------------------------------------------
@@ -72,6 +75,68 @@ func test_local_undo_is_still_one_move() -> void:
 	s.play(R.move_of(4, 0))
 	s.undo()
 	assert_eq(s.record.move_count(), 1)
+
+
+func _vs_computer_swap(first_seat: int) -> XoriaGameSession:
+	var s := XoriaGameSession.new()
+	s.set_computer(L.BEGINNER)
+	s.start(first_seat, {"swap_rule": true})
+	return s
+
+
+func test_you_may_swap_when_the_computer_opens() -> void:
+	var s := _vs_computer_swap(1)
+	assert_false(s.can_swap(), "not before the first cross")
+	s.play(R.move_of(4, 4)) # the computer
+	assert_true(s.can_swap(), "your turn, right after the first cross")
+	assert_true(s.swap())
+	assert_eq(s.seat_marks, [R.CROSS, R.RING] as Array[int], "you take the cross")
+	assert_true(s.is_computer_turn(), "the computer, now ring, moves next")
+	assert_eq(s.undo_steps(), 1, "Undo takes back your swap")
+	s.play(R.move_of(4, 0)) # the computer, as ring
+	assert_eq(s.undo_steps(), 2, "your swap and its answer")
+	s.undo()
+	assert_eq(s.record.move_count(), 1)
+	assert_false(s.board().swapped)
+	assert_eq(s.seat_marks, [R.RING, R.CROSS] as Array[int])
+	assert_true(s.can_swap(), "you may choose again")
+
+
+func test_the_computer_swaps_only_on_its_turn() -> void:
+	var s := _vs_computer_swap(0)
+	s.play(R.move_of(4, 4)) # you
+	assert_false(s.can_swap(), "the swap is the computer's choice now")
+	assert_false(s.swap())
+	assert_true(s.computer_swap())
+	assert_eq(s.seat_marks, [R.RING, R.CROSS] as Array[int], "it took the cross")
+	assert_false(s.is_computer_turn(), "you, now ring, move next")
+	assert_false(s.computer_swap(), "once only")
+	assert_eq(s.undo_steps(), 2, "Undo takes back its swap and your opening")
+	s.undo()
+	assert_eq(s.record.move_count(), 0)
+	assert_eq(s.seat_marks, [R.CROSS, R.RING] as Array[int])
+	assert_false(s.is_computer_turn())
+
+
+func test_after_its_swap_undo_goes_back_to_your_last_move() -> void:
+	var s := _vs_computer_swap(0)
+	s.play(R.move_of(4, 4)) # you
+	s.computer_swap()
+	s.play(R.move_of(4, 0)) # you, now ring
+	s.play(R.move_of(0, 4)) # the computer, now cross
+	assert_eq(s.undo_steps(), 2)
+	s.undo()
+	assert_eq(s.record.move_count(), 1)
+	assert_true(s.board().swapped, "its swap stays")
+
+
+func test_two_people_still_swap() -> void:
+	var s := XoriaGameSession.new()
+	s.start(0, {"swap_rule": true})
+	s.play(40)
+	assert_true(s.can_swap())
+	assert_false(s.computer_swap(), "no computer here")
+	assert_true(s.swap())
 
 
 # --- The computer's turns ----------------------------------------------------------
@@ -181,15 +246,69 @@ func test_a_new_position_restarts_the_search() -> void:
 	t.cancel()
 
 
+func test_the_computer_swaps_after_a_middle_opening() -> void:
+	var s := XoriaGameSession.new()
+	s.set_computer(L.STRONG)
+	var t := XoriaComputerTurn.new(s)
+	t.min_think_ms = 0
+	t.budget_override_ms = 20
+	t.use_thread = false
+	t.profile_path = PROFILE
+	t.new_game(7)
+	s.start(0, {"swap_rule": true})
+	s.play(R.move_of(4, 0))
+	assert_eq(t.update(false), -1, "it waits for the view to settle")
+	assert_false(s.board().swapped)
+	assert_eq(t.update(true), -1, "a swap is not a move")
+	assert_true(s.board().swapped)
+	assert_false(s.is_computer_turn(), "your turn, as ring")
+	assert_null(t.task, "nothing to think about")
+
+
+func test_the_computer_answers_any_other_opening() -> void:
+	var t := _turn(L.STRONG, 0, 20)
+	t.session.start(0, {"swap_rule": true})
+	t.session.play(R.move_of(0, 4))
+	var mv := _run(t)
+	assert_true(mv >= 0, "it answers instead of swapping")
+	assert_false(t.session.board().swapped)
+
+
+func test_the_computer_plays_with_every_toggle_on() -> void:
+	var t := _turn(L.CASUAL, 0, 5)
+	t.session.start(0, {"open_won_boards": true, "most_boards_wins": true, "swap_rule": true})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 151
+	var s := t.session
+	var guard := 0
+	while not s.board().is_over() and guard < 200:
+		guard += 1
+		if s.is_computer_turn():
+			var before := s.record.move_count()
+			for f in 2000:
+				t.update(true)
+				if not s.is_computer_turn() or s.record.move_count() != before:
+					break
+			assert_false(s.is_computer_turn() and s.record.move_count() == before,
+				"the computer moved or swapped")
+		else:
+			var legal := s.board().legal_moves()
+			s.play(legal[rng.randi_range(0, legal.size() - 1)])
+	assert_true(s.board().is_over(), "the game ends")
+
+
 # --- In the game -------------------------------------------------------------------
 
 var main: Node
 
 
-func _start_main(level: int, first_seat: int) -> void:
+func _start_main(level: int, first_seat: int, toggles: Dictionary = {}) -> void:
 	main = MAIN.instantiate()
 	main.ask_name = false # first-open name screen has its own tests
+	main.settings_path = SETTINGS
 	add_child_autofree(main)
+	for key in toggles:
+		main.settings.set_value(key, toggles[key])
 	main.rig.flights_enabled = false
 	main.computer.min_think_ms = 0
 	main.computer.budget_override_ms = 20
@@ -200,6 +319,22 @@ func _start_main(level: int, first_seat: int) -> void:
 	ng.set_level(level)
 	main.screens.show_screen(ng)
 	ng.start_pressed.emit(first_seat)
+
+
+func test_swap_sides_against_the_computer() -> void:
+	_start_main(L.BEGINNER, 1, {"swap_rule": true})
+	var hud: XoriaHud = main.screens.hud
+	assert_true(main.session.board().swap_rule, "the toggle reaches computer games")
+	_frames(50)
+	assert_eq(main.session.record.move_count(), 1, "the computer opened")
+	main.play_view.release_hold()
+	main.refresh_hud()
+	assert_true(hud.swap_button.visible, "you may swap after its first cross")
+	hud.swap_button.pressed.emit()
+	assert_eq(main.session.seat_marks, [R.CROSS, R.RING] as Array[int], "you took the cross")
+	assert_false(hud.swap_button.visible, "once only")
+	_frames(50)
+	assert_eq(main.session.record.move_count(), 2, "the computer answered as ring")
 
 
 func _frames(n: int) -> void:

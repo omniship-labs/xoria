@@ -14,6 +14,9 @@ extends RefCounted
 ## sliced web search carries on with the next update(), so thinking resumes
 ## where it was.
 ##
+## With the swap rule on, the computer may switch sides after the person's
+## first cross (XoriaComputerPlayer.wants_swap); the person then plays ring.
+##
 ## Mirrow (feature 9) learns from every finished game against the computer,
 ## whatever the level, and its profile stays in the save folder on the device.
 
@@ -120,6 +123,12 @@ func update(may_place: bool) -> int:
 		cancel()
 		return -1
 	var b := session.board()
+	# Swap rule: right after the first cross, the computer may take it
+	# instead of answering. It decides once the view has settled.
+	if task == null and b.can_swap() and player.wants_swap(b):
+		if may_place:
+			session.computer_swap()
+		return -1
 	if task == null or _task_moves != b.moves:
 		_start(b)
 	if not task.poll():

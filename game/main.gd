@@ -164,10 +164,10 @@ func show_title() -> void:
 	screens.show_screen(screens.title)
 
 
-## The rule toggles for a new game: the settings' between two people; all off
-## against the computer, whose search doesn't play them yet.
+## The rule toggles for a new game, from the settings (the computer plays them
+## too).
 func rule_toggles() -> Dictionary:
-	return {} if session.is_vs_computer() else settings.rule_toggles()
+	return settings.rule_toggles()
 
 
 func start_game(first_seat: int, toggles: Dictionary = {}) -> void:

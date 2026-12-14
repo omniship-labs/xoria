@@ -4,8 +4,8 @@ extends Control
 ## mockup "New game"). Two players on this device, or the computer (play mode
 ## 2, issue #41) with its level cards, Mirrow among them; a friend nearby
 ## (play mode 4) opens its own screen. The rule toggles are the same as in Settings
-## (Rules for new games) and change them there too; against the computer they
-## stay off, as its search doesn't play them yet.
+## (Rules for new games) and change them there too, for games between two
+## people and against the computer alike.
 
 signal start_pressed(first_seat: int)
 signal back_pressed
@@ -17,7 +17,6 @@ const RULES := [
 	["Open won boards", "A won land stays open until it is full", "open_won_boards"],
 	["Swap rule", "After the first cross, the other player may swap sides", "swap_rule"],
 ]
-const RULES_LATER_VS_COMPUTER := "Not against the computer yet"
 
 ## The level cards: name, line under it, and the level.
 const LEVELS := [
@@ -387,14 +386,13 @@ func first_seat() -> int:
 	return _first_seat if _first_seat >= 0 else randi() % 2
 
 
-## The rule switches follow the settings; against the computer they show off
-## and wait.
+## The rule switches follow the settings, whoever you play.
 func _show_rules() -> void:
 	for key in rule_switches:
 		var sw: XoriaSwitch = rule_switches[key]
-		sw.disabled = vs_computer
-		sw.on = not vs_computer and settings != null and bool(settings.get(key))
-		sw.tooltip_text = RULES_LATER_VS_COMPUTER if vs_computer else _rule_name(key)
+		sw.disabled = false
+		sw.on = settings != null and bool(settings.get(key))
+		sw.tooltip_text = _rule_name(key)
 
 
 static func _rule_name(key: String) -> String:
