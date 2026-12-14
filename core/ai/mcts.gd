@@ -151,10 +151,11 @@ func _rollout_move() -> int:
 		land = _random_bit(_state.playable_lands())
 	var empty := _state.empty_fields(land)
 	# Take the land when the move is there: random games that miss free lands
-	# say little about a position.
+	# say little about a position. A land already won (open won boards) has
+	# nothing left to take.
 	var mine: int = _state.cross[land] if _state.to_move == R.CROSS else _state.ring[land]
 	var takes: int = XoriaAIState.completions[mine] & empty
-	if takes:
+	if takes and _state.land_owner[land] == R.NONE:
 		return land * 9 + _random_bit(takes)
 	return land * 9 + _random_bit(empty)
 

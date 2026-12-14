@@ -48,7 +48,7 @@ func learn(record: XoriaRecord, player_side: int) -> bool:
 	var final := record.board()
 	if not final.is_over():
 		return false
-	var state := XoriaAIState.from_board(XoriaBoard.new_game())
+	var state := XoriaAIState.from_board(XoriaBoard.new_game(record.toggles))
 	var played_first := false
 	for mv in record.moves():
 		if state.to_move == player_side:
