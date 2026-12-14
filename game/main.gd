@@ -44,9 +44,15 @@ var nearby_match: XoriaNearbyMatch
 
 func _ready() -> void:
 	play_view.attach(session)
+	settings = XoriaSettings.load_from(settings_path)
+	# Build the screens in the chosen theme, so nothing changes colour at launch.
+	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme))
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
-	settings = XoriaSettings.load_from(settings_path)
+	# System follows the device when it moves between light and dark.
+	DisplayServer.set_system_theme_change_callback(func() -> void:
+		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
+			apply_theme())
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
 	_setup_nearby()
 	settings.changed.connect(apply_settings)
@@ -122,10 +128,16 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	XoriaAudioLevels.apply(settings)
+	apply_theme()
 	if lobby.player_name != settings.player_name:
 		lobby.player_name = settings.player_name
 		if _visible_nearby:
 			lobby.open()
+
+
+## Light or Dark, as the Look setting says.
+func apply_theme() -> void:
+	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme), screens)
 
 
 func open_settings(return_to: Control) -> void:
