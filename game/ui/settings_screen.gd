@@ -17,6 +17,9 @@ const FORGET_SURE := "Tap again to forget"
 
 var settings: XoriaSettings
 
+## The name friends nearby see.
+var name_edit: LineEdit
+
 var back_button: Button
 var theme_segments: Array[Button] = []
 var reduced_motion_switch: XoriaSwitch
@@ -79,6 +82,7 @@ func _init() -> void:
 	_left = _column()
 	_right = _column()
 
+	_build_you()
 	_build_look()
 	_build_sound()
 	_build_rules()
@@ -139,6 +143,36 @@ func _row(rows: VBoxContainer) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 18)
 	pad.add_child(row)
 	return row
+
+
+## The name friends nearby see; saved when the player presses Enter or moves on.
+## An empty name puts the saved one back.
+func _build_you() -> void:
+	var rows := card(_left, "You")
+	var row := _row(rows)
+	var l := XoriaUI.label("Your name", 16, XoriaPalette.CREAM, 600)
+	l.custom_minimum_size = Vector2(120, 0)
+	row.add_child(l)
+	name_edit = LineEdit.new()
+	name_edit.max_length = XoriaPlayerNames.MAX_LENGTH
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.custom_minimum_size = Vector2(0, 44)
+	name_edit.tooltip_text = "Your name"
+	name_edit.text_submitted.connect(func(_t: String) -> void: _save_name())
+	name_edit.focus_exited.connect(_save_name)
+	row.add_child(name_edit)
+
+
+func _save_name() -> void:
+	if _filling or settings == null:
+		return
+	var n := XoriaPlayerNames.clean(name_edit.text)
+	if n.is_empty():
+		name_edit.text = settings.player_name
+		return
+	name_edit.text = n
+	if n != settings.player_name:
+		settings.set_value("player_name", n)
 
 
 func _build_look() -> void:
@@ -303,6 +337,7 @@ func set_portrait(on: bool) -> void:
 func show_settings(s: XoriaSettings) -> void:
 	settings = s
 	_filling = true
+	name_edit.text = s.player_name
 	for i in theme_segments.size():
 		theme_segments[i].button_pressed = i == s.theme
 	reduced_motion_switch.on = s.reduced_motion

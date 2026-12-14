@@ -10,6 +10,8 @@ var menu: XoriaMenuScreen
 var rules: XoriaRulesScreen
 var settings: XoriaSettingsScreen
 var game_over: XoriaGameOverScreen
+## First open: the name friends see.
+var first_open: XoriaNameScreen
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
 var hud: XoriaHud
 var current: Control
@@ -33,10 +35,11 @@ func _init() -> void:
 	rules = XoriaRulesScreen.new()
 	settings = XoriaSettingsScreen.new()
 	game_over = XoriaGameOverScreen.new()
+	first_open = XoriaNameScreen.new()
 	hud = XoriaHud.new()
 	hud.visible = false
 	add_child(hud)
-	for s in [title, new_game, menu, rules, settings, game_over]:
+	for s in [title, new_game, menu, rules, settings, game_over, first_open]:
 		s.visible = false
 		add_child(s)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
@@ -62,13 +65,13 @@ func _fit_to_window() -> void:
 	if tall == portrait and is_node_ready():
 		return
 	portrait = tall
-	for s in [title, new_game, menu, rules, settings, game_over, hud]:
+	for s in [title, new_game, menu, rules, settings, game_over, first_open, hud]:
 		s.set_portrait(tall)
 
 
 ## Shows one screen (or none, for the play view).
 func show_screen(screen: Control) -> void:
-	for s in [title, new_game, menu, rules, settings, game_over]:
+	for s in [title, new_game, menu, rules, settings, game_over, first_open]:
 		s.visible = s == screen
 	current = screen
 	hud.visible = in_game and (screen == null)
