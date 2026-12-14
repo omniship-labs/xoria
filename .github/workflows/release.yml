@@ -7,7 +7,7 @@
 #
 # Nothing goes public until you edit and publish that draft. Publishing it
 # starts pages.yml; from v1.0.0 on, that puts the web build at
-# https://omniship.dev/xoria/play/ (before 1.0.0 the game isn't hosted anywhere).
+# https://xoria.omniship.dev/play/ (before 1.0.0 the game isn't hosted anywhere).
 name: Release stable
 
 on:
@@ -92,7 +92,7 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
-            Web build: xoria-*-web.zip below (from v1.0.0 it is also playable at https://omniship.dev/xoria/play/).
+            Web build: xoria-*-web.zip below (from v1.0.0 it is also playable at https://xoria.omniship.dev/play/).
 
             Desktop builds are unsigned: on macOS, right-click Xoria and choose Open the first time; on Windows, choose More info, then Run anyway.
           files: dist/*
