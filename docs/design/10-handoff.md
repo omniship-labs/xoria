@@ -59,6 +59,8 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 11 Dec | A pirate cove whose raft fields sway on the waves |
 | 11 Dec | Each handoff document gets its own tab |
 | 11 Dec | One shared painterly style in the manner of fantasy concept art, with a light flavour for each land, because nine full styles made the map look patchy |
+| 13 Dec | Pine wood fields are dirt, with mossy ways between them, so the grid reads at a glance (MJ) |
+| 13 Dec | Marks keep their land's natural colour, with no blue or amber paint or glow: the cross and ring shapes are enough to tell them apart (MJ) |
 | 11 Dec | Headsets come after the first release with no rework or engine change, in the order Meta Quest, Apple Vision Pro, phone AR |
 | 11 Dec | Explore mode in the first release: drone flight low or high, no walking, with a photo mode; every land polished at ground level |
 | 11 Dec | A desktop Ultra setting for ray tracing, on top of a look that works without it |
@@ -88,6 +90,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 12 Dec | project.config.json is the editable source of the project's facts, and the web deploy writes omniship-project.json next to the export for the org homepage, as murmur and envdock do |
 | 12 Dec | The drone flight dips to villager eye height (about 2 to 3 m) and flies level to the next land so you see it as the people living there do, then rises and turns to look straight down: about 3 s between neighbours and 4 s corner to corner, a tap eases it into its stop, it glides to rest on the play view with no snap, and each land may give its own route once its model exists |
 | 12 Dec | Player colours are cross #55c8ff (sky blue) and ring #ffa04d (amber), from the mockups canvas |
+| 13 Dec | The autumn grove is replaced by jungle falls: a dense jungle with a tall mountain and a tall waterfall (MJ) |
 | 14 Dec | Nearby play has no Host or Join step. Everyone on the A friend nearby screen can be seen by friends close by: you tap a friend's name, they accept, and the game starts. No screen names the link (Wi-Fi, Bluetooth, network, address or browser), and the screens carry no explanations beyond a one-line hint |
 | 14 Dec | Each player chooses a name the first time the game opens, with a playful default they can shuffle or change. Device names are not used, because phones and browsers don't reliably share them |
 | 14 Dec | Several nearby games can be in progress at once. When a friend goes away the game is saved on both devices and resumes when they return; meanwhile the player is free to start other games. A player can ping a friend who is close by, to pick up a shared game or start a new one |
