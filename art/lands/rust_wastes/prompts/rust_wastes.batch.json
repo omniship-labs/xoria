@@ -63,6 +63,26 @@
    "view": "slant",
    "frame": "scene",
    "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Tall rolling red sand dunes with sharp wind-carved crests rise all round, and the dunes run right through the board: nine squarish fields of swept red sand in a 3 by 3 grid laid over the rolling dunes, some on gentle dune slopes, some in hollows, some on low crests, each tilted with the sand beneath it, edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, with low wind-carved dune ridges between the fields as the grid lines, crossed by short flagstone steps and plank walkways, so the whole board rolls up and down in 3D. Broken stone columns and rusty gears stand where the paths cross. Behind the board, on a dune slope, a huge old engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, and it is being repaired: many small cheerful tinkerers in goggles swarm over it with spanners and ropes, one welding in a shower of sparks, one up a ladder, side panels hanging open, one big wheel half off on a crane. Two patched-up buggies with tall flags race over a dune crest in a trail of dust. At the back, sparse dry pines and stacked logs lead to a green pine forest. On the right, scrap fences turn into green hedges. In the foreground the dunes give way to dark earth and white almond blossom."
+  },
+  {
+   "name": "rw-concept-rolling",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Rolling red sand dunes run right through the board: nine squarish fields of swept smooth red sand in a 3 by 3 grid lie over the dunes, some on slopes, some in hollows, some on crests, each edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, with low wind-carved dune ridges between them and broken stone columns where they meet. Behind the board on a dune a huge old rusted engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, being repaired by small cheerful tinkerers in goggles with spanners, ladders and a welder throwing sparks, panels hanging open. A patched-up buggy with a tall flag races over a dune crest in a trail of dust. Sparse dry pines and stacked logs on the far dunes at the back. White almond blossom at the front left corner.",
+   "init": "xoria_rw_layout.png",
+   "denoise": 0.65
+  },
+  {
+   "name": "rw-concept-rolling-loose",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Rolling red sand dunes run right through the board: nine squarish fields of swept smooth red sand in a 3 by 3 grid lie over the dunes, some on slopes, some in hollows, some on crests, each edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, with low wind-carved dune ridges between them and broken stone columns where they meet. Behind the board on a dune a huge old rusted engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, being repaired by small cheerful tinkerers in goggles with spanners, ladders and a welder throwing sparks, panels hanging open. A patched-up buggy with a tall flag races over a dune crest in a trail of dust. Sparse dry pines and stacked logs on the far dunes at the back. White almond blossom at the front left corner.",
+   "init": "xoria_rw_layout.png",
+   "denoise": 0.75
   }
  ]
 }
