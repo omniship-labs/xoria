@@ -91,6 +91,38 @@ def wordmark_file(on_dark, tagline):
     return svg(w + 2 * pad, h + pad, body, "Xoria, Ultimate Tic Tac Toe" if tagline else "Xoria")
 
 
+def title_wordmark():
+    """The title screen's wordmark, as set on the canvas mockup: XORIA in Almendra Bold at
+    140 px with 0.06 em tracking, the X and O in the bright player colours and RIA in cream,
+    then 14 px below its line ULTIMATE TIC TAC TOE in Almendra Bold at 24 px, 0.38 em apart,
+    at 92% opacity. Units are the mockup's pixels."""
+    pad, size, tsize = 40, 140.0, 24.0
+    upm = ALMENDRA["head"].unitsPerEm
+    asc, desc = ALMENDRA["hhea"].ascent / upm, -ALMENDRA["hhea"].descent / upm
+
+    def line_base(top, px, line_height):
+        # Where a browser puts the baseline in a line box of this height.
+        return top + (line_height - (asc + desc) * px) / 2 + asc * px
+
+    cols = [CROSS, RING, CREAM, CREAM, CREAM]
+    parts, x = [], 0.0
+    base = line_base(pad, size, size)
+    for ch, col in zip("XORIA", cols):
+        d, nx = glyphs(ALMENDRA, ch, size, x, base)
+        parts.append((d, col))
+        x = nx + 0.06 * size
+    width = x - 0.06 * size
+    td, tw = glyphs(ALMENDRA, "ULTIMATE TIC TAC TOE", tsize, 0, 0, 0.38)
+    tbase = line_base(pad + size + 14, tsize, tsize * 1.2)
+    W = max(width, tw) + 2 * pad
+    off = (W - width) / 2
+    body = "".join(f'<path transform="translate({off:.2f} 0)" fill="{c}" d="{d}"/>' for d, c in parts)
+    body += (f'<path transform="translate({(W - tw) / 2:.2f} {tbase:.2f})" fill="{CREAM}" '
+             f'fill-opacity="0.92" d="{td}"/>')
+    H = pad + size + 14 + tsize * 1.2 + pad
+    return svg(W, H, body, "Xoria, Ultimate Tic Tac Toe")
+
+
 def icon(simple=False):
     """App icon: the ring and the cross on warm dark glass. simple drops the rim for 16 to 32 px."""
     b = ['<defs><linearGradient id="xoria-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2118"/>'
@@ -137,6 +169,7 @@ def main():
         "wordmark-on-dark.svg": wordmark_file(True, True),
         "wordmark-name-on-light.svg": wordmark_file(False, False),
         "wordmark-name-on-dark.svg": wordmark_file(True, False),
+        "title-wordmark.svg": title_wordmark(),
         "icon.svg": icon(),
         "icon-small.svg": icon(simple=True),
         "social-preview.svg": social(),

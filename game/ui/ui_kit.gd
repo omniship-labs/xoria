@@ -270,45 +270,9 @@ static func centred_panel(parent: Control, min_width: float = 380) -> VBoxContai
 	return col
 
 
-## The Xoria wordmark: XORIA with the X in the cross colour and the O in the
-## ring colour, a soft dark glow, and ULTIMATE TIC TAC TOE under it.
-static func logo(size: int = 140, sub_em: float = 0.38) -> Control:
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 0)
-	# The wordmark keeps its night colours in both themes: it sits on the
-	# world, not on glass, and its dark glow keeps it readable on a bright sky.
-	col.set_meta(XoriaThemeSwitch.FIXED, true)
-	var night := PAL.tokens(true)
-	var word := RichTextLabel.new()
-	word.bbcode_enabled = true
-	word.fit_content = true
-	word.scroll_active = false
-	word.autowrap_mode = TextServer.AUTOWRAP_OFF
-	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	word.add_theme_font_override("normal_font", PAL.spaced(PAL.DISPLAY_FONT_BOLD, 0.06, size))
-	word.add_theme_font_size_override("normal_font_size", size)
-	word.add_theme_constant_override("shadow_outline_size", 28)
-	word.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
-	word.add_theme_constant_override("shadow_offset_x", 0)
-	word.add_theme_constant_override("shadow_offset_y", 4)
-	word.text = "[center][color=#%s]X[/color][color=#%s]O[/color][color=#%s]RIA[/color][/center]" % [
-		(night.CROSS as Color).to_html(false), (night.RING as Color).to_html(false),
-		(night.CREAM as Color).to_html(false)]
-	word.custom_minimum_size = Vector2(size * 4.2, 0)
-	col.add_child(word)
-	var sub_size := maxi(24, size * 24 / 140)
-	var sub := Label.new()
-	sub.text = "ULTIMATE TIC TAC TOE"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_override("font", PAL.spaced(PAL.DISPLAY_FONT, sub_em, sub_size))
-	sub.add_theme_font_size_override("font_size", sub_size)
-	sub.add_theme_color_override("font_color", night.CREAM)
-	sub.add_theme_constant_override("shadow_outline_size", 14)
-	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
-	col.add_child(sub)
-	return col
+## The title wordmark (see XoriaLogo). `size` is the height of the letters.
+static func logo(size: int = 140, _sub_em: float = 0.38) -> Control:
+	return XoriaLogo.new(size)
 
 
 ## A dark wash at the top and bottom of the screen, so the UI reads over the

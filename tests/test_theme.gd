@@ -109,10 +109,14 @@ func test_the_logo_keeps_its_colours() -> void:
 	var main := _main()
 	await wait_frames(2)
 	main.settings.set_value("theme", XoriaSettings.ThemeChoice.LIGHT)
-	var logos: Array = main.screens.title.find_children("*", "Label", true, false).filter(
-		func(l: Label) -> bool: return l.text == "ULTIMATE TIC TAC TOE")
-	assert_eq(logos.size(), 1)
-	assert_eq((logos[0] as Label).get_theme_color("font_color"), XoriaThemeTokens.DARK.CREAM)
+	var logo: Control = main.screens.title.find_child("Logo", true, false)
+	assert_not_null(logo)
+	assert_true(logo.has_meta(XoriaThemeSwitch.FIXED))
+	var word: TextureRect = logo.get_node("Wordmark")
+	# The wordmark is the brand art itself, never tinted by the theme.
+	assert_eq(word.self_modulate, Color.WHITE)
+	assert_eq(word.modulate, Color.WHITE)
+	assert_gt(word.texture.get_width(), 0)
 
 
 # --- Sky: the real sun and moon -------------------------------------------------

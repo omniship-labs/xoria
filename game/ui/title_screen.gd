@@ -20,10 +20,13 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
+	add_child(_title_wash())
 	var top := MarginContainer.new()
 	_top = top
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.add_theme_constant_override("margin_top", 56)
+	# The wordmark art has 40 px of room round its letters for the shadow, so
+	# the letters start 56 px down, as on the mockup.
+	top.add_theme_constant_override("margin_top", 16)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
 	top.add_child(XoriaUI.logo(140))
@@ -66,10 +69,41 @@ func set_portrait(on: bool) -> void:
 		c.queue_free()
 		_top.remove_child(c)
 	_top.add_child(XoriaUI.logo(76, 0.14) if on else XoriaUI.logo(140))
-	_top.add_theme_constant_override("margin_top", 72 if on else 56)
+	_top.add_theme_constant_override("margin_top", 44 if on else 16)
 	_bottom.add_theme_constant_override("margin_bottom", 40 if on else 48)
 	play_button.custom_minimum_size.x = 150 if on else 168
 	_explore.custom_minimum_size.x = 112 if on else 140
+
+
+## The mockup's soft dark pool behind the wordmark: an ellipse 60% of the
+## screen wide and 40% tall round a point 22% down, warm near-black at 32%
+## fading out by 70% of the way to its edge. The same in both looks, so the
+## cream letters read on a bright morning sky too.
+func _title_wash() -> Control:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.04, 0.03, 0.024, 0.32))
+	g.set_color(1, Color(0.04, 0.03, 0.024, 0.0))
+	g.set_offset(1, 0.7)
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 256
+	tex.height = 256
+	var wash := TextureRect.new()
+	wash.name = "TitleWash"
+	wash.texture = tex
+	wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wash.stretch_mode = TextureRect.STRETCH_SCALE
+	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wash.set_meta(XoriaThemeSwitch.FIXED, true)
+	# 1.2 screens wide, 0.8 tall, centred 22% down.
+	wash.anchor_left = -0.1
+	wash.anchor_right = 1.1
+	wash.anchor_top = 0.22 - 0.4
+	wash.anchor_bottom = 0.22 + 0.4
+	return wash
 
 
 func on_shown() -> void:
