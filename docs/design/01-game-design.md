@@ -85,18 +85,18 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 | Centre | Village green | Cottages on grassy islands in a slow braided river, plank bridges, a water mill, the warmest light in the world |
 | Middle right | Pirate cove | A sheltered bay whose fields are rafts swaying on the waves, a beached ship and a lookout post |
 | Bottom left | Blossom hills | Terraced orchards of pink cherry and white almond, drifting petals, beehives and paper lanterns |
-| Bottom centre | Autumn grove | Orange and red trees over a carpet of leaves, shaped by hand every year |
+| Bottom centre | Jungle falls | A dense jungle of giant leaves, vines and ferns with a tall mountain and one tall, thin waterfall dropping from it |
 | Bottom right | Standing stones | A ring of stones with glowing runes on a heath at dusk, fireflies |
 
 **One continuous world.** The lands blend at every seam: ground colour, grass, trees, height and even the colour of the paths change gradually, so the ridge rises out of the pine wood and the green slopes down to the sand of the cove. Past the board, hills and forest roll on for several times its width to snowy mountains on the horizon, so the world feels far bigger than the game.
 
-**Borders vary.** Tall peaks stand only on the north rim and between the snowy ridge and cliff falls. Elsewhere a seam is a river with bridges, an old wall with a gate, hedgerows, a forest belt, a cliff edge or low foothills. The Art bible has how the blend is built.
+**Borders vary.** Tall peaks stand only on the north rim and between the snowy ridge and cliff falls, apart from the one mountain inside jungle falls. Elsewhere a seam is a river with bridges, an old wall with a gate, hedgerows, a forest belt, a cliff edge or low foothills. The Art bible has how the blend is built.
 
 **Fields grow out of the land.** Each field is a clearing kept open and evenly lit in the middle, where marks land. Its edge is a lane, path, plank walk or leaf litter that suits its land, never a line drawn on top.
 
 **The two giants.** The players are two huge cloud figures at the edge of the sky, the cross player cool blue and the ring player warm amber. The giant whose turn it is reaches out and a beam of light falls on the field being chosen; the other waits with arms folded. Villagers look up, wave and point.
 
-**Marks are made of the land.** Every land builds its crosses and rings from its own material (the Art bible lists them). The shape and the player colour never change: a thin seam of blue or amber light runs between the pieces with a faint glow under them, so a mark reads at a glance from any height.
+**Marks are made of the land.** Every land builds its crosses and rings from its own material (the Art bible lists them). The shape never changes and the material keeps its natural colour: the cross and ring shapes alone tell them apart.
 
 **Placing a mark.** About one second. Light falls from the giant onto the field, the material rises out of the ground into the shape, throwing up dust, and settles with a soft ring of light while villagers rush in to cheer. A rumble as it rises, a chime as it settles, and a light buzz on phones for your own mark. The next turn can start as it settles.
 

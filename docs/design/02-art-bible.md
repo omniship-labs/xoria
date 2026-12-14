@@ -52,12 +52,12 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 | Village green | Warm gold light, silver water; the base look | Light glinting on the slow river between grassy islands | Bundles of hay and reeds |
 | Pirate cove | Turquoise water, pale sand, bright sails | Barrels, ropes and sails; the raft fields sway | Barrels and ship planks |
 | Blossom hills | Soft pinks and whites, a pale spring sky | Petals drifting and pooling on the paths, paper lanterns | Piles of blossom petals |
-| Autumn grove | Amber, red and brown | Soft, rounded trees with a faint thumbprint texture | Piles of pressed leaves |
+| Jungle falls | Deep greens, turquoise water and bright flower reds | Broad leaf shapes, soft mist and light falling in shafts | Vine-wrapped logs and mossy stones |
 | Standing stones | Dusk violet heath | Runes glowing pink and violet, with soft bloom on the runes only | Stones edged in glowing runes |
 
 ## What never changes between lands
 
-- **Marks and player colours.** The cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d) everywhere, and no land uses those two hues near its fields.
+- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone. Where a player is shown by colour (logo, giants, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields.
 - **Play signals.** The glow on the land to play in, the see-through mark and the confirm step look the same everywhere.
 - **Fields.** Clearings stay open and evenly lit, so the 3 by 3 reads in every land.
 - **Giants.** Soft cloud in the sky above all lands.
@@ -80,7 +80,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 4. **Triangle budgets.** A tree 300 to 800, a rock 50 to 200, a cottage 1,000 to 2,000, a villager 500 to 1,000, a mark piece 50 to 150. Grass, flowers and falling leaves are scattered in the engine, not modelled. Godot builds the lower-detail versions on import.
 5. **Lands.** Model each land's ground with its own height and shape, but keep the nine field centres flat and clear. Keep every edge at the shared border height so neighbours meet without a step. Add an empty at each field centre named `field_0` to `field_8`, top left to bottom right. Draw the lanes, paths and walls to match the grid exactly.
 6. **Paths for villagers.** A flat mesh over the lanes named with `-navmesh` becomes the navigation mesh. Lands need no collision meshes, since fields are picked by position.
-7. **Marks.** For each land, the pieces of one cross and one ring in its material, with the same footprint everywhere. Each piece is a separate object with its pivot at its base so the engine can raise them one by one, plus a thin seam strip with a material named `seam`, which the game tints. The animations are made in the engine.
+7. **Marks.** For each land, the pieces of one cross and one ring in its material, with the same footprint everywhere. Each piece is a separate object with its pivot at its base so the engine can raise them one by one, plus a thin seam strip with a material named `seam`, in a plain natural colour that the game leaves alone. The animations are made in the engine.
 8. **Villagers.** One rig for all, with different hats, colours and things they carry. Actions named `walk_loop`, `idle_loop`, `wave`, `point_up`, `cheer`, `sit` and `dance_loop`, plus each land's work and goofing loops and the quirk actions, each on an NLA track. Godot loops any action whose name starts or ends with `loop` or `cycle`.
 9. **Giants.** One soft figure with only a hint of a face, and shape keys for `reach` and `arms_folded`. The cloud look, colour and beam are added in the engine.
 10. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
@@ -117,10 +117,10 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 - **Village green:** A cosy village green at the heart of the world, where a slow, clear braided river winds between low grassy islands. Whitewashed cottages with thatched roofs stand on the islands, joined by plank bridges and shallow fords, iron lamps light the lanes, bunting hangs beside a well, a wooden water mill turns at the river's bend and herons wade in the shallows, all in the warmest gold light in the world.
 - **Pirate cove:** A sheltered bay of clear turquoise water ringed by pale sand and leaning palms, open to the sea on one side. The fields are round rafts of lashed planks and barrels, roped together by plank walkways and rocking on small waves, with a weathered ship beached on its side, a lookout post with a patched flag, lanterns and gulls.
 - **Blossom hills:** Gentle terraced hills in early spring under a soft pale sky. Rows of cherry trees in pink and almond trees in white, petals drifting across the fields and pooling along the paths, beehives under the trees, paper lanterns in the branches, low stone walls and a wooden footbridge over a small stream.
-- **Autumn grove:** A grove at the peak of autumn. Maples and oaks blaze orange, crimson and gold over a deep carpet of fallen leaves, with lanes swept clear between the fields, baskets of apples by a mossy wall and leaves spinning down through amber light.
+- **Jungle falls:** A dense, warm jungle. One tall, thin waterfall drops from a tall jungle-covered mountain through the canopy into a clear pool, with giant leaves, hanging vines, ferns and bright flowers all round, mist in shafts of light and lanes cut through the growth between the fields.
 - **Standing stones:** A windswept heath at dusk. A ring of tall grey standing stones circles the centre field, some carved with softly glowing runes, purple heather in the fields, fireflies rising in the blue hour and a thin crescent moon.
 - **The whole world:** The nine lands from high above, joined into one square map and blending at their seams through rivers with small bridges, hedgerows, a forest belt and low foothills. Tall snowy peaks only along the north rim, rolling hills and forest far beyond in golden haze, tiny villagers on the paths.
-- **Marks:** A cross and a ring, each about as wide as a cottage, built from the land's own material, resting in a clearing, with a thin seam of cool blue or warm amber light between the pieces and a faint glow on the ground beneath.
+- **Marks:** A cross and a ring, each about as wide as a cottage, built from the land's own material, resting in a clearing, in its natural colours, with a plain binding between the pieces and no coloured light.
 - **Villagers:** Small, friendly villagers about knee-high to a cottage door, rounded and simple, faces only suggested, in bright single-colour tunics and hats, each with a look and manner of their own.
 - **The two giants:** Two huge figures of soft cloud at the edge of the sky, faces only suggested, one cool blue and one warm amber. The blue one reaches down and a beam of light falls from its hand onto one field; the amber one waits with arms folded.
 
