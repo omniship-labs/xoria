@@ -35,7 +35,7 @@ The keys are for files and the team only; the game never shows place names.
 
 The game builds the world under one node, `World/Board`, in metres. Each land sits under `Board/Lands` as a node named `Land0` to `Land8`, placed at the land's centre. In play mode 1 every `LandN` is a grey placeholder built in code (`game/world/world.gd`) with nine empties named `field_0` to `field_8`. A land's .glb replaces that placeholder: the game puts the .glb's root where `LandN` was, under the same name. A land is loaded once it is listed in `game/world/land_art.gd`; the loader relies on everything below. A land's marks may also come in further looks, `<land>_marks_b.glb` and `_c.glb`, with the same node names.
 
-**Origin.** The land's origin is its centre, on the ground at height 0. Keep everything that belongs to the land inside the 12 m by 12 m square around it (x and y from -6 to 6 in Blender).
+**Origin.** The land's origin is its centre, on the ground at height 0. Keep everything that belongs to the land inside the 12 m by 12 m square around it (x and y from -6 to 6 in Blender). The one exception is scenery past the board's outer edge, such as the snowy ridge's north rim (its hall, lake and peaks).
 
 **Field empties.** Add an empty at each field centre, named exactly `field_0` to `field_8`, top left to bottom right. They must sit at these positions, within 5 cm:
 
