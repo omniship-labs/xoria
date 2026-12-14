@@ -314,7 +314,7 @@ func set_preview(mv: int, chosen: bool = false) -> void:
 	preview_move = mv
 	preview_chosen = chosen
 	var b := board()
-	_ghost = XoriaMarks.build(b.to_move, true)
+	_ghost = XoriaMarks.build(b.to_move, true, R.land_of(mv), mv)
 	_ghost.position = G.field_center(mv) + Vector3(0, 0.05, 0)
 	world.effects.add_child(_ghost)
 	_show_cursor(mv)

@@ -4,13 +4,14 @@ extends Node3D
 ## metres under Board, and nothing in it depends on where the camera is, so a
 ## headset build only scales Board and puts it on a table.
 ##
-## Play mode 1 uses grey placeholders for every land. A land scene from the
-## Graphics track replaces a placeholder under Board/Lands, keeping its
-## field_0 to field_8 markers (see docs/import-format.md).
+## A land with art (XoriaLandArt) is its scene from the Graphics track, with its
+## field_0 to field_8 markers (see docs/import-format.md); the others are grey
+## placeholders.
 
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
 const GROUND_SHADER := preload("res://game/world/ground.gdshader")
+const SIGNALS_SHADER := preload("res://game/world/land_signals.gdshader")
 
 ## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
 const CROSS_COLOUR := Color("55c8ff")
@@ -22,6 +23,8 @@ const RING_COLOUR := Color("ffa04d")
 @onready var effects: Node3D = $Board/Effects
 
 var _ground_material: ShaderMaterial
+## The play signals over each painted land.
+var _overlays: Array[ShaderMaterial] = []
 var _land_state: PackedVector4Array
 var _land_map: ImageTexture
 
@@ -61,6 +64,10 @@ func _build_ground() -> void:
 	_ground_material.set_shader_parameter("land_map", _land_map)
 	_ground_material.set_shader_parameter("cross_colour", CROSS_COLOUR)
 	_ground_material.set_shader_parameter("ring_colour", RING_COLOUR)
+	var painted := 0
+	for land in XoriaLandArt.LANDS:
+		painted |= 1 << int(land)
+	_ground_material.set_shader_parameter("painted", painted)
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = mesh
@@ -75,6 +82,9 @@ func _build_placeholder_lands() -> void:
 	var wall_mat := StandardMaterial3D.new()
 	wall_mat.albedo_color = Color(0.34, 0.32, 0.3)
 	for land in 9:
+		if XoriaLandArt.has(land):
+			_add_painted_land(land)
+			continue
 		var node := Node3D.new()
 		node.name = "Land%d" % land
 		node.position = G.land_center(land)
@@ -85,19 +95,49 @@ func _build_placeholder_lands() -> void:
 			marker.position = G.field_center(R.move_of(land, field)) - node.position
 			node.add_child(marker)
 	# Low walls along the land borders and the board edge, so the 3 by 3 of
-	# lands reads from high up.
+	# lands reads from high up. A painted land has none: its own edge shows.
 	for i in 4:
-		var offset := -G.HALF_BOARD + i * G.LAND_SIZE
-		for horizontal in [true, false]:
-			var wall := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = Vector3(G.BOARD_SIZE + 0.5, 0.35, 0.4) if horizontal \
-				else Vector3(0.4, 0.35, G.BOARD_SIZE + 0.5)
-			wall.mesh = box
-			wall.material_override = wall_mat
-			wall.position = Vector3(0, 0.175, offset) if horizontal else Vector3(offset, 0.175, 0)
-			wall.name = "Wall%s%d" % ["H" if horizontal else "V", i]
-			lands.add_child(wall)
+		for part in 3:
+			for horizontal in [true, false]:
+				var beside: Array[int] = []
+				for side in [i - 1, i]:
+					if side >= 0 and side < 3:
+						beside.append(side * 3 + part if horizontal else part * 3 + side)
+				if beside.any(XoriaLandArt.has):
+					continue
+				var wall := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				var long := G.LAND_SIZE + 0.4
+				box.size = Vector3(long, 0.35, 0.4) if horizontal else Vector3(0.4, 0.35, long)
+				wall.mesh = box
+				wall.material_override = wall_mat
+				var across := -G.HALF_BOARD + i * G.LAND_SIZE
+				var along := (part - 1) * G.LAND_SIZE
+				wall.position = Vector3(along, 0.175, across) if horizontal else Vector3(across, 0.175, along)
+				wall.name = "Wall%s%d_%d" % ["H" if horizontal else "V", i, part]
+				lands.add_child(wall)
+
+
+func _add_painted_land(land: int) -> void:
+	var node := XoriaLandArt.scene(land).instantiate() as Node3D
+	node.name = "Land%d" % land
+	node.position = G.land_center(land)
+	lands.add_child(node)
+	var overlay := MeshInstance3D.new()
+	overlay.name = "Signals%d" % land
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(G.LAND_SIZE, G.LAND_SIZE)
+	overlay.mesh = plane
+	var mat := ShaderMaterial.new()
+	mat.shader = SIGNALS_SHADER
+	mat.set_shader_parameter("land", land)
+	mat.set_shader_parameter("cross_colour", CROSS_COLOUR)
+	mat.set_shader_parameter("ring_colour", RING_COLOUR)
+	overlay.material_override = mat
+	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	overlay.position = G.land_center(land) + Vector3(0, 0.07, 0)  # above its paths
+	lands.add_child(overlay)
+	_overlays.append(mat)
 
 
 ## The world past the board: a lower, plain ring of land with grey hills and
@@ -167,6 +207,8 @@ func _build_outer_ring() -> void:
 func _push_state() -> void:
 	if _ground_material:
 		_ground_material.set_shader_parameter("land_state", _land_state)
+	for mat in _overlays:
+		mat.set_shader_parameter("land_state", _land_state)
 
 
 ## How long the land glow takes to fade from one turn to the next.
@@ -178,7 +220,8 @@ var _glow_tween: Tween
 ## others dim. Pass an empty list to clear.
 func set_playable(lands_open: Array[int], player: int) -> void:
 	var colour := CROSS_COLOUR if player == R.CROSS else RING_COLOUR
-	_ground_material.set_shader_parameter("glow_colour", colour)
+	for mat in [_ground_material] + _overlays:
+		mat.set_shader_parameter("glow_colour", colour)
 	# The glow and the dimming fade in over glow_fade_seconds, never pop.
 	var start: Array[Vector2] = []
 	var goal: Array[Vector2] = []
@@ -240,7 +283,8 @@ func reset_lands() -> void:
 
 
 func set_reduced_motion(on: bool) -> void:
-	_ground_material.set_shader_parameter("time_scale", 0.0 if on else 1.0)
+	for mat in [_ground_material] + _overlays:
+		mat.set_shader_parameter("time_scale", 0.0 if on else 1.0)
 
 
 ## A field's centre in world space (follows Board's scale and placement).

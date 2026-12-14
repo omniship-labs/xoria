@@ -109,7 +109,7 @@ func great_mark(land: int) -> Node3D:
 
 
 func _place_great(land: int, owner: int) -> Node3D:
-	var great := XoriaMarks.build(owner)
+	var great := XoriaMarks.build(owner, false, land, land)
 	great.name = "Great%d" % land
 	great.set_meta("player", owner)
 	great.position = G.land_center(land)

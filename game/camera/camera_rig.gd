@@ -4,8 +4,8 @@ extends Node3D
 ## the game asks for. The game never moves the camera itself: GameSession says
 ## the turn changed, and the play view asks the rig for a view.
 ##
-## Views: play (straight down on one land) and world (the whole board from
-## high above). The player can pan and zoom within limits that keep the board
+## Views: play (one land, seen from the south at a slight slant) and world (the
+## whole board from high above, at the same slant). The player can pan and zoom within limits that keep the board
 ## on screen, and recentre.
 
 signal arrived
@@ -18,6 +18,9 @@ enum View { PLAY, WORLD, FREE }
 
 @export var world: XoriaWorld
 @export var vfov := 50.0
+## How far down the play and world views look: -90 is straight down, -60 is the
+## slight slant (30 degrees off straight) chosen on 14 Dec.
+@export var play_pitch := -60.0
 ## In phone portrait (UX spec, Layout; canvas board PhoneTop) the player
 ## chips and the overview map take this much of the top, and the confirm bar,
 ## the menu and the round buttons this much of the bottom, in UI pixels.
@@ -57,7 +60,7 @@ var land := -1
 ## The pose: what the camera looks at (board space), how far, how pitched.
 var target := Vector3.ZERO
 var distance := 60.0
-var pitch := -90.0
+var pitch := -60.0
 
 ## The pose the last view asked for, for recentre.
 var _home_target := Vector3.ZERO
@@ -106,14 +109,14 @@ func top_share() -> float:
 	return clampf(maxf(band, extra_top_px) / maxf(h, 1.0), 0.0, 0.4)
 
 
-## The pose that looks straight down on a square of the board, centred in the
-## space above the controls.
+## The pose that looks down at the play slant on a square of the board, centred
+## in the space above the controls.
 func _fit_pose(center: Vector3, side: float, margin: float) -> Dictionary:
-	var fit := M.fit_above_band(side, vfov, aspect(), margin, bottom_share(), top_share())
-	return {"target": center + Vector3(0, 0, fit.y), "distance": fit.x, "pitch": -90.0}
+	var fit := M.fit_above_band(side, vfov, aspect(), margin, bottom_share(), top_share(), play_pitch)
+	return {"target": center + Vector3(0, 0, fit.y), "distance": fit.x, "pitch": play_pitch}
 
 
-## The pose that looks straight down on one land.
+## The play view of one land.
 func land_pose(l: int) -> Dictionary:
 	return _fit_pose(G.land_center(l), G.LAND_SIZE, 1.06)
 
@@ -268,12 +271,12 @@ func _end_flight_state() -> void:
 ## The drone's path (MJ, 12 Dec): it dips down from above the land just played,
 ## turning to face the next land, flies level at eye height so you see the land
 ## as the people living there do, then rises over the next land and turns back
-## to look straight down, north up. To or from the whole world it rises or
+## to the play view, north up. To or from the whole world it rises or
 ## drops straight. The path is one smooth curve that slows to a stop exactly
 ## on the play view, so nothing snaps on arrival.
 func _apply_flight(t: float) -> void:
 	var pos: Vector3
-	var pitch_deg := -90.0
+	var pitch_deg := play_pitch
 	var yaw := 0.0
 	if _level:
 		var f := flight_frame(_from, _to, eye_height, t, flight_route(_from, _to))
@@ -281,9 +284,10 @@ func _apply_flight(t: float) -> void:
 		pitch_deg = f["pitch"]
 		yaw = f["yaw"]
 	else:
-		var a: Vector3 = M.pose_position(_from["target"], _from["distance"], -90.0)
-		var b: Vector3 = M.pose_position(_to["target"], _to["distance"], -90.0)
+		var a: Vector3 = M.pose_position(_from["target"], _from["distance"], _from["pitch"])
+		var b: Vector3 = M.pose_position(_to["target"], _to["distance"], _to["pitch"])
 		pos = a.lerp(b, smoothstep(0.0, 1.0, t))
+		pitch_deg = lerpf(_from["pitch"], _to["pitch"], smoothstep(0.0, 1.0, t))
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var basis := Basis.from_euler(Vector3(deg_to_rad(pitch_deg), yaw, 0.0))
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis, board_xf * pos)
@@ -321,9 +325,9 @@ static func flight_frame(from: Dictionary, to: Dictionary, eye: float, t: float,
 	if route.is_empty():
 		route = straight_route(from["target"], to["target"], eye)
 	var pts := PackedVector3Array()
-	pts.append(M.pose_position(from["target"], from["distance"], -90.0))
+	pts.append(M.pose_position(from["target"], from["distance"], from["pitch"]))
 	pts.append_array(route)
-	pts.append(M.pose_position(to["target"], to["distance"], -90.0))
+	pts.append(M.pose_position(to["target"], to["distance"], to["pitch"]))
 	var pos := _along(pts, _knot_times(pts), t)
 	# Rise softly over the low walls between lands, only when flying low.
 	pos.y += wall_lift(pos) * (1.0 - smoothstep(eye + 1.0, eye + 4.0, pos.y))
@@ -335,11 +339,11 @@ static func flight_frame(from: Dictionary, to: Dictionary, eye: float, t: float,
 	var yaw := travel_yaw
 	if t < 0.25:
 		var k := smoothstep(0.0, 1.0, t / 0.25)
-		pitch = lerpf(-90.0, -4.0, k)
+		pitch = lerpf(from["pitch"], -4.0, k)
 		yaw = lerp_angle(0.0, travel_yaw, smoothstep(0.0, 0.7, t / 0.25))
 	elif t > 0.78:
 		var k := smoothstep(0.0, 1.0, (t - 0.78) / 0.22)
-		pitch = lerpf(-4.0, -90.0, k)
+		pitch = lerpf(-4.0, to["pitch"], k)
 		yaw = lerp_angle(travel_yaw, 0.0, smoothstep(0.25, 1.0, k))
 	return {"position": pos, "pitch": minf(pitch, 0.0), "yaw": yaw}
 
@@ -448,7 +452,7 @@ func pan_pixels(relative: Vector2) -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	var metres_per_px := 2.0 * distance * tan(deg_to_rad(vfov) * 0.5) / maxf(h, 1.0)
 	target.x -= relative.x * metres_per_px
-	target.z -= relative.y * metres_per_px
+	target.z -= relative.y * metres_per_px / sin(deg_to_rad(-pitch))
 	_clamp_free()
 	_apply()
 

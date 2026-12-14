@@ -32,14 +32,26 @@ static func visible_half_extent(distance: float, vfov_deg: float, aspect: float)
 
 ## Like distance_to_fit, but keeps bands along the bottom and top of the
 ## screen free for the controls: share and top_share are those bands' parts of
-## the screen height. Returns (distance, shift): how far up the camera goes, and
+## the screen height. pitch_deg is how far down the camera looks (-90 is
+## straight down). Returns (distance, shift): how far away the camera goes, and
 ## how far south of the square's centre it looks, so the square sits centred
 ## in the space between the bands.
 static func fit_above_band(side: float, vfov_deg: float, aspect: float, margin: float, share: float,
-		top_share: float = 0.0) -> Vector2:
+		top_share: float = 0.0, pitch_deg: float = -90.0) -> Vector2:
 	var half := side * 0.5 * margin
 	var tv := tan(deg_to_rad(vfov_deg) * 0.5)
 	var th := tv * maxf(aspect, 0.0001)
-	var free := clampf(1.0 - share - top_share, 0.2, 1.0)
-	var d := maxf(half / (tv * free), half / th)
-	return Vector2(d, d * tv * (share - top_share))
+	var down := deg_to_rad(-pitch_deg)
+	var s := sin(down)
+	var c := cos(down)
+	var top := clampf(1.0 - 2.0 * top_share, 0.2, 1.0) * tv
+	var bottom := clampf(1.0 - 2.0 * share, 0.0, 1.0) * tv
+	# Ground north and south of the target that reaches those screen heights,
+	# per metre of camera distance.
+	var north := top / maxf(s - top * c, 0.05)
+	var south := bottom / (s + bottom * c)
+	var centred := (north - south) * 0.5
+	# The south edge is the nearest and so the widest on screen.
+	var d := maxf(side * margin / (north + south),
+		half * (1.0 / th + c) / (1.0 + centred * c))
+	return Vector2(d, d * centred)

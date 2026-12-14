@@ -49,9 +49,9 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 ## 3. Camera and interaction
 
-**The play view.** While you play, the camera looks straight down on the land you must play in, so every field is easy to read and tap.
+**The play view.** While you play, the camera looks down on the land you must play in at a slight slant (30 degrees off straight down), so every field is easy to read and tap and the land still looks like a place.
 
-**The drone flight.** Between turns the camera flies like a drone at the height of the people living there: it dips down from above the land just played, levelling out and turning to face the next land, flies level at villager eye height (about 2 to 3 m) across the land and over the low border, then rises over the next land and turns to face straight down again, north up. You see each land from the ground, as its villagers do.
+**The drone flight.** Between turns the camera flies like a drone at the height of the people living there: it dips down from above the land just played, levelling out and turning to face the next land, flies level at villager eye height (about 2 to 3 m) across the land and over the low border, then rises over the next land and turns back to the play view, north up. You see each land from the ground, as its villagers do.
 
 - About 3 seconds between neighbouring lands and about 4 seconds corner to corner. The flight is one smooth curve that slows to rest exactly on the play view, with nothing snapping on arrival. A tap or click during the flight eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight to the next land.
 - Today the drone flies a straight line between the lands. Once the land models exist, a land can give its own route in and out, along its lanes, rivers or over its bridges (the Import format in the repo's docs has the format).
@@ -171,7 +171,7 @@ Godot 4.7, scripted in GDScript. The Technical design tab has why, how the game 
 The [Xoria mockups canvas](https://claude.ai/artifact/5GcUfP5LrLF35PnbGihACn) is the visual target for whoever builds the game. All its art was made for Xoria and takes nothing from another game.
 
 - **Story tab:** a storyboard of one whole game, from the giants waking to the last cheer, with the action, camera, sound and timing of each shot. Its turn shots show example lands; in a real game the lands follow the moves.
-- **Gameplay tab:** the title screen, the play view looking straight down on one land, the drone flight between turns, the marks made from each land's material, placing a mark and winning a land, nearby play with a table of how each kind of device connects, a phone in portrait, the lobby, the host's code, joining from a browser, New game, the Menu, Game over (with a draw and a player leaving), Settings, Explore and its photo mode, and a guide to the world.
+- **Gameplay tab:** the title screen, the play view of one land, the drone flight between turns, the marks made from each land's material, placing a mark and winning a land, nearby play with a table of how each kind of device connects, a phone in portrait, the lobby, the host's code, joining from a browser, New game, the Menu, Game over (with a draw and a player leaving), Settings, Explore and its photo mode, and a guide to the world.
 - **Brand tab:** the Xoria logo in Almendra, in colour and in flat light and dark versions, with the app icon and the reading font.
 - **Lands tab:** the shared style with its nine flavours, layout sketches of the nine lands from above and the sky, and one board per land with its concept sketch, story and four villagers.
 

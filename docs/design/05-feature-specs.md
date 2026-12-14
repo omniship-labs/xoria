@@ -12,7 +12,7 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 2. Play view and choosing a field
 
-- **Player gets:** the land to play in seen from straight above, glowing in their colour, with fields easy to tap on a phone.
+- **Player gets:** the land to play in seen from just off straight above, glowing in their colour, with fields easy to tap on a phone.
 - **Rules:** a first tap or a hover shows a see-through mark and lights the land it would send the other player to; a second tap or click places it. When the player may play anywhere, every open land glows.
 - **States:** your turn, their turn, the computer thinking, play anywhere, input locked during animations.
 - **Edge cases:** tapping a closed or full field does nothing and gives a soft shake; tapping a different field moves the preview there.
@@ -22,7 +22,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 3. Drone flight between turns
 
 - **Player gets:** a flight to the next land at villager eye height, about 3 seconds between neighbours and 4 corner to corner, that shows where the game is going and what the lands look like from the ground.
-- **Rules:** it dips down while turning to face the next land, flies level at about 2 to 3 m over the low border, then rises over the next land and turns to look straight down, north up. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
+- **Rules:** it dips down while turning to face the next land, flies level at about 2 to 3 m over the low border, then rises over the next land and turns back to the play view, north up. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
 - **Camera touch:** the drone touches the world on the way, as section 3 of the Game design tab describes; the Technical design tab's Camera section has the build.
 - **Edge cases:** the first move of the game, or a send to any land (the camera rises to show the whole world and the player picks a land); the next land is the same land; reduced motion is on (a fade instead of a flight, no dips).
 - **Depends on:** 2.
