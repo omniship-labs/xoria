@@ -1,7 +1,7 @@
 # Test pipeline: on every pull request and push to main.
 #   1. GUT tests.
 #   2. A web build (artifact xoria-test, playable after unzipping).
-# Nothing is hosted (MJ: no hosting until 1.0.0). Desktop test builds come
+# Nothing is hosted: the game is not hosted anywhere before 1.0.0. Desktop test builds come
 # from the nightly prerelease (nightly.yml).
 name: build
 

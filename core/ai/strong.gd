@@ -38,7 +38,9 @@ func _evaluate() -> int:
 	if s.sent_to == R.ANY_LAND:
 		score += SEND_FREE
 	else:
+		# A land already won (open won boards) has nothing left to take.
 		var mine: int = s.cross[s.sent_to] if me == R.CROSS else s.ring[s.sent_to]
-		if XoriaAIState.completions[mine] & s.empty_fields(s.sent_to):
+		if s.land_owner[s.sent_to] == R.NONE \
+				and XoriaAIState.completions[mine] & s.empty_fields(s.sent_to):
 			score += SEND_TO_A_TAKE
 	return score

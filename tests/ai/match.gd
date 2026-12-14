@@ -4,10 +4,10 @@ extends RefCounted
 const R = preload("res://core/rules.gd")
 
 
-## Plays one game. Returns the final board.
+## Plays one game with these rule toggles. Returns the final board.
 static func play_game(cross: XoriaComputerPlayer, ring: XoriaComputerPlayer,
-		budget_ms: int = 0) -> XoriaBoard:
-	var board := XoriaBoard.new_game()
+		budget_ms: int = 0, toggles: Dictionary = {}) -> XoriaBoard:
+	var board := XoriaBoard.new_game(toggles)
 	while not board.is_over():
 		var p := cross if board.to_move == R.CROSS else ring
 		var mv := p.think(board, budget_ms if budget_ms >= 0 else budget_for(p))

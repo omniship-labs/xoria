@@ -1,0 +1,21 @@
+name: Idea or feature request
+description: Suggest something new or a change to how the game plays.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should change, and who it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem it solves, or what it adds to a game.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Optional. Sketches, examples from other games, links.
