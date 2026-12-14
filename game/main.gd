@@ -25,8 +25,8 @@ var in_game := false
 ## Ask for the player's name on first open (tests that aren't about it turn
 ## this off before _ready).
 var ask_name := true
-## How this device reaches friends close by (play mode 4). Tests put a fake
-## link here before _ready; the base reaches nobody.
+## How this device reaches friends close by (play mode 4): the same Wi-Fi in
+## the apps, nothing yet in a browser. Tests put a fake link here before _ready.
 var transport: XoriaTransport
 ## Where nearby games in progress are kept (tests point it elsewhere).
 var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
@@ -265,7 +265,8 @@ func _set_visible_nearby(on: bool) -> void:
 
 func _setup_nearby() -> void:
 	if transport == null:
-		transport = XoriaTransport.new()
+		# A browser can't reach UDP: it will join by code (#64).
+		transport = XoriaTransport.new() if OS.has_feature("web") else XoriaEnetTransport.new()
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
 	var scr := screens.nearby
@@ -298,6 +299,11 @@ func _setup_nearby() -> void:
 	screens.invite.later_pressed.connect(func(game_id: String) -> void: lobby.later(game_id))
 	screens.friend_away.play_else_pressed.connect(show_title)
 	screens.friend_away.wait_pressed.connect(func() -> void: screens.hide_all())
+
+
+func _exit_tree() -> void:
+	if transport:
+		transport.close()
 
 
 ## Opens A friend nearby.
