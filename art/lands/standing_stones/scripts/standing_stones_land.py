@@ -229,9 +229,12 @@ place("slab_turf", rims.mesh("slab_turf"))
 
 
 # --- The standing stones. Each its own object, so the game can fade it from the play view and wake
-# its runes at night. A stone is a rough tapering slab, wider than deep, with a rounded top; its
+# its runes at night (they spell words: standing_stones_runes.py). A stone is a rough tapering slab, wider than deep, with a rounded top; its
 # runes are cards on its south face (the play view looks north), with u along the stone's height.
-def stone_shape(s, tall, seed, lean, lean_dir, turn, wide=0.68, deep=0.38):
+WORDS = len(STONES) + len(EDGE_STONES) + len(FALLEN)  # columns in runes.png
+
+
+def stone_shape(s, tall, seed, lean, lean_dir, turn, wide=0.68, deep=0.38, word=0):
     r = random.Random(seed)
     tilt = Matrix.Rotation(math.radians(turn), 3, "Z")
     lean_m = Matrix.Rotation(math.radians(lean), 3, Vector((-math.sin(math.radians(lean_dir)),
@@ -270,18 +273,19 @@ def stone_shape(s, tall, seed, lean, lean_dir, turn, wide=0.68, deep=0.38):
         lift = Vector((mid.x, mid.y, 0)).normalized() * 0.012
         shrink = [mid + (p - mid) * 0.96 + lift for p in (a, b, c, d)]
         v0 = 0.0 if k0 == 1 else 0.5
-        s.face(shrink, RUNES, (1, 1, 1), [(0, v0), (1, v0), (1, v0 + 0.5), (0, v0 + 0.5)])
+        u0, u1 = word / WORDS, (word + 1) / WORDS  # this stone's column of runes.png
+        s.face(shrink, RUNES, (1, 1, 1), [(u0, v0), (u1, v0), (u1, v0 + 0.5), (u0, v0 + 0.5)])
     return s
 
 
 for k, (x, y, tall, turn, lean, lean_dir) in enumerate(STONES):
-    s = stone_shape(Shape(), tall, 900 + k, lean, lean_dir, turn)
+    s = stone_shape(Shape(), tall, 900 + k, lean, lean_dir, turn, word=k)
     place(f"stone_{k}", s.mesh(f"stone_{k}"), (x, y, height(x, y)))
 for k, (x, y, tall, turn, lean, lean_dir) in enumerate(EDGE_STONES):
-    s = stone_shape(Shape(), tall, 950 + k, lean, lean_dir, turn, wide=0.6, deep=0.34)
+    s = stone_shape(Shape(), tall, 950 + k, lean, lean_dir, turn, wide=0.6, deep=0.34, word=len(STONES) + k)
     place(f"edge_stone_{k}", s.mesh(f"edge_stone_{k}"), (x, y, height(x, y) - 0.05))
 for k, (x, y, turn) in enumerate(FALLEN):  # lying on its side in the heather, half sunk
-    s = stone_shape(Shape(), 1.6, 980 + k, 86, turn + 180, turn)  # its top toward the west, clear of the slabs
+    s = stone_shape(Shape(), 1.6, 980 + k, 86, turn + 180, turn, word=len(STONES) + len(EDGE_STONES) + k)  # its top toward the west, clear of the slabs
     place(f"fallen_stone_{k}", s.mesh(f"fallen_stone_{k}"), (x, y, height(x, y) + 0.08))
 
 # Small boulders about the heath, never on a slab or in the water.
@@ -554,16 +558,28 @@ for k in range(14):
          0.6, seed=760 + k, rough=0.3)
 place("cliff_lip", edge.mesh("cliff_lip"))
 
-# The cliff face itself, under the south and east lip (as in the concept): columns of grey rock
-# falling away to the clouds, each in stacked blocks that stand out at different depths so ledges
-# catch the light, darker and bluer the lower they go, with turf curling over the top. The game's
-# own rock island sits behind it.
+# The cliff face itself, under the south and east lip: round columns of grey rock (decision,
+# 15 Dec: the edges are rounded), each in a few drums that narrow as they fall away to the clouds,
+# so the tops of the lower drums make ledges, some turfed. They stand close and overlap, darker
+# and bluer the lower they go, with turf curling over the top. The game's own rock island sits
+# behind them.
 face_ = Shape()
+UP = Vector((0, 0, 1))
 
 
-def facing(q, want):
-    """The quad turned so its front looks along `want`."""
-    return q if (q[1] - q[0]).cross(q[3] - q[0]).dot(want) > 0 else q[::-1]
+def drum(s, c, r_top, r_bot, z_hi, z_lo, col, n, seed, top_mat=None, top_col=None):
+    """One drum of a round column, centre c (x, y), its side and its top; jittered so it is no lathe."""
+    rr = random.Random(seed)
+    jit = [rr.uniform(0.9, 1.08) for _ in range(n)]
+    ring_hi = [Vector((c.x + math.cos(2 * math.pi * i / n) * r_top * jit[i], c.y + math.sin(2 * math.pi * i / n) * r_top * jit[i], z_hi)) for i in range(n)]
+    ring_lo = [Vector((c.x + math.cos(2 * math.pi * i / n) * r_bot * jit[i], c.y + math.sin(2 * math.pi * i / n) * r_bot * jit[i], z_lo)) for i in range(n)]
+    for i in range(n):
+        j = (i + 1) % n
+        shade = rr.uniform(0.9, 1.06) * (0.85 + 0.25 * max(0.0, math.cos(2 * math.pi * (i + 0.5) / n - 0.8)))
+        s.face([ring_lo[i], ring_lo[j], ring_hi[j], ring_hi[i]], STONE, tuple(min(1.0, ch * shade) for ch in col),
+               [(i / n * 2, z_lo), ((i + 1) / n * 2, z_lo), ((i + 1) / n * 2, z_hi), (i / n * 2, z_hi)])
+    if top_mat is not None:
+        s.face(ring_hi, top_mat, top_col, [(0.5 + 0.5 * math.cos(2 * math.pi * i / n), 0.5 + 0.5 * math.sin(2 * math.pi * i / n)) for i in range(n)])
 
 
 def cliff_run(start, end, outward, seed):
@@ -571,52 +587,115 @@ def cliff_run(start, end, outward, seed):
     start, end, outward = Vector(start), Vector(end), Vector(outward)
     along = (end - start).normalized()
     length = (end - start).length
-    up = Vector((0, 0, 1))
-
-    def at(p, z):
-        return Vector((p.x, p.y, z))
-
     t = 0.0
-    while t < length - 0.01:
-        w = min(r.uniform(0.3, 0.55), length - t)
-        p0, p1 = start + along * t, start + along * (t + w)
-        inner = -outward * 0.1
-        top = min(height(*(p0 + inner).xy), height(*(p1 + inner).xy)) - 0.02
+    while t <= length:
+        rad = r.uniform(0.22, 0.36)
+        c = start + along * t + outward * (rad * r.uniform(0.35, 0.75))
+        top = height(*(start + along * t - outward * 0.1).xy) - 0.03
         bottom = -r.uniform(2.6, 4.4)
-        zs = [top] + sorted((r.uniform(bottom * 0.85, -0.5) for _ in range(2)), reverse=True) + [bottom]
-        above = 0.0
+        zs = [top] + sorted((r.uniform(bottom * 0.85, -0.45) for _ in range(2)), reverse=True) + [bottom]
         for b in range(3):
-            z_hi, z_lo = zs[b], zs[b + 1]
-            d = r.uniform(0.28, 0.6) * (1.0 - 0.18 * b)
-            shade = r.uniform(0.42, 0.6) * (1.0 - 0.12 * b)
+            shade = r.uniform(0.44, 0.6) * (1.0 - 0.12 * b)
             col = (shade * 1.02, shade, shade * 0.98) if b == 0 else (shade * 0.95, shade, shade * 1.08)
-            o0, o1 = p0 + outward * d, p1 + outward * d
-            q = facing([at(o0, z_lo), at(o1, z_lo), at(o1, z_hi), at(o0, z_hi)], outward)
-            face_.face(q, STONE, col, [(t + (q[i] - start).dot(along) - t, q[i].z) for i in range(4)])
-            for pa, pb, sgn in ((p0, o0, -1), (p1, o1, 1)):  # the sides, where a neighbour stands less proud
-                q = facing([at(pa, z_lo), at(pb, z_lo), at(pb, z_hi), at(pa, z_hi)], along * sgn)
-                face_.face(q, STONE, tuple(c * 0.82 for c in col), [((v - pa).length, v.z) for v in q])
-            if d > above + 0.04:  # a ledge: its top shows, with turf on the upper ones
-                q = facing([at(p0, z_hi), at(p1, z_hi), at(o1, z_hi), at(o0, z_hi)], up)
-                green = b < 2 and r.random() < 0.55
-                face_.face(q, PLAIN if green else STONE, r.choice(TURF) if green else col)
-            above = d
-        q = facing([at(p0, bottom), at(o0, bottom), at(o1, bottom), at(p1, bottom)], -up)
-        face_.face(q, STONE, (0.4, 0.42, 0.48))
-        t += w
+            r_hi = rad * (1.0 - 0.14 * b)
+            r_lo = r_hi * r.uniform(0.82, 0.95)
+            green = b > 0 and r.random() < 0.5
+            drum(face_, c, r_hi, r_lo, zs[b], zs[b + 1], col, 9, r.randrange(9999),
+                 (PLAIN if green else STONE) if b > 0 else None, r.choice(TURF) if green else col)
+        t += rad * r.uniform(1.25, 1.55)
     k = 0
     while k * 0.3 < length:  # turf curling over the lip
         p = start + along * k * 0.3
         z = height(*(p - outward * 0.1).xy)
-        q = [p - outward * 0.12 + up * (z + 0.01), p + along * 0.32 - outward * 0.12 + up * (z + 0.01),
-             p + along * 0.32 + outward * 0.2 + up * (z - 0.06), p + outward * 0.2 + up * (z - 0.06)]
-        face_.face(facing(q, up), PLAIN, r.choice(TURF))
+        q = [p - outward * 0.12 + UP * (z + 0.01), p + along * 0.32 - outward * 0.12 + UP * (z + 0.01),
+             p + along * 0.32 + outward * 0.3 + UP * (z - 0.06), p + outward * 0.3 + UP * (z - 0.06)]
+        if (q[1] - q[0]).cross(q[3] - q[0]).dot(UP) < 0:
+            q = q[::-1]
+        face_.face(q, PLAIN, r.choice(TURF))
         k += 1
 
 
 cliff_run((-6.0, -6.0, 0), (6.0, -6.0, 0), (0, -1, 0), 41)
 cliff_run((6.0, -6.0, 0), (6.0, 6.0, 0), (1, 0, 0), 43)
 place("cliff_face", face_.mesh("cliff_face"))
+
+# --- The border to the jungle falls (west). Decision (15 Dec): a low dry-stone wall of the heath's
+# grey stone runs along the edge, and the jungle comes over it: the vine weavers' creepers drape
+# across its top with leaves and a few jungle flowers, and where a gap is left (north of the first
+# hut, which is dug into the wall's line) they have woven an arch of vines over it, a gate between
+# the two lands, as the Weave tells. The jungle's mountain foot rises at the south end; the wall
+# stops short of it.
+wall = Shape()
+vines = Shape()
+WALL_X = -5.78
+GATE = (2.4, 3.1)
+SPANS = [(-3.3, -0.85), (0.72, GATE[0]), (GATE[1], 5.8)]
+LEAF = [linear((70, 118, 52)), linear((88, 136, 60)), linear((58, 100, 46))]
+BLOOM = [linear((236, 120, 60)), linear((226, 92, 120)), linear((246, 196, 80))]
+wr = random.Random(77)
+
+
+def leaf(s, base, d, size):
+    d = Vector(d).normalized()
+    side = d.cross(UP)
+    side = (side.normalized() if side.length > 0.01 else Vector((1, 0, 0))) * size * 0.3
+    mid, tip = base + d * size * 0.5, base + d * size
+    col = wr.choice(LEAF)
+    s.face([base, mid - side, tip], PLAIN, col)
+    s.face([base, tip, mid + side], PLAIN, col)
+    s.face([base, tip, mid - side], PLAIN, col)  # seen from both sides
+    s.face([base, mid + side, tip], PLAIN, col)
+
+
+def creeper(s, pts, flowers=0.25):
+    for p, q in zip(pts, pts[1:]):
+        tube(s, p, q, 0.022, 0.02, 4, PLAIN, wr.choice(LEAF[1:]))
+        if wr.random() < 0.7:
+            leaf(s, p, Vector((wr.uniform(-1, 1), wr.uniform(-1, 1), wr.uniform(-0.6, 0.4))), wr.uniform(0.12, 0.2))
+        if wr.random() < flowers:
+            disc(s, p + Vector((0, 0, 0.03)), 0.045, 0.045, PLAIN, wr.choice(BLOOM), 6)
+
+
+for y0, y1 in SPANS:
+    steps = max(1, int((y1 - y0) / 0.3))
+    for i in range(steps):
+        ya, yb = y0 + (y1 - y0) * i / steps, y0 + (y1 - y0) * (i + 1) / steps
+        g = height(WALL_X, (ya + yb) / 2) - 0.04
+        for course in range(3):  # three courses of rough blocks, every other one offset
+            off = 0.5 * (course % 2) * (yb - ya)
+            yy = min(max((ya + yb) / 2 + off, y0 + 0.12), y1 - 0.12)
+            sh = wr.uniform(0.62, 0.86)
+            box(wall, (WALL_X + wr.uniform(-0.02, 0.02), yy, g + 0.07 + course * 0.13),
+                (0.32 - course * 0.03, (yb - ya) * 0.96, 0.13), STONE, (sh, sh, sh * 0.97),
+                Matrix.Rotation(wr.uniform(-0.05, 0.05), 3, "Z"), 0.015, wr)
+        if wr.random() < 0.5:  # moss on the cap
+            disc(wall, (WALL_X, (ya + yb) / 2, g + 0.4), 0.12, 0.09, PLAIN, TURF[0], 6)
+    y = y0 + 0.2
+    while y < y1 - 0.15:  # creepers over the top from the jungle side, down the heath side
+        g = height(WALL_X, y)
+        dy = wr.uniform(-0.15, 0.15)
+        creeper(vines, [Vector((-6.05, y, g - 0.05)), Vector((-5.98, y + dy * 0.3, g + 0.3)),
+                        Vector((WALL_X, y + dy * 0.6, g + 0.44)), Vector((WALL_X + 0.2, y + dy, g + 0.32)),
+                        Vector((WALL_X + 0.24, y + dy * 1.2, g + wr.uniform(0.05, 0.2)))])
+        y += wr.uniform(0.35, 0.7)
+
+# The vine arch over the gate: three twisted strands from wall end to wall end, leaves hanging.
+g0 = height(WALL_X, GATE[0])
+for strand in range(3):
+    pts = []
+    for i in range(13):
+        t = i / 12
+        y = GATE[0] - 0.05 + (GATE[1] - GATE[0] + 0.1) * t
+        ph = strand * 2 * math.pi / 3 + t * 6
+        pts.append(Vector((WALL_X + 0.05 * math.cos(ph), y, g0 + 0.36 + math.sin(math.pi * t) * 0.78 + 0.05 * math.sin(ph))))
+    creeper(vines, pts, flowers=0.45)
+for i in range(7):  # leaves hanging from the arch
+    t = (i + 0.5) / 7
+    y = GATE[0] + (GATE[1] - GATE[0]) * t
+    top = Vector((WALL_X, y, g0 + 0.36 + math.sin(math.pi * t) * 0.78))
+    leaf(vines, top, Vector((wr.uniform(-0.3, 0.3), 0, -1)), wr.uniform(0.16, 0.26))
+place("border_wall", wall.mesh("border_wall"))
+place("border_vines", vines.mesh("border_vines"))
 
 bpy.context.view_layer.update()
 total = 0

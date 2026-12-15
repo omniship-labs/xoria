@@ -6,7 +6,8 @@ Two looks, both used (decision, 15 Dec): the game picks one at random for each m
 stays with that mark. Natural colours only, no glow; shape alone tells cross from ring.
 
 VARIANT="" (stone, as in ss-piece-cross-stone_s103 and ss-piece-ring-stone_s103): the cross is two
-long straight flat-topped stones, one lying across the other, a line of dark carved runes along each; the ring is a tiny
+long straight flat-topped stones, one lying across the other, carved in old runes IXEN and XORIA
+(see standing_stones_runes.py); the ring is a tiny
 stone circle of eight short stones standing on edge.
 VARIANT=_b (heather, as in ss-piece-cross-heather_s103 and ss-piece-ring-heather_s103): the cross is
 two bundles of heather, flowering at one end and cut stems at the other, crossed and tied with twine
@@ -84,7 +85,7 @@ def node(name, parent, mesh=None, at=(0, 0, 0)):
     return o
 
 
-def slab_stone(s, a, b, wide, deep, n=8, runes=True, taper_k=0.18, rough=(0.9, 1.08)):
+def slab_stone(s, a, b, wide, deep, n=8, runes=True, taper_k=0.18, rough=(0.9, 1.08), row=0):
     """A long rough stone lying from a to b: an 8-sided tapered prism with rounded ends, the stone
     picture wrapped round it, and a line of carved runes along its flat top (the same signs as on the
     land's standing stones, cut dark into the stone, not lit)."""
@@ -128,7 +129,8 @@ def slab_stone(s, a, b, wide, deep, n=8, runes=True, taper_k=0.18, rough=(0.9, 1
             for t, side in ((t0, -1), (t1, -1), (t1, 1), (t0, 1)):
                 taper = 1 - taper_k * t
                 q.append(a + z * length * t + y * top_h * taper + x * side * half_w * taper)
-            uv = [(k / steps, 0), ((k + 1) / steps, 0), ((k + 1) / steps, 1), (k / steps, 1)]  # signs upright across the top
+            v0, v1 = (0.5, 1.0) if row == 0 else (0.0, 0.5)  # its row of mark_runes.png: IXEN, then XORIA
+            uv = [(k / steps, v0), ((k + 1) / steps, v0), ((k + 1) / steps, v1), (k / steps, v1)]  # signs upright across the top
             if (q[1] - q[0]).cross(q[3] - q[0]).dot(y) < 0:
                 q, uv = q[::-1], uv[::-1]
             s.face(q, RUNE, linear((54, 40, 46)), uv)
@@ -234,7 +236,7 @@ if V == "":
     s = Shape()
     over = 2 * lift + DEEP * 0.5 * 0.9
     slab_stone(s, d1 * HALF + Vector((0, 0, over)), -d1 * HALF + Vector((0, 0, over)), WIDE * 0.95, DEEP,
-               taper_k=0.05, rough=(0.97, 1.03))
+               taper_k=0.05, rough=(0.97, 1.03), row=1)
     for sign in (1, -1):  # the wedged stones under its ends
         c = d1 * sign * (HALF - 0.3)
         blob(s, (c.x, c.y, lift * 1.05), 0.17, STONE, (0.62, 0.62, 0.6), 0.85, seed=300 + sign, rough=0.25)

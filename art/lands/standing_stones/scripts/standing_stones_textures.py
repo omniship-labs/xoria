@@ -7,7 +7,7 @@ tops, with a few big cracks drawn on), stone.png (the standing stones), heather.
 (cut out of their white ground and stood upright, base at the bottom, for the bush cards).
 runes.png is drawn here: pale carved signs on a clear ground, two strips one above the other.
 ground.png is painted here: the 12 m land seen from above, heath, trodden peat paths, the burn's
-bed and the tarn's, and the cove's sand blowing in along the north edge.
+bed and the tarn's, and a purplish beach along the north edge toward the cove.
 """
 import math, random, sys
 from pathlib import Path
@@ -92,40 +92,33 @@ lime.filter(ImageFilter.SMOOTH).save(OUT / "limestone.png")
 tile(pic("ss-piece-stone_s103").crop((260, 260, 764, 764)), 1024).save(OUT / "stone.png")
 
 # --- Runes: carved signs, two strips of three, pale on clear.
-runes = Image.new("RGBA", (128, 256), (0, 0, 0, 0))
+# runes.png: one column for each carved stone, its word read top to bottom in six slots (the
+# stone's two rune cards take three each). Columns 0-10 are the ring stones by their index in
+# STONES, 11-12 the edge stones, 13 the fallen stone. See standing_stones_runes.py for what they say.
+from standing_stones_land_layout import STONES, stone_order  # noqa: E402
+from standing_stones_runes import EDGE_WORDS, FALLEN_WORDS, MARK_WORDS, RING_WORDS, draw, spell  # noqa: E402
+
+by_wake = sorted(range(len(STONES)), key=stone_order)
+words = [RING_WORDS[by_wake.index(k)] for k in range(len(STONES))] + EDGE_WORDS + FALLEN_WORDS
+COL, SLOT = 128, 64
+runes = Image.new("RGBA", (COL * len(words), SLOT * 6), (0, 0, 0, 0))
 rd = ImageDraw.Draw(runes)
-for strip in range(2):
-    for k in range(3):
-        cx, cy = 64, strip * 128 + 22 + k * 40
-        stroke = [(cx, cy - 17), (cx, cy + 17)]
-        rd.line(stroke, fill=(255, 255, 255, 255), width=12)
-        for _ in range(rng.randint(1, 3)):
-            sy = cy + rng.uniform(-14, 10)
-            side = rng.choice((-1, 1))
-            rd.line([(cx, sy), (cx + side * rng.uniform(14, 22), sy + rng.uniform(-14, 14))], fill=(255, 255, 255, 255), width=11)
-        if rng.random() < 0.4:
-            rd.ellipse((cx + 10, cy - 6, cx + 22, cy + 6), outline=(255, 255, 255, 255), width=9)
+for c, word in enumerate(words):
+    letters = spell(word)
+    first = (6 - len(letters)) // 2  # the word in the middle of the stone's face
+    for i, letter in enumerate(letters):
+        draw(rd, letter, c * COL + 46, (first + i) * SLOT + 7, 36, 50, 9)
 runes.save(OUT / "runes.png")
 
-# mark_runes.png: the same kind of signs in one line, upright, for the top of the stone cross's stones.
-mr = Image.new("RGBA", (1024, 128), (0, 0, 0, 0))
-md = ImageDraw.Draw(mr)
-W = (255, 255, 255, 255)
-for k in range(9):
-    cx, cy = 57 + k * 114, 64
-    kind = rng.randrange(5)
-    md.line([(cx, cy - 44), (cx, cy + 44)], fill=W, width=13)  # every sign has its upright
-    if kind == 0:   # a twig
-        md.line([(cx, cy - 10), (cx - 30, cy - 40)], fill=W, width=12); md.line([(cx, cy - 10), (cx + 30, cy - 40)], fill=W, width=12)
-    elif kind == 1:  # a flag
-        md.line([(cx, cy - 44), (cx + 32, cy - 22)], fill=W, width=12); md.line([(cx + 32, cy - 22), (cx, cy)], fill=W, width=12)
-    elif kind == 2:  # two crossbars
-        md.line([(cx - 28, cy - 30), (cx + 28, cy - 12)], fill=W, width=12); md.line([(cx - 28, cy + 8), (cx + 28, cy + 26)], fill=W, width=12)
-    elif kind == 3:  # an eye
-        md.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), outline=W, width=11)
-    else:            # an arrow
-        md.line([(cx, cy - 44), (cx - 26, cy - 16)], fill=W, width=12); md.line([(cx, cy - 44), (cx + 26, cy - 16)], fill=W, width=12)
-mr.save(OUT / "mark_runes.png")
+# mark_runes.png: the stone cross's two words, one to a row, upright across each stone's top.
+mark_runes = Image.new("RGBA", (6 * 128, 2 * 128), (0, 0, 0, 0))
+md = ImageDraw.Draw(mark_runes)
+for row, word in enumerate(MARK_WORDS):
+    letters = spell(word)
+    first = (6 - len(letters)) / 2
+    for i, letter in enumerate(letters):
+        draw(md, letter, (first + i) * 128 + 40, row * 128 + 14, 54, 100, 14)
+mark_runes.save(OUT / "mark_runes.png")
 
 # --- Ground: the 12 m land seen from above. Row 0 is the north edge.
 S, PXM = 1536, 128
@@ -176,12 +169,12 @@ for k in range(S):
     bd.line((m(x) - (BHALF + 0.15) * PXM, k, m(x) + (BHALF + 0.15) * PXM, k), fill=255)
 bd.ellipse((m(TX - TR * 1.4), row(TY + TR * 1.3), m(TX + TR * 1.4), row(TY - TR * 1.3)), fill=255)
 img.paste(Image.new("RGB", (S, S), (58, 46, 38)), (0, 0), bed.filter(ImageFilter.GaussianBlur(10)))
-# the cove's sand blowing in along the north edge, with marram grass
+# a purplish beach toward the cove (decision, 15 Dec): sand stained by the heather above it
 sand = Image.new("L", (S, S), 0)
 sd = ImageDraw.Draw(sand)
 for k in range(int(0.9 * PXM)):
     sd.line((0, k, S, k), fill=int(255 * (1 - k / (0.9 * PXM)) ** 1.5))
-img.paste(Image.new("RGB", (S, S), (214, 196, 150)), (0, 0), sand.filter(ImageFilter.GaussianBlur(6)))
+img.paste(Image.new("RGB", (S, S), (196, 164, 192)), (0, 0), sand.filter(ImageFilter.GaussianBlur(6)))
 dots = ImageDraw.Draw(img)
 for _ in range(1800):  # heather flowers and pale lichen flecks
     x, y = rng.uniform(0, S), rng.uniform(int(0.6 * PXM), S)
