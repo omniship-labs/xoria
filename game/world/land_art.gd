@@ -31,7 +31,9 @@ static func mark(land: int, cross: bool, look: int) -> Node3D:
 			found.append(path)
 	if found.is_empty():
 		return null
-	var set_scene := (load(found[posmod(look, found.size())]) as PackedScene).instantiate()
+	# A hash of the move, so the looks fall at random over the board, yet a
+	# mark keeps its look through undo and loading.
+	var set_scene := (load(found[posmod(hash(look), found.size())]) as PackedScene).instantiate()
 	var part := set_scene.get_node("cross" if cross else "ring") as Node3D
 	set_scene.remove_child(part)
 	for child in part.find_children("*", "", true, false):
