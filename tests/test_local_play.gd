@@ -55,6 +55,16 @@ func test_undo_waits_while_a_mark_rises() -> void:
 	assert_eq(main.session.record.move_count(), 1)
 
 
+func test_the_view_holds_on_a_new_mark_before_the_next_turn() -> void:
+	main.start_game(0)
+	main.session.play(R.move_of(4, 4))
+	assert_true(main.play_view.locked)
+	main.play_view._process(XoriaPlayView.PLACED_HOLD_SECONDS - 0.1)
+	assert_true(main.play_view.locked, "still showing where the mark went")
+	main.play_view._process(0.2)
+	assert_false(main.play_view.locked, "then the next turn starts")
+
+
 func test_a_click_or_tap_places_at_once() -> void:
 	main.start_game(0)
 	var mv := R.move_of(4, 4)

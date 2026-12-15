@@ -23,6 +23,9 @@ signal game_over_ready(winner: int, winning_lands: int)
 ## Game over waits this long after the last move, so the ending can play.
 const GAME_WIN_SECONDS := 3.2
 const DRAW_SECONDS := 1.6
+## After a mark lands, the view holds this long before the next turn and its
+## flight, so both players see where it went.
+const PLACED_HOLD_SECONDS := 2.0
 
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
@@ -119,8 +122,8 @@ func _on_move_played(move: int, player: int, _b: XoriaBoard) -> void:
 	cancel_preview()
 	var mark := marks.place(move, player, true)
 	world.notify_mark_landed(move, mark)
-	# The next turn can start as the mark settles.
-	hold_for(XoriaMarks.RISE_SECONDS * 0.8)
+	# The view stays on the new mark for a moment before the next turn.
+	hold_for(PLACED_HOLD_SECONDS)
 
 
 ## A land was won or tied. If the same move wins the game, the game win plays
