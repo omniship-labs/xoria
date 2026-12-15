@@ -12,7 +12,8 @@ folder as xoria_vg_farm_layout.png.
 import math, os
 import bpy, bmesh
 
-OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_vg_farm_layout.png")
+STEPS = os.environ.get("VG_STEPS") == "1"   # rice paddies stepping down from north to south
+OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_vg_%s_layout.png" % ("paddy" if STEPS else "farm"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
@@ -56,6 +57,9 @@ def height(x, y):
         if d < 0:
             # plots at bank height with a gentle tilt, furrows on the tilled ones
             h = 0.35 + 0.18 * math.sin(x / 7.0 + 0.6) + 0.12 * math.cos(y / 6.0)
+            if STEPS:
+                row = min(2, max(0, int((y + HALF) // PITCH)))
+                return 0.2 + 0.55 * row
             if crop(x, y) == 2:
                 h += 0.08 * abs(math.sin(x * 3.2))
             return h
@@ -93,7 +97,7 @@ for p in me.polygons:
     c = p.center
     inner = max(abs(c.x), abs(c.y)) < HALF + 0.6
     if inner and island(c.x, c.y) < -0.15:
-        p.material_index = crop(c.x, c.y)
+        p.material_index = 4 if STEPS else crop(c.x, c.y)
     elif inner:
         p.material_index = 5
     elif c.z < 0.25:

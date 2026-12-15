@@ -86,6 +86,24 @@
    "view": "slant",
    "frame": "scene",
    "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish farm plots in a neat 3 by 3 grid on gently sloping ground: ripe golden wheat, neat furrowed rows of vegetables and cabbages in dark tilled soil, and green hay meadow with haycocks, each plot a different crop with an open middle. Between the plots run narrow straight canals of clear water edged with old stone, with little wooden sluice gates and small plank bridges, and water lilies; where the canals meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back of the farm and feeds the canals, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side of the farm toward the front. Round the farm on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, washing on a line. Small cheerful villagers: a baker carrying loaves over a bridge, a shepherd with a crook, farmers with baskets, a heron at a canal. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the far right a sandy shore; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-paddy-free",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish flooded rice paddies in a neat 3 by 3 grid, stepping gently down from the back to the front in three low steps, each paddy a shallow sheet of still water mirroring the golden sky, planted with neat rows of bright green young rice, its open middle clear. Low earth banks with grass along the top divide the paddies and are the grid lines, with little bamboo and wooden sluices where water spills from one paddy down to the next, and narrow plank walkways; where the banks meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back and feeds the top paddies, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side toward the front. Round the paddies on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, ducks on the water. Small cheerful villagers in wide straw hats planting rice, a baker carrying loaves along a bank, a shepherd with a crook, a heron standing in a paddy. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-paddy-layout",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_paddy_layout.png",
+   "denoise": 0.75,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish flooded rice paddies in a neat 3 by 3 grid, stepping gently down from the back to the front in three low steps, each paddy a shallow sheet of still water mirroring the golden sky, planted with neat rows of bright green young rice, its open middle clear. Low earth banks with grass along the top divide the paddies and are the grid lines, with little bamboo and wooden sluices where water spills from one paddy down to the next, and narrow plank walkways; where the banks meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back and feeds the top paddies, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side toward the front. Round the paddies on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, ducks on the water. Small cheerful villagers in wide straw hats planting rice, a baker carrying loaves along a bank, a shepherd with a crook, a heron standing in a paddy. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; in the front tall lush green ferns."
   }
  ]
 }
