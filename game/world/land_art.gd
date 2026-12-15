@@ -4,7 +4,7 @@ extends RefCounted
 ## their art lands: add a line here (docs/import-format.md names the files).
 
 ## Land index to its key.
-const LANDS := {0: "pine_wood", 1: "snowy_ridge", 2: "cliff_falls", 3: "rust_wastes", 4: "village_green", 5: "pirate_cove", 6: "blossom_hills", 7: "jungle_falls"}
+const LANDS := {0: "pine_wood", 1: "snowy_ridge", 2: "cliff_falls", 3: "rust_wastes", 4: "village_green", 5: "pirate_cove", 6: "blossom_hills", 7: "jungle_falls", 8: "standing_stones"}
 ## Marks can come in several looks, in <key>_marks<suffix>.glb.
 const LOOKS := ["", "_b", "_c"]
 

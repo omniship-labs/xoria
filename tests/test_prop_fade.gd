@@ -68,7 +68,9 @@ func test_nothing_on_a_land_fades_in_another_lands_far_view() -> void:
 	rig.world = world
 	add_child_autofree(rig)
 	world.fade_props_for(8, rig.land_pose(8), true)
-	assert_eq(world.faded_props().size(), 0, "Pine Wood is far from the bottom-right land")
+	var land8 := world.lands.get_node("Land8")
+	for prop: Node in world.faded_props():
+		assert_true(land8.is_ancestor_of(prop), "%s is far from the bottom-right land" % prop.name)
 
 
 func test_fields_are_tested_where_their_markers_are() -> void:

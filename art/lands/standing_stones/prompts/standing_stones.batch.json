@@ -118,6 +118,48 @@
    "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos. Seen from a drone high at a slant. Deep blue night under a starry sky with a thin crescent moon, cool moonlight. Nine flat slabs of pale grey natural limestone pavement, worn smooth and cracked into a few big pieces, patched with lichen and moss, each roughly square with rounded corners and clearly separate, in a loose 3 by 3 grid on a heath with tufts of heather in the cracks round their rims, joined by trodden paths, inside a great ring of tall rough grey standing stones, one or two fallen. A small dark tarn in the corner, a sandy beach and turquoise bay in front, a dense jungle and one tall slim green mountain on the other side, a rocky cliff edge over soft clouds beyond. The stones are awake: their carved runes glow soft pink with a gentle bloom. Small stargazers in long hooded cloaks walk the paths with warm lanterns and set up a brass telescope, fireflies rise from the heather, thick clumps of purple heather and golden gorse bushes have grown up round the slabs, along the paths and along the cliff lip, the stones leaning out over the cliff edge glow brightest, a soft silvery mist spills slowly over the rocky cliff edge like a quiet waterfall down into the clouds below, the tarn reflects the moon, the turf huts have warm lit doorways. A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours under moonlight: deep blue and violet, purple heather, lichen grey stone, warm lantern lights and soft pink rune glow. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
    "init": "xoria_ss_C.png",
    "denoise": 0.66
+  },
+  {
+   "name": "ss-piece-limestone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: the flat top of a slab of pale grey natural limestone pavement seen from directly above, worn smooth, a few thin dark cracks, soft patches of pale yellow and white lichen and a little green moss, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-heath",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: a windswept upland heath seen from directly above, low purple and brown heather, pale golden tussock grass and short green turf mixed in soft patches, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-stone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: the rough weathered face of an ancient grey standing stone seen straight on, grainy grey rock with shallow pits and cracks, patches of pale green and yellow lichen, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-path",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: a narrow trodden path across a heath seen from directly above, packed dark brown peaty earth with flat grey pebbles and a few blades of grass, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-heather",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single bushy sprig of flowering purple heather lying flat on a plain pure white background, seen from directly above, centred, the whole sprig visible with white all round it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-gorse",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single sprig of gorse with dark green spiky leaves and bright golden yellow flowers lying flat on a plain pure white background, seen from directly above, centred, the whole sprig visible with white all round it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
   }
  ]
 }

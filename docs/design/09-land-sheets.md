@@ -465,4 +465,4 @@ Thin blue smoke rises from the camp.
 
 ## Next
 
-The rest in grid order: jungle falls (sheet on its own branch).
+Every land now has its sheet.
