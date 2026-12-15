@@ -254,7 +254,7 @@ tube(crossings, (wx - 0.32, wy, 0.92), (wx + 0.32, wy, 0.92), 0.025, 0.025, 5, P
 for side in (-1, 1):  # a little shingle roof
     crossings.face([(wx - 0.42, wy, 1.12), (wx + 0.42, wy, 1.12), (wx + 0.42, wy + side * 0.36, 0.9), (wx - 0.42, wy + side * 0.36, 0.9)][::side],
                    PLAIN, WOOD_DARK)
-for x, y in ((2.0 - 0.6, 2.0 + 0.6), (-2.0 + 0.6, -2.0 - 0.6), (-2.0 - 0.6, -2.0 + 0.6)):
+for x, y in ((2.0 - 0.6, 2.0 + 0.6), (-2.0 + 0.6, -2.0 - 0.6), (-2.0 - 0.6, -2.0 - 0.6)):  # clear of the farmhouse field
     lamp(crossings, x, y)
 place("well_and_lamps", crossings.mesh("well_and_lamps"))
 
