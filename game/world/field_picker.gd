@@ -1,11 +1,10 @@
 class_name XoriaFieldPicker
 extends RefCounted
 ## Picking a field is maths, not physics (Technical design, World and
-## rendering): a ray meets the board's ground plane and the point gives the
-## field. The ray is in world space; the board's transform takes it into board
-## space, so the same picker works when a headset scales and moves the board.
-##
-## The pirate cove's swaying rafts will plug in here later (feature 15).
+## rendering): a ray meets each field's own top (XoriaFieldLayout), nearest
+## first, so a raised, tilted or round field is picked where it is drawn. The
+## ray is in world space; the board's transform takes it into board space, so
+## the same picker works when a headset scales and moves the board.
 
 const G = preload("res://game/world/board_geometry.gd")
 
@@ -25,8 +24,13 @@ static func ground_point(origin: Vector3, direction: Vector3, board: Transform3D
 
 
 ## The move under a world-space ray, or -1 when the ray misses the board.
-static func pick(origin: Vector3, direction: Vector3, board: Transform3D) -> int:
-	var p: Variant = ground_point(origin, direction, board)
-	if p == null:
-		return -1
-	return G.move_at_point(p)
+## Without a layout, every field is on the 4 m grid at height 0.
+static func pick(origin: Vector3, direction: Vector3, board: Transform3D,
+		layout: XoriaFieldLayout = null) -> int:
+	if layout == null:
+		var p: Variant = ground_point(origin, direction, board)
+		if p == null:
+			return -1
+		return G.move_at_point(p)
+	var inv := board.affine_inverse()
+	return layout.pick_ray(inv * origin, (inv.basis * direction).normalized())

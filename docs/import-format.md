@@ -37,7 +37,7 @@ The game builds the world under one node, `World/Board`, in metres. Each land si
 
 **Origin.** The land's origin is its centre, on the ground at height 0. Keep everything that belongs to the land inside the 12 m by 12 m square around it (x and y from -6 to 6 in Blender). The exceptions are scenery past the board's outer edge, such as the snowy ridge's north rim (its hall, lake and peaks), and a border blend that reaches up to 1.2 m over a neighbour's edge, short of its fields.
 
-**Field empties.** Add an empty at each field centre, named exactly `field_0` to `field_8`, top left to bottom right. They must sit at these positions, within 5 cm:
+**Field empties.** Add an empty for each field, named exactly `field_0` to `field_8`, top left to bottom right. Decision (15 Dec): a land does not have to keep to a rigid grid. Its fields may sit anywhere inside the land, with gaps between them, at their own heights, tilted, and square or round; the game reads each field from its empty (`game/world/field_layout.gd`). The one rule that keeps the board readable: each field stays inside the land's square and nearer its own spot below than any other field's, so field 0 stays top left and the rows and columns keep their order. Lands that keep the grid put the empties on these spots:
 
 | Empty | Blender (X, Y, Z) | Godot, relative to the land (x, y, z) |
 | --- | --- | --- |
@@ -51,11 +51,18 @@ The game builds the world under one node, `World/Board`, in metres. Each land si
 | `field_7` | (0, -4, 0) | (0, 0, 4) |
 | `field_8` | (4, -4, 0) | (4, 0, 4) |
 
-The empties are children of the land's root (or of a raft, below), not of other objects, and carry no rotation or scale.
+The empties are children of the land's root (or of a raft, below) and carry no scale. Each empty marks the middle of its field's top:
 
-**Ground.** Shape the ground freely, but keep each field's middle flat and clear at height 0 in a circle about 3.4 m across, since marks are placed at height 0 and are about 3 m wide. Keep every outer edge of the land at height 0 so neighbours meet without a step (**Default, to confirm**). Lanes, paths and walls follow the field lines exactly: x and y = ±2 inside the land, and ±6 at its edges.
+- **Place and height.** The empty's position is the field's middle, at the height of the top a mark stands on (up to about 8 m, as on cliff falls' stacks). A custom property `field_height` (metres above the land's origin) overrides the empty's own height, for an empty kept at 0.
+- **Offset.** A custom property `field_offset`, `[east, north]` or `[east, north, up]` in metres in Blender's axes, moves the field from its empty. Use it when an empty must stay on its grid spot for now but the field's real middle is elsewhere (a raft's centre, say).
+- **Tilt.** The empty's rotation is the field's: a tilt of up to about 35 degrees, any turn. Taps and the field cursor follow the tilted plane, and the mark leans with it (issue #203).
+- **Shape and size.** A field is a 4 m square unless it has the custom property `field_radius`, in metres: then it is round with that radius (about 1.2 to 2 m). Taps and the field cursor follow the shape and size; a tap in a gap close to a field's edge still picks it.
 
-**Picking needs no collision.** Fields are picked by position, so lands have no collision meshes. A flat mesh over the lanes whose name ends in `-navmesh` becomes the villagers' navigation mesh.
+Custom properties reach the game as glTF extras (enable **Include > Custom Properties** in the exporter).
+
+**Ground.** Shape the ground freely. Each field's middle needs room for a mark at its own height and tilt: clear in a circle about 3.4 m across, or the whole round field. Terrain such as dunes may run through a field (decision, 14 Dec). Keep every outer edge of the land at height 0 so neighbours meet without a step (**Default, to confirm**). Paths and walls may follow the fields wherever they are.
+
+**Picking needs no collision.** Fields are picked by maths on their place, height, tilt and shape, so lands have no collision meshes. A flat mesh over the lanes whose name ends in `-navmesh` becomes the villagers' navigation mesh.
 
 **Materials.** One shared palette texture or vertex colours, not a large texture per object. A material whose name ends in `-vcol` makes Godot use the vertex colours. Switch backface culling on in each material. Only the rune stones glow (emission); nothing else emits.
 
@@ -89,8 +96,8 @@ The grey marks in play mode 1 (`game/marks/marks.gd`) follow these same names, s
 
 ## Checking a land before its pull request
 
-1. Open it in Godot next to a 1 m test cube and a grey placeholder land: it is 12 m across, and its `field_0` to `field_8` sit on the placeholder's.
-2. The field middles are flat at height 0 and clear of props; the edges meet the neighbouring lands' height.
+1. Open it in Godot next to a 1 m test cube and a grey placeholder land: it is 12 m across, and each of its `field_0` to `field_8` is nearer its own spot on the placeholder than any other (`tests/test_land_art.gd` checks this).
+2. Each field's middle is clear of props at its own height and tilt; the edges meet the neighbouring lands' height.
 3. From straight above at the play zoom, the fields and a placed mark stay readable.
 4. Triangles stay inside the budget in the Art bible; nothing but rune stones glows.
 5. The source and licence of everything in it are recorded in `LICENSING.md`.

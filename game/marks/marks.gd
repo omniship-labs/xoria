@@ -20,6 +20,8 @@ const PIECE_GREY := Color(0.8, 0.78, 0.75)
 const RISE_SECONDS := 1.0
 
 var _marks := {}
+## Where each field is (the world's layout). Without one, the 4 m grid.
+var layout: XoriaFieldLayout
 static var _piece_mat: StandardMaterial3D
 static var _seam_mats := {}
 static var _ghost_mats := {}
@@ -169,13 +171,18 @@ static func _dress(art: Node3D, player: int, ghost: bool) -> Node3D:
 	return art
 
 
+## The middle of a field's top, from the layout or the grid.
+func field_center(move: int) -> Vector3:
+	return layout.center(move) if layout else G.field_center(move)
+
+
 ## Puts a mark on a field and returns it. Replaces any mark already there.
 ## With animate, the pieces rise out of the ground one by one, throwing up
 ## dust, and the mark settles with a soft ring of light (about a second).
 func place(move: int, player: int, animate: bool = false) -> Node3D:
 	remove(move)
 	var mark := build(player, false, R.land_of(move), move)
-	mark.position = G.field_center(move)
+	mark.position = field_center(move)
 	mark.set_meta("move", move)
 	mark.set_meta("player", player)
 	add_child(mark)

@@ -30,8 +30,8 @@ func play_win(land: int, owner: int, line: int) -> float:
 	world.set_land_owner(land, owner)
 	var fields := R.cells_of(line)
 	if fields.size() == 3:
-		var a := G.field_center(R.move_of(land, fields[0]))
-		var b := G.field_center(R.move_of(land, fields[2]))
+		var a := world.fields.center(R.move_of(land, fields[0]))
+		var b := world.fields.center(R.move_of(land, fields[2]))
 		_streak(a, b, XoriaMarks.colour_of(owner), 0.0, 1.4)
 		for f in fields:
 			var m := marks.mark_at(R.move_of(land, f))
@@ -112,7 +112,8 @@ func _place_great(land: int, owner: int) -> Node3D:
 	var great := XoriaMarks.build(owner, false, land, land)
 	great.name = "Great%d" % land
 	great.set_meta("player", owner)
-	great.position = G.land_center(land)
+	# Over the land's highest field, so raised fields don't swallow it.
+	great.position = G.land_center(land) + Vector3(0, maxf(world.fields.land_top(land), 0.0), 0)
 	great.scale = Vector3.ONE * GREAT_SCALE
 	add_child(great)
 	_great[land] = great
@@ -138,7 +139,9 @@ func _streak(a: Vector3, b: Vector3, colour: Color, delay: float, hold: float, w
 	bar.material_override = mat
 	bar.position = (a + b) * 0.5 + Vector3(0, 0.9, 0)
 	var dir := b - a
-	bar.rotation.y = atan2(dir.x, dir.z)
+	# Along the line, sloping with it when the fields stand at different heights.
+	if Vector2(dir.x, dir.z).length() > 0.001:
+		bar.basis = Basis.looking_at(dir.normalized(), Vector3.UP)
 	bar.scale = Vector3(1, 1, 0.01)
 	add_child(bar)
 	var t := bar.create_tween()
