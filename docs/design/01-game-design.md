@@ -49,7 +49,7 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 ## 3. Camera and interaction
 
-**The play view.** While you play, the camera looks down on the land you must play in at a slight slant (30 degrees off straight down), so every field is easy to read and tap and the land still looks like a place.
+**The play view.** While you play, the camera looks down on the land you must play in at a slant, 60 degrees off straight down, so the land fills the screen and looks like a place while every field stays easy to read and tap. The whole-world view looks down at 30 degrees off straight down, so all nine lands stay in view.
 
 **The drone flight.** Between turns the camera flies like a drone at the height of the people living there: it dips down from above the land just played, levelling out and turning to face the next land, flies level at villager eye height (about 2 to 3 m) across the land and over the low border, then rises over the next land and turns back to the play view, north up. You see each land from the ground, as its villagers do.
 
