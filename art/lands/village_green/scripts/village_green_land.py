@@ -143,15 +143,15 @@ def ground_mesh(name, x0, x1, y0, y1, step, mat, uv_of):
 
 # --- Field empties: on the ground at each field's centre. ---------------------
 # Decision (15 Dec): the farmhouse stands on field 3, and the mark played there leans against its
-# wall. Field 3's empty carries the lean (as custom properties) for the game to use
-# once marks can follow a field's tilt (#203); until then the game places it flat at the centre.
+# wall. Field 3's empty carries the tilt, and the game leans the mark with it (#203).
 LEAN = math.radians(22)
 for i, (x, y) in enumerate(CENTRES):
     e = bpy.data.objects.new(f"field_{i}", None)
     e.location = (x, y, 0)
-    if i == 3:  # the lean travels as a custom property until the import format allows rotation
-        e["lean_deg"] = math.degrees(LEAN)
-        e["lean_toward"] = "west"
+    if i == 3:  # tilted up toward the farmhouse wall on the west, its low edge on the ground
+        e.rotation_euler = (0, -LEAN, 0)
+        e["field_offset"] = [0.35, 0.0]
+        e["field_height"] = 1.5 * math.sin(LEAN)
     scene.collection.objects.link(e)
 
 # --- Ground: one painted picture over the whole 12 m land. ----------------------------------

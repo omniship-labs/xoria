@@ -3,11 +3,13 @@ extends "res://assets/art/rust_wastes_post_import.gd"
 ## The village green in the same wind as the other lands: the standing wheat,
 ## the vegetables, the hedge and the orchard trees sway, the canals ripple and
 ## catch the gold light, the mill wheel turns in the river, and the bakery's
-## chimney puffs a little smoke. Nothing blows far: the smoke rises and thins
+## chimney puffs a little smoke. When a mark lands, the plants near it bend
+## away, the canals ripple out from it and the sheep shy off, then come back. Nothing blows far: the smoke rises and thins
 ## over the bakery, so it stays inside the land.
 
 const STILL := preload("res://assets/art/still_water.gdshader")
 const SPINNING := preload("res://assets/art/spinning.gd")
+const STARTLED := preload("res://assets/art/startled.gd")
 const BAKERY_SMOKE := Color(0.62, 0.6, 0.58)
 ## The bakery chimney's top, as village_green_land.py places it (Godot axes).
 const BAKERY_CHIMNEY := Vector3(-5.43, 2.05, -5.74)
@@ -22,6 +24,10 @@ func _post_import(scene: Node) -> Object:
 			# cross axis, with the water flowing east under it.
 			node.set("axis", Vector3(0, 0, 1))
 			node.set("speed", -0.7)
+		if node.name.begins_with("sheep"):
+			# Sheep shy away from a mark landing near them, then wander back (#203).
+			node.set_script(STARTLED)
+			node.add_to_group(&"xoria_mark_reactor", true)
 		var mesh: Mesh = node.mesh
 		if done.has(mesh):
 			continue

@@ -17,6 +17,9 @@ uniform float flutter = 0.0; // extra shiver for needle cards
 // How far the game has faded this plant out of the way of the fields in play
 // (0 solid, 1 gone), as a dither so it stays in the opaque pass.
 instance uniform float fade = 0.0;
+// A mark landing nearby (the game's xoria_mark_push: world position, strength
+// in metres): plants within reach bend away from it and spring back.
+global uniform vec4 xoria_mark_push;
 
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
@@ -26,6 +29,10 @@ void vertex() {
 	pale = 1.0 + gust * sheen * bend;
 	vec3 push = WIND_DIR * gust * sway * bend;
 	push += vec3(0.0, 1.0, 0.6) * sin(TIME * 5.0 + dot(world, vec3(3.1, 2.3, 4.2))) * flutter * bend;
+	vec3 away = world - xoria_mark_push.xyz;
+	away.y = 0.0;
+	float reach = 1.0 - smoothstep(1.2, 2.6, length(away));
+	push += normalize(away + vec3(1e-4, 0.0, 0.0)) * xoria_mark_push.w * reach * bend * 1.4;
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * push;
 }
 
