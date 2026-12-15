@@ -262,7 +262,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** bees, breeze in the blossom, the small stream, lantern chimes, songbirds, the Festival Tree's bell (from the audio brief).
 
-**Marks:** natural colours only, no paint or glow; shape tells cross from ring. Proposed (to pick from pictures): a ring is a woven wreath of cherry branches in blossom lying flat on the grass; a cross is two almond branches in blossom laid one across the other, tied with plain twine where they meet. Three variants each, picked at random. The great mark on a win is a tall standing wreath or cross of blossom branches hung with lanterns.
+**Marks:** natural colours only, no paint or glow; shape tells cross from ring. Proposed (to pick from pictures): a ring is a woven wreath of cherry branches in blossom lying flat on the grass; a cross is two almond branches in blossom laid one across the other, tied with plain twine where they meet. Three variants each, picked at random. Decision (15 Dec): placing a mark disturbs the fallen petals on the field: they puff up and scatter outward in a soft ring, swirl in the breeze and settle round the mark, leaving the ground under it bare. The great mark on a win is a tall standing wreath or cross of blossom branches hung with lanterns.
 
 **At ground level:** short spring grass with clover, petals in drifts and on the stream, worn drystone with moss, rough bark with lichen, crumpled paper lanterns, straw and woven baskets. **In Ultra on desktop:** light glowing through the petals and lanterns, soft depth haze over the lower terraces.
 
