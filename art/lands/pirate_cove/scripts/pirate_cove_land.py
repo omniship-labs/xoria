@@ -41,6 +41,7 @@ HULL = material("wood_c", os.path.join(tex, "wood_c.png"))
 ROPE = material("cord", os.path.join(tex, "rope.png"))
 FALL = material("fall", os.path.join(repo, "art/lands/cliff_falls/textures/fall.png"))
 WATER = material("water-vcol")
+RIVER = material("river-vcol")  # the river from the green: still water, as in the green
 PLAIN = material("plain-vcol")
 FROND = material("fern-vcol")  # the game sways these in the wind
 SURF_MAT = material("surf")    # waves washing up the beaches, run by surf.gdshader
@@ -173,8 +174,21 @@ def sea_colour(x, y):
 
 place("water", grid_mesh("water", -6, 6, -6, 6, 0.25,
                          lambda x, y: min(height(x + dx, y + dy) for dx in (-0.13, 0.13) for dy in (-0.13, 0.13)) < WATER_Z + 0.02
-                         and (min(x + 6, 6 - y, y + 6) > 0.5 or x > 4.5 or (x < -2.0 and 5.2 < y < 5.98)),
+                         and (min(x + 6, 6 - y, y + 6) > 0.5 or x > 4.5 or (-3.8 < x < -2.0 and 5.2 < y < 5.98))
+                         and not (x < -3.8 and 5.2 < y < 5.98),
                          lambda x, y: (x, y, WATER_Z), WATER, sea_colour))
+# The village green's river comes in at the north-west corner at its own level (-0.03), lower than
+# the bay, and rises gently into it over the first two metres, so the two meet without a step. It
+# keeps still water (no swell), so its low end never dips below the floating island's top.
+RIVER_Z, RIVER_IN = -0.03, -3.6
+river = Shape()
+xs = [-6.0 + k * 0.25 for k in range(round((RIVER_IN + 6.0) / 0.25) + 1)]
+for xa, xb in zip(xs, xs[1:]):
+    za = RIVER_Z + (WATER_Z - 0.01 - RIVER_Z) * smoothstep(-6.0, RIVER_IN, xa)
+    zb = RIVER_Z + (WATER_Z - 0.01 - RIVER_Z) * smoothstep(-6.0, RIVER_IN, xb)
+    river.face([(xa, 5.2, za), (xb, 5.2, zb), (xb, 5.98, zb), (xa, 5.98, za)], RIVER, linear((70, 190, 200)))
+place("river_inflow", river.mesh("river_inflow"))
+
 # Surf: a band over the sand where the beaches meet the water; the game washes it up the slope and
 # back (surf.gdshader). UV.x runs from below the waterline (0) to the top of the wash (1).
 SURF_LO, SURF_HI = WATER_Z - 0.1, WATER_Z + 0.2
