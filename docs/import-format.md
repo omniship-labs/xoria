@@ -62,6 +62,8 @@ Custom properties reach the game as glTF extras (enable **Include > Custom Prope
 
 **Ground.** Shape the ground freely. Each field's middle needs room for a mark at its own height and tilt: clear in a circle about 3.4 m across, or the whole round field. Terrain such as dunes may run through a field (decision, 14 Dec). Keep every outer edge of the land at height 0 so neighbours meet without a step (**Default, to confirm**). Paths and walls may follow the fields wherever they are.
 
+**When a mark lands (issue #203).** A mark takes its field's whole pose, so it leans with a tilted field, against a wall or along a dune. When a mark lands, the game tells the land: its root, and any node inside it in the group `xoria_mark_reactor`, gets `mark_landed(field, mark, pose)` if it has that method, with the field's pose in the land's own space, so a land's script can part plants, scatter animals or ripple water there. The game also sets the global shader uniform `xoria_mark_push` (a `vec4`: the mark's world position and a strength that wobbles out and settles over about 1.6 s, 0 at rest) for land shaders that want to push grass, ferns, petals or water away from a landing mark.
+
 **Picking needs no collision.** Fields are picked by maths on their place, height, tilt and shape, so lands have no collision meshes. A flat mesh over the lanes whose name ends in `-navmesh` becomes the villagers' navigation mesh.
 
 **Materials.** One shared palette texture or vertex colours, not a large texture per object. A material whose name ends in `-vcol` makes Godot use the vertex colours. Switch backface culling on in each material. Only the rune stones glow (emission); nothing else emits.

@@ -22,6 +22,20 @@ const ISLAND_DEPTH := 14.0
 const CROSS_COLOUR := Color("55c8ff")
 const RING_COLOUR := Color("ffa04d")
 
+## A mark has just landed on a field (issue #203). Anything that wants to
+## react (sound, villagers, a land's own script) can listen here.
+signal mark_landed(land: int, field: int, mark: Node3D)
+
+## The group a node inside a land joins to be told when a mark lands on that
+## land: it gets mark_landed(field, mark, pose) with the field's pose in the
+## land's own space. A land's root may have the same method.
+const MARK_REACTOR_GROUP := &"xoria_mark_reactor"
+## How long plants and the like are pushed aside by a landing mark, in seconds.
+const MARK_PUSH_SECONDS := 1.6
+## How hard, in metres at the mark's edge: the global shader uniform
+## xoria_mark_push carries (world position, strength now) for land shaders.
+const MARK_PUSH_STRENGTH := 0.35
+
 @onready var board: Node3D = $Board
 @onready var lands: Node3D = $Board/Lands
 @onready var marks: Node3D = $Board/Marks
@@ -43,6 +57,8 @@ var _land_state: PackedVector4Array
 ## Where each field really is: read from each painted land's field empties,
 ## the grid for grey lands (issue #185).
 var fields := XoriaFieldLayout.new()
+var _reduced_motion := false
+var _push_tween: Tween
 var _land_map: ImageTexture
 
 
@@ -615,6 +631,7 @@ func _set_fade(n: GeometryInstance3D, v: float) -> void:
 
 
 func set_reduced_motion(on: bool) -> void:
+	_reduced_motion = on
 	if sky_giants:
 		sky_giants.still = on
 	for mat in _signal_materials():
@@ -628,3 +645,43 @@ func field_world_position(move: int) -> Vector3:
 
 func land_world_position(land: int) -> Vector3:
 	return board.global_transform * G.land_center(land)
+
+
+# --- A mark lands ---------------------------------------------------------------
+
+## Tells the world a mark has just landed (after its rise starts): the signal,
+## the land's own reactors, and a push that land shaders can use to part
+## plants, ripple water or lift dust round the mark, then let it settle.
+func notify_mark_landed(move: int, mark: Node3D) -> void:
+	var land := R.land_of(move)
+	var field := R.field_of(move)
+	mark_landed.emit(land, field, mark)
+	var node := lands.get_node_or_null("Land%d" % land) as Node3D
+	if node:
+		var pose := (lands.transform * node.transform).affine_inverse() * fields.pose(move)
+		var reactors: Array[Node] = [node]
+		reactors.append_array(node.find_children("*", "", true, false).filter(
+			func(n: Node) -> bool: return n.is_in_group(MARK_REACTOR_GROUP)))
+		for r in reactors:
+			if r.has_method("mark_landed"):
+				r.call("mark_landed", field, mark, pose)
+	_push_at(board.global_transform * fields.center(move))
+
+
+## The landing push as a damped wobble: out, back past rest, and still.
+static func push_strength(k: float) -> float:
+	if k <= 0.0 or k >= 1.0:
+		return 0.0
+	return sin(k * PI * 3.0 + PI * 0.5) * exp(-4.0 * k) * smoothstep(0.0, 0.04, k)
+
+
+func _push_at(at: Vector3) -> void:
+	if _push_tween and _push_tween.is_valid():
+		_push_tween.kill()
+	if _reduced_motion or not is_inside_tree():
+		return
+	_push_tween = create_tween()
+	_push_tween.tween_method(func(k: float) -> void:
+		RenderingServer.global_shader_parameter_set(&"xoria_mark_push",
+			Vector4(at.x, at.y, at.z, push_strength(k) * MARK_PUSH_STRENGTH)),
+		0.0, 1.0, MARK_PUSH_SECONDS)

@@ -176,13 +176,19 @@ func field_center(move: int) -> Vector3:
 	return layout.center(move) if layout else G.field_center(move)
 
 
+## Where a mark on a field stands: on the field's top, tilted with it (a mark
+## leans with a sloping field or against a wall, issue #203).
+func field_pose(move: int) -> Transform3D:
+	return layout.pose(move) if layout else Transform3D(Basis(), G.field_center(move))
+
+
 ## Puts a mark on a field and returns it. Replaces any mark already there.
 ## With animate, the pieces rise out of the ground one by one, throwing up
 ## dust, and the mark settles with a soft ring of light (about a second).
 func place(move: int, player: int, animate: bool = false) -> Node3D:
 	remove(move)
 	var mark := build(player, false, R.land_of(move), move)
-	mark.position = field_center(move)
+	mark.transform = field_pose(move)
 	mark.set_meta("move", move)
 	mark.set_meta("player", player)
 	add_child(mark)
