@@ -9,3 +9,5 @@ xoria-web.zip
 # OS
 .DS_Store
 .mcp/
+
+*.import
