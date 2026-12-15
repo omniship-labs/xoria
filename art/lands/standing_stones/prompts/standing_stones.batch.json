@@ -1,0 +1,41 @@
+{
+ "land": "standing_stones",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: dusk violet and purple heather, soft green turf, lichen grey stone, dark peat water, a few warm lantern lights and soft pink rune glow, under a violet dusk sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+ "views": {
+  "slant": "Seen from a drone high at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "ss-concept-ring",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A windswept heath at dusk in the blue hour, the sky violet and rose fading to deep blue. A great ring of tall rough grey standing stones, some carved with softly glowing pink runes, one or two fallen, stands round the whole board. Inside it nine round fields of short smooth green turf, loosely spaced in a 3 by 3 grid at slightly different heights on the gently rolling heath, each ringed by heather, joined by narrow trodden paths. Purple and pink heather and pale tussock grass all round, low golden gorse, a few lone grey boulders. A small dark peaty tarn in the far corner reflects the sky, and a little burn runs from it along one side toward a sandy beach and a turquoise bay in the foreground. On the other side a dense green jungle and one tall slim green mountain rise beyond the heath. Beyond the far corner the land ends in a rocky cliff edge over soft clouds. Small stargazers in long hooded cloaks with lanterns and a brass telescope walk the paths, one asleep in the heather, hares and a few early fireflies, a thin crescent moon low in the sky.",
+   "init": "xoria_ss_grid_slant.png",
+   "denoise": 0.78
+  },
+  {
+   "name": "ss-concept-pavement",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A windswept heath at dusk in the blue hour, the sky violet and rose fading to deep blue. A great ring of tall rough grey standing stones, some carved with softly glowing pink runes, one or two fallen, stands round the whole board. Inside it nine flat natural slabs of pale grey limestone pavement, worn smooth and patched with lichen and moss, roughly round and loosely spaced in a 3 by 3 grid at slightly different heights, set into the heather with tufts growing in the cracks round their rims, joined by narrow trodden paths. Purple and pink heather and pale tussock grass all round, low golden gorse, a few lone grey boulders. A small dark peaty tarn in the far corner reflects the sky, and a little burn runs from it along one side toward a sandy beach and a turquoise bay in the foreground. On the other side a dense green jungle and one tall slim green mountain rise beyond the heath. Beyond the far corner the land ends in a rocky cliff edge over soft clouds. Small stargazers in long hooded cloaks with lanterns and a brass telescope walk the paths, one asleep in the heather, hares and a few early fireflies, a thin crescent moon low in the sky.",
+   "init": "xoria_ss_grid_slant.png",
+   "denoise": 0.78
+  },
+  {
+   "name": "ss-concept-henge",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A windswept heath at dusk in the blue hour, the sky violet and rose fading to deep blue. An ancient round henge: a low grassy bank and ditch encloses a circle of nine round fields of short smooth green turf, one in the middle and the other eight in a ring round it, each ringed by heather and joined by trodden paths. Eight tall rough grey standing stones stand on the bank, one between each pair of outer fields, some carved with softly glowing pink runes. Purple and pink heather and pale tussock grass all round, low golden gorse, a few lone grey boulders. A small dark peaty tarn in the far corner reflects the sky, and a little burn runs from it along one side toward a sandy beach and a turquoise bay in the foreground. On the other side a dense green jungle and one tall slim green mountain rise beyond the heath. Beyond the far corner the land ends in a rocky cliff edge over soft clouds. Small stargazers in long hooded cloaks with lanterns and a brass telescope walk the paths, one asleep in the heather, hares and a few early fireflies, a thin crescent moon low in the sky.",
+   "init": "xoria_ss_henge_slant.png",
+   "denoise": 0.78
+  }
+ ]
+}
