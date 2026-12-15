@@ -421,6 +421,50 @@ Thin blue smoke rises from the camp.
 
 **For headsets and phones:** the water is one shader with two or three slow waves (the same function moves the rafts), caustics and glitter are Ultra only, spray is a light particle, and the underwater dive is a fog and tint change. Phones keep fewer gulls and no dive.
 
+## Standing stones (bottom right)
+
+**Mood:** a windswept heath, heather purple and pink. By day calm and asleep; by night old and a little magical: the stones wake, fireflies rise and the stargazers come out to read them. Draft (15 Dec): the look is still to pick from concept pictures.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Orlo, the old stargazer:** small and stooped, a long hooded cloak of undyed wool, a lantern on a crook and a brass telescope far too big for them. Orlo greets every placed mark by holding the lantern up to it and nodding, as if reading it. On a land win Orlo taps the nearest stone with the crook and the runes wake one after another round the ring (Default, to confirm). The other three are Tibb, the shepherd, whose sheep wander through the ring and lie down in the fields; Wenna, who cuts peat by the tarn and stacks it by the stones; and Ash, the youngest, who keeps falling asleep in the heather while counting stars.
+- **Concept sketch:** from the cove's beach over the heath, the ring of stones in the blue hour, Orlo with the lantern by a carved stone, Wenna at the tarn, Ash asleep in the heather, a telescope on a tripod, hares, fireflies, the jungle mountain dark against the sky to the west and a thin crescent moon low over the island's edge.
+- **Story:** the stones were here before the giants. When the board came down, its nine fields fell inside the old ring, and the stargazers say the stones have been keeping score ever since.
+
+**The runes mean something (decision, 15 Dec):** an Easter egg in the old runes (Elder Futhark). Read round the ring in the order the stones wake, from the south lip, the ring says WE WERE HERE BEFORE IXEN AND OLU AND WE KEEP SCORE; along the south lip, the two stones leaning over the cliff and the fallen stone read MJ WAS HERE. The stone cross is carved IXEN and XORIA. The words live in `art/lands/standing_stones/scripts/standing_stones_runes.py`.
+
+**Signature place, the Ring:** a great ring of tall rough grey standing stones, a few carved with runes and one or two fallen, round the fields. The ring stands outside the fields, never on one, and stays thin and spaced so no stone hides a field from the camera.
+
+**Light:** decision (15 Dec): the land follows the game's own light, and its life follows day and night. By day (Light theme, or day in the Sky theme) the stones are dormant, plain grey with faint carved runes, and the stargazers sleep in turf huts or in the heather; only the sheep and hares are about. By night (Dark theme, or night in the Sky theme) the runes glow softly pink, with bloom on the runes only, the stargazers come out with lanterns and telescopes, fireflies rise and the tarn holds the moon. In the Sky theme the runes wake one stone after another as the sun sets. The land's script reads the world's night flag; no light of its own. When a field is chosen at night, the nearest stone's runes brighten for a moment. Decision (15 Dec): the change is animated both ways. At dusk the runes wake one stone after another round the ring, the hut doors light up, the stargazers wake, stretch and come out with lanterns, and the fireflies rise; at dawn it runs back and they go to sleep. Decision (15 Dec): the bushes come with the night. As it turns to night, clumps of heather and gorse grow up out of the heath round the slabs, along the paths and between the stones, and at dawn they sink back into the ground, so by day the heath is open and low. Decision (15 Dec): by day the night shows through in the stones' shadows: inside each long shadow the ground is deep blue and starry, with a few fireflies and faint pink runes on the shaded side of the stone, while everything in sunlight stays plain day.
+
+**Fields:** decision (15 Dec): nine flat slabs of worn, pale grey natural limestone pavement, cracked into a few big pieces and patched with lichen and moss, each roughly square with rounded corners and clearly apart, in a loose 3 by 3 inside the ring, with tufts of heather in the cracks round their rims (as in the picture `ss-c-day`). The slabs sit at slightly different heights on the rolling heath, joined by trodden paths, with no walls. Decision (15 Dec): the day look follows `ss-c-day` and the night look follows the mood of `ss-b-night` (runes, lanterns, fireflies, moonlit tarn). The front stones stand further out and slimmer than in the pictures, so none covers a slab.
+
+**Water:** a small dark peat tarn in the south-east corner, and a burn from it running north up the east side into the pirate cove's bay, so the cove's south shore gets the inflow its sheet describes (draft, 15 Dec).
+
+**Borders:**
+
+- North, to the pirate cove: the heath runs down through dune grass to a purplish beach, sand stained by the heather (decision, 15 Dec), then the cove's sand. The path off the cove's south bridge (near x 0.6) comes up onto the heath, and the burn runs out across the beach into the bay.
+- West, to the jungle falls: the jungle runs on round the foot of its slim mountain, which stands just past this land's west edge at the south; here it thins to gorse, bracken and a few twisted trees, then heather. Decision (15 Dec): a low dry-stone wall runs along this border, and the jungle comes over it: creepers with leaves and jungle flowers drape across its top, and the vine weavers have woven an arch of vines over the one gap, a gate between the two lands.
+- East and south: the outer edge of the board, the floating island's cliff. Decision (15 Dec): the cliff is round columns of grey rock in narrowing drums, with turfed ledges. Heather and turf curl over a rocky lip; a few stones lean out over the drop. Decision (15 Dec): the edge follows day and night too. By day it is bare rock and short turf. At dusk the bushes grow up along the lip, the leaning stones' runes wake first, and a soft mist spills slowly over the edge like a quiet waterfall into the clouds; at dawn it thins away.
+
+**What the camera touches:** a low pass sets the runes flickering on the nearest stones and sends fireflies up in a swirl; brushing the heather sends a hare running; flying low over the tarn ripples the moon's reflection.
+
+**Life:**
+
+- **At work:** stargazers reading the stones with lanterns and setting up telescopes; Wenna cutting and stacking peat; Tibb moving the sheep.
+- **Goofing off:** Ash asleep in the heather; two stargazers arguing over a star chart; one trying to balance a pebble on top of a stone.
+- **Animals:** sheep, hares, fireflies, an owl on a stone, moths round the lanterns.
+
+**Weather:** a steady breeze in the heather by default. Now and then a low mist rolls in from the cliff edge and pools between the stones, then clears. The mist stays inside the land.
+
+**Sound:** night insects and a low hum from the stones, wind in the heather (from the audio brief).
+
+**Marks:** natural colours only, no paint or glow; shape tells cross from ring. To pick from pictures. Marks touch the world: when a mark lands, fireflies lift from the heather round the field, the nearest stone's runes pulse, and sheep nearby look up and trot away (on the hook from #203).
+
+**Assets:** about a dozen standing stones in a few shapes (some carved, one or two fallen); fields; heather, gorse, bracken and tussock grass; the tarn and the burn; peat stacks; lanterns and a telescope on a tripod; sheep, hares, an owl, fireflies.
+
+**For headsets and phones:** heather and grass are painted cards, rune glow is an emissive strip on a few stones, fireflies a few soft particles.
+
 ## Next
 
-The rest in grid order: jungle falls and standing stones.
+Every land now has its sheet.

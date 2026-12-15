@@ -1,0 +1,165 @@
+{
+ "land": "standing_stones",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: dusk violet and purple heather, soft green turf, lichen grey stone, dark peat water, a few warm lantern lights and soft pink rune glow, under a violet dusk sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+ "views": {
+  "slant": "Seen from a drone high at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "ss-concept-ring",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A windswept heath at dusk in the blue hour, the sky violet and rose fading to deep blue. A great ring of tall rough grey standing stones, some carved with softly glowing pink runes, one or two fallen, stands round the whole board. Inside it nine round fields of short smooth green turf, loosely spaced in a 3 by 3 grid at slightly different heights on the gently rolling heath, each ringed by heather, joined by narrow trodden paths. Purple and pink heather and pale tussock grass all round, low golden gorse, a few lone grey boulders. A small dark peaty tarn in the far corner reflects the sky, and a little burn runs from it along one side toward a sandy beach and a turquoise bay in the foreground. On the other side a dense green jungle and one tall slim green mountain rise beyond the heath. Beyond the far corner the land ends in a rocky cliff edge over soft clouds. Small stargazers in long hooded cloaks with lanterns and a brass telescope walk the paths, one asleep in the heather, hares and a few early fireflies, a thin crescent moon low in the sky.",
+   "init": "xoria_ss_grid_slant.png",
+   "denoise": 0.78
+  },
+  {
+   "name": "ss-concept-pavement",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A windswept heath at dusk in the blue hour, the sky violet and rose fading to deep blue. A great ring of tall rough grey standing stones, some carved with softly glowing pink runes, one or two fallen, stands round the whole board. Inside it nine flat natural slabs of pale grey limestone pavement, worn smooth and patched with lichen and moss, roughly round and loosely spaced in a 3 by 3 grid at slightly different heights, set into the heather with tufts growing in the cracks round their rims, joined by narrow trodden paths. Purple and pink heather and pale tussock grass all round, low golden gorse, a few lone grey boulders. A small dark peaty tarn in the far corner reflects the sky, and a little burn runs from it along one side toward a sandy beach and a turquoise bay in the foreground. On the other side a dense green jungle and one tall slim green mountain rise beyond the heath. Beyond the far corner the land ends in a rocky cliff edge over soft clouds. Small stargazers in long hooded cloaks with lanterns and a brass telescope walk the paths, one asleep in the heather, hares and a few early fireflies, a thin crescent moon low in the sky.",
+   "init": "xoria_ss_grid_slant.png",
+   "denoise": 0.78
+  },
+  {
+   "name": "ss-concept-henge",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A windswept heath at dusk in the blue hour, the sky violet and rose fading to deep blue. An ancient round henge: a low grassy bank and ditch encloses a circle of nine round fields of short smooth green turf, one in the middle and the other eight in a ring round it, each ringed by heather and joined by trodden paths. Eight tall rough grey standing stones stand on the bank, one between each pair of outer fields, some carved with softly glowing pink runes. Purple and pink heather and pale tussock grass all round, low golden gorse, a few lone grey boulders. A small dark peaty tarn in the far corner reflects the sky, and a little burn runs from it along one side toward a sandy beach and a turquoise bay in the foreground. On the other side a dense green jungle and one tall slim green mountain rise beyond the heath. Beyond the far corner the land ends in a rocky cliff edge over soft clouds. Small stargazers in long hooded cloaks with lanterns and a brass telescope walk the paths, one asleep in the heather, hares and a few early fireflies, a thin crescent moon low in the sky.",
+   "init": "xoria_ss_henge_slant.png",
+   "denoise": 0.78
+  },
+  {
+   "name": "ss-b-day",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos. Seen from a drone high at a slant. Bright fresh morning sunshine under a clear blue sky with soft white clouds. Nine round fields of short smooth green turf in a loose 3 by 3 grid on a heath, each ringed by purple heather, joined by trodden paths, inside a great ring of tall rough grey standing stones, one or two fallen. A small dark tarn in the corner, a sandy beach and turquoise bay in front, a dense jungle and one tall slim green mountain on the other side, a rocky cliff edge over soft clouds beyond. The stones are dormant: plain weathered grey with faint carved runes, no glow. The stargazers are asleep: small figures in long hooded cloaks dozing in the heather with hats over their faces and a few small round turf huts with closed doors. Sheep graze between the fields, a hare sits up. No lights, no fireflies. A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: purple heather, soft green turf, lichen grey stone, dark peat water, under a fresh morning sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+   "init": "xoria_ss_B.png",
+   "denoise": 0.62
+  },
+  {
+   "name": "ss-b-night",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos. Seen from a drone high at a slant. Deep blue night under a starry sky with a thin crescent moon, cool moonlight. Nine round fields of short smooth green turf in a loose 3 by 3 grid on a heath, each ringed by purple heather, joined by trodden paths, inside a great ring of tall rough grey standing stones, one or two fallen. A small dark tarn in the corner, a sandy beach and turquoise bay in front, a dense jungle and one tall slim green mountain on the other side, a rocky cliff edge over soft clouds beyond. The stones are awake: their carved runes glow soft pink with a gentle bloom. Small stargazers in long hooded cloaks walk the paths with warm lanterns and set up a brass telescope, fireflies rise from the heather, the tarn reflects the moon, the turf huts have warm lit doorways. A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours under moonlight: deep blue and violet, purple heather, lichen grey stone, warm lantern lights and soft pink rune glow. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+   "init": "xoria_ss_B.png",
+   "denoise": 0.62
+  },
+  {
+   "name": "ss-c-day",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos. Seen from a drone high at a slant. Bright fresh morning sunshine under a clear blue sky with soft white clouds. Nine flat slabs of pale grey natural limestone pavement, worn smooth and cracked into a few big pieces, patched with lichen and moss, each roughly square with rounded corners and clearly separate, in a loose 3 by 3 grid on a heath with tufts of heather in the cracks round their rims, joined by trodden paths, inside a great ring of tall rough grey standing stones, one or two fallen. A small dark tarn in the corner, a sandy beach and turquoise bay in front, a dense jungle and one tall slim green mountain on the other side, a rocky cliff edge over soft clouds beyond. The stones are dormant: plain weathered grey with faint carved runes, no glow. The stargazers are asleep: small figures in long hooded cloaks dozing in the heather with hats over their faces and a few small round turf huts with closed doors. Sheep graze between the fields, a hare sits up. No lights, no fireflies. A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: purple heather, soft green turf, lichen grey stone, dark peat water, under a fresh morning sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+   "init": "xoria_ss_C.png",
+   "denoise": 0.66
+  },
+  {
+   "name": "ss-c-night",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos. Seen from a drone high at a slant. Deep blue night under a starry sky with a thin crescent moon, cool moonlight. Nine flat slabs of pale grey natural limestone pavement, worn smooth and cracked into a few big pieces, patched with lichen and moss, each roughly square with rounded corners and clearly separate, in a loose 3 by 3 grid on a heath with tufts of heather in the cracks round their rims, joined by trodden paths, inside a great ring of tall rough grey standing stones, one or two fallen. A small dark tarn in the corner, a sandy beach and turquoise bay in front, a dense jungle and one tall slim green mountain on the other side, a rocky cliff edge over soft clouds beyond. The stones are awake: their carved runes glow soft pink with a gentle bloom. Small stargazers in long hooded cloaks walk the paths with warm lanterns and set up a brass telescope, fireflies rise from the heather, the tarn reflects the moon, the turf huts have warm lit doorways. A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours under moonlight: deep blue and violet, purple heather, lichen grey stone, warm lantern lights and soft pink rune glow. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+   "init": "xoria_ss_C.png",
+   "denoise": 0.66
+  },
+  {
+   "name": "ss-piece-cross-stone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: two long rough grey standing stones, weathered and patched with pale lichen, carved with faint unlit runes, fallen one across the other to form a big X, lying flat on a worn pale grey limestone slab with lichen and tufts of purple heather at its edge, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-cross-heather",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: two long thick bundles of dry purple heather and pale tussock grass tied with plain twine, laid one across the other to form a big X, bound where they cross, lying flat on a worn pale grey limestone slab with lichen and tufts of purple heather at its edge, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-ring-stone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: a small circle of eight short rough grey standing stones, weathered and patched with pale lichen, standing upright in a ring with its middle open, like a tiny stone circle, lying flat on a worn pale grey limestone slab with lichen and tufts of purple heather at its edge, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-ring-heather",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: a thick round wreath woven from purple heather, gorse sprigs and pale tussock grass, tied with plain twine, an open ring with its middle empty, lying flat on a worn pale grey limestone slab with lichen and tufts of purple heather at its edge, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-c-day-shadows",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos. Seen from a drone high at a slant. Bright late afternoon sunshine under a clear blue sky with soft white clouds, low sun, every standing stone casting a long clear shadow across the heather. Nine flat slabs of pale grey natural limestone pavement, worn smooth and cracked into a few big pieces, patched with lichen and moss, each roughly square with rounded corners and clearly separate, in a loose 3 by 3 grid on a heath with tufts of heather in the cracks round their rims, joined by trodden paths, inside a great ring of tall rough grey standing stones, one or two fallen. A small dark tarn in the corner, a sandy beach and turquoise bay in front, a dense jungle and one tall slim green mountain on the other side, a rocky cliff edge over soft clouds beyond. The stones are dormant: plain weathered grey with faint carved runes, no glow. The stargazers are asleep: small figures in long hooded cloaks dozing in the heather with hats over their faces and a few small round turf huts with closed doors. Sheep graze between the fields, a hare sits up. Magic in the shadows: the long dark shadows the stones cast on the grass and heather are filled with a deep blue starry night sky, like holes into the night, dotted with tiny white stars and a few fireflies, while everything in the sunlight stays plain daytime. A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: purple heather, soft green turf, lichen grey stone, dark peat water, under a fresh morning sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+   "init": "xoria_ss_C.png",
+   "denoise": 0.7
+  },
+  {
+   "name": "ss-c-night-edge",
+   "width": 1344,
+   "height": 768,
+   "frame": "plain",
+   "text": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos. Seen from a drone high at a slant. Deep blue night under a starry sky with a thin crescent moon, cool moonlight. Nine flat slabs of pale grey natural limestone pavement, worn smooth and cracked into a few big pieces, patched with lichen and moss, each roughly square with rounded corners and clearly separate, in a loose 3 by 3 grid on a heath with tufts of heather in the cracks round their rims, joined by trodden paths, inside a great ring of tall rough grey standing stones, one or two fallen. A small dark tarn in the corner, a sandy beach and turquoise bay in front, a dense jungle and one tall slim green mountain on the other side, a rocky cliff edge over soft clouds beyond. The stones are awake: their carved runes glow soft pink with a gentle bloom. Small stargazers in long hooded cloaks walk the paths with warm lanterns and set up a brass telescope, fireflies rise from the heather, thick clumps of purple heather and golden gorse bushes have grown up round the slabs, along the paths and along the cliff lip, the stones leaning out over the cliff edge glow brightest, a soft silvery mist spills slowly over the rocky cliff edge like a quiet waterfall down into the clouds below, the tarn reflects the moon, the turf huts have warm lit doorways. A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours under moonlight: deep blue and violet, purple heather, lichen grey stone, warm lantern lights and soft pink rune glow. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A calm, magical, cheerful, handmade mood.",
+   "init": "xoria_ss_C.png",
+   "denoise": 0.66
+  },
+  {
+   "name": "ss-piece-limestone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: the flat top of a slab of pale grey natural limestone pavement seen from directly above, worn smooth, a few thin dark cracks, soft patches of pale yellow and white lichen and a little green moss, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-heath",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: a windswept upland heath seen from directly above, low purple and brown heather, pale golden tussock grass and short green turf mixed in soft patches, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-stone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: the rough weathered face of an ancient grey standing stone seen straight on, grainy grey rock with shallow pits and cracks, patches of pale green and yellow lichen, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-path",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: a narrow trodden path across a heath seen from directly above, packed dark brown peaty earth with flat grey pebbles and a few blades of grass, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-heather",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single bushy sprig of flowering purple heather lying flat on a plain pure white background, seen from directly above, centred, the whole sprig visible with white all round it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "ss-piece-gorse",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single sprig of gorse with dark green spiky leaves and bright golden yellow flowers lying flat on a plain pure white background, seen from directly above, centred, the whole sprig visible with white all round it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  }
+ ]
+}

@@ -52,6 +52,7 @@ func test_painted_ghost_is_see_through() -> void:
 
 
 func test_grey_lands_keep_grey_marks() -> void:
-	var m := XoriaMarks.build(R.CROSS, false, 8, 0)
+	# every land is painted now, so a mark with no land stands in for a grey one
+	var m := XoriaMarks.build(R.CROSS, false, -1, 0)
 	assert_not_null(m.get_node_or_null("glow"))
 	m.free()
