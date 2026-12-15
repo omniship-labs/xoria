@@ -1,8 +1,8 @@
 # Test pipeline: on every pull request and push to main.
 #   1. GUT tests.
-#   2. A web build (artifact xoria-test, playable after unzipping).
-# Nothing is hosted: the game is not hosted anywhere before 1.0.0. Desktop test builds come
-# from the nightly prerelease (nightly.yml).
+#   2. A web build (artifact xoria-test).
+#   3. On main: pages.yml puts that build live at https://xoria.omniship.dev/.
+# Desktop test builds come from the nightly prerelease (nightly.yml).
 name: build
 
 on:
@@ -50,3 +50,15 @@ jobs:
       run-tests: false
       retention-days: 7
 
+
+  pages:
+    needs: web
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      game-from-this-run: true
