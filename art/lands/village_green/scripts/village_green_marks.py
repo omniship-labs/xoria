@@ -120,12 +120,14 @@ for k, deg in enumerate((45 + rng.uniform(-4, 4), 135 + rng.uniform(-4, 4))):
     bundle(s, pts, R, n=7, bands=(0.24, 0.76), seed=40 + k, steps=5)
     mesh = smooth(s.mesh(f"cross{k}"))
     node(f"piece_{k}", cross, mesh)
-seam = Shape()  # loose straw on the ground round the bundles
-for i in range(16):
-    a = math.radians(rng.choice((45, 135, 225, 315))) + rng.uniform(-0.1, 0.1)
-    dd = rng.uniform(0.3, 1.45)
-    rr = rng.uniform(0.12, 0.2)
-    disc(seam, (math.cos(a) * dd, math.sin(a) * dd, 0.006), rr, rr * 0.6, SEAM, rng.choice(STRAW), 7, 0.3, rng.randrange(999))
+seam = Shape()  # a thin mat of straw under each bundle: shows in the gaps, never past the bundles
+for deg in (45, 135):
+    d = Vector((math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0))
+    w = Vector((-d.y, d.x, 0)) * R * 0.6
+    for i in range(6):
+        t0, t1 = -1 + 2 * i / 6, -1 + 2 * (i + 1) / 6
+        p0, p1 = d * t0 * 1.3 + Vector((0, 0, 0.03)), d * t1 * 1.3 + Vector((0, 0, 0.03))
+        seam.face([p0 - w, p1 - w, p1 + w, p0 + w], SEAM, rng.choice(STRAW), [(t0, 0), (t1, 0), (t1, 0.4), (t0, 0.4)])
 node("seam", cross, seam.mesh("seam"))
 
 # Ring: a thick bundle bent into a circle, lying flat, cut into arcs that rise one by one.
@@ -144,12 +146,12 @@ for k in range(COUNT):
     for v in mesh.vertices:  # pivot at the centre of the arc's base
         v.co -= at
     node(f"piece_{k}", ring, mesh, at)
-seam = Shape()
-for i in range(COUNT * 2):
-    a = 2 * math.pi * (i + 0.5) / (COUNT * 2)
-    for rad in (RC - RT - 0.05, RC + RT + 0.05):
-        rr = rng.uniform(0.1, 0.16)
-        disc(seam, (rad * math.cos(a), rad * math.sin(a), 0.006), rr, rr * 0.7, SEAM, rng.choice(STRAW), 7, 0.3, rng.randrange(999))
+seam = Shape()  # a thin ring of straw under the arcs
+SEGS = 24
+for i in range(SEGS):
+    a0, a1 = 2 * math.pi * i / SEGS, 2 * math.pi * (i + 1) / SEGS
+    pts = [Vector((math.cos(a) * r_, math.sin(a) * r_, 0.03)) for a, r_ in ((a0, RC - RT * 0.6), (a0, RC + RT * 0.6), (a1, RC + RT * 0.6), (a1, RC - RT * 0.6))]
+    seam.face(pts, SEAM, rng.choice(STRAW), [(i / 4, 0), (i / 4, 0.4), ((i + 1) / 4, 0.4), ((i + 1) / 4, 0)])
 node("seam", ring, seam.mesh("seam"))
 
 counts = {}
