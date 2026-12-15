@@ -119,7 +119,8 @@ func _on_started(b: XoriaBoard) -> void:
 
 func _on_move_played(move: int, player: int, _b: XoriaBoard) -> void:
 	cancel_preview()
-	marks.place(move, player, true)
+	var mark := marks.place(move, player, true)
+	world.notify_mark_landed(move, mark)
 	# The next turn can start as the mark settles.
 	hold_for(XoriaMarks.RISE_SECONDS * 0.8)
 
@@ -319,7 +320,8 @@ func set_preview(mv: int, chosen: bool = false) -> void:
 	preview_chosen = chosen
 	var b := board()
 	_ghost = XoriaMarks.build(b.to_move, true, R.land_of(mv), mv)
-	_ghost.position = world.fields.center(mv) + Vector3(0, 0.05, 0)
+	var pose := world.fields.pose(mv)
+	_ghost.transform = Transform3D(pose.basis, pose.origin + pose.basis.y * 0.05)
 	world.effects.add_child(_ghost)
 	_show_cursor(mv)
 	# Light the land this move would send the other player to.
