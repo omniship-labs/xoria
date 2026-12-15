@@ -145,24 +145,7 @@ def cylinder(s, a, b, r, n, mat, colour=(1, 1, 1), uv_len=1.0, caps=True):
         s.face(high, mat, tuple(c * 0.7 for c in colour), [(0.6, 0.2)] * n)
 
 
-# --- Where the lanes cross: big crossed pipes standing up, like the cross mark, and half-buried gears.
-def crossed_pipes(name, x, y, tall, seed):
-    """Two rusted pipes stood on end, leaning across each other in an X."""
-    r = random.Random(seed)
-    s = Shape()
-    yaw = r.uniform(0, math.pi)
-    along = Vector((math.cos(yaw), math.sin(yaw), 0))
-    across = Vector((-along.y, along.x, 0)) * 0.12  # the two pipes pass each other, not through
-    z = height(x, y) - 0.2
-    rad = 0.16
-    for sign in (-1, 1):
-        foot = Vector((x, y, z)) + along * sign * tall * 0.38 + across * sign
-        head = Vector((x, y, z)) - along * sign * tall * 0.3 + across * sign + Vector((0, 0, tall))
-        cylinder(s, foot, head, rad, 9, RUST, uv_len=1.5)
-        cylinder(s, head - (head - foot).normalized() * 0.1, head, rad * 1.35, 9, RUST, (0.75, 0.7, 0.66), uv_len=0.3)
-    return place(name, s.mesh(name), (0, 0, 0))
-
-
+# --- Half-buried gears by the lanes.
 def gear(s, x, y, rad, tilt, seed):
     """A big rusted gear half-sunk on edge in the sand."""
     r = random.Random(seed)
@@ -189,8 +172,6 @@ def gear(s, x, y, rad, tilt, seed):
                PLAIN, IRON_DARK)
 
 
-for k, (x, y, tall) in enumerate(((-2, 2, 1.7), (2, 2, 1.3), (2, -2, 1.9))):
-    crossed_pipes(f"pipes_{k}", x, y, tall, 40 + k)
 scrap = Shape()
 gear(scrap, -2.05, -2.0, 0.62, 12, 51)
 gear(scrap, -6.0, -2.0, 0.55, 18, 53)

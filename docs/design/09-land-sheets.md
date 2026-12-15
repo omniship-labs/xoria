@@ -214,11 +214,11 @@ Thin blue smoke rises from the camp.
 
 **Sound:** hot wind, creaking metal, a far-off engine revving, welding hiss, scrap clanging, spanner wind chimes, a buggy horn, crows.
 
-**Marks:** natural colours only, no paint or glow. Decision (14 Dec, revised): a cross is one welded X-shaped junction of big rusted pipes, lying flat, with riveted open ends (as in the approved picture `rw-piece-cross_s101`); crossed pipes stood on end also mark the lane junctions; a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
+**Marks:** natural colours only, no paint or glow. Decision (14 Dec, revised): a cross is one welded X-shaped junction of big rusted pipes, lying flat, with riveted open ends (as in the approved picture `rw-piece-cross_s101`); a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
 
 **At ground level:** ripples in the red sand, cracked flagstones, flaking rust with bright metal showing through at worn edges, bolts and rivets, sun-bleached stone with old carvings, dry tufts of grass. **In Ultra on desktop:** heat shimmer over the sand, light scattering in the dust, glints on worn chrome.
 
-**Assets:** the Old Engine and its crane and lamps; crossed rusted pipes stood on end at the lane junctions; half-buried engine parts, gears and pipes; scrap plates; patched-up buggies with tall flags; ladders, a welding rig, scrap piles, brooms; the hammock; dunes and mesas for the west edge; the felled-timber yard and saw cart for the north seam, scrap-to-hedge fences for the east seam, the leaking pipeline for the south seam; lizards, crows, a tortoise, a hawk.
+**Assets:** the Old Engine and its crane and lamps; half-buried engine parts, gears and pipes; scrap plates; patched-up buggies with tall flags; ladders, a welding rig, scrap piles, brooms; the hammock; dunes and mesas for the west edge; the felled-timber yard and saw cart for the north seam, scrap-to-hedge fences for the east seam, the leaking pipeline for the south seam; lizards, crows, a tortoise, a hawk.
 
 **For headsets and phones:** blowing dust is low height fog with a light particle near the ground, the dust devil is a few spinning cards, heat shimmer is Ultra only, and sparks are light particles. Phones keep one buggy and fewer dust particles.
 
