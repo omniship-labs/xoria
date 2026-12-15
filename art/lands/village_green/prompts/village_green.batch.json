@@ -58,6 +58,34 @@
    "view": "slant",
    "frame": "plain",
    "text": "A large ring made of a thick bundle of golden dry reeds and hay bent into a circle and tied with twine bands, like a big wreath with an open middle, lying flat on short green grass, natural straw colours, seen from a low angle in warm late afternoon light, plain soft background, painterly stylised 3D game asset, no text."
+  },
+  {
+   "name": "vg-farm-layout",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_farm_layout.png",
+   "denoise": 0.7,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish farm plots in a neat 3 by 3 grid on gently sloping ground: ripe golden wheat, neat furrowed rows of vegetables and cabbages in dark tilled soil, and green hay meadow with haycocks, each plot a different crop with an open middle. Between the plots run narrow straight canals of clear water edged with old stone, with little wooden sluice gates and small plank bridges, and water lilies; where the canals meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back of the farm and feeds the canals, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side of the farm toward the front. Round the farm on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, washing on a line. Small cheerful villagers: a baker carrying loaves over a bridge, a shepherd with a crook, farmers with baskets, a heron at a canal. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the far right a sandy shore; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-farm-loose",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_farm_layout.png",
+   "denoise": 0.8,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish farm plots in a neat 3 by 3 grid on gently sloping ground: ripe golden wheat, neat furrowed rows of vegetables and cabbages in dark tilled soil, and green hay meadow with haycocks, each plot a different crop with an open middle. Between the plots run narrow straight canals of clear water edged with old stone, with little wooden sluice gates and small plank bridges, and water lilies; where the canals meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back of the farm and feeds the canals, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side of the farm toward the front. Round the farm on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, washing on a line. Small cheerful villagers: a baker carrying loaves over a bridge, a shepherd with a crook, farmers with baskets, a heron at a canal. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the far right a sandy shore; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-farm-free",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish farm plots in a neat 3 by 3 grid on gently sloping ground: ripe golden wheat, neat furrowed rows of vegetables and cabbages in dark tilled soil, and green hay meadow with haycocks, each plot a different crop with an open middle. Between the plots run narrow straight canals of clear water edged with old stone, with little wooden sluice gates and small plank bridges, and water lilies; where the canals meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back of the farm and feeds the canals, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side of the farm toward the front. Round the farm on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, washing on a line. Small cheerful villagers: a baker carrying loaves over a bridge, a shepherd with a crook, farmers with baskets, a heron at a canal. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the far right a sandy shore; in the front tall lush green ferns."
   }
  ]
 }

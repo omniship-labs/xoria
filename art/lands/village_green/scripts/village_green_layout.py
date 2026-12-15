@@ -1,17 +1,18 @@
-"""Rough 3D layout of the village green for painting over: grassy islands in a slow braided river.
+"""Rough 3D layout of the village green for painting over: farm plots between canals.
 
     Blender -b -P art/lands/village_green/scripts/village_green_layout.py
 
-Nine low, squarish grassy islands (gently domed, not flat) sit in a 3 by 3 grid; shallow
-river channels between them are the grid lines, with plank bridges and fords across. Small
-islets where the channels meet hold a well and lamps. Cottages and the water mill stand on
+Nine squarish tilled farm plots (wheat, furrowed vegetable rows, hay meadow; gently
+sloped, not flat) sit in a 3 by 3 grid; narrow stone-edged canals between them are the
+grid lines, with plank bridges and sluices across. Where the canals meet stand a well and
+iron lamps. A slow river runs round the outside and turns the mill. Cottages and the water mill stand on
 the river banks round the board. Renders a flat-coloured slant view to ComfyUI's input
-folder as xoria_vg_layout.png.
+folder as xoria_vg_farm_layout.png.
 """
 import math, os
 import bpy, bmesh
 
-OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_vg_layout.png")
+OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_vg_farm_layout.png")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
@@ -28,7 +29,7 @@ GRASS, FIELD, WATER, BANK, WHITE, THATCH, WOOD, STONE, PINE, SNOW, JUNGLE = (
     mat("pine", (0.10, 0.22, 0.12)), mat("snow", (0.92, 0.94, 0.97)),
     mat("jungle", (0.08, 0.30, 0.12)))
 
-CELL, GAP = 6.0, 1.8           # island size and the channel between islands
+CELL, GAP = 6.4, 1.1           # plot size and the canal between plots
 PITCH = CELL + GAP
 HALF = 1.5 * PITCH
 WATER_Z = -0.25
@@ -39,32 +40,44 @@ def island(x, y):
     for i in range(3):
         for j in range(3):
             cx, cy = (i - 1) * PITCH, (j - 1) * PITCH
-            dx, dy = max(abs(x - cx) - CELL / 2 + 1.2, 0), max(abs(y - cy) - CELL / 2 + 1.2, 0)
-            d = math.hypot(dx, dy) - 1.2 + 0.25 * math.sin(3 * x + 2 * y) * 0.5
+            dx, dy = max(abs(x - cx) - CELL / 2 + 0.3, 0), max(abs(y - cy) - CELL / 2 + 0.3, 0)
+            d = math.hypot(dx, dy) - 0.3
             best = min(best, d)
     return best
+
+def crop(x, y):
+    i = min(2, max(0, int((x + HALF) // PITCH))); j = min(2, max(0, int((y + HALF) // PITCH)))
+    return (1, 2, 4, 2, 4, 1, 4, 1, 2)[i * 3 + j]   # 1 wheat, 2 tilled rows, 4 hay meadow
 
 def height(x, y):
     r = max(abs(x), abs(y)) - HALF
     if r < 0.6:
         d = island(x, y)
         if d < 0:
-            # low domed islands, each a little different
-            dome = 0.35 + 0.25 * math.cos(x / 5.0) * math.cos(y / 4.0)
-            return min(-d, 1.0) * dome + 0.15
-        return WATER_Z - min(d, 0.6) * 0.5
-    # banks round the board: river all round, then meadow rising north to foothills
-    rise = max(0.0, r - 3.0)
-    h = 0.2 + 0.25 * rise
-    if y > HALF:
-        h += 0.06 * (y - HALF) ** 1.6
-    # the river leaves the board to the east, widening toward the cove
-    if x > HALF and abs(y - 2.0) < 2.5 + 0.15 * (x - HALF):
-        h = WATER_Z - 0.2
-    edge = 1.3 + 0.9 * math.sin(x / 3.1) * math.cos(y / 2.7)
-    if r < edge:
-        return WATER_Z - 0.2
-    return min(h, WATER_Z + 0.6 * (r - edge) + 0.1) if r < edge + 1.5 else h
+            # plots at bank height with a gentle tilt, furrows on the tilled ones
+            h = 0.35 + 0.18 * math.sin(x / 7.0 + 0.6) + 0.12 * math.cos(y / 6.0)
+            if crop(x, y) == 2:
+                h += 0.08 * abs(math.sin(x * 3.2))
+            return h
+        return WATER_Z - 0.3
+    # round the board: lanes and meadow; the slow river curves along the north side,
+    # feeds the canals, turns the mill at the north-east bend and leaves to the east (to the
+    # pirate cove)
+    ry = HALF + 3.0 + 1.2 * math.sin(x / 6.0)
+    if abs(y - ry) < 1.6 and x > -HALF - 14:
+        return WATER_Z - 0.3
+    if x > HALF + 1.5 and abs(y - (HALF + 3.0 - 0.6 * (x - HALF - 1.5))) < 1.6 + 0.08 * (x - HALF):
+        return WATER_Z - 0.3
+    # a smaller branch splits at the mill and runs south along the east side to the jungle falls
+    bx = HALF + 3.2 + 0.8 * math.sin(y / 5.0)
+    if abs(x - bx) < 1.0 and -HALF - 20 < y < HALF + 3.0:
+        return WATER_Z - 0.3
+    if r < 0.6:
+        return 0.3
+    h = 0.3 + 0.04 * max(0.0, r - 3.0) ** 1.3
+    if y > HALF + 6:
+        h += 0.06 * (y - HALF - 6) ** 1.6
+    return h
 
 N, SIZE = 260, 96.0
 bm = bmesh.new()
@@ -73,13 +86,16 @@ for v in bm.verts:
     v.co.z = height(v.co.x, v.co.y)
 me = bpy.data.meshes.new("ground"); bm.to_mesh(me); bm.free()
 ob = bpy.data.objects.new("ground", me); sc.collection.objects.link(ob)
-for m in (GRASS, FIELD, BANK, SNOW):
+WHEAT = mat('wheat', (0.85, 0.68, 0.28)); SOIL = mat('soil', (0.36, 0.24, 0.14))
+for m in (GRASS, WHEAT, SOIL, SNOW, FIELD, STONE):
     me.materials.append(m)
 for p in me.polygons:
     c = p.center
     inner = max(abs(c.x), abs(c.y)) < HALF + 0.6
-    if inner and island(c.x, c.y) < -0.5:
-        p.material_index = 1
+    if inner and island(c.x, c.y) < -0.15:
+        p.material_index = crop(c.x, c.y)
+    elif inner:
+        p.material_index = 5
     elif c.z < 0.25:
         p.material_index = 2
     elif c.y > HALF + 18:
@@ -106,7 +122,7 @@ for i in range(3):
 # islets where the channels meet: the well with bunting, and iron lamps
 for k, (i, j) in enumerate(((-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5))):
     x, y = i * PITCH, j * PITCH
-    add("primitive_cylinder_add", (x, y, 0.1), GRASS, radius=0.9, depth=0.5)
+    add("primitive_cylinder_add", (x, y, 0.1), STONE, radius=0.7, depth=0.6)
     if k == 2:
         add("primitive_cylinder_add", (x, y, 0.6), STONE, radius=0.45, depth=0.6)
         add("primitive_cone_add", (x, y, 1.6), WOOD, radius1=0.6, depth=0.6)
@@ -120,7 +136,7 @@ def cottage(x, y, rot=0.0):
 
 # cottages on the banks round the board (none inside the grid)
 for x, y, r in ((-HALF - 4.5, 6, 0.2), (-HALF - 5, -7, -0.1), (-6, HALF + 4.2, 0.1),
-                (7, HALF + 4.5, -0.2), (HALF + 4.5, -7, 0.3), (-8, -HALF - 4.5, 0.0),
+                (7, HALF + 4.5, -0.2), (HALF + 7.5, -7, 0.3), (-8, -HALF - 4.5, 0.0),
                 (8.5, -HALF - 5, 0.2), (-HALF - 6, HALF + 5, 0.4)):
     cottage(x, y, r)
 
