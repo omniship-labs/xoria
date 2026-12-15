@@ -1,0 +1,55 @@
+{
+ "land": "pirate_cove",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered sea haze and atmospheric depth fading to soft blue-grey, huge sky with towering clouds, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: clear turquoise water, pale sand, weathered grey-brown wood, tarred rope, faded sailcloth, green palms, under a bright late-morning sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A warm, cheerful, handmade mood.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the water from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "pc-concept-rafts",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_pc_layout.png",
+   "denoise": 0.72,
+   "text": "A sheltered tropical bay of clear shallow turquoise water on a bright breezy late morning, ringed by pale sand and leaning palms, open to the sea on the right. Nine square rafts of lashed weathered planks with barrels tied under their corners float in a neat 3 by 3 grid on the gently rippling water, each one rocking slightly, joined to its neighbours by short rope-and-plank walkways, their plank decks open and clear. A wooden jetty runs from the beach on the left to the middle raft. A weathered old sailing ship lies beached on its side on the sand at the back left, its mast leaning, now a home with washing lines and a patched sail awning. At the back right a tall grey slate cliff with a white waterfall pouring into the bay, and on the left a clear river winds in from green meadows across the sand and widens into the bay under a small plank footbridge. A tall wooden lookout post with a patched flag stands on rocks at the mouth of the bay on the right. Cheerful small sailors in headscarves mending nets, fishing off the rafts and dozing in a hammock between palms; gulls overhead. Green grassy slopes start past the beach on the far left."
+  },
+  {
+   "name": "pc-concept-open",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A sheltered tropical bay of clear shallow turquoise water on a bright breezy late morning, ringed by a crescent of pale sand and leaning palms, open to the sea on the right. In the middle of the bay nine square rafts of lashed weathered planks, buoyed by barrels at their corners, float in a neat 3 by 3 grid with open water lanes between them, joined by short rope-and-plank walkways, their plank decks open and clear. A weathered old sailing ship lies beached on its side on the sand at the back left, turned into a home with lanterns and washing lines. At the back right a tall grey slate cliff with a white waterfall pouring into the bay, and on the left a clear river winds in from green meadows across the sand and widens into the bay under a small plank footbridge. A tall wooden lookout post with a patched flag on rocks at the mouth of the bay. Small cheerful sailors in headscarves fishing off the rafts and playing a squeezebox, gulls wheeling, a turtle in the shallows."
+  },
+  {
+   "name": "pc-piece-cross",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "An X shape made of exactly two long heavy weathered ship planks lying flat, one laid across the middle of the other to form one simple X with four equal arms, lashed together where they cross with thick tarred rope wound round and knotted, seen at a three-quarter view from slightly above. Sea-worn wood bleached silver-grey with dark knots and grain, iron nail heads, rounded worn ends, a little sand and a strand of seaweed. Natural colours only. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from above, sharp focus on surface detail, no text, no logos."
+  },
+  {
+   "name": "pc-piece-ring",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "One thick old ship's rope coiled flat in a single round ring, like a big doughnut lying flat, the rope as thick as an arm, laid in two or three tight turns so it reads as one bold circle with a wide open empty middle, the frayed end tucked in, seen at a three-quarter view from slightly above. Dark brown tarred hemp with a clear twisted lay, a few pale frayed fibres, a little sand. Natural colours only. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from above, sharp focus on surface detail, no text, no logos."
+  },
+  {
+   "name": "pc-concept-round",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_pc_round.jpg",
+   "denoise": 0.62,
+   "text": "A sheltered round tropical lagoon of clear turquoise water on a bright breezy late morning, ringed on the left and front by a wide beach of pale sand with a grove of leaning palms, open on the right to the ocean. Nine round rafts of lashed weathered grey-brown planks, each bound with a rope rim and buoyed by barrels, float in a loose 3 by 3 on the gently rolling water, not quite lined up, with open water between them, foam rings and ripples spreading from their rims as they bob, joined by short plank walkways. On one raft lies a cross of two weathered planks lashed with rope, on two others a flat coil of thick tarred rope. On the right a long wooden pier runs out to sea with two small sailing ships moored at it, a grey slate headland with a waterfall pouring into the sea behind, and an old ship beached on its side on a sandbar at the front right."
+  }
+ ]
+}

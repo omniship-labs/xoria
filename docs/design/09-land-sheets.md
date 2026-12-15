@@ -324,6 +324,56 @@ Thin blue smoke rises from the camp.
 
 **For headsets and phones:** the river is one scrolling water surface with a cheap reflection; the mill wheel is one animated mesh; reeds and grass are cards; phones keep fewer sheep and ducks and one barge.
 
+## Pirate cove (middle right)
+
+**Mood:** a bright, breezy late morning in a sheltered bay. Clear turquoise water over pale sand, sun dancing on small waves, palms leaning in a warm sea wind, sails and washing flapping. It belongs to the raft folk, cheerful pirates who arrived on the first tide and never quite came ashore. They steal nothing but the last word, and they laugh louder at a lost game than at a won one.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Captain Rue:** tall and barefoot, a faded long coat with the sleeves rolled up, a battered tricorn hat with a gull feather and a brass spyglass on a cord. Rue steers the raft fleet from wherever they happen to be standing, and greets every placed mark by raising the spyglass to the sky and saluting the giant who placed it. On a land win, Rue climbs the lookout post, the patched flag runs up the mast, the sea goes calm and every raft rings its bell (Default, to confirm). The other three are Nell, the old fisher, who turns their back and grumbles whenever the cove is won by either giant; Jory, the lookout, who lives at the top of the post with a telescope and a parrot-coloured kite; and Pim, who plays the squeezebox and trades songs for rope.
+- **Concept sketch:** low across the turquoise water, the nine rafts rocking on a slow swell, Rue on a raft corner with the spyglass, Nell fishing off a barrel with their back to the board, Pim playing on the jetty, a sailor dozing in a hammock between two palms, the beached ship turned home behind with washing on its rigging, the cliff falls' stream pouring into the bay at the back right, gulls, and a turtle in the shallows.
+- **Story:** the raft folk sailed in on the first tide after the giants' board came down, tied up to it, and never left. They swear the swell under their fields is the sea laughing at the giants' game. Their ship ran aground on the first night and they made it a house rather than fix it, because, Rue says, a ship that has found its harbour should not be argued with.
+
+**Signature place, the Beached Ship:** an old sailing ship lying on its side on the sandbar at the mouth of the bay (south-east, past the board's edge), its mast leaning out over the water. The raft folk have made it their home: a ladder up the hull, washing lines from the mast to a post, barrels, crates and lobster pots on the sand. The lookout post stands on the rocks at the sandbar's tip. From high above, the hull on the white sandbar, the ships at the pier and the rafts on turquoise water are how you find the cove on the map.
+
+**Light:** high warm sun from the south-west, glittering on the water, with sharp caustics on the sandy floor of the shallows and soft blue shade under the rafts. When a field is chosen, the water round that raft calms for a moment and a ring of sun-glitter spreads from it.
+
+**Fields:** nine round rafts of lashed weathered planks with a rope-bound rim, buoyed by barrels and kept clear in the middle for the marks. Decision (15 Dec): the rafts are round and sit loosely in a smaller 3 by 3 set a little north-east of the land's middle, with open water between them, crossed by short plank walkways; the bay round them is roughly round, and wide sand along the west and south carries a grove of palms. Plank bridges with rope rails run out to the neighbours: west to the beach towards the village green, north to the cliff falls and south to the jungle falls. Each field sits on its raft, so the raft, its mark and taps on it ride the swell together, and the bay's water rises on the same waves; ripples ring each raft and waves wash up the beaches, and a slow tide carries the water up the sand and back.
+
+**Borders:**
+
+- East: the outer edge of the board, where the bay opens to the ocean (decision, 15 Dec). A pier runs out from the middle raft with two small trading ships moored at it and a third under sail further out. At the north-east a slate headland, the cliff falls' rock running down to the sea, drops its own waterfall into the ocean; at the south-east a sandbar holds the beached ship and the lookout post.
+- North, to the cliff falls: the plateau's slate ledges come down to the beach, and the cliff falls' stream pours over a slate ledge into the cove near its north-east corner (decision, 14 Dec). Where the spray meets the bay it turns to surf, and a few small palms climb the lower ledges.
+- West, to the village green: the green's grass slopes down to the pale sand through dune grass and fishing huts. The green's river, snowmelt from the snowy ridge, leaves the green to the east, crosses the beach under a plank footbridge and widens into the cove's lagoon, so the cove has two inflows: this river from the west and the cliff falls stream at the north-east corner. The green's ferry-keeper and the raft folk trade fish for bread at the jetty.
+- South, to the jungle falls: the sand gives way to mangroves and then to thick jungle; a jungle stream runs out into the bay through the roots.
+
+**What the camera touches:**
+
+- A low pass over the water throws up a wake and spray, and the nearest raft rocks a little harder.
+- Diving into the cove goes under the surface for a moment: sun shafts, a fish shoal that scatters, the barrels and ropes under the rafts. The drone pops back up with a splash.
+- Washing on the ship's lines and the patched flag flap as it passes.
+- Gulls lift off the rafts and wheel round the camera, then settle again.
+- Palm fronds shake, and now and then a coconut drops into the sand.
+- Brushing Jory's kite string sets it diving and Jory hauls it back up.
+
+**Life:**
+
+- **At work:** Rue walking the rafts checking every knot; two sailors re-lashing a raft's planks; one tarring a barrel; one mending a net on the jetty; one hauling a lobster pot; Jory up the lookout post with the telescope. The nearest sailor raises a hat toward the field just played.
+- **Goofing off:** Pim playing the squeezebox while two sailors dance a jig on a raft; one swinging off the ship's mast on a rope and dropping into the water; one dozing in a hammock between palms; a child jumping from raft to raft; Nell asleep on a barrel with a rod in the water.
+- **Animals:** gulls on every post; a turtle paddling slowly through the lanes over many games; a crab crossing the beach sideways; a shoal of small fish that scatters under the rafts; a pelican that steals Nell's fish.
+
+**Weather:** sunny and breezy by default, with small waves and puffy clouds sailing past. Now and then a warm squall blows in from the sea: the swell grows, rain patters on the rafts, the sailors run for the ship, then the sun comes back and a rainbow stands over the bay (Default, to confirm). The squall stays over the cove and does not cross into its neighbours. When a giant wins the cove, the sea goes calm.
+
+**Sound:** waves lapping on barrels and sand, creaking rope and planks knocking, gulls, a squeezebox jig, a ship's bell, wind in the palms, the far roar of the stream pouring in.
+
+**Marks:** natural colours only, no paint or glow. Default, to confirm with pictures: a cross is two weathered ship planks laid over each other and lashed at the middle with tarred rope; a ring is a thick coil of tarred rope laid flat in a circle, its middle open. Three variants each, picked at random. Marks ride their raft. **With the land** (decision, 15 Dec: marks touch their land): when a mark lands, its raft dips under the weight, a ring of splash runs out over the water, the corner barrels bob and the gulls on that raft lift off and settle on the mark. A sailor ties the mark to the raft's cleats with a short rope; the plank cross's arms overhang the raft's edge a little and drip, the rope ring's frayed end trails into the water. Afterwards the mark creaks and rocks with its raft, small waves slosh over the deck round it and drain off, and Nell hangs a fishing line from the nearest arm. The great mark on a win is a tall cross of ship's timbers or a great rope ring; the raft folk hang lanterns on it and the gulls perch on top.
+
+**At ground level:** sea-worn planks bleached silver with dark knots, tarred rope with frayed ends, iron hoops on the barrels, wet sand with shells and ripple marks, clear water over pale sand with fish shadows. **In Ultra on desktop:** caustics on the sea floor, sun glitter on the waves, light through the water under the rafts.
+
+**Assets:** the beached ship and its awning, ladders and washing lines; nine rafts with barrels in three wear stages; rope-and-plank walkways; the jetty; the lookout post, flag and rocks; palms in two sizes, dune grass, mangroves for the south seam; fishing huts and nets for the west seam; slate ledges and surf for the north seam; barrels, crates, lobster pots, oars, a ship's bell; gulls, a turtle, a crab, a fish shoal, a pelican.
+
+**For headsets and phones:** the water is one shader with two or three slow waves (the same function moves the rafts), caustics and glitter are Ultra only, spray is a light particle, and the underwater dive is a fog and tint change. Phones keep fewer gulls and no dive.
+
 ## Next
 
-The rest in grid order: pirate cove, blossom hills, jungle falls and standing stones.
+The rest in grid order: jungle falls and standing stones.
