@@ -61,6 +61,7 @@ var _shake: Tween
 func _ready() -> void:
 	marks = XoriaMarks.new()
 	marks.name = "MarkSet"
+	marks.layout = world.fields
 	world.marks.add_child(marks)
 	land_results = XoriaLandResults.new()
 	land_results.name = "LandResults"
@@ -245,7 +246,7 @@ func picking_land() -> bool:
 
 
 func pick(origin: Vector3, direction: Vector3) -> int:
-	return P.pick(origin, direction, world.board.global_transform)
+	return P.pick(origin, direction, world.board.global_transform, world.fields)
 
 
 func _on_pointed(origin: Vector3, direction: Vector3) -> void:
@@ -318,7 +319,7 @@ func set_preview(mv: int, chosen: bool = false) -> void:
 	preview_chosen = chosen
 	var b := board()
 	_ghost = XoriaMarks.build(b.to_move, true, R.land_of(mv), mv)
-	_ghost.position = G.field_center(mv) + Vector3(0, 0.05, 0)
+	_ghost.position = world.fields.center(mv) + Vector3(0, 0.05, 0)
 	world.effects.add_child(_ghost)
 	_show_cursor(mv)
 	# Light the land this move would send the other player to.
@@ -350,7 +351,7 @@ func cancel_preview() -> void:
 ## A soft shake on a field that can't be played.
 func shake_at(mv: int) -> void:
 	_show_cursor(mv)
-	var base := G.field_center(mv) + Vector3(0, 0.06, 0)
+	var base := _cursor.position
 	if _shake and _shake.is_valid():
 		_shake.kill()
 	_shake = create_tween()
@@ -363,8 +364,17 @@ func shake_at(mv: int) -> void:
 			_cursor.visible = false)
 
 
+## The cursor takes the field's own place, tilt, shape and size: four bars
+## round a square field, a ring round a round one.
 func _show_cursor(mv: int) -> void:
-	_cursor.position = G.field_center(mv) + Vector3(0, 0.06, 0)
+	var fields := world.fields
+	var pose := fields.pose(mv)
+	var size := fields.reach(mv) / XoriaFieldLayout.SQUARE_HALF
+	_cursor.transform = Transform3D(pose.basis.scaled(Vector3(size, 1, size)),
+		pose.origin + pose.basis.y * 0.06)
+	var round := fields.is_round(mv)
+	for bar in _cursor.get_children():
+		bar.visible = (bar.name == "Ring") == round
 	_cursor.visible = true
 
 
@@ -385,6 +395,20 @@ func _build_cursor() -> Node3D:
 		var o := 1.85 if i % 2 == 0 else -1.85
 		bar.position = Vector3(0, 0, o) if horizontal else Vector3(o, 0, 0)
 		root.add_child(bar)
+	# A round field gets a ring at the same size: its radius matches the
+	# square's half side, and the cursor is scaled to the field.
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.78
+	torus.outer_radius = 1.92
+	torus.rings = 48
+	torus.ring_segments = 6
+	ring.mesh = torus
+	ring.scale = Vector3(1, 0.4, 1)
+	ring.material_override = mat
+	ring.visible = false
+	root.add_child(ring)
 	return root
 
 

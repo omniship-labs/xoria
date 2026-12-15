@@ -7,15 +7,29 @@ const G = preload("res://game/world/board_geometry.gd")
 const WORLD := preload("res://game/world/world.tscn")
 
 
+## Fields may sit anywhere in their land (issue #185), but each stays inside
+## the land's square and nearer its own spot on the grid than any other, so
+## the fields keep their order for the keyboard and the rules.
 func test_painted_lands_have_their_fields_in_place() -> void:
 	var world: XoriaWorld = WORLD.instantiate()
 	add_child_autofree(world)
 	for land in XoriaLandArt.LANDS:
 		var node := world.lands.get_node("Land%d" % land) as Node3D
+		var middle := G.land_center(land)
 		for field in 9:
-			var marker := node.get_node("field_%d" % field) as Node3D
-			var at := node.position + marker.position
-			assert_lt(at.distance_to(G.field_center(R.move_of(land, field))), 0.05)
+			assert_not_null(node.get_node_or_null("field_%d" % field), "field_%d" % field)
+			var at := world.fields.center(R.move_of(land, field))
+			assert_lt(absf(at.x - middle.x), G.LAND_SIZE / 2.0, "inside the land")
+			assert_lt(absf(at.z - middle.z), G.LAND_SIZE / 2.0, "inside the land")
+			var own := _flat(at).distance_to(_flat(G.field_center(R.move_of(land, field))))
+			for other in 9:
+				if other != field:
+					var d := _flat(at).distance_to(_flat(G.field_center(R.move_of(land, other))))
+					assert_lt(own, d, "land %d field %d nearest its own spot" % [land, field])
+
+
+func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
 
 
 func test_a_painted_land_uses_its_own_marks() -> void:

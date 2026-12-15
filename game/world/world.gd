@@ -40,6 +40,9 @@ var _fade_tween: Tween
 ## The wall of light round each land (shown on the land to play in).
 var _curtains: Array[ShaderMaterial] = []
 var _land_state: PackedVector4Array
+## Where each field really is: read from each painted land's field empties,
+## the grid for grey lands (issue #185).
+var fields := XoriaFieldLayout.new()
 var _land_map: ImageTexture
 
 
@@ -282,6 +285,7 @@ func _add_painted_land(land: int) -> void:
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
 	lands.add_child(node)
+	fields.read_land(land, node, lands.transform * node.transform)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
@@ -545,18 +549,15 @@ func reset_lands() -> void:
 
 # --- Props in the way ---------------------------------------------------------
 
-## The centres of a land's fields in board space, from its field_0 to field_8
-## markers, so a field raised above the ground is tested where it is.
+## The centres of a land's fields in board space, as the land places them,
+## so a field raised above the ground is tested where it is.
 func field_centres(land: int) -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	var node := lands.get_node_or_null("Land%d" % land) as Node3D
-	for field in 9:
-		var marker := node.get_node_or_null("field_%d" % field) as Node3D if node else null
-		if marker:
-			out.append(board.global_transform.affine_inverse() * marker.global_position)
-		else:
-			out.append(G.field_center(R.move_of(land, field)))
-	return out
+	return fields.centres(land)
+
+
+## The height of a land's highest field top, in board space (for framing).
+func land_field_top(land: int) -> float:
+	return fields.land_top(land)
 
 
 ## Fades whatever hides a field of this land from this camera pose (a rig
@@ -622,7 +623,7 @@ func set_reduced_motion(on: bool) -> void:
 
 ## A field's centre in world space (follows Board's scale and placement).
 func field_world_position(move: int) -> Vector3:
-	return board.global_transform * G.field_center(move)
+	return board.global_transform * fields.center(move)
 
 
 func land_world_position(land: int) -> Vector3:

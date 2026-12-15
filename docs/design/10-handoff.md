@@ -102,6 +102,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 14 Dec | A fourth theme, Sky, follows the real time of day and moon phase: the sun moves across the sky with the device's clock and casts moving shadows, the moon lights the night as brightly as its phase, and the menus use Light while the sun is up and Dark after sunset. No location is asked for; the game assumes a middle latitude |
 | 14 Dec | Snowy ridge: the fields are panes of thin ice; a cross is two ice bars on the pane, a ring a hole broken through it. Tall peaks on its north edge, with a frozen waterfall into the cut lake |
 | 14 Dec | Logo: XORIA with the X and O drawn as the cross and ring marks and RIA in Almendra, with ULTIMATE TIC TAC TOE under it. The app icon is the two marks on warm dark glass for now; a painted floating island of the nine lands may replace it once the lands are finished |
+| 15 Dec | Lands are not held to a rigid grid. A land places its own fields: anywhere inside it, with gaps, at their own heights, tilted, square or round, and may shrink or move them. Each field keeps its order (nearer its own grid spot than any other). Marks, taps and the field cursor follow each field; where the game did not allow a layout, the game changes (issue #185) |
 
 ## Open questions
 

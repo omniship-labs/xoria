@@ -1,0 +1,184 @@
+class_name XoriaFieldLayout
+extends RefCounted
+## Where each of the 81 fields really is, in board space: its centre, height,
+## tilt and shape (issues #185 and #203). A land need not keep to the 4 m
+## grid: its field_0 to field_8 empties say where its fields are, at any spot
+## inside the land, at any height, tilted, square or round (see
+## docs/import-format.md). Grey placeholder lands keep the grid.
+##
+## Marks, picking, the field cursor and the win line all ask this layout, so a
+## land that moves a field moves everything that belongs to it.
+
+const R = preload("res://core/rules.gd")
+const G = preload("res://game/world/board_geometry.gd")
+
+## Half the side of a square field: a 4 m square, as on the grid.
+const SQUARE_HALF := 2.0
+## A tap that meets no field's top still picks a field when it falls on the
+## ground this close to the field's edge (a share of its size), so gaps between
+## loosely placed fields are forgiving without stealing taps from neighbours.
+const GROUND_SLACK := 0.35
+
+var _poses: Array[Transform3D] = []
+## 0 for a square field, otherwise the radius of a round one, in metres.
+var _radii := PackedFloat32Array()
+
+
+func _init() -> void:
+	_poses.resize(81)
+	_radii.resize(81)
+	for land in 9:
+		reset_land(land)
+
+
+## Puts a land's fields back on the grid, flat and square.
+func reset_land(land: int) -> void:
+	for field in 9:
+		var mv := R.move_of(land, field)
+		_poses[mv] = Transform3D(Basis(), G.field_center(mv))
+		_radii[mv] = 0.0
+
+
+## Sets one field: its pose in board space (origin at the middle of its top,
+## the basis's Y axis its up) and its radius (0 for a 4 m square).
+func set_field(move: int, pose: Transform3D, radius: float = 0.0) -> void:
+	_poses[move] = Transform3D(pose.basis.orthonormalized(), pose.origin)
+	_radii[move] = maxf(radius, 0.0)
+
+
+## Reads a land's fields from its scene: the field_N empties and their glTF
+## extras. land_to_board is where the land's root sits in board space. A field
+## with no empty stays on the grid.
+func read_land(land: int, node: Node3D, land_to_board: Transform3D) -> void:
+	reset_land(land)
+	for field in 9:
+		var marker := node.get_node_or_null("field_%d" % field) as Node3D
+		if marker == null:
+			continue
+		var local := relative_transform(marker, node)
+		var extras: Dictionary = marker.get_meta("extras", {})
+		var origin := local.origin
+		if extras.has("field_height"):
+			origin.y = float(extras["field_height"])
+		origin += offset_of(extras.get("field_offset", null))
+		var pose := land_to_board * Transform3D(local.basis, origin)
+		set_field(R.move_of(land, field), pose, float(extras.get("field_radius", 0.0)))
+
+
+## A field_offset extra in Blender's axes, [east, north] or [east, north, up]
+## in metres, as Godot axes.
+static func offset_of(v: Variant) -> Vector3:
+	if not (v is Array or v is PackedFloat32Array or v is PackedFloat64Array):
+		return Vector3.ZERO
+	var a: Array = Array(v)
+	var east := float(a[0]) if a.size() > 0 else 0.0
+	var north := float(a[1]) if a.size() > 1 else 0.0
+	var up := float(a[2]) if a.size() > 2 else 0.0
+	return Vector3(east, up, -north)
+
+
+## A node's transform relative to one of its ancestors (works outside the tree).
+static func relative_transform(node: Node3D, ancestor: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != ancestor:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+func pose(move: int) -> Transform3D:
+	return _poses[move]
+
+
+## The middle of a field's top, in board space.
+func center(move: int) -> Vector3:
+	return _poses[move].origin
+
+
+## 0 for a square field, else its radius in metres.
+func radius(move: int) -> float:
+	return _radii[move]
+
+
+func is_round(move: int) -> bool:
+	return _radii[move] > 0.0
+
+
+## How far a field reaches from its middle in its own plane: the radius of a
+## round field, half the side of a square one.
+func reach(move: int) -> float:
+	return _radii[move] if _radii[move] > 0.0 else SQUARE_HALF
+
+
+## The centres of a land's nine fields.
+func centres(land: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for field in 9:
+		out.append(center(R.move_of(land, field)))
+	return out
+
+
+## The height of a land's highest field top.
+func land_top(land: int) -> float:
+	var top := -INF
+	for field in 9:
+		top = maxf(top, center(R.move_of(land, field)).y)
+	return top
+
+
+## Whether a point lies on a field's footprint, measured in the field's own
+## plane (its height off that plane does not count), with extra room scaled
+## by grow (0 is the exact edge).
+func contains(move: int, p: Vector3, grow: float = 0.0) -> bool:
+	var local := _poses[move].affine_inverse() * p
+	var r := reach(move) * (1.0 + grow)
+	if is_round(move):
+		return Vector2(local.x, local.z).length() <= r
+	return absf(local.x) <= r and absf(local.z) <= r
+
+
+## The field a board-space ray meets first, on its own top, or -1. When the
+## ray meets no field's top, the point where it meets the ground (y = 0) picks
+## the field whose footprint, seen from above, holds it, or lies within a
+## little slack of it.
+func pick_ray(origin: Vector3, direction: Vector3) -> int:
+	var best := -1
+	var best_t := INF
+	for mv in 81:
+		var p := _poses[mv]
+		var n := p.basis.y
+		var denom := n.dot(direction)
+		if absf(denom) < 0.000001:
+			continue
+		var t := n.dot(p.origin - origin) / denom
+		if t < 0.0 or t >= best_t:
+			continue
+		if contains(mv, origin + direction * t):
+			best = mv
+			best_t = t
+	if best >= 0:
+		return best
+	if absf(direction.y) < 0.000001:
+		return -1
+	var tg := -origin.y / direction.y
+	if tg < 0.0:
+		return -1
+	return pick_ground(origin + direction * tg)
+
+
+## The field under a ground point, seen from above (heights and tilts set
+## aside), or -1. The nearest field wins where slack makes two overlap.
+func pick_ground(p: Vector3) -> int:
+	var best := -1
+	var best_d := INF
+	for mv in 81:
+		var c := center(mv)
+		var d := Vector2(p.x - c.x, p.z - c.z)
+		var r := reach(mv) * (1.0 + GROUND_SLACK)
+		var inside := d.length() <= r if is_round(mv) else (absf(d.x) <= r and absf(d.y) <= r)
+		if inside and d.length() < best_d:
+			best = mv
+			best_d = d.length()
+	return best
