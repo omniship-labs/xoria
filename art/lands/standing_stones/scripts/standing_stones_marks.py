@@ -9,7 +9,8 @@ VARIANT="" (stone, as in ss-piece-cross-stone_s103 and ss-piece-ring-stone_s103)
 long weathered stones fallen one across the other, carved with faint unlit runes; the ring is a tiny
 stone circle of eight short stones standing on edge.
 VARIANT=_b (heather, as in ss-piece-cross-heather_s103 and ss-piece-ring-heather_s103): the cross is
-two thick bundles of heather and tussock grass tied with twine, laid one across the other; the ring is
+two bundles of heather, flowering at one end and cut stems at the other, crossed and tied with twine
+where they cross; the ring is
 a woven wreath of heather and gorse, tied with twine, its middle open.
 """
 import json, math, os, random, re, struct, sys
@@ -120,8 +121,10 @@ def slab_stone(s, a, b, wide, deep, n=8, runes=True):
         top = a + y * deep * 0.5 + Vector((0, 0, 0.006))
         for k in range(5):
             c = top + z * length * (0.2 + 0.15 * k)
-            for d, w in ((z * 0.09, x * 0.012), (z * 0.05 + x * 0.05, (x - z).normalized() * 0.01)):
-                s.face([c - d - w, c + d - w, c + d + w, c - d + w], CARVE, linear((84, 82, 78)))
+            side = rng.choice((1, -1))
+            for d, w in ((z * 0.13, x * 0.024), (z * 0.07 + x * side * 0.08, (x * side - z).normalized() * 0.022),
+                         (z * 0.06 - x * side * 0.06, (-x * side - z).normalized() * 0.02)):
+                s.face([c - d - w, c + d - w, c + d + w, c - d + w], CARVE, linear((40, 32, 38)))
 
 
 def bundle(s, a, b, radius, n_stalks=26):
@@ -160,6 +163,45 @@ def card(s, base, out, size, mat, tint, width=0.55):
     tip = base + out * size
     s.face([base - side * 0.3, base + side * 0.3, mid + side, mid - side], mat, tint, [(0.35, 0), (0.65, 0), (1, 0.5), (0, 0.5)])
     s.face([mid - side, mid + side, tip + side * 0.2, tip - side * 0.2], mat, tint, [(0, 0.5), (1, 0.5), (0.6, 1), (0.4, 1)])
+
+
+
+def sprig_bundle(s, stem_end, flower_end, radius, n_stalks=22):
+    """A bundle of heather: cut stems splayed at one end, flowering sprigs fanning out at the other."""
+    a, b = Vector(stem_end), Vector(flower_end)
+    z = (b - a).normalized()
+    x = Vector((0, 0, 1)).cross(z).normalized()
+    y = z.cross(x)
+    length = (b - a).length
+    for k in range(n_stalks):
+        ang = 2 * math.pi * k / n_stalks + rng.uniform(-0.2, 0.2)
+        r = radius * math.sqrt(rng.uniform(0.1, 1.0))
+        off = x * math.cos(ang) + y * math.sin(ang)
+        splay = rng.uniform(-0.5, 0.5)
+        p = a + off * r * 1.6 + x * splay * 0.12 - z * rng.uniform(0.0, 0.12)  # the cut ends spread a little
+        mid = a + z * length * 0.45 + off * r * 0.5  # gathered where it is tied
+        q = b + off * r * 2.4 + x * splay * 0.35 + z * rng.uniform(-0.15, 0.1)  # the tips fan out
+        colour = rng.choice((STALK, STALK_DARK, STRAW, STRAW))
+        tube(s, p, mid, 0.013, 0.012, 3, PLAIN, colour)
+        tube(s, mid, q, 0.012, 0.008, 3, PLAIN, rng.choice((STALK, STALK_DARK)))
+        for t in (0.45, 0.65, 0.85):  # flowering sprigs along the outer half of each stalk
+            base = mid.lerp(q, t)
+            d = (q - mid).normalized() + off * 0.35 + Vector((0, 0, 0.25))
+            card(s, base, d, rng.uniform(0.2, 0.3), SPRIG, rng.choice(HEATHERS))
+
+
+def tie(s, centre, radius, axis):
+    """A few turns of twine round a bundle, and its knot."""
+    axis = Vector(axis).normalized()
+    u = Vector((0, 0, 1)).cross(axis).normalized()
+    v = axis.cross(u)
+    for turn in (-0.03, 0.0, 0.03):
+        ring_ = [centre + axis * turn + (u * math.cos(2 * math.pi * i / 8) + v * math.sin(2 * math.pi * i / 8)) * radius
+                 for i in range(8)]
+        for i in range(8):
+            j = (i + 1) % 8
+            s.face([ring_[i] - axis * 0.012, ring_[j] - axis * 0.012, ring_[j] + axis * 0.012, ring_[i] + axis * 0.012],
+                   PLAIN, TWINE)
 
 
 def ground_seam(s, pts, colours):
@@ -203,13 +245,17 @@ if V == "":
     ground_seam(seam, [(math.cos(2 * math.pi * k / 16) * R, math.sin(2 * math.pi * k / 16) * R) for k in range(16)], TURF)
     node("seam", ring, seam.mesh("seam"))
 else:
-    # Cross: two heather bundles, the second laid over the first.
+    # Cross: two heather bundles, flowers out at one end and cut stems at the other, crossed and tied
+    # where they cross (as in ss-piece-cross-heather_s103). The second lies over the first.
+    cross_at = Vector((0, 0, 0.12))
     s = Shape()
-    bundle(s, -d0 * (HALF - 0.25) + Vector((0, 0, 0.14)), d0 * (HALF - 0.25) + Vector((0, 0, 0.14)), 0.14)
+    sprig_bundle(s, cross_at - d0 * 0.95, cross_at + d0 * 1.2, 0.11)
     node("piece_0", cross, s.mesh("cross0"))
     s = Shape()
-    bundle(s, -d1 * (HALF - 0.25) + Vector((0, 0, 0.15)), d1 * (HALF - 0.25) + Vector((0, 0, 0.15)), 0.14)
-    s.verts = [(vx, vy, vz + 0.2 * max(0.0, 1 - math.hypot(vx, vy) / 0.7) ** 0.7) for vx, vy, vz in s.verts]
+    sprig_bundle(s, cross_at - d1 * 0.95, cross_at + d1 * 1.2, 0.11)  # both flower away from the player
+    s.verts = [(vx, vy, vz + 0.14 * max(0.0, 1 - math.hypot(vx, vy) / 0.6) ** 0.7) for vx, vy, vz in s.verts]
+    tie(s, cross_at + Vector((0, 0, 0.14)), 0.16, d1)
+    tie(s, cross_at + Vector((0, 0, 0.06)), 0.15, d0)
     node("piece_1", cross, s.mesh("cross1"))
     seam = Shape()
     ground_seam(seam, [tuple(d * rng.uniform(0.3, HALF - 0.2))[:2] for d in (d0, -d0, d1, -d1) for _ in range(4)], [STRAW] + HEATHERS)

@@ -97,14 +97,14 @@ rd = ImageDraw.Draw(runes)
 for strip in range(2):
     for k in range(3):
         cx, cy = 64, strip * 128 + 22 + k * 40
-        stroke = [(cx, cy - 15), (cx, cy + 15)]
-        rd.line(stroke, fill=(255, 255, 255, 255), width=7)
+        stroke = [(cx, cy - 17), (cx, cy + 17)]
+        rd.line(stroke, fill=(255, 255, 255, 255), width=12)
         for _ in range(rng.randint(1, 3)):
             sy = cy + rng.uniform(-14, 10)
             side = rng.choice((-1, 1))
-            rd.line([(cx, sy), (cx + side * rng.uniform(14, 22), sy + rng.uniform(-14, 14))], fill=(255, 255, 255, 255), width=6)
+            rd.line([(cx, sy), (cx + side * rng.uniform(14, 22), sy + rng.uniform(-14, 14))], fill=(255, 255, 255, 255), width=11)
         if rng.random() < 0.4:
-            rd.ellipse((cx + 10, cy - 6, cx + 22, cy + 6), outline=(255, 255, 255, 255), width=5)
+            rd.ellipse((cx + 10, cy - 6, cx + 22, cy + 6), outline=(255, 255, 255, 255), width=9)
 runes.save(OUT / "runes.png")
 
 # --- Ground: the 12 m land seen from above. Row 0 is the north edge.

@@ -268,7 +268,7 @@ def stone_shape(s, tall, seed, lean, lean_dir, turn, wide=0.68, deep=0.38):
         if face_out.dot(mid - Vector((0, 0, mid.z))) < 0:
             face_out = -face_out
         lift = Vector((mid.x, mid.y, 0)).normalized() * 0.012
-        shrink = [mid + (p - mid) * 0.8 + lift for p in (a, b, c, d)]
+        shrink = [mid + (p - mid) * 0.96 + lift for p in (a, b, c, d)]
         v0 = 0.0 if k0 == 1 else 0.5
         s.face(shrink, RUNES, (1, 1, 1), [(0, v0), (1, v0), (1, v0 + 0.5), (0, v0 + 0.5)])
     return s
