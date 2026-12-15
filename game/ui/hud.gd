@@ -2,15 +2,12 @@ class_name XoriaHud
 extends Control
 ## The play view's controls in local play (issue #22, features 7 and 11), laid
 ## out as on the mockup "Play view": a chip for each player at the top corners,
-## the overview map at the top centre, a confirm bar at the bottom centre while
-## a move is previewed, the menu button at the bottom left, and a column of
+## the overview map at the top centre, the menu button at the bottom left, and a column of
 ## round buttons at the bottom right (whole world, fly to your land, undo, the
 ## move list). Every other tap passes through to the board.
 
 signal undo_pressed
 signal menu_pressed
-signal place_pressed
-signal cancel_pressed
 signal world_pressed
 signal recentre_pressed
 ## Swap rule: the player to move chose to switch sides.
@@ -19,23 +16,15 @@ signal swap_pressed
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
 
-## Where a land is, for the confirm bar. Place names are for the team only.
-const LAND_WORDS := ["the top left", "the top", "the top right", "the left", "the middle",
-	"the right", "the bottom left", "the bottom", "the bottom right"]
-
 var chips: Array[_Chip] = []
 var map: XoriaMiniMap
-var confirm_bar: PanelContainer
-var confirm_label: Label
-var place_button: Button
-var cancel_button: Button
 var menu_button: Button
 var world_button: Button
 var recentre_button: Button
 var undo_button: Button
 var moves_button: Button
 ## Swap rule: "Swap sides", at the bottom centre right after cross's first
-## move, while no move is being placed.
+## move.
 var swap_button: Button
 var _can_swap := false
 var move_list: ItemList
@@ -43,7 +32,6 @@ var _list_panel: PanelContainer
 var map_box: PanelContainer
 var column: BoxContainer
 var _dock: MarginContainer
-var _bar_row: BoxContainer
 var _portrait := false
 var _turn_text := ""
 
@@ -69,7 +57,7 @@ func _init() -> void:
 	map_box.add_child(map)
 	add_child(map_box)
 
-	# The confirm bar at the bottom centre: what the move does, Cancel, Place.
+	# The bottom centre dock, for Swap sides.
 	var dock := MarginContainer.new()
 	_dock = dock
 	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -77,35 +65,6 @@ func _init() -> void:
 	dock.add_theme_constant_override("margin_bottom", 24)
 	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dock)
-	confirm_bar = PanelContainer.new()
-	var bar_box := XoriaUI.glass(20, 16)
-	bar_box.content_margin_left = 22
-	bar_box.content_margin_right = 18
-	confirm_bar.add_theme_stylebox_override("panel", bar_box)
-	confirm_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	confirm_bar.visible = false
-	dock.add_child(confirm_bar)
-	var bar_row := BoxContainer.new()
-	_bar_row = bar_row
-	bar_row.add_theme_constant_override("separation", 20)
-	confirm_bar.add_child(bar_row)
-	confirm_label = XoriaUI.label("", 16, PAL.CREAM, 500)
-	confirm_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	confirm_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar_row.add_child(confirm_label)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 10)
-	bar_row.add_child(buttons)
-	cancel_button = XoriaUI.button("Cancel", true, false, 44)
-	cancel_button.custom_minimum_size.x = 104
-	cancel_button.focus_mode = Control.FOCUS_NONE
-	cancel_button.pressed.connect(func() -> void: cancel_pressed.emit())
-	place_button = XoriaUI.button("Place", true, true, 44)
-	place_button.custom_minimum_size.x = 104
-	place_button.focus_mode = Control.FOCUS_NONE
-	place_button.pressed.connect(func() -> void: place_pressed.emit())
-	buttons.add_child(cancel_button)
-	buttons.add_child(place_button)
 	swap_button = XoriaUI.button("Swap sides", true, false, 48)
 	swap_button.custom_minimum_size.x = 160
 	swap_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -186,24 +145,16 @@ func _layout() -> void:
 
 ## Phone portrait (UX spec, Layout; canvas board PhoneTop): chips across the
 ## top with the map under them, and everything you press in the bottom third,
-## within thumb reach: the confirm bar full width above a row with the menu on
-## the left and the round buttons on the right.
+## within thumb reach: a row with the menu on the left and the round buttons
+## on the right.
 func set_portrait(on: bool) -> void:
 	_portrait = on
 	map.custom_minimum_size = Vector2.ONE * (96.0 if on else 116.0)
 	column.vertical = not on
 	column.reset_size()
-	_bar_row.vertical = on
-	_bar_row.add_theme_constant_override("separation", 12 if on else 20)
-	confirm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if on else HORIZONTAL_ALIGNMENT_LEFT
-	confirm_bar.size_flags_horizontal = Control.SIZE_FILL if on else Control.SIZE_SHRINK_CENTER
 	for side in ["left", "right"]:
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
 	_dock.add_theme_constant_override("margin_bottom", 12 + 44 + 12 if on else 24)
-	for b in [cancel_button, place_button]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if on else Control.SIZE_FILL
-	(cancel_button.get_parent() as HBoxContainer).size_flags_horizontal = \
-		Control.SIZE_EXPAND_FILL if on else Control.SIZE_FILL
 	if on:
 		_list_panel.set_anchor(SIDE_LEFT, 0.0)
 		_list_panel.offset_left = 12
@@ -224,20 +175,6 @@ static func describe(move: int) -> String:
 	return "land %d, field %d" % [R.land_of(move) + 1, R.field_of(move) + 1]
 
 
-## What a move would do, for the confirm bar: where it sends the other player.
-static func consequence(session: XoriaGameSession, move: int) -> String:
-	var b := session.board()
-	var next := b.play(move)
-	if next == null:
-		return ""
-	if next.is_over():
-		return "Ends the game"
-	var who := seat_name(session, session.seat_of(next.to_move), false)
-	if next.sent_to == R.ANY_LAND:
-		return "%s may play anywhere" % who
-	return "Sends %s to %s" % [who, LAND_WORDS[next.sent_to]]
-
-
 ## A seat's name: "Player 1" and "Player 2" on one device; against the
 ## computer "You" and "The computer" (lower case inside a sentence).
 static func seat_name(session: XoriaGameSession, seat: int, capital: bool = true) -> String:
@@ -250,14 +187,6 @@ static func seat_name(session: XoriaGameSession, seat: int, capital: bool = true
 	if seat == session.computer_seat:
 		return "The computer" if capital else "the computer"
 	return "You" if capital else "you"
-
-
-## Shows the confirm bar for a chosen move, or hides it (move -1).
-func show_confirm(session: XoriaGameSession, move: int) -> void:
-	confirm_bar.visible = move >= 0
-	if move >= 0:
-		confirm_label.text = consequence(session, move)
-	swap_button.visible = _can_swap and not confirm_bar.visible
 
 
 ## Whose turn it is, or once the game is over, who won: "Player 1",
@@ -303,10 +232,8 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 		_turn_text = seat_name(session, session.seat_of(b.to_move))
 	undo_button.disabled = locked or not session.can_undo() or over
 	recentre_button.disabled = over
-	if over or locked:
-		confirm_bar.visible = false
 	_can_swap = session.can_swap() and not locked and not thinking
-	swap_button.visible = _can_swap and not confirm_bar.visible
+	swap_button.visible = _can_swap
 	move_list.clear()
 	for i in b.moves.size():
 		var mv := b.moves[i]

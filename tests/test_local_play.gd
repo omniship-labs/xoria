@@ -55,22 +55,25 @@ func test_undo_waits_while_a_mark_rises() -> void:
 	assert_eq(main.session.record.move_count(), 1)
 
 
-func test_choosing_a_move_shows_the_confirm_bar() -> void:
+func test_a_click_or_tap_places_at_once() -> void:
 	main.start_game(0)
-	assert_false(hud.confirm_bar.visible)
 	var mv := R.move_of(4, 4)
-	main.play_view.choose(mv, true) # the first move picks a land first
-	assert_false(hud.confirm_bar.visible, "picking a land isn't a move")
-	main.play_view.choose(mv, true)
-	assert_eq(main.session.record.move_count(), 0, "a first click only chooses")
-	assert_true(hud.confirm_bar.visible)
-	assert_eq(hud.confirm_label.text, "Sends Player 2 to the middle")
-	hud.cancel_pressed.emit()
-	assert_false(hud.confirm_bar.visible)
-	main.play_view.choose(mv, true)
-	hud.place_pressed.emit()
-	assert_eq(main.session.record.move_count(), 1)
-	assert_false(hud.confirm_bar.visible)
+	main.play_view.choose(mv) # the first move picks a land first
+	assert_eq(main.session.record.move_count(), 0, "picking a land isn't a move")
+	main.play_view.choose(mv)
+	assert_eq(main.session.record.move_count(), 1, "the mark is placed with no confirm step")
+	assert_eq(main.play_view.preview_move, -1)
+
+
+func test_hover_previews_without_placing() -> void:
+	main.start_game(0)
+	main.play_view.choose(R.move_of(4, 4))
+	main.play_view.choose(R.move_of(4, 4))
+	main.play_view.release_hold()
+	var mv: int = main.session.board().legal_moves()[0]
+	main.play_view.set_preview(mv)
+	assert_eq(main.play_view.preview_move, mv)
+	assert_eq(main.session.record.move_count(), 1, "a hover only shows the see-through mark")
 
 
 func test_chips_show_whose_move() -> void:
@@ -96,7 +99,7 @@ func test_full_game_from_title_to_rematch() -> void:
 	main.screens.title.play_button.pressed.emit()
 	main.screens.new_game.start_button.pressed.emit()
 	assert_true(main.in_game)
-	# Play a whole game through the play view's two-step choice.
+	# Play a whole game through the play view, one click or tap per move.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var guard := 0
@@ -105,10 +108,8 @@ func test_full_game_from_title_to_rematch() -> void:
 		var legal: PackedInt32Array = main.session.board().legal_moves()
 		var mv := legal[rng.randi_range(0, legal.size() - 1)]
 		if main.play_view.picking_land():
-			main.play_view.choose(mv, true) # first tap picks the land
-		main.play_view.choose(mv, true) # preview
-		assert_eq(main.session.board().moves.size(), guard, "a first tap never places")
-		main.play_view.choose(mv, true) # confirm
+			main.play_view.choose(mv) # first tap picks the land
+		main.play_view.choose(mv) # places
 		guard += 1
 		assert_eq(main.session.board().moves.size(), guard)
 	assert_true(main.session.board().is_over())

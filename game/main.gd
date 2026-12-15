@@ -91,18 +91,12 @@ func _ready() -> void:
 			play_view.cancel_preview()
 			session.swap())
 	screens.hud.menu_pressed.connect(open_menu)
-	screens.hud.place_pressed.connect(func() -> void:
-		if play_view.preview_move >= 0 and not play_view.locked:
-			play_view.place(play_view.preview_move))
-	screens.hud.cancel_pressed.connect(play_view.cancel_preview)
 	screens.hud.world_pressed.connect(func() -> void:
 		rig.view_world()
 		world.clear_prop_fade())
 	screens.hud.recentre_pressed.connect(func() -> void:
 		if not session.board().is_over():
 			play_view.show_turn_view(session.board()))
-	play_view.preview_changed.connect(func(mv: int, chosen: bool) -> void:
-		screens.hud.show_confirm(session, mv if chosen else -1))
 	session.move_played.connect(func(_m: int, _p: int, _b: XoriaBoard) -> void: tap())
 	session.move_played.connect(_send_nearby_move)
 	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended", "sides_swapped"]:
