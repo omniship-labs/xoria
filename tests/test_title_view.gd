@@ -86,10 +86,15 @@ func test_the_start_parts_the_clouds_then_shows_the_title() -> void:
 	assert_true(main.is_opening(), "the opening plays at launch")
 	assert_lt(main.world.clouds.get_part(), 0.1, "the blanket starts closed")
 	assert_lt(main.screens.modulate.a, 0.1, "no title yet")
-	await wait_seconds(main.OPENING_HOLD + main.OPENING_PART + 0.2)
+	assert_not_null(main.studio_card, "the studio card on the first cloud")
+	await wait_seconds(main.OPENING_CARD_IN + main.OPENING_CARD_FADE + 0.2)
+	assert_gt(main.studio_card.modulate.a, 0.9, "OmniShip Labs presents")
+	assert_lt(main.world.clouds.get_part(), 0.1, "the clouds wait for the card")
+	await wait_seconds(main.OPENING_TITLE_AT + main.OPENING_TITLE_FADE - main.OPENING_CARD_IN - main.OPENING_CARD_FADE)
 	assert_almost_eq(main.world.clouds.get_part(), 1.0, 0.001, "parted")
 	assert_almost_eq(main.screens.modulate.a, 1.0, 0.001, "title shown")
 	assert_false(main.is_opening())
+	assert_null(main.studio_card, "the card is gone")
 
 
 func test_a_tap_finishes_the_opening() -> void:
@@ -102,6 +107,7 @@ func test_a_tap_finishes_the_opening() -> void:
 	assert_false(main.is_opening())
 	assert_eq(main.world.clouds.get_part(), 1.0)
 	assert_eq(main.screens.modulate.a, 1.0)
+	assert_null(main.studio_card)
 
 
 func test_the_opening_plays_once_per_launch() -> void:

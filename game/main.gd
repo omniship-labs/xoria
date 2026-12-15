@@ -187,18 +187,23 @@ func tap() -> void:
 	Input.vibrate_handheld(TAP_MS, 0.4)
 
 
-## The start: a white blanket of cloud lies over the world, holds a moment,
-## then parts from the middle to show the board, and the title and its
-## buttons fade in once the clouds are nearly gone. Plays once per launch.
-## Any key, click or touch finishes it at once (and still does what it does).
-## With reduced motion the clouds just fade.
-const OPENING_HOLD := 0.3
+## The start: a white blanket of cloud lies over the world with the studio
+## card on it (OmniShip Labs presents); the card fades, the blanket parts
+## from the middle to show the board, and the title and its buttons fade in
+## once the clouds are nearly gone. Plays once per launch. Any key, click or
+## touch finishes it at once (and still does what it does). With reduced
+## motion the card shows briefly and the clouds just fade.
+const OPENING_CARD_IN := 0.3
+const OPENING_CARD_FADE := 0.5
+const OPENING_CARD_HOLD := 1.4
+const OPENING_HOLD := 2.2
 const OPENING_PART := 2.4
-const OPENING_TITLE_AT := 2.0
+const OPENING_TITLE_AT := 3.9
 const OPENING_TITLE_FADE := 0.6
 
 var _opened := false
 var _opening: Tween
+var studio_card: XoriaStudioCard
 
 
 func play_opening() -> void:
@@ -206,13 +211,22 @@ func play_opening() -> void:
 		_opening.kill()
 	world.clouds.set_part(0.0)
 	screens.modulate.a = 0.0
+	if studio_card == null:
+		studio_card = XoriaStudioCard.new()
+		ui.add_child(studio_card)
+	studio_card.modulate.a = 0.0
 	var quick := settings.reduced_motion
+	var card_hold := 0.8 if quick else OPENING_CARD_HOLD
+	var card_out := OPENING_CARD_IN + OPENING_CARD_FADE + card_hold
+	var hold := card_out + OPENING_CARD_FADE * 0.6 if quick else OPENING_HOLD
 	_opening = create_tween().set_parallel(true)
+	_opening.tween_property(studio_card, "modulate:a", 1.0, OPENING_CARD_FADE).set_delay(OPENING_CARD_IN)
+	_opening.tween_property(studio_card, "modulate:a", 0.0, OPENING_CARD_FADE).set_delay(card_out)
 	_opening.tween_method(world.clouds.set_part, 0.0, 1.0, 0.6 if quick else OPENING_PART) \
-		.set_delay(0.0 if quick else OPENING_HOLD).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		.set_delay(hold).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_opening.tween_property(screens, "modulate:a", 1.0, OPENING_TITLE_FADE) \
-		.set_delay(0.3 if quick else OPENING_TITLE_AT)
-	_opening.finished.connect(func() -> void: _opening = null)
+		.set_delay(hold + 0.3 if quick else OPENING_TITLE_AT)
+	_opening.finished.connect(_end_opening)
 
 
 func is_opening() -> bool:
@@ -222,9 +236,16 @@ func is_opening() -> bool:
 func finish_opening() -> void:
 	if _opening:
 		_opening.kill()
-		_opening = null
 	world.clouds.set_part(1.0)
 	screens.modulate.a = 1.0
+	_end_opening()
+
+
+func _end_opening() -> void:
+	_opening = null
+	if studio_card:
+		studio_card.queue_free()
+		studio_card = null
 
 
 func _input(event: InputEvent) -> void:
