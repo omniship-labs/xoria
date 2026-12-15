@@ -107,6 +107,26 @@ for strip in range(2):
             rd.ellipse((cx + 10, cy - 6, cx + 22, cy + 6), outline=(255, 255, 255, 255), width=9)
 runes.save(OUT / "runes.png")
 
+# mark_runes.png: the same kind of signs in one line, upright, for the top of the stone cross's stones.
+mr = Image.new("RGBA", (1024, 128), (0, 0, 0, 0))
+md = ImageDraw.Draw(mr)
+W = (255, 255, 255, 255)
+for k in range(9):
+    cx, cy = 57 + k * 114, 64
+    kind = rng.randrange(5)
+    md.line([(cx, cy - 44), (cx, cy + 44)], fill=W, width=13)  # every sign has its upright
+    if kind == 0:   # a twig
+        md.line([(cx, cy - 10), (cx - 30, cy - 40)], fill=W, width=12); md.line([(cx, cy - 10), (cx + 30, cy - 40)], fill=W, width=12)
+    elif kind == 1:  # a flag
+        md.line([(cx, cy - 44), (cx + 32, cy - 22)], fill=W, width=12); md.line([(cx + 32, cy - 22), (cx, cy)], fill=W, width=12)
+    elif kind == 2:  # two crossbars
+        md.line([(cx - 28, cy - 30), (cx + 28, cy - 12)], fill=W, width=12); md.line([(cx - 28, cy + 8), (cx + 28, cy + 26)], fill=W, width=12)
+    elif kind == 3:  # an eye
+        md.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), outline=W, width=11)
+    else:            # an arrow
+        md.line([(cx, cy - 44), (cx - 26, cy - 16)], fill=W, width=12); md.line([(cx, cy - 44), (cx + 26, cy - 16)], fill=W, width=12)
+mr.save(OUT / "mark_runes.png")
+
 # --- Ground: the 12 m land seen from above. Row 0 is the north edge.
 S, PXM = 1536, 128
 

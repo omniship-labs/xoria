@@ -6,7 +6,7 @@ Two looks, both used (decision, 15 Dec): the game picks one at random for each m
 stays with that mark. Natural colours only, no glow; shape alone tells cross from ring.
 
 VARIANT="" (stone, as in ss-piece-cross-stone_s103 and ss-piece-ring-stone_s103): the cross is two
-long weathered stones fallen one across the other, carved with faint unlit runes; the ring is a tiny
+long straight flat-topped stones, one lying across the other, a line of dark carved runes along each; the ring is a tiny
 stone circle of eight short stones standing on edge.
 VARIANT=_b (heather, as in ss-piece-cross-heather_s103 and ss-piece-ring-heather_s103): the cross is
 two bundles of heather, flowering at one end and cut stems at the other, crossed and tied with twine
@@ -20,7 +20,7 @@ from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parents[2] / "snowy_ridge/scripts"))
-from kit import Shape, disc, linear, tube  # noqa: E402
+from kit import Shape, blob, disc, linear, tube  # noqa: E402
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
 art = os.path.join(repo, "art/lands/standing_stones")
@@ -64,7 +64,7 @@ def material(name, picture=None, cutout=False, culling=True):
 
 
 STONE = material("mark-stone-vcol", "stone.png", culling=False)
-CARVE = material("mark-carve-vcol")
+RUNE = material("mark-runes-vcol", "mark_runes.png", cutout=True)  # carved signs, dark, never lit
 SPRIG = material("mark-heather-vcol", "heather.png", cutout=True, culling=False)
 GORSE = material("mark-gorse-vcol", "gorse.png", cutout=True, culling=False)
 PLAIN = material("mark-plain-vcol")
@@ -84,9 +84,10 @@ def node(name, parent, mesh=None, at=(0, 0, 0)):
     return o
 
 
-def slab_stone(s, a, b, wide, deep, n=8, runes=True):
+def slab_stone(s, a, b, wide, deep, n=8, runes=True, taper_k=0.18, rough=(0.9, 1.08)):
     """A long rough stone lying from a to b: an 8-sided tapered prism with rounded ends, the stone
-    picture wrapped round it, and a row of faint carved runes along its top."""
+    picture wrapped round it, and a line of carved runes along its flat top (the same signs as on the
+    land's standing stones, cut dark into the stone, not lit)."""
     a, b = Vector(a), Vector(b)
     z = (b - a).normalized()
     x = Vector((0, 0, 1)).cross(z)
@@ -97,10 +98,10 @@ def slab_stone(s, a, b, wide, deep, n=8, runes=True):
     rings = []
     for t in rings_t:
         end = 0.55 if t in (0.0, 1.0) else 1.0
-        taper = (1 - 0.18 * t) * end
+        taper = (1 - taper_k * t) * end
         c = a + z * length * t
         rings.append([c + (x * math.cos(2 * math.pi * (i + 0.5) / n) * wide * 0.5
-                           + y * math.sin(2 * math.pi * (i + 0.5) / n) * deep * 0.5) * taper * rng.uniform(0.9, 1.08)
+                           + y * math.sin(2 * math.pi * (i + 0.5) / n) * deep * 0.5) * taper * rng.uniform(*rough)
                       for i in range(n)])
     for k in range(len(rings) - 1):
         for i in range(n):
@@ -117,15 +118,20 @@ def slab_stone(s, a, b, wide, deep, n=8, runes=True):
             if (tri[1] - tri[0]).cross(tri[2] - tri[0]).dot(outward) < 0:
                 tri = tri[::-1]
             s.face(tri, STONE, (0.6, 0.6, 0.58), [(0.5, 0.5), (0, 0), (1, 0)])
-    if runes:  # short carved strokes along the top face, darker than the stone, not lit
-        top = a + y * deep * 0.5 + Vector((0, 0, 0.006))
-        for k in range(5):
-            c = top + z * length * (0.2 + 0.15 * k)
-            side = rng.choice((1, -1))
-            for d, w in ((z * 0.13, x * 0.024), (z * 0.07 + x * side * 0.08, (x * side - z).normalized() * 0.022),
-                         (z * 0.06 - x * side * 0.06, (-x * side - z).normalized() * 0.02)):
-                s.face([c - d - w, c + d - w, c + d + w, c - d + w], CARVE, linear((40, 32, 38)))
-
+    if runes:  # the carved line of signs, following the top face as the stone tapers
+        top_h = deep * 0.5 * math.sin(math.radians(67.5)) * rough[1] + 0.004
+        half_w = wide * 0.5 * math.cos(math.radians(67.5)) * 1.1
+        steps = 8
+        for k in range(steps):
+            t0, t1 = 0.1 + 0.8 * k / steps, 0.1 + 0.8 * (k + 1) / steps
+            q = []
+            for t, side in ((t0, -1), (t1, -1), (t1, 1), (t0, 1)):
+                taper = 1 - taper_k * t
+                q.append(a + z * length * t + y * top_h * taper + x * side * half_w * taper)
+            uv = [(k / steps, 0), ((k + 1) / steps, 0), ((k + 1) / steps, 1), (k / steps, 1)]  # signs upright across the top
+            if (q[1] - q[0]).cross(q[3] - q[0]).dot(y) < 0:
+                q, uv = q[::-1], uv[::-1]
+            s.face(q, RUNE, linear((54, 40, 46)), uv)
 
 def bundle(s, a, b, radius, n_stalks=26):
     """A thick bundle of heather and grass from a to b, tied at both ends and in the middle with twine:
@@ -216,15 +222,22 @@ HALF = 1.3
 a0, a1 = math.radians(45 + rng.uniform(-4, 4)), math.radians(135 + rng.uniform(-4, 4))
 d0, d1 = Vector((math.cos(a0), math.sin(a0), 0)), Vector((math.cos(a1), math.sin(a1), 0))
 if V == "":
-    # Cross: the first stone lies along one diagonal; the second rests across it, its middle on the
-    # first and its ends on the ground, so the X reads from above.
+    # Cross: as in its painted piece (ss-piece-cross-stone_s103), two long straight stones with flat
+    # tops, runes cut along each. The first lies on the ground along one diagonal; the second lies
+    # straight across it, its ends held up on small stones wedged under them.
+    DEEP, WIDE = 0.28, 0.46
+    lift = DEEP * 0.5 * 0.94
     s = Shape()
-    slab_stone(s, -d0 * HALF + Vector((0, 0, 0.16)), d0 * HALF + Vector((0, 0, 0.16)), 0.44, 0.32)
+    slab_stone(s, -d0 * HALF + Vector((0, 0, lift)), d0 * HALF + Vector((0, 0, lift)), WIDE, DEEP,
+               taper_k=0.05, rough=(0.97, 1.03))
     node("piece_0", cross, s.mesh("cross0"))
     s = Shape()
-    slab_stone(s, -d1 * HALF + Vector((0, 0, 0.17)), d1 * HALF + Vector((0, 0, 0.17)) + Vector((0, 0, 0.0)), 0.4, 0.3)
-    # lift its middle over the first stone
-    s.verts = [(vx, vy, vz + 0.28 * max(0.0, 1 - math.hypot(vx, vy) / 0.9) ** 0.7) for vx, vy, vz in s.verts]
+    over = 2 * lift + DEEP * 0.5 * 0.9
+    slab_stone(s, d1 * HALF + Vector((0, 0, over)), -d1 * HALF + Vector((0, 0, over)), WIDE * 0.95, DEEP,
+               taper_k=0.05, rough=(0.97, 1.03))
+    for sign in (1, -1):  # the wedged stones under its ends
+        c = d1 * sign * (HALF - 0.3)
+        blob(s, (c.x, c.y, lift * 1.05), 0.17, STONE, (0.62, 0.62, 0.6), 0.85, seed=300 + sign, rough=0.25)
     node("piece_1", cross, s.mesh("cross1"))
     seam = Shape()
     ground_seam(seam, [tuple(d * rng.uniform(0.3, HALF)) [:2] for d in (d0, -d0, d1, -d1) for _ in range(4)], TURF)
