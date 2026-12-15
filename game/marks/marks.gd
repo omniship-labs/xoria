@@ -176,6 +176,17 @@ func field_center(move: int) -> Vector3:
 	return layout.center(move) if layout else G.field_center(move)
 
 
+## Marks on fields that ride the swell move with them every frame, except
+## while something else moves them (a won land's marks sinking: meta "held").
+func _process(_delta: float) -> void:
+	if layout == null or not layout.has_swell():
+		return
+	for mv: int in _marks:
+		var m: Node3D = _marks[mv]
+		if layout.swell(mv) > 0.0 and is_instance_valid(m) and not m.get_meta("held", false):
+			m.transform = layout.pose(mv)
+
+
 ## Where a mark on a field stands: on the field's top, tilted with it (a mark
 ## leans with a sloping field or against a wall, issue #203).
 func field_pose(move: int) -> Transform3D:

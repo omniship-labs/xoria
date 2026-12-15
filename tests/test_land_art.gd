@@ -17,7 +17,7 @@ func test_painted_lands_have_their_fields_in_place() -> void:
 		var node := world.lands.get_node("Land%d" % land) as Node3D
 		var middle := G.land_center(land)
 		for field in 9:
-			assert_not_null(node.get_node_or_null("field_%d" % field), "field_%d" % field)
+			assert_not_null(node.find_child("field_%d" % field, true, false), "field_%d" % field)
 			var at := world.fields.center(R.move_of(land, field))
 			assert_lt(absf(at.x - middle.x), G.LAND_SIZE / 2.0, "inside the land")
 			assert_lt(absf(at.z - middle.z), G.LAND_SIZE / 2.0, "inside the land")

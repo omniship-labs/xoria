@@ -58,6 +58,8 @@ var _land_state: PackedVector4Array
 ## the grid for grey lands (issue #185).
 var fields := XoriaFieldLayout.new()
 var _reduced_motion := false
+## The pirate cove's rafts: each raft_N node with its land, field and rest.
+var _rafts: Array[Dictionary] = []
 var _push_tween: Tween
 var _land_map: ImageTexture
 
@@ -302,6 +304,7 @@ func _add_painted_land(land: int) -> void:
 	node.position = G.land_center(land)
 	lands.add_child(node)
 	fields.read_land(land, node, lands.transform * node.transform)
+	_find_rafts(land, node)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
@@ -685,3 +688,39 @@ func _push_at(at: Vector3) -> void:
 		RenderingServer.global_shader_parameter_set(&"xoria_mark_push",
 			Vector4(at.x, at.y, at.z, push_strength(k) * MARK_PUSH_STRENGTH)),
 		0.0, 1.0, MARK_PUSH_SECONDS)
+
+
+# --- The swell ------------------------------------------------------------------
+
+## The rafts of a land (docs/import-format.md, Pirate cove rafts), to move
+## with their fields on the swell.
+func _find_rafts(land: int, node: Node3D) -> void:
+	for field in 9:
+		var raft := node.find_child("raft_%d" % field, true, false) as Node3D
+		if raft == null:
+			continue
+		var parent := raft.get_parent() as Node3D
+		var to_board := lands.transform * node.transform * XoriaFieldLayout.relative_transform(parent, node)
+		_rafts.append({"node": raft, "move": R.move_of(land, field), "rest": raft.transform,
+			"to_board": to_board})
+
+
+func _process(delta: float) -> void:
+	if not fields.has_swell():
+		return
+	if not _reduced_motion:
+		fields.swell_time = fmod(fields.swell_time + delta, 3600.0)
+	RenderingServer.global_shader_parameter_set(&"xoria_swell_time", fields.swell_time)
+	_move_rafts()
+
+
+## Puts each raft where its field is now on the swell.
+func _move_rafts() -> void:
+	for r in _rafts:
+		var raft: Node3D = r["node"]
+		if not is_instance_valid(raft):
+			continue
+		var mv: int = r["move"]
+		var to_board: Transform3D = r["to_board"]
+		var motion := fields.pose(mv) * fields.rest_pose(mv).affine_inverse()
+		raft.transform = to_board.affine_inverse() * motion * to_board * (r["rest"] as Transform3D)

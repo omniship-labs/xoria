@@ -37,3 +37,8 @@ xoria_mark_push={
 "type": "vec4",
 "value": Vector4(0, -1000, 0, 0)
 }
+
+xoria_swell_time={
+"type": "float",
+"value": 0.0
+}

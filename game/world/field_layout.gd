@@ -22,11 +22,16 @@ const GROUND_SLACK := 0.35
 var _poses: Array[Transform3D] = []
 ## 0 for a square field, otherwise the radius of a round one, in metres.
 var _radii := PackedFloat32Array()
+## How high each field rides the swell, in metres (0 for fields on land).
+var _swell := PackedFloat32Array()
+## The swell's clock, in seconds; the world advances it (issue #55).
+var swell_time := 0.0
 
 
 func _init() -> void:
 	_poses.resize(81)
 	_radii.resize(81)
+	_swell.resize(81)
 	for land in 9:
 		reset_land(land)
 
@@ -37,6 +42,7 @@ func reset_land(land: int) -> void:
 		var mv := R.move_of(land, field)
 		_poses[mv] = Transform3D(Basis(), G.field_center(mv))
 		_radii[mv] = 0.0
+		_swell[mv] = 0.0
 
 
 ## Sets one field: its pose in board space (origin at the middle of its top,
@@ -52,7 +58,10 @@ func set_field(move: int, pose: Transform3D, radius: float = 0.0) -> void:
 func read_land(land: int, node: Node3D, land_to_board: Transform3D) -> void:
 	reset_land(land)
 	for field in 9:
+		# A field's empty sits under the land's root, or under its raft.
 		var marker := node.get_node_or_null("field_%d" % field) as Node3D
+		if marker == null:
+			marker = node.find_child("field_%d" % field, true, false) as Node3D
 		if marker == null:
 			continue
 		var local := relative_transform(marker, node)
@@ -62,7 +71,12 @@ func read_land(land: int, node: Node3D, land_to_board: Transform3D) -> void:
 			origin.y = float(extras["field_height"])
 		origin += offset_of(extras.get("field_offset", null))
 		var pose := land_to_board * Transform3D(local.basis, origin)
-		set_field(R.move_of(land, field), pose, float(extras.get("field_radius", 0.0)))
+		var mv := R.move_of(land, field)
+		set_field(mv, pose, float(extras.get("field_radius", 0.0)))
+		# A field on a raft rides the swell; field_swell sets how high (0 holds it still).
+		var on_raft := marker.get_parent() != node and String(marker.get_parent().name).begins_with("raft_")
+		var amp := XoriaSwell.RAFT_AMPLITUDE if on_raft else 0.0
+		_swell[mv] = maxf(float(extras.get("field_swell", amp)), 0.0)
 
 
 ## A field_offset extra in Blender's axes, [east, north] or [east, north, up]
@@ -88,13 +102,38 @@ static func relative_transform(node: Node3D, ancestor: Node) -> Transform3D:
 	return t
 
 
+## Where a field is now: its resting pose, moved by the swell if it rides it.
 func pose(move: int) -> Transform3D:
+	if _swell[move] > 0.0:
+		return XoriaSwell.motion(_poses[move].origin, swell_time, _swell[move]) * _poses[move]
 	return _poses[move]
 
 
-## The middle of a field's top, in board space.
+## Where a field rests, without the swell.
+func rest_pose(move: int) -> Transform3D:
+	return _poses[move]
+
+
+## How high a field rides the swell, in metres (0 when it stays still).
+func swell(move: int) -> float:
+	return _swell[move]
+
+
+func set_swell(move: int, amplitude: float) -> void:
+	_swell[move] = maxf(amplitude, 0.0)
+
+
+## True when any field rides the swell.
+func has_swell() -> bool:
+	for a in _swell:
+		if a > 0.0:
+			return true
+	return false
+
+
+## The middle of a field's top now, in board space.
 func center(move: int) -> Vector3:
-	return _poses[move].origin
+	return pose(move).origin
 
 
 ## 0 for a square field, else its radius in metres.
@@ -132,7 +171,7 @@ func land_top(land: int) -> float:
 ## plane (its height off that plane does not count), with extra room scaled
 ## by grow (0 is the exact edge).
 func contains(move: int, p: Vector3, grow: float = 0.0) -> bool:
-	var local := _poses[move].affine_inverse() * p
+	var local := pose(move).affine_inverse() * p
 	var r := reach(move) * (1.0 + grow)
 	if is_round(move):
 		return Vector2(local.x, local.z).length() <= r
@@ -147,7 +186,7 @@ func pick_ray(origin: Vector3, direction: Vector3) -> int:
 	var best := -1
 	var best_t := INF
 	for mv in 81:
-		var p := _poses[mv]
+		var p := pose(mv)
 		var n := p.basis.y
 		var denom := n.dot(direction)
 		if absf(denom) < 0.000001:
