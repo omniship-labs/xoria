@@ -1,0 +1,132 @@
+{
+ "land": "jungle_falls",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth fading to pale blue grey, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: deep jungle greens, turquoise water, white mist, warm brown bark and wet earth, grey mossy stone, a few bright red and orange flowers, under a warm hazy sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A warm, lush, cheerful, handmade mood.",
+ "views": {
+  "slant": "Seen from a drone high at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "jf-concept-clearings",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm humid late morning in a dense tropical jungle, light falling in soft shafts through the mist. Nine round clearings of short moss and dark earth, loosely spaced in a 3 by 3 grid at slightly different heights on the gently rolling jungle floor, each ringed by low ferns, separated by narrow lanes of trodden earth cut through the growth. Giant broad leaves, palms, tree ferns and huge buttressed trees wrapped in hanging vines crowd close round the clearings and lanes but never cover them. Behind the board one tall, slim, steep jungle mountain covered in green rises high into the mist, its rocky top bare, and one tall thin white waterfall drops from high on its face through the canopy into a clear turquoise pool at its foot, spray and mist rising. A small river comes in through the jungle on one side and joins the pool. Small vine weavers in leaf hats hang a vine bridge between two trees and clear a lane with long knives. Bright red flowers, parrots, butterflies.",
+   "init": "xoria_jf_slant.png",
+   "denoise": 0.78
+  },
+  {
+   "name": "jf-concept-ruins",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm humid late morning in a dense tropical jungle, light falling in soft shafts through the mist. Nine low old square stone platforms, worn and covered in thick green moss, loosely spaced in a 3 by 3 grid, each at its own height and a little tilted as the roots have lifted them, their tops flat and open, half swallowed by the jungle, with roots creeping over their edges, separated by narrow lanes of trodden earth cut through the growth. Giant broad leaves, palms, tree ferns and huge buttressed trees wrapped in hanging vines crowd close round the platforms and lanes but never cover them. Behind the board one tall, slim, steep jungle mountain covered in green rises high into the mist, its rocky top bare, and one tall thin white waterfall drops from high on its face through the canopy into a clear turquoise pool at its foot, spray and mist rising. A small river comes in through the jungle on one side and joins the pool. Small vine weavers in leaf hats hang a vine bridge between two trees and clear a lane with long knives. Bright red flowers, parrots, butterflies.",
+   "init": "xoria_jf_slant.png",
+   "denoise": 0.78
+  },
+  {
+   "name": "jf-concept-stumps",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm humid late morning in a dense tropical jungle, light falling in soft shafts through the mist. Nine enormous old cut tree stumps, very wide and round with flat mossy tops and visible growth rings, loosely spaced in a 3 by 3 grid at different heights, some low, some tall, joined by small hanging vine bridges and with roots spreading over the jungle floor round them, separated by narrow lanes of trodden earth. Giant broad leaves, palms, tree ferns and huge buttressed trees wrapped in hanging vines crowd close round the stumps but never cover them. Behind the board one tall, slim, steep jungle mountain covered in green rises high into the mist, its rocky top bare, and one tall thin white waterfall drops from high on its face through the canopy into a clear turquoise pool at its foot, spray and mist rising. A small river comes in through the jungle on one side and joins the pool. Small vine weavers in leaf hats tie a vine bridge between two stumps. Bright red flowers, parrots, butterflies.",
+   "init": "xoria_jf_slant.png",
+   "denoise": 0.8
+  },
+  {
+   "name": "jf-piece-cross-columns",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: two broken old carved stone columns, grey and mossy, fallen one across the other to form a big X, wrapped in a few green jungle vines with small leaves, lying flat on a mossy stone platform, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-cross-vines",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: two thick twisted brown jungle lianas laid one across the other to form a big X, bound where they cross with thinner green vine, a few broad leaves and one red flower, lying flat on a mossy stone platform, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-ring-stone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: a round carved old stone ring, grey and worn, its middle open, half covered in thick green moss and small ferns, lying flat on a mossy stone platform, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-ring-vine",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: a thick round wreath woven from twisted brown jungle lianas with broad green leaves and a few red flowers, an open ring lying flat on a mossy stone platform, its middle empty, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-stone",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: the worn flat top of an old jungle stone platform, big square grey stone blocks with thin dark joints, patches of thick green moss and small ferns in the cracks, a few fallen leaves, seen from directly above, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-leaves",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: a dense mass of giant broad tropical leaves, banana and monstera leaves overlapping, deep greens with lighter veins, a few small red flowers, seen from directly above, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-bark",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: smooth grey brown jungle tree bark with pale lichen patches and a few thin green vines running up it, seen from directly above, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-floor",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: the floor of a tropical jungle seen from directly above, dark rich earth with patches of green moss, fallen brown and yellow leaves, small seedlings and tiny ferns, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-lane",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: a trodden jungle path seen from directly above, packed warm brown earth with a few roots, scattered fallen leaves and small pebbles, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-rock",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Seamless texture: a steep face of warm brown and grey rock with vertical cracks, wet and streaked darker, with patches of green moss and small ferns growing in the cracks, seen straight on, even light, flat, tileable. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-fern",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single big green tropical fern frond lying flat on a plain pure white background, seen from directly above, centred, the whole frond visible with white all round it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-leaf",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single giant glossy green tropical leaf, a broad banana leaf with a long midrib and torn edges, lying flat on a plain pure white background, seen from directly above, centred, the whole leaf visible with white all round it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "jf-piece-palm",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single green palm frond, long and arching with many narrow leaflets, lying flat on a plain pure white background, seen from directly above, centred, the whole frond visible with white all round it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  }
+ ]
+}

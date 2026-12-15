@@ -104,6 +104,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 14 Dec | Logo: XORIA with the X and O drawn as the cross and ring marks and RIA in Almendra, with ULTIMATE TIC TAC TOE under it. The app icon is the two marks on warm dark glass for now; a painted floating island of the nine lands may replace it once the lands are finished |
 | 15 Dec | Lands are not held to a rigid grid. A land places its own fields: anywhere inside it, with gaps, at their own heights, tilted, square or round, and may shrink or move them. Each field keeps its order (nearer its own grid spot than any other). Marks, taps and the field cursor follow each field; where the game did not allow a layout, the game changes (issue #185) |
 | 15 Dec | The play view slants further, 60 degrees off straight down (was 30), so the land fills the screen and reads as a place. The whole-world view keeps 30 degrees so all nine lands stay in view. Drone flights start and end on the new view |
+| 15 Dec | Jungle falls: the fields are nine old mossy stone platforms lifted and tilted by roots (concept `jf-concept-ruins_s103`). The slim mountain stands in the land's south-east corner, on the island; the south border is the island's cliff, with the pool's overflow pouring over it |
 
 ## Open questions
 
