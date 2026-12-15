@@ -423,7 +423,7 @@ Thin blue smoke rises from the camp.
 
 ## Standing stones (bottom right)
 
-**Mood:** a windswept heath in the blue hour, the sky violet and rose over the island's edge, heather purple and pink, the first fireflies rising. Calm, old and a little magical: the stones wake as the light goes, and the stargazers come out to read them. Draft (15 Dec): the look is still to pick from concept pictures.
+**Mood:** a windswept heath, heather purple and pink. By day calm and asleep; by night old and a little magical: the stones wake, fireflies rise and the stargazers come out to read them. Draft (15 Dec): the look is still to pick from concept pictures.
 
 **Concept sketch and villagers:**
 
@@ -433,7 +433,7 @@ Thin blue smoke rises from the camp.
 
 **Signature place, the Ring:** a great ring of tall rough grey standing stones, a few carved with runes and one or two fallen, round the fields. The ring stands outside the fields, never on one, and stays thin and spaced so no stone hides a field from the camera.
 
-**Light:** the game's light is shared by every land, so the dusk lives in the land's own colours: violet heather, blue-grey stone, dark peat water and warm lantern spots. The runes on the stones (not the marks) glow softly pink, with bloom on the runes only, as the art bible says. When a field is chosen, the nearest stone's runes brighten for a moment.
+**Light:** decision (15 Dec): the land follows the game's own light, and its life follows day and night. By day (Light theme, or day in the Sky theme) the stones are dormant, plain grey with faint carved runes, and the stargazers sleep in turf huts or in the heather; only the sheep and hares are about. By night (Dark theme, or night in the Sky theme) the runes glow softly pink, with bloom on the runes only, the stargazers come out with lanterns and telescopes, fireflies rise and the tarn holds the moon. In the Sky theme the runes wake one stone after another as the sun sets. The land's script reads the world's night flag; no light of its own. When a field is chosen at night, the nearest stone's runes brighten for a moment.
 
 **Fields:** to pick from pictures (draft, 15 Dec). A: nine round fields of short turf in a loose 3 by 3 inside the ring, ringed by heather. B: the same, but each field a flat slab of worn, lichen-grey natural limestone pavement set into the heather. C: a henge, the centre field with the other eight in a circle round it inside a low bank and ditch, a great stone in each gap. Fields at slightly different heights, joined by trodden paths, no walls.
 
