@@ -49,7 +49,7 @@ PUMPKIN = [linear((222, 120, 44)), linear((206, 104, 36))]
 BERRY = linear((196, 40, 44))
 FLOWERS = [linear((210, 54, 48)), linear((90, 120, 200)), linear((244, 240, 230)), linear((240, 204, 60))]
 WOOL = linear((232, 226, 212))
-SILVER = linear((84, 140, 158))  # clear canal water: a cool teal so it reads as water under the warm sky
+SILVER = linear((70, 190, 200))  # bright clear turquoise, as in cliff falls: a dark water colour only shows the warm sky
 BUNTING = [linear((196, 72, 56)), linear((236, 198, 90)), linear((232, 226, 212)), linear((92, 128, 168))]
 SACK = linear((206, 186, 150))
 
@@ -78,7 +78,9 @@ CENTRES = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
 CROPS = ["wheat", "rows", "pumpkin", "yard", "meadow", "carrots", "berries", "flowers", "barley"]
 FLAT = 1.75  # the clear circle in each field's middle stays at height 0
 HW = 0.32  # half the width of a canal
-WATER_Z, BED_Z = -0.16, -0.36
+# The board's rock island tops out at -0.05 under every land, so nothing below that shows:
+# the canals sit shallow, and the plots and stone lips rise round them instead.
+WATER_Z, BED_Z = -0.03, -0.045
 
 
 def canals():
@@ -112,9 +114,9 @@ def height(x, y):
     """Plots rise a little from their flat middles toward their edges; the canals cut down
     between them with a stone lip either side."""
     d = min(math.hypot(x - cx, y - cy) for cx, cy in CENTRES)
-    swell = smoothstep(FLAT, 2.5, d) * (0.08 + 0.05 * math.sin(0.9 * x + 0.4) * math.cos(0.7 * y))
+    swell = smoothstep(FLAT, 2.5, d) * (0.14 + 0.05 * math.sin(0.9 * x + 0.4) * math.cos(0.7 * y))
     c = canal_dist(x, y)
-    lip = 0.06 * math.exp(-((c - HW - 0.08) / 0.07) ** 2)
+    lip = 0.16 * math.exp(-((c - HW - 0.08) / 0.09) ** 2)
     cut = 1 - smoothstep(HW - 0.06, HW + 0.02, c)
     h = swell + lip
     return h * (1 - cut) + BED_Z * cut
@@ -141,15 +143,15 @@ def ground_mesh(name, x0, x1, y0, y1, step, mat, uv_of):
 
 # --- Field empties: on the ground at each field's centre. ---------------------
 # Decision (15 Dec): the farmhouse stands on field 3, and the mark played there leans against its
-# wall. Field 3's empty carries the lean (raised and tilted toward the house) for the game to use
+# wall. Field 3's empty carries the lean (as custom properties) for the game to use
 # once marks can follow a field's tilt (#203); until then the game places it flat at the centre.
 LEAN = math.radians(22)
 for i, (x, y) in enumerate(CENTRES):
     e = bpy.data.objects.new(f"field_{i}", None)
     e.location = (x, y, 0)
-    if i == 3:
-        e.location = (x + 0.25, y, 1.5 * math.sin(LEAN))
-        e.rotation_euler = (0, LEAN, 0)
+    if i == 3:  # the lean travels as a custom property until the import format allows rotation
+        e["lean_deg"] = math.degrees(LEAN)
+        e["lean_toward"] = "west"
     scene.collection.objects.link(e)
 
 # --- Ground: one painted picture over the whole 12 m land. ----------------------------------
