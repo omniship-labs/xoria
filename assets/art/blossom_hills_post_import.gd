@@ -6,6 +6,7 @@ extends "res://assets/art/land_post_import.gd"
 ## and no grass tufts here. The petals start upwind, drift low and settle before
 ## the borders, so they stay inside the land.
 
+const REACTOR := preload("res://assets/art/blossom_hills_reactor.gd")
 const PETAL_PINKS := [Color(0.96, 0.78, 0.83), Color(0.98, 0.86, 0.89), Color(0.93, 0.7, 0.77)]
 
 
@@ -25,6 +26,13 @@ func _post_import(scene: Node) -> Object:
 		for i in mesh.get_surface_count():
 			if mesh.surface_get_material(i).resource_name.begins_with("tufts"):
 				mesh.surface_set_material(i, _swaying(mesh.surface_get_material(i)))
+	# Petals scatter and the gravel is raked into rings when a mark lands (#203).
+	var reactor := Node3D.new()
+	reactor.name = "mark_reactor"
+	reactor.set_script(REACTOR)
+	reactor.add_to_group(&"xoria_mark_reactor", true)
+	scene.add_child(reactor)
+	reactor.owner = scene
 	for k in PETAL_PINKS.size():
 		var petals := _petals(PETAL_PINKS[k], k)
 		scene.add_child(petals)

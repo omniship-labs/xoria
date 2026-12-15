@@ -126,22 +126,67 @@ def hills_out(x, y):
 PX, PY = -2.6, -8.4  # the koi pond
 
 
+def rolling(x, y):
+    """The hills the garden is laid over, rising gently toward the west and south (the board's
+    outer edges) and falling to 0 at the north and east borders, where the neighbours meet."""
+    h = 0.5 + 0.3 * math.sin(0.5 * x + 0.9) * math.cos(0.45 * y - 0.2) + 0.18 * math.sin(0.32 * (x - y) + 0.5)
+    h -= 0.035 * (x + y)
+    return max(0.0, h) * smoothstep(0.0, 3.0, 6 - y) * smoothstep(0.0, 3.0, 6 - x)
+
+
+MAX_SLOPE = math.tan(math.radians(9))  # fields tilt gently with the hills, so marks lean but stay put
+
+
+def field_plane(cx, cy):
+    """Each field is a plane on the hills (#185): its height and slope at its middle."""
+    e = 0.05
+    a = (rolling(cx + e, cy) - rolling(cx - e, cy)) / (2 * e)
+    b = (rolling(cx, cy + e) - rolling(cx, cy - e)) / (2 * e)
+    return rolling(cx, cy), max(-MAX_SLOPE, min(MAX_SLOPE, a)), max(-MAX_SLOPE, min(MAX_SLOPE, b))
+
+
+PLANES = [field_plane(cx, cy) for cx, cy in CENTRES]
+POND_LEVEL = 0.0  # set below, once the ground can be measured
+
+
+def base_height(x, y):
+    """The ground before the stream and the pond are cut into it."""
+    ds = [math.hypot(x - cx, y - cy) for cx, cy in CENTRES]
+    i = min(range(9), key=lambda k: ds[k])
+    h0, a, b = PLANES[i]
+    cx, cy = CENTRES[i]
+    plane = h0 + a * (x - cx) + b * (y - cy)
+    blend = smoothstep(FLAT, 2.6, ds[i])
+    knolls = max(math.exp(-((x - kx) ** 2 + (y - ky) ** 2) / 1.2) for kx in (-2, 2, 6, -6) for ky in (-2, 2, 6, -6))
+    between = rolling(x, y) + 0.18 + 0.2 * knolls
+    h = plane * (1 - blend) + between * blend
+    h *= smoothstep(0.0, 0.3, 6 - y) * smoothstep(0.0, 0.3, 6 - x)  # 0 right at the north and east borders
+    return h + hills_out(x, y)
+
+
+def water_level(x, y):
+    """The stream's surface, a little below its banks, and the pond's, level."""
+    if y < PY + 1.0:
+        return POND_LEVEL
+    return min(base_height(x, y) - 0.08, POND_LEVEL + 0.06 * (y - PY)) if y < -5 else base_height(x, y) - 0.08
+
+
 def height(x, y):
-    """Inside the land: soft swells between the fields, highest where the paths cross, falling to 0
-    at the north and east borders. The stream cuts a shallow bed between the left columns."""
-    d = min(math.hypot(x - cx, y - cy) for cx, cy in CENTRES)
-    rise = smoothstep(FLAT, 2.8, d)
-    swell = 0.22 + 0.12 * math.sin(0.8 * x + 0.4) * math.cos(0.7 * y) + 0.06 * math.sin(1.9 * y - 0.5 * x)
-    knolls = max(math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 1.2) for cx in (-2, 2, 6, -6) for cy in (-2, 2, 6, -6))
-    h = rise * (swell + 0.25 * knolls)
-    h *= smoothstep(0.0, 1.2, 6 - y) * smoothstep(0.0, 1.2, 6 - x)  # 0 at the north and east borders
-    h += hills_out(x, y)
-    # the stream bed, inside the land and on to the pond
+    """Decision (15 Dec): the fields lie over the hills, each a gently tilted plane at its own height
+    (#185), with soft swells between them, highest where the paths cross. 0 at the north and east
+    borders. The stream cuts a shallow bed between the left columns, on down to the pond."""
+    h = base_height(x, y)
+    pd = math.hypot((x - PX) / 2.6, (y - PY) / 1.6)
+    pond = 1 - smoothstep(0.85, 1.25, pd)
+    h = h * (1 - pond) + (POND_LEVEL - 0.12) * pond
     if y > PY:
         w = abs(x - stream_x(y))
         cut = 1 - smoothstep(STREAM_HALF * 0.6, STREAM_HALF + 0.22, w)
-        h = h * (1 - cut) + (-0.18) * cut
+        h = h * (1 - cut) + (water_level(x, y) - 0.12) * cut
     return h
+
+
+POND_LEVEL = base_height(PX, PY) - 0.05
 
 
 def ground_mesh(name, x0, x1, y0, y1, step, mat, uv_of):
@@ -163,11 +208,14 @@ def ground_mesh(name, x0, x1, y0, y1, step, mat, uv_of):
     return me
 
 
-# --- Field empties: on the ground at each field's centre. ---------------------
+# --- Field empties: at each field's middle, at its height and tilted with it (#185). ----
 for i, (x, y) in enumerate(CENTRES):
+    h0, a, b = PLANES[i]
     e = bpy.data.objects.new(f"field_{i}", None)
-    e.location = (x, y, 0)
+    e.location = (x, y, h0)
+    e.rotation_euler = (math.atan(b), -math.atan(a), 0)
     scene.collection.objects.link(e)
+    print("FIELD", i, round(h0, 2), "tilt", round(math.degrees(math.atan(math.hypot(a, b))), 1))
 
 # --- Ground: the land's painted 12 m picture, and the mossy hills past the west and south edges.
 place("ground", ground_mesh("garden", -6, 6, -6, 6, 0.15, GARDEN, lambda p: ((p.x + 6) / 12, (p.y + 6) / 12)))
@@ -190,19 +238,19 @@ for y0, y1 in zip(ys, ys[1:]):
     a, b = stream_x(y0), stream_x(y1)
     w0 = STREAM_HALF + (0.25 if y0 < -6.5 else 0.0)
     w1 = STREAM_HALF + (0.25 if y1 < -6.5 else 0.0)
-    z = -0.02
-    water.face([(a - w0, y0, z), (b - w1, y1, z), (b + w1, y1, z), (a + w0, y0, z)], WATER,
+    z0, z1 = water_level(a, y0), water_level(b, y1)
+    water.face([(a - w0, y0, z0), (b - w1, y1, z1), (b + w1, y1, z1), (a + w0, y0, z0)], WATER,
                POND if abs(y0) < 5 else POND_DEEP)
-pond = [(PX + 2.3 * math.cos(t) * (1 + 0.08 * math.sin(3 * t)), PY + 1.35 * math.sin(t), -0.04)
+pond = [(PX + 2.3 * math.cos(t) * (1 + 0.08 * math.sin(3 * t)), PY + 1.35 * math.sin(t), POND_LEVEL)
         for t in (2 * math.pi * k / 24 for k in range(24))]
 for k in range(24):
-    water.face([(PX, PY, -0.04), pond[k], pond[(k + 1) % 24]], WATER, POND_DEEP)
+    water.face([(PX, PY, POND_LEVEL), pond[k], pond[(k + 1) % 24]], WATER, POND_DEEP)
 place("water", water.mesh("water"))
 
 koi = Shape()
 for k, (x, y, turn) in enumerate(((-1.95, 3.1, 1.4), (-2.05, -3.4, -1.7), (-2.0, -1.0, 1.6),
                                   (PX + 0.8, PY + 0.3, 0.6), (PX - 0.9, PY - 0.2, 2.5), (PX + 0.1, PY - 0.6, -0.4))):
-    box(koi, (x, y, -0.03), (0.07, 0.24, 0.025), PLAIN, KOI[k % 3], turn=Matrix.Rotation(turn, 3, "Z"))
+    box(koi, (x, y, water_level(x, y) - 0.01), (0.07, 0.24, 0.025), PLAIN, KOI[k % 3], turn=Matrix.Rotation(turn, 3, "Z"))
 place("koi", koi.mesh("koi"))
 
 # Stones along the banks, mossy.
