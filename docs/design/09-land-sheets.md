@@ -431,7 +431,7 @@ Thin blue smoke rises from the camp.
 - **Concept sketch:** from the cove's beach over the heath, the ring of stones in the blue hour, Orlo with the lantern by a carved stone, Wenna at the tarn, Ash asleep in the heather, a telescope on a tripod, hares, fireflies, the jungle mountain dark against the sky to the west and a thin crescent moon low over the island's edge.
 - **Story:** the stones were here before the giants. When the board came down, its nine fields fell inside the old ring, and the stargazers say the stones have been keeping score ever since.
 
-**The runes mean something (decision, 15 Dec):** an Easter egg in the old runes (Elder Futhark). Read round the ring in the order the stones wake, from the south lip, the ring says WE WERE HERE BEFORE IXEN AND OLU AND WE KEEP SCORE; the stones leaning over the cliff say LOOK UP; the fallen stone says OOPS. The stone cross is carved IXEN and XORIA. The words live in `art/lands/standing_stones/scripts/standing_stones_runes.py`.
+**The runes mean something (decision, 15 Dec):** an Easter egg in the old runes (Elder Futhark). Read round the ring in the order the stones wake, from the south lip, the ring says WE WERE HERE BEFORE IXEN AND OLU AND WE KEEP SCORE; along the south lip, the two stones leaning over the cliff and the fallen stone read MJ WAS HERE. The stone cross is carved IXEN and XORIA. The words live in `art/lands/standing_stones/scripts/standing_stones_runes.py`.
 
 **Signature place, the Ring:** a great ring of tall rough grey standing stones, a few carved with runes and one or two fallen, round the fields. The ring stands outside the fields, never on one, and stays thin and spaced so no stone hides a field from the camera.
 

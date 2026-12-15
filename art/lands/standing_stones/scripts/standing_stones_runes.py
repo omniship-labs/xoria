@@ -3,8 +3,9 @@ runes (the Elder Futhark, an alphabet free for anyone to use; X is written K S).
 
 Read round the ring in the order the stones wake at dusk, starting at the south lip, the eleven
 ring stones say WE WERE HERE BEFORE IXEN AND OLU AND WE KEEP SCORE (the stones were here before
-the giants, as the land sheet tells, and keep score). The two stones leaning over the cliff say
-LOOK UP, for the stargazers; the fallen stone says OOPS. On the stone cross, one stone says IXEN,
+the giants, as the land sheet tells, and keep score). Along the south lip, read left to right from
+the play view, the two stones leaning over the cliff and the fallen stone sign the land: MJ WAS
+HERE (decision, 15 Dec). On the stone cross, one stone says IXEN,
 whose mark the cross is, and the other XORIA.
 
 Each glyph is a list of strokes in a box 0.6 wide and 1 tall, y down.
@@ -30,6 +31,7 @@ GLYPHS = {
     "O": [[(0.6, 1), (0, 0.35), (0.3, 0), (0.6, 0.35), (0, 1)]],
     "D": [[(0, 0), (0, 1), (0.6, 0), (0.6, 1), (0, 0)]],
     "G": [[(0, 0), (0.6, 1)], [(0.6, 0), (0, 1)]],
+    "J": [[(0.3, 0.1), (0.05, 0.35), (0.3, 0.6)], [(0.3, 0.4), (0.55, 0.65), (0.3, 0.9)]],
 }
 
 
@@ -39,8 +41,8 @@ def spell(word):
 
 
 RING_WORDS = ["WE", "WERE", "HERE", "BEFORE", "IXEN", "AND", "OLU", "AND", "WE", "KEEP", "SCORE"]
-EDGE_WORDS = ["LOOK", "UP"]
-FALLEN_WORDS = ["OOPS"]
+EDGE_WORDS = ["MJ", "WAS"]
+FALLEN_WORDS = ["HERE"]
 MARK_WORDS = ["IXEN", "XORIA"]
 
 
