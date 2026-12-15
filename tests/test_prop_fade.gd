@@ -47,6 +47,12 @@ func test_the_old_pine_fades_in_its_lands_play_view_and_comes_back() -> void:
 	var rig: XoriaCameraRig = preload("res://game/camera/camera_rig.tscn").instantiate()
 	rig.world = world
 	add_child_autofree(rig)
+	# From the play view's slant, whatever stands in front of a field fades.
+	world.fade_props_for(0, rig.land_pose(0), true)
+	assert_gt(world.faded_props().size(), 0, "something tall stands in front of a field")
+	world.clear_prop_fade(true)
+	# From the steeper 30 degree slant, that is the Old Pine.
+	rig.play_pitch = -60.0
 	world.fade_props_for(0, rig.land_pose(0), true)
 	var names := world.faded_props().map(func(n: Node) -> String: return String(n.name))
 	assert_has(names, "old_pine", "the Old Pine stands in front of two fields")

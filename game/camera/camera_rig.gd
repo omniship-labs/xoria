@@ -20,9 +20,13 @@ enum View { PLAY, WORLD, FREE, TITLE }
 @export var world: XoriaWorld
 @export var vfov := 50.0
 var _fov_tween: Tween
-## How far down the play and world views look: -90 is straight down, -60 is the
-## slight slant (30 degrees off straight) chosen on 14 Dec.
-@export var play_pitch := -60.0
+## How far down the play view looks: -90 is straight down. Decision (15 Dec):
+## 60 degrees off straight down (-30), so the land fills the screen and reads
+## as a place; it was 30 degrees off (-60) from 14 Dec.
+@export var play_pitch := -30.0
+## The whole-world view keeps the 30 degree slant, so all nine lands stay in
+## view at once.
+@export var world_pitch := -60.0
 ## In phone portrait (UX spec, Layout; canvas board PhoneTop) the player
 ## chips and the overview map take this much of the top, and the confirm bar,
 ## the menu and the round buttons this much of the bottom, in UI pixels.
@@ -123,9 +127,11 @@ func top_share() -> float:
 
 ## The pose that looks down at the play slant on a square of the board, centred
 ## in the space above the controls.
-func _fit_pose(center: Vector3, side: float, margin: float) -> Dictionary:
-	var fit := M.fit_above_band(side, vfov, aspect(), margin, bottom_share(), top_share(), play_pitch)
-	return {"target": center + Vector3(0, 0, fit.y), "distance": fit.x, "pitch": play_pitch}
+func _fit_pose(center: Vector3, side: float, margin: float, pitch_deg: float = NAN) -> Dictionary:
+	if is_nan(pitch_deg):
+		pitch_deg = play_pitch
+	var fit := M.fit_above_band(side, vfov, aspect(), margin, bottom_share(), top_share(), pitch_deg)
+	return {"target": center + Vector3(0, 0, fit.y), "distance": fit.x, "pitch": pitch_deg}
 
 
 ## The play view of one land. When its fields stand at different heights
@@ -166,7 +172,7 @@ func field_tops(l: int) -> PackedVector3Array:
 
 ## The pose that shows the whole world: the board from high above.
 func world_pose() -> Dictionary:
-	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, 1.04)
+	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, 1.04, world_pitch)
 
 
 ## The title view, framed like the key art: a long lens from far off and low,
