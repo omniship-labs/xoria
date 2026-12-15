@@ -22,6 +22,7 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=6
+window/dpi/allow_hidpi=true
 
 [editor_plugins]
 
@@ -29,4 +30,6 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 
 [rendering]
 
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d.web=1
 textures/vram_compression/import_etc2_astc=true
