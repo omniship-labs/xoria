@@ -1,7 +1,7 @@
 {
  "land": "blossom_hills",
  "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth fading to pale blue grey, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
- "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: fresh spring green grass, soft pink cherry blossom, white almond blossom, grey mossy stone, warm brown bark and wood, under a pale spring sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A tender, cheerful, handmade mood.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: pale grey gravel, deep green moss, soft pink cherry blossom, white almond blossom, grey mossy stone, warm brown bark and wood, under a pale spring sky. The nine fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A tender, cheerful, handmade mood.",
  "views": {
   "slant": "Seen from a low drone at a slant",
   "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
@@ -36,24 +36,24 @@
    "text": "Spring orchard terraces seen straight from above: nine squarish fields of short green grass carpeted with fallen pink and white petals in a neat 3 by 3 grid, three terraces from front to back with soft shadowed banks between the rows and mossy petal-strewn paths between the columns. Round crowns of pink cherry and white almond trees ring the board, never on the fields. At the top left corner one huge round pink crown of an ancient cherry tree hung with paper lanterns. A small stream with a wooden footbridge along the bottom edge, wooden beehives at the bottom left. Tiny orchard keepers in straw hats among the trees."
   },
   {
-   "name": "bh-concept-hills",
+   "name": "bh-garden-gravel",
    "width": 1344,
    "height": 768,
    "view": "slant",
    "frame": "scene",
-   "text": "A cool bright morning in early spring among soft rolling hills, soft pale sky, light from the right. The hills roll right through the board: nine squarish fields of short spring grass carpeted with fallen pink and white petals in a 3 by 3 grid lie over the hills, some on gentle slopes, some in soft hollows, some on low rounded crests, divided by mossy paths where petals pool, with no walls. Orchards of pink cherry trees and white almond trees in full flower follow the hills beside the board, never on the fields. On a hilltop at the back left one huge ancient cherry tree, wide and low, its trunk propped on wooden crutches, hung with many paper lanterns, a swing on one bough and stone seats beneath. Small cheerful orchard keepers in wide straw hats hanging lanterns from a ladder, tending wooden beehives in a soft cloud of bees, raking petals, a child asleep in a branch. Petals drifting in the air. A small stream winds along the front under a wooden footbridge, petals floating on it. Far at the back the first almond trees grow out of dark wet earth beside an old rusty pipe. On the right the orchard turns into dense green jungle with ferns and vines.",
+   "text": "A calm bright morning in early spring in a large Japanese-style garden laid over soft rolling hills, soft pale sky, light from the right. The hills roll right through the board: nine squarish fields in a 3 by 3 grid lie over the hills, some on gentle slopes, some in soft hollows, some on low rounded crests, each a bed of pale grey raked gravel combed into fine straight lines that follow the slope, edged with a thin band of green moss, with no walls. Between the fields run paths of flat stepping stones set in moss, with pink petals pooling in the cracks, and a small stone lantern stands at each path crossing, kept low. Pink cherry trees and white almond trees in full flower, cloud-pruned pines and young red maples follow the hills beside the board, never on the fields, with mossy boulders and clipped round shrubs beneath them. On a hilltop at the back left one huge ancient cherry tree, wide and low, its trunk propped on wooden crutches, hung with many paper lanterns, beside a small wooden tea pavilion with a dark tiled roof. A winding stream with koi feeds a still pond at the front, crossed by a red arched wooden bridge; a bamboo water spout drips into a stone basin. Small cheerful orchard keepers in wide straw hats raking the gravel, hanging lanterns from a ladder, tending wooden beehives. Petals drifting in the air. Far at the back the first almond trees grow out of dark wet earth beside an old rusty pipe. On the right the garden turns into dense green jungle with ferns and vines.",
    "init": "xoria_bh_hills.png",
-   "denoise": 0.7
+   "denoise": 0.78
   },
   {
-   "name": "bh-concept-hills-loose",
+   "name": "bh-garden-moss",
    "width": 1344,
    "height": 768,
    "view": "slant",
    "frame": "scene",
-   "text": "A cool bright morning in early spring among soft rolling hills, soft pale sky, light from the right. The hills roll right through the board: nine squarish fields of short spring grass carpeted with fallen pink and white petals in a 3 by 3 grid lie over the hills, some on gentle slopes, some in soft hollows, some on low rounded crests, divided by mossy paths where petals pool, with no walls. Orchards of pink cherry trees and white almond trees in full flower follow the hills beside the board, never on the fields. On a hilltop at the back left one huge ancient cherry tree, wide and low, its trunk propped on wooden crutches, hung with many paper lanterns, a swing on one bough and stone seats beneath. Small cheerful orchard keepers in wide straw hats hanging lanterns from a ladder, tending wooden beehives in a soft cloud of bees, raking petals, a child asleep in a branch. Petals drifting in the air. A small stream winds along the front under a wooden footbridge, petals floating on it. Far at the back the first almond trees grow out of dark wet earth beside an old rusty pipe. On the right the orchard turns into dense green jungle with ferns and vines.",
+   "text": "A calm bright morning in early spring in a large Japanese-style garden laid over soft rolling hills, soft pale sky, light from the right. The hills roll right through the board: nine squarish fields in a 3 by 3 grid lie over the hills, some on gentle slopes, some in soft hollows, some on low rounded crests, each a soft carpet of deep green moss, smooth and even, scattered with fallen pink petals, edged with a thin line of pale gravel, with no walls. Between the fields run paths of flat stepping stones set in moss, with pink petals pooling in the cracks, and a small stone lantern stands at each path crossing, kept low. Pink cherry trees and white almond trees in full flower, cloud-pruned pines and young red maples follow the hills beside the board, never on the fields, with mossy boulders and clipped round shrubs beneath them. On a hilltop at the back left one huge ancient cherry tree, wide and low, its trunk propped on wooden crutches, hung with many paper lanterns, beside a small wooden tea pavilion with a dark tiled roof. A winding stream with koi feeds a still pond at the front, crossed by a red arched wooden bridge; a bamboo water spout drips into a stone basin. Small cheerful orchard keepers in wide straw hats raking the gravel, hanging lanterns from a ladder, tending wooden beehives. Petals drifting in the air. Far at the back the first almond trees grow out of dark wet earth beside an old rusty pipe. On the right the garden turns into dense green jungle with ferns and vines.",
    "init": "xoria_bh_hills.png",
-   "denoise": 0.8
+   "denoise": 0.78
   }
  ]
 }
