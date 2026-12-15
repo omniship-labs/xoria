@@ -1,0 +1,63 @@
+{
+ "land": "village_green",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered haze and atmospheric depth fading to soft warm gold, huge sky with towering white clouds, epic scale, soft muted palette with a few saturated accents, warm light, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: fresh meadow greens, golden thatch, whitewash, warm stone, weathered wood and silver water, under a warm gold sky. The nine island fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A warm, cheerful, homely mood.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "vg-concept-islands",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_layout.png",
+   "denoise": 0.65,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows, light glinting silver on a slow clear braided river. Nine low squarish grassy islands in a neat 3 by 3 grid sit in the shallow river, each gently domed and mown short in the middle, edged with reeds, pebbles and a few water lilies; the slow channels of water between them are the grid lines, crossed by small wooden plank bridges and stepping-stone fords. Where the channels meet, tiny islets hold an old stone well hung with bunting and black iron lamp posts. Round the board on the river banks stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep on the banks, and at the river's bend at the back right a wooden water mill with a turning wheel and a little bell cote. Small cheerful villagers poling a flat barge, a baker carrying loaves over a bridge, a shepherd with a crook, herons wading in the shallows. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the right the river widens toward a sandy cove; in the front thick tropical green."
+  },
+  {
+   "name": "vg-concept-islands-loose",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_layout.png",
+   "denoise": 0.78,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows, light glinting silver on a slow clear braided river. Nine low squarish grassy islands in a neat 3 by 3 grid sit in the shallow river, each gently domed and mown short in the middle, edged with reeds, pebbles and a few water lilies; the slow channels of water between them are the grid lines, crossed by small wooden plank bridges and stepping-stone fords. Where the channels meet, tiny islets hold an old stone well hung with bunting and black iron lamp posts. Round the board on the river banks stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep on the banks, and at the river's bend at the back right a wooden water mill with a turning wheel and a little bell cote. Small cheerful villagers poling a flat barge, a baker carrying loaves over a bridge, a shepherd with a crook, herons wading in the shallows. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the right the river widens toward a sandy cove; in the front thick tropical green."
+  },
+  {
+   "name": "vg-concept-free",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows, light glinting silver on a slow clear braided river. Nine low squarish grassy islands in a neat 3 by 3 grid sit in the shallow river, each gently domed and mown short in the middle, edged with reeds, pebbles and a few water lilies; the slow channels of water between them are the grid lines, crossed by small wooden plank bridges and stepping-stone fords. Where the channels meet, tiny islets hold an old stone well hung with bunting and black iron lamp posts. Round the board on the river banks stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep on the banks, and at the river's bend at the back right a wooden water mill with a turning wheel and a little bell cote. Small cheerful villagers poling a flat barge, a baker carrying loaves over a bridge, a shepherd with a crook, herons wading in the shallows. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the right the river widens toward a sandy cove; in the front thick tropical green."
+  },
+  {
+   "name": "vg-play-top",
+   "width": 1024,
+   "height": 1024,
+   "view": "top",
+   "frame": "scene",
+   "text": "Nine squarish low grassy islands in a 3 by 3 grid in a slow clear shallow river, mown short in the middle, edged with reeds and pebbles, narrow channels of water between them crossed by little plank bridges, tiny islets with a stone well and iron lamps where the channels meet, thatched cottages and a water mill on the banks round the outside, warm gold light."
+  },
+  {
+   "name": "vg-piece-cross",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A large X-shaped cross made of two long fat bundles of golden hay and dry reeds tied with twine bands, one laid across the other, lying flat on short green grass, natural straw colours, seen from a low angle in warm late afternoon light, plain soft background, painterly stylised 3D game asset, no text."
+  },
+  {
+   "name": "vg-piece-ring",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A large ring made of a thick bundle of golden dry reeds and hay bent into a circle and tied with twine bands, like a big wreath with an open middle, lying flat on short green grass, natural straw colours, seen from a low angle in warm late afternoon light, plain soft background, painterly stylised 3D game asset, no text."
+  }
+ ]
+}

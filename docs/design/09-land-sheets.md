@@ -270,6 +270,58 @@ Thin blue smoke rises from the camp.
 
 **For headsets and phones:** drifting petals are light particles near the ground and in the crowns, blossom crowns are a few painted cards over a simple trunk, lantern glow is a material effect, and the stream is a small scrolling material. Phones keep fewer petals and lanterns.
 
+## Village green (centre)
+
+**Mood:** a warm golden late afternoon, the cosiest place in the world and its base look. Low gold sun, long soft shadows, silver light glinting on a slow, clear braided river. Bread is coming out of the ovens, sheep drift along the banks and the lamps are about to be lit. It belongs to the bakers, shepherds and ferry-keepers of the oldest land, where the first ring fell.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Pell, the eldest ferry-keeper:** long and slow-moving, a wide reed hat, a barge pole taller than any cottage, and a pocket full of breadcrumbs for the herons. Talks to the river as if it were an old friend and swears it remembers every boat. Lets a small reed boat drift past each new mark. On a land win, Pell poles a barge right along the winning line's channel while the whole village lines the banks and the bell rings (Default, to confirm). The other three are Bryony, the baker, flour to the elbows, who hands a loaf to anyone crossing her bridge; Corran, the shepherd, whose sheep never go where they are told; and Wick, the lamplighter, who lights the iron lamps at dusk with a long taper.
+- **Concept sketch:** low over the shallows at golden hour, Pell poling a flat barge between two islands, Bryony carrying a tray of loaves across a plank bridge, Corran chasing a sheep through a ford, Wick on a ladder at a lamp, herons in the reeds, bunting on the old well, the mill wheel turning at the river's bend and thatched cottages along the banks.
+- **Story:** The ferry-keepers say the river was here before the land: when the first ring fell, it split the water into channels and the islands rose between them. The bakers trade bread to every neighbour (ice blocks from the ridge, mended tools from the wastes, salt fish from the cove), so every road in the world ends at the green. When the giants set their board on the islands, Pell rowed out to each one and asked it, politely, to keep still.
+
+**Signature place, the Bell Mill:** an old whitewashed water mill with a golden thatched roof at the river's bend on the north-east bank, its wooden wheel turning in the mill race and a small bell cote on its roof. The bell rings for every land won anywhere in the world. From high above, the turning wheel, the silver braid of the river and the bunting round the well are how you find the village green.
+
+**Light:** the warmest in the world: low gold sun from the west, warm bounce off the water, soft violet shadows. When a field is chosen, the light on its island brightens and the water round it sparkles. At dusk the iron lamps are the land's warm glow.
+
+**Fields:** each of the nine fields is a low, squarish grassy island, gently domed rather than flat, mown short in the middle so the marks sit clear, edged with reeds, pebbles and a few water lilies. The slow, shallow channels between the islands are the grid lines, crossed by small plank bridges near the island corners and by stepping-stone fords. Tiny islets where the channels meet hold the old well with its bunting and the iron lamps. No walls or hedges divide the grid: the water does. Cottages, the bakery and the mill stand on the banks round the board, never on a field.
+
+**Borders:**
+
+- North, to the snowy ridge: the meadow rises into low foothills where the snowmelt comes down in small streams to feed the river, with snowdrops and then grass. The masons bring ice blocks down this road for the bakery's bread.
+- North-west, to the pine wood: a few pines step down to the banks, and a painter's easel stands in the long grass.
+- North-east, to cliff falls: grassy terraces climb toward the plateau, with a rope bridge or two from the cliff falls side landing on the green's lanes.
+- West, to the rust wastes: hedges along the lanes slowly turn into low scrap fences, grass gives way to red dust, and a small villager ties a flower to the last piece of scrap.
+- East, to the pirate cove: the river leaves the board here, widening over pale sand and pebbles into the cove's lagoon, with a jetty where barges meet the rafts.
+- South, to the jungle falls: the meadow grows thick and tall, ferns and broad leaves crowd the banks, and the air turns humid.
+
+**What the camera touches:**
+
+- Skimming the river leaves a soft wake and sets the lily pads rocking; the reflections ripple and settle.
+- Herons lift off the shallows and glide to the next island.
+- Bunting on the well flutters as it passes, and the mill wheel throws a little spray.
+- Sheep scatter on the banks and drift back together.
+- Brushing past a barge makes it rock, and Pell waves the pole.
+- Chimney smoke from the bakery swirls round the camera, carrying a little flour.
+
+**Life:**
+
+- **At work:** Pell and another ferry-keeper poling barges loaded with sacks and baskets between islands; Bryony taking loaves out of the bakery oven and carrying trays across the bridges; Corran herding sheep along the banks; Wick lighting the lamps at dusk; a miller hauling flour sacks at the Bell Mill; someone hanging washing between two cottages. The nearest villager turns and points at the field just played.
+- **Goofing off:** two children racing paper boats down a channel; one asleep in a barge with a hat over their face, drifting; one fishing from a bridge and catching only a boot; a picnic on the bank; one dangling their feet in the water.
+- **Animals:** herons wading in the shallows, ducks and ducklings in a line, sheep on the banks, a cat on a warm thatched roof, a dog that barks at the beam of light.
+
+**Weather:** fair and still by default, with tall white clouds. Now and then a light warm summer shower patters on the river and a little rainbow forms over the mill, then the sun comes back (Default, to confirm). Shower and mist stay within the green.
+
+**Sound:** birds, chatter, slow water round the islands, the mill wheel creaking and splashing, sheep, a bakery door, the village bell for every land won.
+
+**Marks:** natural colours only, no paint or glow. A cross of two long fat bundles of golden hay and reeds tied with twine, one laid over the other on the grass; a ring of a thick reed bundle bent into a circle and tied, like a big wreath with an open middle, lying flat. Three variants each, picked at random. The great mark on a win is a tall cross or ring of bundled reeds, hung with bunting by the villagers, who dance round it.
+
+**At ground level:** short soft grass with clover and daisies, reeds and lily pads, smooth river pebbles under clear water, worn planks with nail heads, whitewash flaking off stone, thatch with visible straw ends, rough iron on the lamps.
+
+**Assets:** the Bell Mill and its wheel; whitewashed thatched cottages in two sizes and the bakery; the old well with bunting; iron lamp posts; plank bridges and stepping stones; flat barges and poles; reed beds, lily pads, pebbles; a few round orchard trees; sheep, herons, ducks, a cat, a dog; the snowmelt streams for the north seam, hedge-to-scrap fences for the west seam, the river mouth and jetty for the east seam.
+
+**For headsets and phones:** the river is one scrolling water surface with a cheap reflection; the mill wheel is one animated mesh; reeds and grass are cards; phones keep fewer sheep and ducks and one barge.
+
 ## Next
 
-The rest in grid order: village green, pirate cove, blossom hills, jungle falls and standing stones.
+The rest in grid order: pirate cove, blossom hills, jungle falls and standing stones.
