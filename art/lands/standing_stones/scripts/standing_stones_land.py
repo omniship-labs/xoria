@@ -362,29 +362,52 @@ place("peat_stacks", peat.mesh("peat_stacks"))
 
 HUTS = [(-5.25, -0.1, 0.0), (-4.35, 5.3, -0.6)]
 for k, (x, y, turn) in enumerate(HUTS):
+    # As in the concept: a round hut of dry stone under a turf roof, its back dug into a grassy bank,
+    # an arched door with stone jambs and a lintel, facing the slabs.
     s = Shape()
-    rad, tall = 0.5, 0.85
-    base = Vector((x, y, height(x, y) - 0.05))
-    n = 12
-    for j in range(n):  # a dome of turf on a low stone wall
-        for ring_k in range(4):
-            a0, a1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
-            z0, z1 = ring_k / 4, (ring_k + 1) / 4
-            r0, r1 = math.cos(z0 * math.pi / 2), math.cos(z1 * math.pi / 2)
-            pts = [base + Vector((math.cos(a) * rad * rr, math.sin(a) * rad * rr, 0.22 + zz * (tall - 0.22)))
-                   for a, rr, zz in ((a0, r0, z0), (a1, r0, z0), (a1, r1, z1), (a0, r1, z1))]
-            s.face(pts, PLAIN, rng.choice((PEAT, linear((104, 92, 64)), linear((96, 100, 60)))) if ring_k else PEAT_DARK)
-        wall = [base + Vector((math.cos(a) * rad, math.sin(a) * rad, z)) for a, z in
-                ((2 * math.pi * j / n, 0), (2 * math.pi * (j + 1) / n, 0), (2 * math.pi * (j + 1) / n, 0.22), (2 * math.pi * j / n, 0.22))]
-        s.face(wall, PLAIN, GREY if j % 2 else GREY_DARK)
-    for j in range(5):  # heather thatch tufts on top
-        disc(s, base + Vector((rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), tall + 0.01)), 0.12, 0.1, PLAIN,
-             rng.choice(HEATHERS), 6)
-    place(f"hut_{k}", s.mesh(f"hut_{k}"))
-    door = Shape()  # facing east, toward the slabs
+    rad, wall_h, tall = 0.62, 0.52, 1.05
+    base = Vector((x, y, height(x, y) - 0.06))
     face = Matrix.Rotation(turn, 3, "Z")
-    pts = [base + face @ Vector((rad + 0.02, sx, z)) for sx, z in ((-0.13, 0.0), (0.13, 0.0), (0.13, 0.4), (-0.13, 0.4))]
-    door.face([pts[1], pts[0], pts[3], pts[2]][::-1], DOOR, linear((110, 78, 52)))
+    out = face @ Vector((1, 0, 0))
+    n, rows = 18, 4
+    for row in range(rows):  # the wall, stone by stone, every other row offset by half a stone
+        z0, z1 = wall_h * row / rows, wall_h * (row + 1) / rows
+        shift = 0.5 * (row % 2)
+        for j in range(n):
+            a0, a1 = 2 * math.pi * (j + shift) / n, 2 * math.pi * (j + shift + 1) / n
+            r0 = rad * rng.uniform(0.99, 1.02)
+            pts = [base + Vector((math.cos(a) * r0, math.sin(a) * r0, z)) for a, z in ((a0, z0), (a1, z0), (a1, z1), (a0, z1))]
+            g = rng.uniform(0.78, 1.05)
+            s.face(pts, STONE, (g, g, g * 0.97), [(j / 4, z0 * 2), ((j + 1) / 4, z0 * 2), ((j + 1) / 4, z1 * 2), (j / 4, z1 * 2)])
+
+    def roof(a, t):
+        r = (rad + 0.08) * math.cos(t * math.pi / 2)
+        return base + Vector((math.cos(a) * r, math.sin(a) * r, wall_h - 0.04 + math.sin(t * math.pi / 2) * (tall - wall_h)))
+
+    ring_n = 5
+    for j in range(n):  # the turf roof, a low dome with a lip over the wall
+        a0, a1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
+        for rk in range(ring_n):
+            t0, t1 = rk / ring_n, (rk + 1) / ring_n
+            s.face([roof(a0, t0), roof(a1, t0), roof(a1, t1), roof(a0, t1)], PLAIN, rng.choice(TURF))
+    for j in range(7):  # heather and grass tufts on the roof
+        p = roof(rng.uniform(0, 2 * math.pi), rng.uniform(0.2, 0.8))
+        disc(s, p + Vector((0, 0, 0.01)), 0.1, 0.08, PLAIN, rng.choice(HEATHERS + [TUSSOCK]), 6)
+    back = base - out * 0.55  # the bank it is dug into, behind and round its sides
+    blob(s, (back.x, back.y, base.z - 0.12), 0.7, PLAIN, TURF[2], 0.55, seed=880 + k, rough=0.18)
+    side = face @ Vector((0, 1, 0))
+    for sign in (1, -1):  # the door's jambs and lintel, standing proud of the wall
+        box(s, base + out * (rad + 0.02) + side * sign * 0.2 + Vector((0, 0, 0.24)), (0.1, 0.1, 0.48), STONE,
+            (0.9, 0.9, 0.88), face, 0.01, rng)
+    box(s, base + out * (rad + 0.02) + Vector((0, 0, 0.52)), (0.12, 0.52, 0.1), STONE, (0.86, 0.86, 0.84), face, 0.01, rng)
+    place(f"hut_{k}", s.mesh(f"hut_{k}"))
+    door = Shape()  # an arched wooden door between the jambs: lit from inside at night
+    arch = [(-0.15, 0.0), (0.15, 0.0)] + [(0.15 * math.cos(math.pi * i / 6), 0.3 + 0.15 * math.sin(math.pi * i / 6))
+                                          for i in range(7)]
+    pts = [base + face @ Vector((rad + 0.03, sx, z)) for sx, z in arch]
+    if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(out) < 0:
+        pts = pts[::-1]
+    door.face(pts, DOOR, linear((110, 78, 52)))
     place(f"hut_door_{k}", door.mesh(f"hut_door_{k}"))
 
 # --- The telescope on its tripod by the middle crossing: out at night only. --------------------
@@ -530,6 +553,70 @@ for k in range(14):
     blob(edge, (6.08, y, height(6.0, y) - 0.08), rng.uniform(0.14, 0.22), PLAIN, rng.choice((GREY, GREY_DARK, TURF[2])),
          0.6, seed=760 + k, rough=0.3)
 place("cliff_lip", edge.mesh("cliff_lip"))
+
+# The cliff face itself, under the south and east lip (as in the concept): columns of grey rock
+# falling away to the clouds, each in stacked blocks that stand out at different depths so ledges
+# catch the light, darker and bluer the lower they go, with turf curling over the top. The game's
+# own rock island sits behind it.
+face_ = Shape()
+
+
+def facing(q, want):
+    """The quad turned so its front looks along `want`."""
+    return q if (q[1] - q[0]).cross(q[3] - q[0]).dot(want) > 0 else q[::-1]
+
+
+def cliff_run(start, end, outward, seed):
+    r = random.Random(seed)
+    start, end, outward = Vector(start), Vector(end), Vector(outward)
+    along = (end - start).normalized()
+    length = (end - start).length
+    up = Vector((0, 0, 1))
+
+    def at(p, z):
+        return Vector((p.x, p.y, z))
+
+    t = 0.0
+    while t < length - 0.01:
+        w = min(r.uniform(0.3, 0.55), length - t)
+        p0, p1 = start + along * t, start + along * (t + w)
+        inner = -outward * 0.1
+        top = min(height(*(p0 + inner).xy), height(*(p1 + inner).xy)) - 0.02
+        bottom = -r.uniform(2.6, 4.4)
+        zs = [top] + sorted((r.uniform(bottom * 0.85, -0.5) for _ in range(2)), reverse=True) + [bottom]
+        above = 0.0
+        for b in range(3):
+            z_hi, z_lo = zs[b], zs[b + 1]
+            d = r.uniform(0.28, 0.6) * (1.0 - 0.18 * b)
+            shade = r.uniform(0.42, 0.6) * (1.0 - 0.12 * b)
+            col = (shade * 1.02, shade, shade * 0.98) if b == 0 else (shade * 0.95, shade, shade * 1.08)
+            o0, o1 = p0 + outward * d, p1 + outward * d
+            q = facing([at(o0, z_lo), at(o1, z_lo), at(o1, z_hi), at(o0, z_hi)], outward)
+            face_.face(q, STONE, col, [(t + (q[i] - start).dot(along) - t, q[i].z) for i in range(4)])
+            for pa, pb, sgn in ((p0, o0, -1), (p1, o1, 1)):  # the sides, where a neighbour stands less proud
+                q = facing([at(pa, z_lo), at(pb, z_lo), at(pb, z_hi), at(pa, z_hi)], along * sgn)
+                face_.face(q, STONE, tuple(c * 0.82 for c in col), [((v - pa).length, v.z) for v in q])
+            if d > above + 0.04:  # a ledge: its top shows, with turf on the upper ones
+                q = facing([at(p0, z_hi), at(p1, z_hi), at(o1, z_hi), at(o0, z_hi)], up)
+                green = b < 2 and r.random() < 0.55
+                face_.face(q, PLAIN if green else STONE, r.choice(TURF) if green else col)
+            above = d
+        q = facing([at(p0, bottom), at(o0, bottom), at(o1, bottom), at(p1, bottom)], -up)
+        face_.face(q, STONE, (0.4, 0.42, 0.48))
+        t += w
+    k = 0
+    while k * 0.3 < length:  # turf curling over the lip
+        p = start + along * k * 0.3
+        z = height(*(p - outward * 0.1).xy)
+        q = [p - outward * 0.12 + up * (z + 0.01), p + along * 0.32 - outward * 0.12 + up * (z + 0.01),
+             p + along * 0.32 + outward * 0.2 + up * (z - 0.06), p + outward * 0.2 + up * (z - 0.06)]
+        face_.face(facing(q, up), PLAIN, r.choice(TURF))
+        k += 1
+
+
+cliff_run((-6.0, -6.0, 0), (6.0, -6.0, 0), (0, -1, 0), 41)
+cliff_run((6.0, -6.0, 0), (6.0, 6.0, 0), (1, 0, 0), 43)
+place("cliff_face", face_.mesh("cliff_face"))
 
 bpy.context.view_layer.update()
 total = 0
