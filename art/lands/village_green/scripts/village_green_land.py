@@ -49,9 +49,15 @@ PUMPKIN = [linear((222, 120, 44)), linear((206, 104, 36))]
 BERRY = linear((196, 40, 44))
 FLOWERS = [linear((210, 54, 48)), linear((90, 120, 200)), linear((244, 240, 230)), linear((240, 204, 60))]
 WOOL = linear((232, 226, 212))
-SILVER = linear((150, 176, 180))
+SILVER = linear((84, 140, 158))  # clear canal water: a cool teal so it reads as water under the warm sky
 BUNTING = [linear((196, 72, 56)), linear((236, 198, 90)), linear((232, 226, 212)), linear((92, 128, 168))]
 SACK = linear((206, 186, 150))
+
+
+def both(s, pts, mat, colour, uvs=None):
+    """A face seen from both sides (roofs and gables, whatever their winding)."""
+    s.face(pts, mat, colour, uvs)
+    s.face(pts[::-1], mat, colour, uvs[::-1] if uvs else None)
 
 
 def place(name, mesh, at=(0, 0, 0), turn=0.0):
@@ -147,7 +153,7 @@ for i, (x, y) in enumerate(CENTRES):
     scene.collection.objects.link(e)
 
 # --- Ground: one painted picture over the whole 12 m land. ----------------------------------
-place("ground", ground_mesh("ground", -6, 6, -6, 6, 0.1, GROUND, lambda p: ((p.x + 6) / 12, (p.y + 6) / 12)))
+place("ground", ground_mesh("ground", -6, 6, -6, 6, 0.125, GROUND, lambda p: ((p.x + 6) / 12, (p.y + 6) / 12)))
 
 # Where the north and east canals meet the land's edge, a stone wall closes the cut, so the
 # neighbours' ground (at height 0) never shows a gap.
@@ -157,6 +163,10 @@ for t in range(48):
     if a >= -2.0 - HW:
         edge.face([(a, 6, BED_Z), (b, 6, BED_Z), (b, 6, 0.02), (a, 6, 0.02)], STONE_T, STONE, [(a / 2, 0), (b / 2, 0), (b / 2, 0.25), (a / 2, 0.25)])
     edge.face([(6, b, BED_Z), (6, a, BED_Z), (6, a, 0.02), (6, b, 0.02)], STONE_T, STONE, [(b / 2, 0), (a / 2, 0), (a / 2, 0.25), (b / 2, 0.25)])
+for line in (-2.0, 2.0):  # the inner canals end in a stone culvert at the south edge
+    a, b = line - HW - 0.05, line + HW + 0.05
+    edge.face([(b, -6, BED_Z), (a, -6, BED_Z), (a, -6, 0.02), (b, -6, 0.02)], STONE_T, STONE, [(0, 0), (0.4, 0), (0.4, 0.25), (0, 0.25)])
+    edge.face([(a, -6, BED_Z), (b, -6, BED_Z), (b, -6, 0.02), (a, -6, 0.02)], STONE_T, STONE, [(0, 0), (0.4, 0), (0.4, 0.25), (0, 0.25)])
 place("canal_ends", edge.mesh("canal_ends"))
 
 # Water in every canal, a little below the banks.
@@ -341,15 +351,15 @@ def cottage(name, x, y, turn, w, d, wall_h, roof_h, chimney=False):
         col = WHITE if k % 2 == 0 else WHITE_SHADE
         s.face([at((ax, ay, -0.1)), at((bx, by, -0.1)), at((bx, by, wall_h)), at((ax, ay, wall_h))], PLAIN, col)
     gable = [at((-hw, -hd, wall_h)), at((-hw, hd, wall_h)), at((-hw, 0, wall_h + roof_h))]
-    s.face(gable, PLAIN, WHITE_SHADE)
-    s.face([at((hw, hd, wall_h)), at((hw, -hd, wall_h)), at((hw, 0, wall_h + roof_h))], PLAIN, WHITE)
+    both(s, gable, PLAIN, WHITE_SHADE)
+    both(s, [at((hw, hd, wall_h)), at((hw, -hd, wall_h)), at((hw, 0, wall_h + roof_h))], PLAIN, WHITE)
     over = 0.16  # thatch hangs over the walls
     for side in (-1, 1):
         q = [at((-hw - over, side * (hd + over), wall_h - 0.12)), at((hw + over, side * (hd + over), wall_h - 0.12)),
              at((hw + over, 0, wall_h + roof_h + 0.04)), at((-hw - over, 0, wall_h + roof_h + 0.04))]
         if side > 0:
             q = q[::-1]
-        s.face(q, THATCH_T, (1, 1, 1), [(0, 0), (w, 0), (w, 1), (0, 1)] if side < 0 else [(0, 1), (w, 1), (w, 0), (0, 0)])
+        both(s, q, THATCH_T, (1, 1, 1), [(0, 0), (w, 0), (w, 1), (0, 1)] if side < 0 else [(0, 1), (w, 1), (w, 0), (0, 0)])
     box(s, at((0, -hd - 0.01, wall_h * 0.36)), (0.3, 0.04, wall_h * 0.72), PLAIN, WOOD_DARK, turn=rot)  # door
     for wx_ in (-hw * 0.55, hw * 0.55):
         box(s, at((wx_, -hd - 0.01, wall_h * 0.62)), (0.22, 0.04, 0.2), PLAIN, linear((70, 82, 90)), turn=rot)
@@ -380,12 +390,12 @@ corners = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
 for k in range(4):
     (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
     mill.face([at((ax, ay, BED_Z)), at((bx, by, BED_Z)), at((bx, by, wall_h)), at((ax, ay, wall_h))], PLAIN, WHITE if k % 2 else WHITE_SHADE)
-mill.face([at((-hw, -hd, wall_h)), at((-hw, hd, wall_h)), at((-hw, 0, wall_h + roof_h))], PLAIN, WHITE_SHADE)
-mill.face([at((hw, hd, wall_h)), at((hw, -hd, wall_h)), at((hw, 0, wall_h + roof_h))], PLAIN, WHITE)
+both(mill, [at((-hw, -hd, wall_h)), at((-hw, hd, wall_h)), at((-hw, 0, wall_h + roof_h))], PLAIN, WHITE_SHADE)
+both(mill, [at((hw, hd, wall_h)), at((hw, -hd, wall_h)), at((hw, 0, wall_h + roof_h))], PLAIN, WHITE)
 for side in (-1, 1):
     q = [at((-hw - 0.18, side * (hd + 0.18), wall_h - 0.12)), at((hw + 0.18, side * (hd + 0.18), wall_h - 0.12)),
          at((hw + 0.18, 0, wall_h + roof_h + 0.05)), at((-hw - 0.18, 0, wall_h + roof_h + 0.05))]
-    mill.face(q if side < 0 else q[::-1], THATCH_T, (1, 1, 1), [(0, 0), (1.6, 0), (1.6, 1), (0, 1)] if side < 0 else [(0, 1), (1.6, 1), (1.6, 0), (0, 0)])
+    both(mill, q, THATCH_T, (1, 1, 1), [(0, 0), (1.6, 0), (1.6, 1), (0, 1)] if side < 0 else [(0, 1), (1.6, 1), (1.6, 0), (0, 0)])
 # the bell cote on the ridge, with its bell
 bc = at((0.35, 0, wall_h + roof_h))
 for dx in (-0.12, 0.12):
