@@ -157,14 +157,13 @@ for _ in range(2500):
 img.save(OUT / "ground.png")
 
 # --- Marks: pictures for the cross and ring, straight from above, in three looks.
-MARKS = os.environ.get("MARKS")  # e.g. "cross-columns,ring-stone", once the marks are picked
-if MARKS:
-    cross_src, ring_src = MARKS.split(",")
-    for v, cs, rs, flip, shade in (("", "s103", "s101", False, 1.0), ("_b", "s101", "s103", False, 1.0),
-                                   ("_c", "s103", "s101", True, 0.9)):
-        for name, src in (("cross", f"jf-piece-{cross_src}_{cs}"), ("ring", f"jf-piece-{ring_src}_{rs}")):
-            im = pic(src)
-            if flip:
-                im = im.transpose(Image.FLIP_LEFT_RIGHT)
-            ImageEnhance.Brightness(im).enhance(shade).resize((1024, 1024)).save(OUT / f"{name}{v}.png")
+# The marks' stone: weathered grey cut from the picked ring picture (jf-piece-ring-stone_s103, the
+# marks picked on 15 Dec were the vine-bound columns and the carved stone ring), one look each.
+ring_pic = pic("jf-piece-ring-stone_s103")
+for v, box, flip, shade in (("", (170, 420, 290, 560), False, 1.0), ("_b", (420, 700, 600, 790), False, 0.95),
+                            ("_c", (170, 420, 290, 560), True, 0.85)):
+    im = ring_pic.crop(box)
+    if flip:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    tile(ImageEnhance.Brightness(im).enhance(shade), 512).save(OUT / f"mark_stone{v}.png")
 print("wrote", sorted(p.name for p in OUT.glob("*.png")))
