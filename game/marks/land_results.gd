@@ -43,13 +43,15 @@ func play_win(land: int, owner: int, line: int) -> float:
 		var m := marks.mark_at(R.move_of(land, f))
 		if m:
 			var rest := m.position
+			m.set_meta("held", true)
 			# Down into its own field, along the field's tilt.
 			var down := m.transform.basis.y.normalized() * 1.2
 			t.tween_property(m, "position", rest - down, 0.6).set_delay(0.7)
 			t.tween_callback(func() -> void:
 				if is_instance_valid(m):
 					m.visible = false
-					m.position = rest).set_delay(1.3)
+					m.position = rest
+					m.set_meta("held", false)).set_delay(1.3)
 	var great := _place_great(land, owner)
 	great.visible = false
 	var rise := _track(create_tween())

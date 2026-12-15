@@ -168,6 +168,7 @@ func hold_for(seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_follow_swell()
 	if _game_over_in > 0.0:
 		_game_over_in -= delta
 		if _game_over_in <= 0.0:
@@ -333,6 +334,17 @@ func set_preview(mv: int, chosen: bool = false) -> void:
 	else:
 		world.set_send_preview(next.sent_to)
 	preview_changed.emit(mv, chosen)
+
+
+## The preview and the cursor ride the swell with their field (issue #55).
+func _follow_swell() -> void:
+	if preview_move < 0 or world.fields.swell(preview_move) <= 0.0:
+		return
+	var pose := world.fields.pose(preview_move)
+	if _ghost:
+		_ghost.transform = Transform3D(pose.basis, pose.origin + pose.basis.y * 0.05)
+	if _cursor and _cursor.visible and not (_shake and _shake.is_valid() and _shake.is_running()):
+		_show_cursor(preview_move)
 
 
 func cancel_preview() -> void:
