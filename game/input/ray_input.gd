@@ -5,11 +5,10 @@ extends Node
 ## game code never sees a screen position. Controllers and hands feed the same
 ## signals later.
 ##
-## Touch: a first tap points (preview), a second tap on the same field selects.
-## That confirm step lives in the play view; here a tap is point + select.
+## A click or tap is point + select: the play view places the mark at once.
 
 signal pointed(origin: Vector3, direction: Vector3)
-## from_touch is true for a finger, so the play view can ask for the confirm tap.
+## from_touch is true for a finger (a finger has no hover to point first).
 signal selected(origin: Vector3, direction: Vector3, from_touch: bool)
 signal cancelled
 ## A drag on empty space, in pixels, for camera panning.
