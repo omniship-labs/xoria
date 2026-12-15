@@ -141,7 +141,7 @@ func test_world_reads_cliff_falls_stacks() -> void:
 	assert_almost_eq(world.land_field_top(land), heights.max(), 0.001)
 	assert_eq(world.field_world_position(R.move_of(land, 1)),
 		world.board.global_transform * world.fields.center(R.move_of(land, 1)))
-	assert_eq(world.land_field_top(4), 0.0, "grey land stays on the ground")
+	assert_eq(world.land_field_top(5), 0.0, "grey land stays on the ground")
 
 
 func test_marks_sit_on_the_field_top() -> void:

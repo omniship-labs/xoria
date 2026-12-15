@@ -1,0 +1,213 @@
+{
+ "land": "village_green",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered haze and atmospheric depth fading to soft warm gold, huge sky with towering white clouds, epic scale, soft muted palette with a few saturated accents, warm light, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: fresh meadow greens, golden thatch, whitewash, warm stone, weathered wood and silver water, under a warm gold sky. The nine island fields are open and evenly lit, so the 3 by 3 grid reads at a glance. A warm, cheerful, homely mood.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "vg-concept-islands",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_layout.png",
+   "denoise": 0.65,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows, light glinting silver on a slow clear braided river. Nine low squarish grassy islands in a neat 3 by 3 grid sit in the shallow river, each gently domed and mown short in the middle, edged with reeds, pebbles and a few water lilies; the slow channels of water between them are the grid lines, crossed by small wooden plank bridges and stepping-stone fords. Where the channels meet, tiny islets hold an old stone well hung with bunting and black iron lamp posts. Round the board on the river banks stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep on the banks, and at the river's bend at the back right a wooden water mill with a turning wheel and a little bell cote. Small cheerful villagers poling a flat barge, a baker carrying loaves over a bridge, a shepherd with a crook, herons wading in the shallows. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the right the river widens toward a sandy cove; in the front thick tropical green."
+  },
+  {
+   "name": "vg-concept-islands-loose",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_layout.png",
+   "denoise": 0.78,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows, light glinting silver on a slow clear braided river. Nine low squarish grassy islands in a neat 3 by 3 grid sit in the shallow river, each gently domed and mown short in the middle, edged with reeds, pebbles and a few water lilies; the slow channels of water between them are the grid lines, crossed by small wooden plank bridges and stepping-stone fords. Where the channels meet, tiny islets hold an old stone well hung with bunting and black iron lamp posts. Round the board on the river banks stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep on the banks, and at the river's bend at the back right a wooden water mill with a turning wheel and a little bell cote. Small cheerful villagers poling a flat barge, a baker carrying loaves over a bridge, a shepherd with a crook, herons wading in the shallows. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the right the river widens toward a sandy cove; in the front thick tropical green."
+  },
+  {
+   "name": "vg-concept-free",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows, light glinting silver on a slow clear braided river. Nine low squarish grassy islands in a neat 3 by 3 grid sit in the shallow river, each gently domed and mown short in the middle, edged with reeds, pebbles and a few water lilies; the slow channels of water between them are the grid lines, crossed by small wooden plank bridges and stepping-stone fords. Where the channels meet, tiny islets hold an old stone well hung with bunting and black iron lamp posts. Round the board on the river banks stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep on the banks, and at the river's bend at the back right a wooden water mill with a turning wheel and a little bell cote. Small cheerful villagers poling a flat barge, a baker carrying loaves over a bridge, a shepherd with a crook, herons wading in the shallows. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the right the river widens toward a sandy cove; in the front thick tropical green."
+  },
+  {
+   "name": "vg-play-top",
+   "width": 1024,
+   "height": 1024,
+   "view": "top",
+   "frame": "scene",
+   "text": "Nine squarish low grassy islands in a 3 by 3 grid in a slow clear shallow river, mown short in the middle, edged with reeds and pebbles, narrow channels of water between them crossed by little plank bridges, tiny islets with a stone well and iron lamps where the channels meet, thatched cottages and a water mill on the banks round the outside, warm gold light."
+  },
+  {
+   "name": "vg-piece-cross",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A large X-shaped cross made of two long fat bundles of golden hay and dry reeds tied with twine bands, one laid across the other, lying flat on short green grass, natural straw colours, seen from a low angle in warm late afternoon light, plain soft background, painterly stylised 3D game asset, no text."
+  },
+  {
+   "name": "vg-piece-ring",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A large ring made of a thick bundle of golden dry reeds and hay bent into a circle and tied with twine bands, like a big wreath with an open middle, lying flat on short green grass, natural straw colours, seen from a low angle in warm late afternoon light, plain soft background, painterly stylised 3D game asset, no text."
+  },
+  {
+   "name": "vg-farm-layout",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_farm_layout.png",
+   "denoise": 0.7,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish farm plots in a neat 3 by 3 grid on gently sloping ground: ripe golden wheat, neat furrowed rows of vegetables and cabbages in dark tilled soil, and green hay meadow with haycocks, each plot a different crop with an open middle. Between the plots run narrow straight canals of clear water edged with old stone, with little wooden sluice gates and small plank bridges, and water lilies; where the canals meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back of the farm and feeds the canals, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side of the farm toward the front. Round the farm on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, washing on a line. Small cheerful villagers: a baker carrying loaves over a bridge, a shepherd with a crook, farmers with baskets, a heron at a canal. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the far right a sandy shore; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-farm-loose",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_farm_layout.png",
+   "denoise": 0.8,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish farm plots in a neat 3 by 3 grid on gently sloping ground: ripe golden wheat, neat furrowed rows of vegetables and cabbages in dark tilled soil, and green hay meadow with haycocks, each plot a different crop with an open middle. Between the plots run narrow straight canals of clear water edged with old stone, with little wooden sluice gates and small plank bridges, and water lilies; where the canals meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back of the farm and feeds the canals, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side of the farm toward the front. Round the farm on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, washing on a line. Small cheerful villagers: a baker carrying loaves over a bridge, a shepherd with a crook, farmers with baskets, a heron at a canal. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the far right a sandy shore; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-farm-free",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish farm plots in a neat 3 by 3 grid on gently sloping ground: ripe golden wheat, neat furrowed rows of vegetables and cabbages in dark tilled soil, and green hay meadow with haycocks, each plot a different crop with an open middle. Between the plots run narrow straight canals of clear water edged with old stone, with little wooden sluice gates and small plank bridges, and water lilies; where the canals meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back of the farm and feeds the canals, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side of the farm toward the front. Round the farm on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, washing on a line. Small cheerful villagers: a baker carrying loaves over a bridge, a shepherd with a crook, farmers with baskets, a heron at a canal. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; on the far right a sandy shore; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-paddy-free",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish flooded rice paddies in a neat 3 by 3 grid, stepping gently down from the back to the front in three low steps, each paddy a shallow sheet of still water mirroring the golden sky, planted with neat rows of bright green young rice, its open middle clear. Low earth banks with grass along the top divide the paddies and are the grid lines, with little bamboo and wooden sluices where water spills from one paddy down to the next, and narrow plank walkways; where the banks meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back and feeds the top paddies, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side toward the front. Round the paddies on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, ducks on the water. Small cheerful villagers in wide straw hats planting rice, a baker carrying loaves along a bank, a shepherd with a crook, a heron standing in a paddy. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-paddy-layout",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "init": "xoria_vg_paddy_layout.png",
+   "denoise": 0.75,
+   "text": "A warm golden late afternoon at the heart of a cosy fantasy world, low gold sun from the left, long soft shadows. Nine squarish flooded rice paddies in a neat 3 by 3 grid, stepping gently down from the back to the front in three low steps, each paddy a shallow sheet of still water mirroring the golden sky, planted with neat rows of bright green young rice, its open middle clear. Low earth banks with grass along the top divide the paddies and are the grid lines, with little bamboo and wooden sluices where water spills from one paddy down to the next, and narrow plank walkways; where the banks meet stand an old stone well hung with bunting and black iron lamp posts. A slow silver river curves along the back and feeds the top paddies, and at its bend on the back right a whitewashed water mill with a golden thatched roof turns its wooden wheel, a little bell cote on its roof; there the river splits, one branch flowing off to the right toward a sandy shore and a smaller stream running down the right side toward the front. Round the paddies on grassy lanes stand small whitewashed cottages with golden thatched roofs, a bakery with a smoking chimney, sheep grazing, ducks on the water. Small cheerful villagers in wide straw hats planting rice, a baker carrying loaves along a bank, a shepherd with a crook, a heron standing in a paddy. At the back, grassy foothills rise to pine woods and distant snowy peaks; on the left green hedges and a few rusty scrap fences; in the front tall lush green ferns."
+  },
+  {
+   "name": "vg-tex-stubble",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a freshly harvested wheat field, short golden stubble in neat rows with loose straw lying about, a few green weeds, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-soil",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of dark brown tilled farm soil in neat straight furrows with rows of small green cabbages and lettuces, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-meadow",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of short soft green meadow grass with clover, daisies and buttercups, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-yard",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a farmyard, packed pale brown earth with scattered straw, a few pebbles and tufts of grass, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-stone",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat wall of old grey and honey-coloured fieldstones laid in rough courses with moss in the joints, seen straight on, even soft light, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-thatch",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat patch of golden straw thatch on a cottage roof, combed straw ends in neat layers, seen straight on, even soft light, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-wheat",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat patch of tall ripe golden wheat seen from the side, dense stalks and heavy ears, even warm light, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-piece-ring-top",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A large ring made of a thick bundle of golden dry reeds and hay bent into a circle and tied with twine bands, like a big wreath with an open middle, lying flat on short green grass, seen from directly above, natural straw colours, even warm light, painterly stylised 3D game asset, no text."
+  },
+  {
+   "name": "vg-tex-pumpkin",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a pumpkin patch, broad green leaves and curling vines over brown soil with a few orange pumpkins, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-carrots",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of tilled brown soil in neat straight rows of feathery green carrot tops, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-berries",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of neat rows of low strawberry plants with small red berries and white flowers on straw mulch, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-flowers",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a wildflower meadow, soft green grass full of poppies, cornflowers, daisies and buttercups, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-barley",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a freshly cut barley field, pale silvery gold stubble in neat rows with loose straw, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  }
+ ]
+}
