@@ -222,6 +222,54 @@ Thin blue smoke rises from the camp.
 
 **For headsets and phones:** blowing dust is low height fog with a light particle near the ground, the dust devil is a few spinning cards, heat shimmer is Ultra only, and sparks are light particles. Phones keep one buggy and fewer dust particles.
 
+## Blossom hills (bottom left)
+
+**Mood:** a calm, bright morning in early spring in a Japanese-style garden laid over soft rolling hills (decision, 15 Dec: a garden, not terraces). Soft pale sky, a gentle breeze always moving through the sakura, petals drifting across the board and littering every path and field. Quiet and tender, but busy: the orchard keepers are raking the gravel and getting ready for the blossom festival, and everyone is a little behind. The chosen look is `bh-garden-stream_s105`.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Ysolde, the eldest orchard keeper:** small, round and brisk, a wide straw hat, a long shawl with petals caught in it, and a pruning hook she uses as a walking stick. She talks to every tree by name. On each placed mark she taps the nearest branch so a puff of petals falls over it (as in the game design). On a land win, she rings the bell in the Festival Tree, every paper lantern on the hills lights at once and a great swirl of petals lifts off the orchard and spirals over the winning line (Default, to confirm). The other three are Bram, the beekeeper, slow and patient in a veil; Lumi, who makes the paper lanterns and is never quite finished; and Pip, the youngest, who climbs higher than anyone should.
+- **Concept sketch:** low across the garden in morning light, the Festival Tree huge and pink on its hill with lanterns in its branches, the pagoda behind, Ysolde on a ladder hanging the last lantern, a keeper raking gravel into fine lines, Bram lifting a hive lid in a soft cloud of bees, Lumi at a table of half-folded lanterns, Pip asleep in the crook of a branch, a red bridge over the koi stream, a goat eating fallen petals, and a hare in the long grass.
+- **Story:** the orchard keepers planted a cherry tree for every ring and an almond tree for every cross the giants ever played, so the hills are a record of every game, in flower. When the giants' board came down in the hills, Ysolde measured it, nodded, and started planting along its edges.
+
+**Signature place, the Festival Tree:** one huge ancient sakura on a hilltop at the north-west, wide and low, its trunk split and propped on wooden crutches, hung with dozens of paper lanterns and a small bronze bell, with a swing on one bough, a small wooden tea pavilion beside it and stone seats beneath. From high above, its pink crown, wider than a field, is how you find the blossom hills on the map. On a hill at the north-east stands a tall slender five-storey wooden pagoda with dark curved roofs among the sakura, the land's second landmark.
+
+**Light:** soft cool morning light from the east, low and bright, with pale blue shadows and a glow through the petals. When a field is chosen, the breeze drops over it and the light warms for a moment. The paper lanterns are the land's small warm accents; they glow faintly by day and brightly on a win.
+
+**Fields:** nine squarish fields over the rolling hills, on gentle slopes, in soft hollows and on low crests (decision, 15 Dec: roughly square, need not be flat, as in the rust wastes). Most are beds of pale grey raked gravel combed into fine lines that follow the slope; a few are soft green grass and moss (decision, 15 Dec: a mix). Every field and path is littered with fallen sakura petals. Fields have no walls, only a thin band of moss at the edge. Paths of flat stepping stones set in moss run between them, thick with petals, and a low stone lantern stands at each path crossing, kept low so it never hides a field. A narrow clear stream with koi winds through the board between two columns of fields, from the hills at the back to a still pond at the front, with a small red arched wooden bridge where each path crosses it (decision, 15 Dec). Trees stand outside the board, never on a field.
+
+**Borders:**
+
+- North, to the rust wastes: the old leaking pipeline from the wastes waters the ground, so the red dust turns to dark wet earth, then moss, then the first almond trees in white flower.
+- East, to the jungle falls: the garden's stream comes out of the jungle, and the sakura and clipped pines give way to wild tangled trees, ferns and hanging vines.
+- West and south: the outer edges of the board. Past them, the hills roll on in smaller swells of sakura, clipped pines, red maples and mossy boulders to the island's cliff edge; the koi pond sits at the front with a bamboo water spout dripping into a stone basin, and beehives stand along the lowest slope.
+
+**What the camera touches:**
+
+- A low pass shakes the blossom: petals lift off the trees and the fields in a swirl that follows the camera, then drift down and settle.
+- Brushing a paper lantern sets it swinging and its little chime rings.
+- Flying through the bees scatters them in a buzzing cloud that re-forms on the hives.
+- Skimming the stream throws up a spray of petals that were floating on it.
+- Passing through the Festival Tree's crown rings its bell softly and shakes down a heavy fall of petals on whoever is below.
+
+**Life:**
+
+- **At work:** Ysolde on a ladder hanging lanterns; Bram tending the hives in a soft cloud of bees; Lumi folding paper lanterns at a table; two keepers pruning with long hooks; one raking petals off a field into a basket; one carrying a sapling to plant at the edge. The nearest keeper taps a branch toward the field just played.
+- **Goofing off:** Pip asleep in a tree; two keepers having a petal fight; a child on the swing under the Festival Tree; one trying to catch petals in a hat; one fallen asleep against a beehive.
+- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream.
+
+**Weather:** soft and breezy by default, with petals always drifting. Now and then a gust lifts a big swirl of petals off the orchard, or a light spring shower passes and the petals darken on the grass, then the sun comes out (Default, to confirm). The petals stay inside the land and settle before the borders.
+
+**Sound:** bees, breeze in the blossom, the small stream, lantern chimes, songbirds, the Festival Tree's bell (from the audio brief).
+
+**Marks:** natural colours only, no paint or glow; shape tells cross from ring. Proposed (to pick from pictures): a ring is a woven wreath of sakura branches in blossom lying flat; a cross is two almond branches in blossom laid one across the other, tied with plain twine where they meet. Three variants each, picked at random. Decision (15 Dec): marks touch the world in every land. Here, placing a mark disturbs the fallen petals on the field: they puff up and scatter outward in a soft ring, swirl in the breeze and settle round the mark, leaving the ground under it bare; on gravel, the raked lines bend into rings round the mark, the way stones sit in a dry garden (built in `assets/art/blossom_hills_reactor.gd`, on the hook from #203). Decision (15 Dec): the fields lie over the hills, each a gently tilted plane (up to about 10 degrees) at its own height (#185), and the marks lean with them. The great mark on a win is a tall standing wreath or cross of blossom branches hung with lanterns.
+
+**At ground level:** raked gravel with fine combed lines, moss and short grass, stepping stones worn smooth, petals in drifts and on the stream, rough bark with lichen, weathered stone lanterns, red lacquer worn at the bridge rails, crumpled paper lanterns. **In Ultra on desktop:** light glowing through the petals and lanterns, soft depth haze over the far hills.
+
+**Assets:** the Festival Tree with its crutches, lanterns, bell, swing, tea pavilion and stone seats; the five-storey pagoda; sakura and almond trees in two sizes, cloud-pruned pines, red maples, clipped round shrubs and mossy boulders; raked gravel and grass field materials with petal drifts; stepping-stone paths; low stone lanterns; the stream, koi, red arched bridges, the pond, the bamboo spout and stone basin; beehives, ladders, rakes and the lantern-making table; the pipeline seam to the north and the jungle seam to the east; bees, a goat, a hare, songbirds, a heron.
+
+**For headsets and phones:** drifting petals are light particles near the ground and in the crowns, blossom crowns are a few painted cards over a simple trunk, lantern glow is a material effect, and the stream is a small scrolling material. Phones keep fewer petals and lanterns.
+
 ## Next
 
 The rest in grid order: village green, pirate cove, blossom hills, jungle falls and standing stones.
