@@ -1,0 +1,104 @@
+{
+ "land": "rust_wastes",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, layered dust haze and atmospheric depth fading to soft warm grey, huge sky with towering clouds, epic scale, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+ "closing": "A pure painting with every surface plain and unmarked, in an original style of its own. Natural colours: red sand and dust, rust brown and orange, sun-bleached stone, dull steel with a few chrome glints, under a hazy orange sky. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A warm, cheerful, handmade mood, never grim.",
+ "views": {
+  "slant": "Seen from a low drone at a slant",
+  "top": "Orthographic map view, camera pointing straight down at the ground from directly overhead, no horizon, no sky"
+ },
+ "pieces": [
+  {
+   "name": "rw-concept-flat",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert of sand and rust, low orange sun from the left through blowing dust, long purple shadows. Nine flat square fields of smooth hard-packed red sand in a neat 3 by 3 grid, each edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, divided by paths of cracked old flagstones half covered in drifting sand. Broken stone columns and half-buried rusty engine parts stand where the paths cross. Behind the board a huge old engine lies half-buried and tilted in the dunes, with great rusted wheels, pipes and a tall crooked smoking chimney, turned into a workshop with doors, lamps and a crane on its back. Small cheerful tinkerers in goggles welding in a shower of sparks, two patched-up buggies with tall flags racing past in a trail of dust, a hammock strung between two columns, a dust devil spinning in the distance. On the left, red dunes and flat-topped mesas roll into the haze. At the back, sparse dry pines and a yard of stacked logs lead up to a green pine forest. On the right, low scrap fences turn into green hedges and grass. In the foreground the red dust turns to dark earth and low terraces with white almond blossom."
+  },
+  {
+   "name": "rw-concept-plinths",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert of sand and rust, low orange sun from the left through blowing dust, long purple shadows. Nine flat square fields in a neat 3 by 3 grid, each the swept red sand top of its own low square plinth of huge old sun-bleached stone blocks banded with riveted rusty iron, like the ruined foundations of a great machine hall, stepping slightly higher toward the back, with narrow sandy lanes and iron catwalks between them. Broken stone columns and half-buried rusty gears stand at the lane crossings. Behind the board a huge old engine lies half-buried and tilted in the dunes, with great rusted wheels, pipes and a tall crooked smoking chimney, turned into a workshop with doors, lamps and a crane on its back. Small cheerful tinkerers in goggles welding in a shower of sparks, two patched-up buggies with tall flags racing round the board in a trail of dust, a dust devil spinning in the distance. On the left, red dunes and flat-topped mesas roll into the haze. At the back, sparse dry pines and a yard of stacked logs lead up to a green pine forest. On the right, low scrap fences turn into green hedges and grass. In the foreground the red dust turns to dark earth and low terraces with white almond blossom."
+  },
+  {
+   "name": "rw-play-top",
+   "width": 1024,
+   "height": 1024,
+   "view": "top",
+   "frame": "scene",
+   "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft dust haze, soft muted palette with a few saturated accents, warm light breaking through, an original world, clean readable shapes, open clearings for the fields, no text, no logos.",
+   "text": "A square of red desert. Nine square fields of smooth hard-packed red sand in a neat 3 by 3 grid filling the middle, each edged by low walls of pale salvaged stone blocks and rusty metal plates, divided by straight paths of cracked flagstones with drifts of sand. Broken stone columns and rusty gears stand at the path crossings. At the top left a huge half-buried rusty engine with pipes and a chimney, a ring of buggy tracks round the board. At the top edge sparse dry pines and stacked logs; at the right edge scrap fences turning into green hedges and grass; at the bottom edge dark earth and white almond blossom; at the left edge red dunes. The fields themselves are crisp, open and evenly lit, with shadows only at the walls."
+  },
+  {
+   "name": "rw-concept-dunes",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Tall rolling red sand dunes with sharp wind-carved crests rise all round, and in a wide flat hollow between them lie nine flat square fields of smooth hard-packed red sand in a neat 3 by 3 grid, each edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, divided by paths of cracked old flagstones, with sand spilling over the outer walls from the dunes. Broken stone columns and rusty gears stand where the paths cross. Behind the board, on a dune slope, a huge old engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, and it is being repaired: many small cheerful tinkerers in goggles swarm over it with spanners and ropes, one welding in a shower of sparks, one up a ladder, side panels hanging open, one big wheel half off on a crane. Two patched-up buggies with tall flags race over a dune crest in a trail of dust. At the back, sparse dry pines and stacked logs lead to a green pine forest. On the right, scrap fences turn into green hedges. In the foreground the dunes give way to dark earth and white almond blossom."
+  },
+  {
+   "name": "rw-piece-cross",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "An X shape made of exactly two big thick old rusted iron pipes, no more: one lies flat on red sand and the second has fallen across its middle at an angle, resting on it, forming one simple X with four arms, seen at a three-quarter view from slightly above. Flaking orange-brown rust with dull bare metal at worn edges, a riveted flange ring near each end, open pipe mouths, a little red sand drifted against them. Natural colours only. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "rw-piece-ring",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "One big old rusted iron gear wheel lying flat on red sand, a thick ring with square teeth all round its outside and a wide open empty middle, no spokes, no hub, seen at a three-quarter view from slightly above. Flaking orange-brown rust with dull bare metal on worn tooth tips, rivets round the rim, a little red sand drifted against it. Natural colours only. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "rw-concept-dunefields",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Tall rolling red sand dunes with sharp wind-carved crests rise all round, and the dunes run right through the board: nine squarish fields of swept red sand in a 3 by 3 grid laid over the rolling dunes, some on gentle dune slopes, some in hollows, some on low crests, each tilted with the sand beneath it, edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, with low wind-carved dune ridges between the fields as the grid lines, crossed by short flagstone steps and plank walkways, so the whole board rolls up and down in 3D. Broken stone columns and rusty gears stand where the paths cross. Behind the board, on a dune slope, a huge old engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, and it is being repaired: many small cheerful tinkerers in goggles swarm over it with spanners and ropes, one welding in a shower of sparks, one up a ladder, side panels hanging open, one big wheel half off on a crane. Two patched-up buggies with tall flags race over a dune crest in a trail of dust. At the back, sparse dry pines and stacked logs lead to a green pine forest. On the right, scrap fences turn into green hedges. In the foreground the dunes give way to dark earth and white almond blossom."
+  },
+  {
+   "name": "rw-concept-rolling",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Rolling red sand dunes run right through the board: nine squarish fields of swept smooth red sand in a 3 by 3 grid lie over the dunes, some on slopes, some in hollows, some on crests, each edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, with low wind-carved dune ridges between them and broken stone columns where they meet. Behind the board on a dune a huge old rusted engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, being repaired by small cheerful tinkerers in goggles with spanners, ladders and a welder throwing sparks, panels hanging open. A patched-up buggy with a tall flag races over a dune crest in a trail of dust. Sparse dry pines and stacked logs on the far dunes at the back. White almond blossom at the front left corner.",
+   "init": "xoria_rw_layout.png",
+   "denoise": 0.65
+  },
+  {
+   "name": "rw-concept-rolling-loose",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A hot hazy late afternoon in a red desert, low orange sun from the left through blowing dust, long purple shadows. Rolling red sand dunes run right through the board: nine squarish fields of swept smooth red sand in a 3 by 3 grid lie over the dunes, some on slopes, some in hollows, some on crests, each edged by low walls of pale salvaged stone blocks and riveted rusty metal plates, with low wind-carved dune ridges between them and broken stone columns where they meet. Behind the board on a dune a huge old rusted engine lies half-buried and tilted, with great rusted wheels, pipes and a tall crooked chimney puffing smoke, being repaired by small cheerful tinkerers in goggles with spanners, ladders and a welder throwing sparks, panels hanging open. A patched-up buggy with a tall flag races over a dune crest in a trail of dust. Sparse dry pines and stacked logs on the far dunes at the back. White almond blossom at the front left corner.",
+   "init": "xoria_rw_layout.png",
+   "denoise": 0.75
+  },
+  {
+   "name": "rw-piece-wall",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A short straight section of low wall seen straight from the front, side on, built of large pale sun-bleached salvaged stone blocks with old worn carvings, patched with riveted rusty iron plates bolted across some joints, red sand drifted against its foot. Natural colours only: pale cream stone, orange-brown rust, dull bare metal. isolated alone on a pure plain white background, the one object filling the frame edge to edge with a small margin, soft even studio light from the front, sharp focus on every surface detail, stylised like a hand-painted game prop."
+  },
+  {
+   "name": "rw-piece-sand",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of smooth wind-rippled red desert sand seen from directly above, fine ripples, a few small pebbles and dry tufts of grass, even soft light, no shadows, seamless texture, filling the whole frame."
+  }
+ ]
+}

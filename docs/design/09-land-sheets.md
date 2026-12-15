@@ -172,6 +172,56 @@ Thin blue smoke rises from the camp.
 
 **For headsets and phones:** the falls are scrolling water cards with a spray particle at the foot, the rainbow is one soft card, mist is layered height fog, and the lens droplets are a light overlay that fades fast. Phones keep fewer swifts and one overflow fall.
 
+## Rust wastes (middle left)
+
+**Mood:** a hot, hazy late afternoon in a red desert. A low orange sun through blowing dust, long purple shadows, rust and chrome catching the light. A machine age burned out here long ago, but the land is never grim: it belongs to the tinkerers, a loud, grinning crew who salvage, mend and race whatever they dig up, and who cheer louder than anyone.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Wexa, the chief tinker:** short and quick, goggles pushed up on a dusty head scarf, a leather apron full of spanners and a welding mask hung on one hip. Can't walk past a broken thing without fixing it, and greets every placed mark by giving the nearest engine a hopeful kick (it sometimes starts). On a land win, Wexa fires up the Old Engine, it coughs a great ring of black smoke over the board, and every buggy does a lap of honour round the winning line (Default, to confirm). The other three are Rivet, the buggy racer with a tall flag; Pell, who sorts the scrap into neat piles nobody else understands; and Ondo, the welder, who sings behind the mask.
+- **Concept sketch:** low across the red sand at sunset, the Old Engine half-buried behind, its chimney smoking, Wexa up a ladder with a spanner, two patched-up buggies with tall flags racing past in a trail of dust, Ondo welding in a shower of sparks, a tinker asleep in a hammock strung between two broken columns, a dust devil spinning in the distance, and a lizard on a warm gear.
+- **Story:** the tinkerers' grandparents built engines to win the giants' favour, and the engines burned the ground to dust. Now the tinkerers dig the old machines out one bolt at a time and make them do something useful, or at least something loud. When the giants' board came down in the wastes, Wexa walked round it twice, tapped it, and asked what it ran on.
+
+**Signature place, the Old Engine:** one huge old engine half-buried in the dunes at the north-west, tilted, with great rusted wheels, pipes and a tall crooked chimney. Decision (14 Dec): the engine is kept from the first concepts and is always being hacked at and fixed: tinkerers swarm over it with spanners, welders and ropes, panels hang open and a wheel is half off. They have also turned it into their workshop: doors cut into its side, a crane on its back, lamps in its windows and lines of washing between its pipes. From high above, its chimney's thin smoke and the ring of tracks round it are how you find the rust wastes on the map.
+
+**Light:** low warm sun from the west through hazy dust, so the air glows orange and every column and engine throws a long purple shadow. When a field is chosen, the dust clears over it for a moment and a clean shaft of sun lands on it. Welding sparks and the workshop lamps are the land's small bright accents.
+
+**Fields:** nine squarish patches of hard-packed red sand over the rolling dunes, with no walls or paler patches: the dune ridges along the lanes divide them (decision, 14 Dec), and their middles stay clear for the marks. The grid lines are paths of cracked old flagstones half-covered in drifting sand. Broken stone columns and half-buried engine parts stand where the paths cross. Decision (14 Dec): the land is shaped by real dunes, so it reads in 3D: tall red dunes roll round the board and between it and the engine, with sand spilling over the outer walls. The fields need only be squarish, not flat: they lie over the dunes on slopes, hollows and low crests, and each mark tilts to sit on its field.
+
+**Borders:**
+
+- North, to the pine wood: the pines grow sparse and dry and the red dust starts in patches. The painters' world meets the tinkerers' at a felled-timber yard of stumps, stacked logs and an old rusty saw cart.
+- West: the outer edge of the board. Past it, a short run of red dunes (decision, 14 Dec: kept close to the board), and the buggies' race track runs out round them and back.
+- East, to the village green: low scrap fences slowly turn into green hedges along their length, red dust gives way to grass, and a small villager ties a flower to the last piece of scrap. The tinkerers trade mended tools to the green for bread.
+- South, to the blossom hills: an old leaking pipeline waters the ground, so the dust turns to dark earth, then low terraces, then the first almond trees in white flower.
+
+**What the camera touches:**
+
+- A low pass over the sand raises a swirl of red dust that drifts and settles back.
+- Flying through a dust devil spins the camera a little and flings out grit; it falls apart behind and re-forms somewhere else in the land.
+- Loose scrap clatters and wind chimes made of spanners ring as it passes.
+- Brushing a buggy's tall flag sets it flapping, and the driver honks.
+- Skimming the Old Engine's chimney sends up a puff of black smoke and a startled crow.
+- Sparks shower from a welder it passes, and the welder shakes a fist, laughing.
+
+**Life:**
+
+- **At work:** Wexa up a ladder on the Old Engine with a spanner; Ondo welding a pipe joint in a shower of sparks; Pell sorting scrap into piles; two tinkers hauling a rusted gear out of the sand with a rope and a crane; one patching a buggy's wheel; one sweeping a field smooth with a wide broom. The nearest tinker lifts a spanner toward the field just played.
+- **Goofing off:** two buggies racing round the board in a cloud of dust, one losing a wheel; a tinker asleep in a hammock between two columns; one trying to fly a kite made of sheet metal; a child banging a pipe like a drum; one being chased by the dust devil.
+- **Animals:** lizards sunning on warm metal; crows on the chimney stealing bolts; a lone tortoise crossing the board very slowly over many games; a hawk circling high.
+
+**Weather:** hazy and warm by default, with dust blowing low over the ground. Now and then a dust devil wanders across the land and a short dust squall dims the sun, then the air clears and the tinkerers come out with brooms (Default, to confirm). The dust stays inside the land and settles before the borders.
+
+**Sound:** hot wind, creaking metal, a far-off engine revving, welding hiss, scrap clanging, spanner wind chimes, a buggy horn, crows.
+
+**Marks:** natural colours only, no paint or glow. Decision (14 Dec, revised): a cross is one welded X-shaped junction of big rusted pipes, lying flat, with riveted open ends (as in the approved picture `rw-piece-cross_s101`); a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
+
+**At ground level:** ripples in the red sand, cracked flagstones, flaking rust with bright metal showing through at worn edges, bolts and rivets, sun-bleached stone with old carvings, dry tufts of grass. **In Ultra on desktop:** heat shimmer over the sand, light scattering in the dust, glints on worn chrome.
+
+**Assets:** the Old Engine and its crane and lamps; half-buried engine parts, gears and pipes; scrap plates; patched-up buggies with tall flags; ladders, a welding rig, scrap piles, brooms; the hammock; dunes and mesas for the west edge; the felled-timber yard and saw cart for the north seam, scrap-to-hedge fences for the east seam, the leaking pipeline for the south seam; lizards, crows, a tortoise, a hawk.
+
+**For headsets and phones:** blowing dust is low height fog with a light particle near the ground, the dust devil is a few spinning cards, heat shimmer is Ultra only, and sparks are light particles. Phones keep one buggy and fewer dust particles.
+
 ## Next
 
-The rest in grid order: rust wastes, village green, pirate cove, blossom hills, jungle falls and standing stones.
+The rest in grid order: village green, pirate cove, blossom hills, jungle falls and standing stones.
