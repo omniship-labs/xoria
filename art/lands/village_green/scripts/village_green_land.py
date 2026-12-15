@@ -240,7 +240,8 @@ def lamp(s, x, y):
 
 
 crossings = Shape()
-wx, wy = -2.0 + 0.62, 2.0 + 0.62  # the well, on the bank in the corner of four fields
+wx, wy = 2.0 + 0.62, 2.0 - 0.62  # the well, on the bank in the corner of four fields
+# (the well and lamps keep off the north-west to south-east diagonal, where the drone flies low)
 for k in range(10):
     a0, a1 = 2 * math.pi * k / 10, 2 * math.pi * (k + 1) / 10
     for r0, r1, z0, z1 in ((0.32, 0.32, 0, 0.42), (0.32, 0.22, 0.42, 0.42)):
@@ -253,13 +254,13 @@ tube(crossings, (wx - 0.32, wy, 0.92), (wx + 0.32, wy, 0.92), 0.025, 0.025, 5, P
 for side in (-1, 1):  # a little shingle roof
     crossings.face([(wx - 0.42, wy, 1.12), (wx + 0.42, wy, 1.12), (wx + 0.42, wy + side * 0.36, 0.9), (wx - 0.42, wy + side * 0.36, 0.9)][::side],
                    PLAIN, WOOD_DARK)
-for x, y in ((2.0 - 0.6, 2.0 + 0.6), (-2.0 + 0.6, -2.0 - 0.6), (2.0 - 0.6, -2.0 - 0.6)):
+for x, y in ((2.0 - 0.6, 2.0 + 0.6), (-2.0 + 0.6, -2.0 - 0.6), (-2.0 - 0.6, -2.0 + 0.6)):
     lamp(crossings, x, y)
 place("well_and_lamps", crossings.mesh("well_and_lamps"))
 
 # Bunting from the well's roof to the nearest lamp.
 bunting = Shape()
-a, b = Vector((wx + 0.4, wy, 1.05)), Vector((1.4 + 0.24, 2.6, 1.55))
+a, b = Vector((wx - 0.4, wy, 1.05)), Vector((1.4 + 0.24, 2.6, 1.55))
 n = 14
 for k in range(n):
     t0, t1 = k / n, (k + 0.6) / n
@@ -374,8 +375,9 @@ def cottage(name, x, y, turn, w, d, wall_h, roof_h, chimney=False):
     return top
 
 
-# The bakery at the north-west corner, where the snowy ridge, pine wood and rust wastes meet.
-smoke_top = cottage("bakery", -5.75, 5.7, math.radians(-8), 1.25, 0.85, 0.95, 0.75, chimney=True)
+# The bakery on the west lane, north of the farmhouse; the north-west corner stays open, as the
+# drone comes in low across it from the pine wood.
+smoke_top = cottage("bakery", -5.75, 3.4, math.radians(-8), 1.25, 0.85, 0.95, 0.75, chimney=True)
 print("CHIMNEY_TOP_GODOT", (round(smoke_top.x, 2), round(smoke_top.z, 2), round(-smoke_top.y, 2)))
 # A cottage at the south-west corner, by the hedge with the rust wastes.
 cottage("cottage", -5.8, -5.75, math.radians(12), 1.1, 0.8, 0.85, 0.7)
@@ -457,7 +459,7 @@ place("mill_yard", yard.mesh("mill_yard"))
 hedge = Shape()
 for k in range(16):
     y = -4.9 + 9.6 * k / 15
-    if abs(y) < 1.15:  # the farmhouse stands here
+    if abs(y) < 1.15 or abs(y - 3.4) < 0.8 or abs(y + 2.8) < 0.7:  # the farmhouse, the bakery and the tree stand here
         continue
     blob(hedge, (-6.0 + rng.uniform(-0.06, 0.06), y, 0.0), rng.uniform(0.26, 0.34), CROP, rng.choice(LEAF), 1.0, seed=800 + k, rough=0.3)
 place("hedge", hedge.mesh("hedge"))
@@ -475,7 +477,7 @@ def tree(name, x, y, tall, seed):
     return place(name, s.mesh(name))
 
 
-tree("tree_0", -6.0, 3.7, 2.4, 41)
+tree("tree_0", -6.0, -2.8, 2.4, 41)
 tree("tree_1", -2.0 + 0.7, -6.0 + 0.25, 2.2, 42)
 
 bpy.context.view_layer.update()

@@ -12,7 +12,7 @@ const SPINNING := preload("res://assets/art/spinning.gd")
 const STARTLED := preload("res://assets/art/startled.gd")
 const BAKERY_SMOKE := Color(0.62, 0.6, 0.58)
 ## The bakery chimney's top, as village_green_land.py places it (Godot axes).
-const BAKERY_CHIMNEY := Vector3(-5.43, 2.05, -5.74)
+const BAKERY_CHIMNEY := Vector3(-5.43, 2.05, -3.44)
 
 
 func _post_import(scene: Node) -> Object:
