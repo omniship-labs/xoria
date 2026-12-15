@@ -61,7 +61,7 @@ Each folder belongs to one of the four tracks in the Production plan tab, and an
 
 ## Turn flow
 
-Title, Setup, then a loop of Choosing, Confirming, Placing, Land won or tied, and Flight, until Game over. Input is locked while a mark is placed and while a land-win plays, apart from a tap that speeds up the flight. The computer starts thinking as the flight begins, so most of its thinking is hidden behind it.
+Title, Setup, then a loop of Choosing, Placing, Land won or tied, and Flight, until Game over. There is no confirm step: a click or tap places the mark. Input is locked while a mark is placed (the view holds on it for 2 seconds) and while a land-win plays, apart from a tap that speeds up the flight. The computer starts thinking as the flight begins, so most of its thinking is hidden behind it.
 
 ## Computer players
 

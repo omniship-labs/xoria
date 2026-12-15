@@ -13,11 +13,11 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 2. Play view and choosing a field
 
 - **Player gets:** the land to play in seen from just off straight above, glowing in their colour, with fields easy to tap on a phone.
-- **Rules:** a first tap or a hover shows a see-through mark and lights the land it would send the other player to; a second tap or click places it. When the player may play anywhere, every open land glows.
+- **Rules:** a hover (or the keyboard cursor) shows a see-through mark and lights the land it would send the other player to; a click, tap or Enter places it at once, with no confirm step. The view holds on the new mark for 2 seconds before the next turn. When the player may play anywhere, every open land glows.
 - **States:** your turn, their turn, the computer thinking, play anywhere, input locked during animations.
-- **Edge cases:** tapping a closed or full field does nothing and gives a soft shake; tapping a different field moves the preview there.
+- **Edge cases:** tapping a closed or full field does nothing and gives a soft shake; hovering a different field moves the preview there.
 - **Depends on:** 1.
-- **Done when:** a tester finds the land and the open fields in under a second on a phone, and no tap ever places a mark without the confirm step.
+- **Done when:** a tester finds the land and the open fields in under a second on a phone, and one click or tap places a mark.
 
 ## 3. Drone flight between turns
 
