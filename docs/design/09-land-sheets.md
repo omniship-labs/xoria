@@ -222,6 +222,54 @@ Thin blue smoke rises from the camp.
 
 **For headsets and phones:** blowing dust is low height fog with a light particle near the ground, the dust devil is a few spinning cards, heat shimmer is Ultra only, and sparks are light particles. Phones keep one buggy and fewer dust particles.
 
+## Blossom hills (bottom left)
+
+**Mood:** a cool, bright morning in early spring. Soft pale sky, a light breeze, gentle terraced hills under rows of pink cherry and white almond trees in full flower, petals drifting on the air and pooling along the paths. Quiet and tender, but busy: the orchard keepers are getting ready for the blossom festival, and everyone is a little behind.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Ysolde, the eldest orchard keeper:** small, round and brisk, a wide straw hat, a long shawl with petals caught in it, and a pruning hook she uses as a walking stick. She talks to every tree by name. On each placed mark she taps the nearest branch so a puff of petals falls over it (as in the game design). On a land win, she rings the bell in the Festival Tree, every paper lantern on the hills lights at once and a great swirl of petals lifts off the orchard and spirals over the winning line (Default, to confirm). The other three are Bram, the beekeeper, slow and patient in a veil; Lumi, who makes the paper lanterns and is never quite finished; and Pip, the youngest, who climbs higher than anyone should.
+- **Concept sketch:** low across the terraces in morning light, the Festival Tree huge and pink on the top terrace with lanterns in its branches, Ysolde on a ladder hanging the last lantern, Bram lifting a hive lid in a soft cloud of bees, Lumi at a table of half-folded lanterns, Pip asleep in the crook of a branch, a wooden footbridge over the stream, a goat eating fallen petals, and a hare in the long grass.
+- **Story:** the orchard keepers planted a cherry tree for every ring and an almond tree for every cross the giants ever played, so the hills are a record of every game, in flower. When the giants' board came down in the hills, Ysolde measured it, nodded, and started planting along its edges.
+
+**Signature place, the Festival Tree:** one huge ancient cherry tree on the top terrace at the north-west, wide and low, its trunk split and propped on wooden crutches, hung with dozens of paper lanterns and a small bronze bell, with a swing on one bough and a ring of stone seats beneath it. From high above, its pink crown, wider than a field, is how you find the blossom hills on the map.
+
+**Light:** soft cool morning light from the east, low and bright, with pale blue shadows and a glow through the petals. When a field is chosen, the breeze drops over it and the light warms for a moment. The paper lanterns are the land's small warm accents; they glow faintly by day and brightly on a win.
+
+**Fields:** nine squarish fields of short spring grass, carpeted with fallen petals, on three wide terraces that step up toward the back (north), one row of three fields per terrace. The terraces themselves divide the rows: a low grassy bank with a lip of old drystone, no taller than a step. The columns are divided by mossy paths where petals pool. Fields are roughly square and gently tilted with the hill, not flat. No walls round single fields, and the orchard trees stand along the terrace edges and outside the board, never on a field and never tall enough at the crossings to hide one.
+
+**Borders:**
+
+- North, to the rust wastes: the old leaking pipeline from the wastes waters the ground, so the red dust turns to dark wet earth, then low terraces, then the first almond trees in white flower.
+- East, to the jungle falls: a small stream runs out of the jungle under a wooden footbridge and winds west along the bottom terrace; the cherry trees give way to wild tangled trees, ferns and hanging vines.
+- West and south: the outer edges of the board. Past them, the terraces fall away in smaller steps of orchard and wildflower meadow to the island's cliff edge, with beehives along the lowest step.
+
+**What the camera touches:**
+
+- A low pass shakes the blossom: petals lift off the trees and the fields in a swirl that follows the camera, then drift down and settle.
+- Brushing a paper lantern sets it swinging and its little chime rings.
+- Flying through the bees scatters them in a buzzing cloud that re-forms on the hives.
+- Skimming the stream throws up a spray of petals that were floating on it.
+- Passing through the Festival Tree's crown rings its bell softly and shakes down a heavy fall of petals on whoever is below.
+
+**Life:**
+
+- **At work:** Ysolde on a ladder hanging lanterns; Bram tending the hives in a soft cloud of bees; Lumi folding paper lanterns at a table; two keepers pruning with long hooks; one raking petals off a field into a basket; one carrying a sapling to plant at the edge. The nearest keeper taps a branch toward the field just played.
+- **Goofing off:** Pip asleep in a tree; two keepers having a petal fight; a child on the swing under the Festival Tree; one trying to catch petals in a hat; one fallen asleep against a beehive.
+- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream.
+
+**Weather:** soft and breezy by default, with petals always drifting. Now and then a gust lifts a big swirl of petals off the orchard, or a light spring shower passes and the petals darken on the grass, then the sun comes out (Default, to confirm). The petals stay inside the land and settle before the borders.
+
+**Sound:** bees, breeze in the blossom, the small stream, lantern chimes, songbirds, the Festival Tree's bell (from the audio brief).
+
+**Marks:** natural colours only, no paint or glow; shape tells cross from ring. Proposed (to pick from pictures): a ring is a woven wreath of cherry branches in blossom lying flat on the grass; a cross is two almond branches in blossom laid one across the other, tied with plain twine where they meet. Three variants each, picked at random. The great mark on a win is a tall standing wreath or cross of blossom branches hung with lanterns.
+
+**At ground level:** short spring grass with clover, petals in drifts and on the stream, worn drystone with moss, rough bark with lichen, crumpled paper lanterns, straw and woven baskets. **In Ultra on desktop:** light glowing through the petals and lanterns, soft depth haze over the lower terraces.
+
+**Assets:** the Festival Tree with its crutches, lanterns, bell, swing and stone seats; cherry and almond trees in two sizes; terrace banks with drystone lips; mossy paths; the stream and wooden footbridge; beehives; ladders, pruning hooks, baskets, rakes and the lantern-making table; saplings; the pipeline seam to the north and the jungle seam to the east; the lower orchard and meadow steps for the west and south edges; bees, a goat, a hare, songbirds, a heron.
+
+**For headsets and phones:** drifting petals are light particles near the ground and in the crowns, blossom crowns are a few painted cards over a simple trunk, lantern glow is a material effect, and the stream is a small scrolling material. Phones keep fewer petals and lanterns.
+
 ## Next
 
 The rest in grid order: village green, pirate cove, blossom hills, jungle falls and standing stones.
