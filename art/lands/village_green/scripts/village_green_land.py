@@ -149,7 +149,7 @@ for i, (x, y) in enumerate(CENTRES):
     e = bpy.data.objects.new(f"field_{i}", None)
     e.location = (x, y, 0)
     if i == 3:  # tilted up toward the farmhouse wall on the west, its low edge on the ground
-        e.rotation_euler = (0, -LEAN, 0)
+        e.rotation_euler = (0, LEAN, 0)  # surface turned to face east, so its west edge rises against the wall
         e["field_offset"] = [0.35, 0.0]
         e["field_height"] = 1.5 * math.sin(LEAN)
     scene.collection.objects.link(e)
