@@ -65,7 +65,7 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 **Showing the rules on screen.**
 
 - The land you must play in glows in your colour, and the others dim. When you may play anywhere, every open land glows.
-- A first tap or a hover shows a see-through mark and lights the land that move would send your opponent to; a second tap places it.
+- A hover shows a see-through mark and lights the land that move would send your opponent to; a click or tap places the mark straight away, with no confirm step. The view then stays on the new mark for 2 seconds before flying on.
 - A won land shows one great mark; a tied land fades to grey.
 
 **Around the board.** Whose turn it is, undo (local and computer games only), move history, restart and settings.

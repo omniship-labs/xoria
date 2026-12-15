@@ -53,9 +53,9 @@ Every screen, what it holds, how players move between them, and the states each 
 | --- | --- | --- | --- |
 | Pan | Drag | One-finger drag | Arrows or WASD |
 | Zoom | Wheel | Pinch | Plus and minus |
-| Preview a field | Hover | First tap | Arrows move a cursor between fields |
-| Place | Click | Second tap | Enter or Space |
-| Cancel | Right click or Esc | Tap outside | Esc |
+| Preview a field | Hover | None | Arrows move a cursor between fields |
+| Place | Click | Tap | Enter or Space |
+| Cancel preview | Right click or Esc | None | Esc |
 | Zoom to a land | Double-click | Double-tap | Number keys 1 to 9 |
 | Whole board | Double-click empty space | Double-tap empty space | 0 |
 | Recentre | Middle click | Two-finger tap | C |
@@ -70,7 +70,7 @@ Every screen, what it holds, how players move between them, and the states each 
 
 ## Words on screen
 
-Short labels that say what a button does, like Place, Rematch or Explore. Lands carry no names during play. The Rules screen in the menu shows the rules in five short illustrated steps. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
+Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The Rules screen in the menu shows the rules in five short illustrated steps. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
 
 ## Accessibility
 
