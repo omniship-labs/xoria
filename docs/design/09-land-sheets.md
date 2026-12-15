@@ -323,6 +323,53 @@ Thin blue smoke rises from the camp.
 **Assets:** the Bell Mill and its wheel; whitewashed thatched cottages in two sizes and the bakery; the old well with bunting; iron lamp posts; plank bridges and stepping stones; flat barges and poles; reed beds, lily pads, pebbles; a few round orchard trees; sheep, herons, ducks, a cat, a dog; the snowmelt streams for the north seam, hedge-to-scrap fences for the west seam, the river mouth and jetty for the east seam.
 
 **For headsets and phones:** the river is one scrolling water surface with a cheap reflection; the mill wheel is one animated mesh; reeds and grass are cards; phones keep fewer sheep and ducks and one barge.
+## Jungle falls (bottom centre)
+
+**Mood:** a warm, humid late morning deep in the jungle, light falling in soft shafts through the mist, everything dripping and growing. Lush and a little secret: an old ruin the jungle has nearly taken back, kept open by the vine weavers. Decision (15 Dec): the chosen look is `jf-concept-ruins_s103`, old mossy stone platforms lifted and tilted by roots.
+
+**Concept sketch and villagers:**
+
+- **Lead villager, Tamsa, the eldest vine weaver:** small and wiry, a hat of folded broad leaves, a coil of liana over one shoulder and a long hooked knife for cutting lanes. On each placed mark she whistles and a parrot drops a red flower on it (Default, to confirm). On a land win she pulls a vine and every hanging bridge in the land unrolls at once, with flowers falling from them over the winning line. The other three are Obi, who climbs to the top of the fall to watch the weather; Reni, who keeps the ruins swept and talks to the frogs; and Lio, the youngest, who swings everywhere on vines instead of walking.
+- **Concept sketch:** from the north over the platforms, the slim mountain behind them in the mist with the tall fall dropping into the turquoise pool, vine bridges between the platforms, Tamsa cutting back a fern from a lane, Reni sweeping a platform, Lio mid-swing, parrots and butterflies.
+- **Story:** long before the giants, someone built a terrace of stone platforms at the foot of the mountain. The jungle took them back. When the giants' board came down here, it landed on the old platforms exactly, and the vine weavers have kept them clear ever since.
+
+**Signature place, the Hidden Fall:** one tall, thin waterfall that drops from high on the slim jungle mountain in the land's south-east corner (the board floats, so the mountain stands on the island, not past its edge) into a clear turquoise pool at its north foot. The pool overflows round the mountain's foot and pours over the island's cliff at the south border into the clouds. It must stay apart from cliff falls' Bright Fall: here the fall is thin, half hidden in green and mist, and the rock is warm brown under moss, not open grey slate.
+
+**Light:** warm, hazy and green, from high in the south-east, falling in shafts through the mist and the canopy. When a field is chosen, a shaft of light opens over it.
+
+**Fields:** decision (15 Dec): nine old square stone platforms, worn and covered in moss, a little west of the land's middle (to leave the east side for the river and the mountain), loosely spaced with gaps, each at its own height and a little tilted where roots have lifted it. Their tops are flat and open, bare earth and moss in the middle for the marks; roots and vines creep over their edges. Lanes of trodden earth run between them, cut through the growth. Trees and giant leaves crowd round the platforms but never cover a top.
+
+**Water:** the village green's river sends its smaller branch south into the jungle along the east side, to the pool at the foot of the fall (decision, 15 Dec). The fall has its own source up the mountain. The pool's overflow runs round the mountain's west foot and over the island's edge as a second, smaller fall (decision, 15 Dec).
+
+**Borders:**
+
+- North, to the village green: the meadow grows thick and tall, ferns and broad leaves crowd in, and the river's south branch slips into the jungle on the east side.
+- West, to the blossom hills: the jungle thins into wild tangled trees, ferns and hanging vines, then the garden's clipped pines and sakura.
+- North-east corner, toward the pirate cove: a lane runs out toward the cove's palms and mangroves.
+- East, to the standing stones: the jungle runs on round the foot of the mountain (to settle when the standing stones are built).
+- South: the outer edge of the board, which is the floating island's cliff (decision, 15 Dec: the land has a south border). Ferns, giant leaves and palms lean out over the drop, roots and vines hang down the rock, and the pool's overflow pours over the edge into the clouds.
+
+**What the camera touches:**
+
+- A low pass through the canopy shakes down drips and a few leaves, and sends parrots up squawking.
+- Flying through the fall's spray wets the lens for a moment.
+- Brushing a vine bridge sets it swinging.
+
+**Life:**
+
+- **At work:** vine weavers cutting lanes, hanging and mending vine bridges, sweeping the platforms.
+- **Goofing off:** Lio swinging on vines; one weaver asleep in a hammock; two splashing in the pool.
+- **Animals:** parrots, butterflies, frogs on the platforms, a small monkey or two in the trees.
+
+**Weather:** warm haze and mist by default, with drifting mist near the fall. Now and then a short warm shower, then steam rising off the stones. The mist stays inside the land.
+
+**Sound:** falling water, dripping leaves, frogs and birds (from the audio brief).
+
+**Marks:** natural colours only, no paint or glow; shape tells cross from ring. Proposed (to pick from pictures): a cross of two broken carved stone columns fallen across each other, or two thick lianas laid across each other and bound; a ring of carved old stone, or a woven liana wreath with leaves and flowers. Three variants each, picked at random. Marks touch the world: when a mark lands, frogs and butterflies scatter from the platform, the ferns at its edge bend away, and the nearest trees shake down a few drips and leaves (on the hook from #203). The marks lean with their platform's tilt.
+
+**Assets:** the slim mountain, the fall, the pool and its overflow fall; nine stone platforms with vine bridges between some of them; jungle trees, palms, tree ferns, giant leaves, ferns and hanging vines; the river branch; red and orange flowers; parrots, butterflies, frogs.
+
+**For headsets and phones:** leaves and crowns are painted cards, the fall a scrolling material, mist a few soft particles.
 
 ## Pirate cove (middle right)
 
