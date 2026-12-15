@@ -13,6 +13,7 @@ signal flight_started
 
 const G = preload("res://game/world/board_geometry.gd")
 const M = preload("res://game/camera/camera_math.gd")
+const R = preload("res://core/rules.gd")
 
 enum View { PLAY, WORLD, FREE, TITLE }
 
@@ -127,9 +128,40 @@ func _fit_pose(center: Vector3, side: float, margin: float) -> Dictionary:
 	return {"target": center + Vector3(0, 0, fit.y), "distance": fit.x, "pitch": play_pitch}
 
 
-## The play view of one land.
+## The play view of one land. When its fields stand at different heights
+## (cliff falls' pillars), the view frames the field tops where they are, so
+## the tall ones near the top of the screen don't slide under the controls.
 func land_pose(l: int) -> Dictionary:
-	return _fit_pose(G.land_center(l), G.LAND_SIZE, 1.06)
+	var tops := field_tops(l)
+	var highest := 0.0
+	for p in tops:
+		highest = maxf(highest, p.y)
+	if highest < RAISED_FIELDS:
+		return _fit_pose(G.land_center(l), G.LAND_SIZE, 1.06)
+	var corners := PackedVector3Array()
+	var half := G.FIELD_SIZE * 0.5
+	for p in tops:
+		for dx in [-half, half]:
+			for dz in [-half, half]:
+				corners.append(p + Vector3(dx, 0.0, dz))
+	return M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), play_pitch)
+
+
+## Fields whose tops stand higher than this (metres) are framed where they are.
+const RAISED_FIELDS := 0.5
+
+
+## The middle of each field's top in board space: where the land's field
+## marker is, at the height of the land there.
+func field_tops(l: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if world == null or not world.is_inside_tree():
+		for field in 9:
+			out.append(G.field_center(R.move_of(l, field)))
+		return out
+	for c in world.field_centres(l):
+		out.append(Vector3(c.x, maxf(c.y, world.terrain.height_at(c.x, c.z)), c.z))
+	return out
 
 
 ## The pose that shows the whole world: the board from high above.
