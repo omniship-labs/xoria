@@ -1,7 +1,7 @@
 extends GutTest
 ## The title view (key art framing): the board under the title through a long
-## lens, the cloud giants and a snowy range behind it, and the clouds round
-## the island. Leaving the title puts the play lens back.
+## lens, a snowy range behind it and the clouds round the island, opened by a
+## blanket of cloud that parts. Leaving the title puts the play lens back.
 
 const MAIN := preload("res://game/main.tscn")
 const PATH := "user://test_title_view.cfg"
@@ -47,12 +47,11 @@ func test_a_narrow_screen_backs_off_to_keep_the_board_in() -> void:
 	assert_gte(wide, XoriaCameraRig.TITLE_DISTANCE)
 
 
-func test_the_world_has_clouds_giants_and_mountains() -> void:
+func test_the_world_has_clouds_and_mountains() -> void:
 	var main := _main()
 	await wait_frames(2)
 	var world: XoriaWorld = main.world
-	assert_not_null(world.sky_giants)
-	assert_eq(world.sky_giants.mat.get_shader_parameter("form"), 1.0, "the giants in their own shapes")
+	assert_not_null(world.clouds)
 	var range_node := world.get_node("Mountains")
 	assert_gt(range_node.get_child_count(), 20)
 	for m in range_node.get_children():
@@ -60,7 +59,7 @@ func test_the_world_has_clouds_giants_and_mountains() -> void:
 		var p := (m as Node3D).position
 		assert_gt(Vector2(p.x, p.z).length(), 50.0)
 		assert_lt(p.z, 40.0, "none straight in front of the title view")
-		assert_lt((m as Node3D).position.y, -20.0, "feet under the cloud sea")
+		assert_lt(p.y, -20.0, "feet under the cloud sea")
 
 
 func test_the_clouds_follow_the_look() -> void:
@@ -68,9 +67,9 @@ func test_the_clouds_follow_the_look() -> void:
 	await wait_frames(2)
 	var world: XoriaWorld = main.world
 	world.set_night(false)
-	var day: Color = world.sky_giants.mat.get_shader_parameter("white")
+	var day: Color = world.clouds.mat.get_shader_parameter("white")
 	world.set_night(true)
-	var night: Color = world.sky_giants.mat.get_shader_parameter("white")
+	var night: Color = world.clouds.mat.get_shader_parameter("white")
 	assert_lt(night.v, day.v, "darker clouds at night")
 
 
@@ -78,4 +77,36 @@ func test_reduced_motion_holds_the_clouds_still() -> void:
 	var main := _main()
 	await wait_frames(2)
 	main.world.set_reduced_motion(true)
-	assert_true(main.world.sky_giants.still)
+	assert_true(main.world.clouds.still)
+
+
+func test_the_start_parts_the_clouds_then_shows_the_title() -> void:
+	var main := _main()
+	await wait_frames(2)
+	assert_true(main.is_opening(), "the opening plays at launch")
+	assert_lt(main.world.clouds.get_part(), 0.1, "the blanket starts closed")
+	assert_lt(main.screens.modulate.a, 0.1, "no title yet")
+	await wait_seconds(main.OPENING_HOLD + main.OPENING_PART + 0.2)
+	assert_almost_eq(main.world.clouds.get_part(), 1.0, 0.001, "parted")
+	assert_almost_eq(main.screens.modulate.a, 1.0, 0.001, "title shown")
+	assert_false(main.is_opening())
+
+
+func test_a_tap_finishes_the_opening() -> void:
+	var main := _main()
+	await wait_frames(2)
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	main._input(tap)
+	assert_false(main.is_opening())
+	assert_eq(main.world.clouds.get_part(), 1.0)
+	assert_eq(main.screens.modulate.a, 1.0)
+
+
+func test_the_opening_plays_once_per_launch() -> void:
+	var main := _main()
+	await wait_frames(2)
+	main.finish_opening()
+	main.show_title()
+	assert_false(main.is_opening(), "back to the title: no clouds over it again")
