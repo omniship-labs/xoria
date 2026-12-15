@@ -44,6 +44,10 @@ WHEAT = [linear((214, 170, 78)), linear((226, 186, 92)), linear((198, 150, 66))]
 HAY = [linear((198, 170, 96)), linear((182, 154, 84))]
 LEAF = [linear((86, 132, 60)), linear((104, 148, 70)), linear((74, 118, 54))]
 CABBAGE = [linear((120, 168, 98)), linear((98, 150, 90))]
+BARLEY = [linear((224, 206, 150)), linear((210, 192, 136)), linear((232, 216, 166))]
+PUMPKIN = [linear((222, 120, 44)), linear((206, 104, 36))]
+BERRY = linear((196, 40, 44))
+FLOWERS = [linear((210, 54, 48)), linear((90, 120, 200)), linear((244, 240, 230)), linear((240, 204, 60))]
 WOOL = linear((232, 226, 212))
 SILVER = linear((150, 176, 180))
 BUNTING = [linear((196, 72, 56)), linear((236, 198, 90)), linear((232, 226, 212)), linear((92, 128, 168))]
@@ -63,8 +67,9 @@ def smoothstep(a, b, x):
 
 
 CENTRES = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
-# 0 wheat, 1 rows, 2 mill yard; 3 wheat, 4 meadow, 5 rows; 6 rows, 7 meadow, 8 wheat
-CROPS = ["wheat", "rows", "yard", "wheat", "meadow", "rows", "rows", "meadow", "wheat"]
+# Decision (15 Dec): every plot a different crop. 0 wheat, 1 cabbage rows, 2 pumpkins;
+# 3 farmyard, 4 sheep meadow, 5 carrots; 6 strawberries, 7 wildflowers, 8 barley
+CROPS = ["wheat", "rows", "pumpkin", "yard", "meadow", "carrots", "berries", "flowers", "barley"]
 FLAT = 1.75  # the clear circle in each field's middle stays at height 0
 HW = 0.32  # half the width of a canal
 WATER_Z, BED_Z = -0.16, -0.36
@@ -129,9 +134,16 @@ def ground_mesh(name, x0, x1, y0, y1, step, mat, uv_of):
 
 
 # --- Field empties: on the ground at each field's centre. ---------------------
+# Decision (15 Dec): the farmhouse stands on field 3, and the mark played there leans against its
+# wall. Field 3's empty carries the lean (raised and tilted toward the house) for the game to use
+# once marks can follow a field's tilt (#203); until then the game places it flat at the centre.
+LEAN = math.radians(22)
 for i, (x, y) in enumerate(CENTRES):
     e = bpy.data.objects.new(f"field_{i}", None)
     e.location = (x, y, 0)
+    if i == 3:
+        e.location = (x + 0.25, y, 1.5 * math.sin(LEAN))
+        e.rotation_euler = (0, LEAN, 0)
     scene.collection.objects.link(e)
 
 # --- Ground: one painted picture over the whole 12 m land. ----------------------------------
@@ -266,15 +278,33 @@ leaves = Shape()
 hay = Shape()
 for i, (cx, cy) in enumerate(CENTRES):
     kind = CROPS[i]
-    if kind == "wheat":  # a fringe of standing wheat round the stubble
+    if kind in ("wheat", "barley"):  # a fringe of standing grain round the stubble
+        golds = WHEAT if kind == "wheat" else BARLEY
         for x, y in ring_spots(cx, cy, 1.85, 9, 70, 100 + i):
-            h = rng.uniform(0.38, 0.55)
-            tube(wheat, (x, y, height(x, y) - 0.02), (x + rng.uniform(-0.04, 0.04), y, height(x, y) + h), 0.13, 0.09, 5, CROP, rng.choice(WHEAT))
+            h = rng.uniform(0.38, 0.55) * (1 if kind == "wheat" else 0.8)
+            tube(wheat, (x, y, height(x, y) - 0.02), (x + rng.uniform(-0.04, 0.04), y, height(x, y) + h), 0.13, 0.09, 5, CROP, rng.choice(golds))
         for x, y in ring_spots(cx, cy, 1.85, 2.2, 3, 400 + i):  # stooks of cut sheaves
-            tube(hay, (x, y, 0), (x, y, 0.5), 0.2, 0.05, 6, PLAIN, rng.choice(WHEAT))
-    elif kind == "rows":  # cabbages and leafy rows along the plot's edge
+            tube(hay, (x, y, 0), (x, y, 0.5), 0.2, 0.05, 6, PLAIN, rng.choice(golds))
+    elif kind == "rows":  # cabbages along the plot's edge
         for x, y in ring_spots(cx, cy, 1.8, 9, 46, 200 + i):
             blob(leaves, (x, y, height(x, y) - 0.03), rng.uniform(0.09, 0.13), CROP, rng.choice(CABBAGE), 0.8, seed=rng.randrange(9999), rough=0.3)
+    elif kind == "carrots":  # feathery tops
+        for x, y in ring_spots(cx, cy, 1.8, 9, 60, 210 + i):
+            tube(leaves, (x, y, height(x, y) - 0.02), (x, y, height(x, y) + rng.uniform(0.16, 0.24)), 0.07, 0.02, 4, CROP, rng.choice(LEAF))
+    elif kind == "pumpkin":  # broad leaves and a few pumpkins
+        for x, y in ring_spots(cx, cy, 1.8, 9, 22, 220 + i):
+            blob(leaves, (x, y, height(x, y) - 0.04), rng.uniform(0.14, 0.2), CROP, rng.choice(LEAF), 0.5, seed=rng.randrange(9999), rough=0.35)
+        for x, y in ring_spots(cx, cy, 1.85, 9, 7, 230 + i):
+            blob(hay, (x, y, height(x, y) - 0.03), rng.uniform(0.12, 0.17), PLAIN, rng.choice(PUMPKIN), 0.75, seed=rng.randrange(9999), rough=0.1)
+    elif kind == "berries":  # low strawberry plants with a few red berries
+        for x, y in ring_spots(cx, cy, 1.8, 9, 40, 240 + i):
+            blob(leaves, (x, y, height(x, y) - 0.03), rng.uniform(0.07, 0.1), CROP, rng.choice(LEAF), 0.6, seed=rng.randrange(9999), rough=0.3)
+            if rng.random() < 0.5:
+                blob(hay, (x + 0.06, y, height(x, y) + 0.02), 0.03, PLAIN, BERRY, 0.9, seed=rng.randrange(9999), rough=0.1)
+    elif kind == "flowers":  # wildflowers in clumps round the edge
+        for x, y in ring_spots(cx, cy, 1.8, 9, 50, 250 + i):
+            tube(leaves, (x, y, height(x, y) - 0.02), (x, y, height(x, y) + 0.2), 0.05, 0.02, 4, CROP, rng.choice(LEAF))
+            blob(leaves, (x, y, height(x, y) + 0.18), 0.05, CROP, rng.choice(FLOWERS), 0.8, seed=rng.randrange(9999), rough=0.2)
     elif kind == "meadow":  # haycocks at the corners
         for x, y in ring_spots(cx, cy, 1.95, 9, 4, 300 + i):
             tube(hay, (x, y, height(x, y) - 0.02), (x, y, 0.42), 0.26, 0.02, 8, PLAIN, rng.choice(HAY))
@@ -295,7 +325,7 @@ def sheep(name, x, y, turn, seed):
     return place(name, s.mesh(name), (x, y, height(x, y)), turn + r.uniform(-0.3, 0.3))
 
 
-for k, (x, y) in enumerate(ring_spots(0, 0, 1.9, 2.25, 3, 77) + ring_spots(0, -4, 1.9, 2.25, 2, 78)):
+for k, (x, y) in enumerate(ring_spots(0, 0, 1.9, 2.25, 4, 77)):
     sheep(f"sheep_{k}", x, y, rng.uniform(0, 6.28), 500 + k)
 
 
@@ -337,6 +367,8 @@ smoke_top = cottage("bakery", -5.75, 5.7, math.radians(-8), 1.25, 0.85, 0.95, 0.
 print("CHIMNEY_TOP_GODOT", (round(smoke_top.x, 2), round(smoke_top.z, 2), round(-smoke_top.y, 2)))
 # A cottage at the south-west corner, by the hedge with the rust wastes.
 cottage("cottage", -5.8, -5.75, math.radians(12), 1.1, 0.8, 0.85, 0.7)
+# The farmhouse on field 3's west side, on the lane: the mark played on field 3 leans on its wall.
+cottage("farmhouse", -5.55, 0.0, math.radians(90), 1.7, 0.9, 1.0, 0.8, chimney=True)
 
 # The Bell Mill on the mill yard's outer corner, where the river splits.
 MX, MY = 6.15, 6.15
@@ -391,7 +423,7 @@ for v in mesh.vertices:  # origin on the axle, so the game can turn the wheel ro
 place("mill_wheel", mesh, (WX, WY, 0.12))
 print("MILL_WHEEL_GODOT", (WX, 0.12, -WY))
 
-# The mill yard: flour sacks, a hand cart and a few hens, round the edge of field 2.
+# By the mill: flour sacks and a hand cart at the edge of field 2; hens in the farmyard (field 3).
 yard = Shape()
 for k, (x, y) in enumerate(((5.55, 4.0), (5.6, 3.6), (5.45, 3.25), (4.2, 5.6))):
     blob(yard, (x, y, 0.0), 0.16, PLAIN, SACK, 1.15, seed=600 + k, rough=0.12)
@@ -405,7 +437,7 @@ for x in (cx_ - 0.2, cx_ + 0.2):
         yard.face([(x + math.cos(a0) * 0.22, cy_ - 0.26, 0.22 + math.sin(a0) * 0.22), (x + math.cos(a1) * 0.22, cy_ - 0.26, 0.22 + math.sin(a1) * 0.22),
                    (x, cy_ - 0.26, 0.22)], PLAIN, WOOD_DARK)
 for k in range(4):  # hens
-    x, y = 5.4 + rng.uniform(-0.25, 0.2), 2.6 + rng.uniform(-0.3, 0.3)
+    x, y = -4.9 + rng.uniform(-0.25, 0.2), -1.75 + rng.uniform(-0.15, 0.15)
     blob(yard, (x, y, 0), 0.06, PLAIN, linear((196, 128, 70)) if k % 2 else WOOL, 0.9, seed=700 + k)
 place("mill_yard", yard.mesh("mill_yard"))
 
@@ -413,6 +445,8 @@ place("mill_yard", yard.mesh("mill_yard"))
 hedge = Shape()
 for k in range(16):
     y = -4.9 + 9.6 * k / 15
+    if abs(y) < 1.15:  # the farmhouse stands here
+        continue
     blob(hedge, (-6.0 + rng.uniform(-0.06, 0.06), y, 0.0), rng.uniform(0.26, 0.34), CROP, rng.choice(LEAF), 1.0, seed=800 + k, rough=0.3)
 place("hedge", hedge.mesh("hedge"))
 

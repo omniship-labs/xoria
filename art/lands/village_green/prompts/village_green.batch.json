@@ -168,6 +168,46 @@
    "view": "slant",
    "frame": "plain",
    "text": "A large ring made of a thick bundle of golden dry reeds and hay bent into a circle and tied with twine bands, like a big wreath with an open middle, lying flat on short green grass, seen from directly above, natural straw colours, even warm light, painterly stylised 3D game asset, no text."
+  },
+  {
+   "name": "vg-tex-pumpkin",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a pumpkin patch, broad green leaves and curling vines over brown soil with a few orange pumpkins, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-carrots",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of tilled brown soil in neat straight rows of feathery green carrot tops, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-berries",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of neat rows of low strawberry plants with small red berries and white flowers on straw mulch, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-flowers",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a wildflower meadow, soft green grass full of poppies, cornflowers, daisies and buttercups, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
+  },
+  {
+   "name": "vg-tex-barley",
+   "width": 1024,
+   "height": 1024,
+   "view": "slant",
+   "frame": "plain",
+   "text": "A flat square patch of a freshly cut barley field, pale silvery gold stubble in neat rows with loose straw, seen from directly above, even soft light, no shadows, seamless texture, filling the whole frame, painterly stylised game texture, no text."
   }
  ]
 }

@@ -98,9 +98,12 @@ def blobs(img, colours, count, size, blur, alpha, box=None):
 # A grass base everywhere (lanes, banks, corners), then each plot on top.
 img = tile(meadow, 384).convert("RGBA")
 img = blobs(img, [(86, 120, 52), (118, 150, 70)], 120, (40, 120), 30, 70)
-CROPS = ["wheat", "rows", "yard", "wheat", "meadow", "rows", "rows", "meadow", "wheat"]
+CROPS = ["wheat", "rows", "pumpkin", "yard", "meadow", "carrots", "berries", "flowers", "barley"]
 CENTRES = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
-looks = {"wheat": tile(stubble), "rows": tile(soil), "meadow": tile(meadow, 448), "yard": tile(yard)}
+looks = {"wheat": tile(stubble), "rows": tile(soil), "meadow": tile(meadow, 448), "yard": tile(yard),
+         "pumpkin": tile(pic("vg-tex-pumpkin_s101", (84, 110, 52))), "carrots": tile(pic("vg-tex-carrots_s101", (110, 84, 56))),
+         "berries": tile(pic("vg-tex-berries_s101", (96, 120, 60))), "flowers": tile(pic("vg-tex-flowers_s101", (120, 150, 70)), 448),
+         "barley": tile(pic("vg-tex-barley_s101", (214, 196, 140)))}
 # The mown middle of each wheat plot is greener stubble, so the straw marks stand out on it.
 looks["wheat"] = Image.blend(looks["wheat"], Image.new("RGB", (S, S), (120, 132, 64)), 0.28)
 for i, (cx, cy) in enumerate(CENTRES):
@@ -109,13 +112,13 @@ for i, (cx, cy) in enumerate(CENTRES):
     mask = Image.new("L", (S, S), 0)
     ImageDraw.Draw(mask).rounded_rectangle(box, radius=18, fill=255)
     img.paste(looks[CROPS[i]].convert("RGBA"), (0, 0), mask.filter(ImageFilter.GaussianBlur(3)))
-    if CROPS[i] == "wheat":  # the standing wheat's foot, golden round the plot's edge
+    if CROPS[i] in ("wheat", "barley"):  # the standing grain's foot, golden round the plot's edge
         ring_ = Image.new("L", (S, S), 0)
         d = ImageDraw.Draw(ring_)
         d.rounded_rectangle(box, radius=18, fill=200)
         r = 1.85 * PX
         d.ellipse((m(cx) - r, my(cy) - r, m(cx) + r, my(cy) + r), fill=0)
-        img.paste(Image.new("RGBA", (S, S), (204, 162, 74, 255)), (0, 0), ring_.filter(ImageFilter.GaussianBlur(8)))
+        img.paste(Image.new("RGBA", (S, S), (204, 162, 74, 255) if CROPS[i] == "wheat" else (214, 198, 146, 255)), (0, 0), ring_.filter(ImageFilter.GaussianBlur(8)))
 
 # The canals: fieldstone lips either side, and the dark bed (the water mesh sits over it).
 stone_tile = tile(stone, 256).convert("RGBA")
