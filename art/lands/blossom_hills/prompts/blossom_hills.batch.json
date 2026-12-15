@@ -64,6 +64,55 @@
    "text": "A calm bright morning in early spring in a large Japanese-style garden laid over soft rolling hills, soft pale sky, light from the right. The hills roll right through the board: nine squarish fields in a 3 by 3 grid lie over the hills, some on gentle slopes, some in soft hollows, some on low rounded crests, a mix of two kinds: some are beds of pale grey raked gravel combed into fine lines, the others are soft green grass and moss, and every field is littered with fallen pink sakura petals, edged with a thin band of moss, with no walls. Between the fields run paths of flat stepping stones set in moss, thickly littered with fallen pink and white blossom petals that drift into soft piles along their edges, and a small stone lantern stands at each path crossing, kept low. Many pink sakura cherry trees in full flower, with a few white almond trees, cloud-pruned pines and young red maples follow the hills beside the board, never on the fields, with mossy boulders and clipped round shrubs beneath them. On a hilltop at the back left one huge ancient cherry tree, wide and low, its trunk propped on wooden crutches, hung with many paper lanterns, beside a small wooden tea pavilion with a dark tiled roof. A narrow clear stream with koi winds right through the board between the fields, from the hills at the back to a still pond at the front, crossed by small red arched wooden bridges where the paths meet it; a bamboo water spout drips into a stone basin. On a hill at the back right stands a tall slender five-storey wooden pagoda with dark curved roofs among the sakura. Small cheerful orchard keepers in wide straw hats raking the gravel, hanging lanterns from a ladder, tending wooden beehives. A gentle breeze carries long soft streams of sakura petals drifting through the air and across the board, branches swaying. Far at the back the first almond trees grow out of dark wet earth beside an old rusty pipe. On the right the garden turns into dense green jungle with ferns and vines.",
    "init": "xoria_bh_garden.png",
    "denoise": 0.78
+  },
+  {
+   "name": "bh-piece-blossom",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A single spray of a Japanese cherry branch dense with soft pink sakura blossom clusters and a few small fresh green leaves, thin dark twigs, seen from the side, centred, isolated on a plain flat dark green background with nothing else. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "bh-piece-gravel",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Pale grey raked gravel of a Japanese dry garden, combed into fine parallel lines running straight across, small rounded pebbles, a few fallen pink sakura petals scattered on it. Seen from directly overhead, flat orthographic, filling the whole frame edge to edge, seamless, no horizon. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "bh-piece-moss",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Soft deep green moss and short spring grass with clover, scattered with many fallen pink sakura petals. Seen from directly overhead, flat orthographic, filling the whole frame edge to edge, seamless, no horizon. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "bh-piece-stones",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "A path of flat grey stepping stones set in green moss, thickly littered with fallen pink sakura petals drifting into the cracks. Seen from directly overhead, flat orthographic, filling the whole frame edge to edge, seamless, no horizon. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "bh-piece-bark",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Close-up of Japanese cherry tree bark, smooth dark reddish brown with pale horizontal stripes of lenticels and a little grey lichen. Filling the whole frame, flat, seamless. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "bh-piece-ring",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: a round woven wreath of cherry branches in full pink sakura blossom, an open ring lying flat on pale raked gravel, seen from directly above, its middle empty, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
+  },
+  {
+   "name": "bh-piece-cross",
+   "width": 1024,
+   "height": 1024,
+   "frame": "plain",
+   "text": "Game piece: two almond tree branches in white blossom laid one across the other to form a big X, tied with plain twine where they cross, lying flat on pale raked gravel, seen from directly above, centred with space around it. Natural colours only. Hand-painted stylised game texture, loose visible brush strokes, soft even daylight, no shadows cast across it, natural muted colours, no text, no logos."
   }
  ]
 }
