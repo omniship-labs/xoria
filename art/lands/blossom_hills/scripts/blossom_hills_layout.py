@@ -12,8 +12,11 @@ import math, os
 import bpy, bmesh
 
 # BH_LAYOUT=hills: rolling hills through the board instead of terraces (fields on slopes and crests)
-HILLS = os.environ.get("BH_LAYOUT") == "hills"
-OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_bh_%s.png" % ("hills" if HILLS else "layout"))
+# BH_LAYOUT=garden: the hills plus a stream winding between the fields, bridges and a pagoda
+MODE = os.environ.get("BH_LAYOUT", "layout")
+HILLS = MODE in ("hills", "garden")
+GARDEN = MODE == "garden"
+OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_bh_%s.png" % MODE)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
@@ -57,8 +60,13 @@ def height(x, y):
         h -= 0.6 * math.floor((-HALF - y) / 3.0) + 0.4
     return h
 
+def stream_x(y):
+    return -PITCH / 2 + 0.5 * math.sin(y / 3.0)
+
 def cell_of(x, y):
     if abs(y + HALF + 2.2) < 0.9:
+        return "water"
+    if GARDEN and y > -HALF - 2.2 and abs(x - stream_x(y)) < 0.65:
         return "water"
     for i in range(3):
         for j in range(3):
@@ -129,6 +137,22 @@ for k in range(4):
 bx, by = PITCH, -HALF - 2.2
 b = add("primitive_cube_add", (bx, by, height(bx, by) + 0.5), WOOD, size=1.0)
 b.scale = (1.4, 3.0, 0.15)
+
+if GARDEN:
+    # arched bridges where the cross paths meet the stream, and a five-storey pagoda at the back right
+    for yb in (-PITCH / 2, PITCH / 2):
+        xb = stream_x(yb)
+        a = add("primitive_torus_add", (xb, yb, height(xb, yb) + 0.1), mat("bridge", (0.70, 0.18, 0.12)),
+                major_radius=1.0, minor_radius=0.12, rotation=(math.radians(90), 0, 0))
+        a.scale = (1.0, 2.0, 1.0)
+    px, py = HALF + 5.5, HALF + 6.0
+    pz = height(px, py)
+    for k in range(5):
+        w = 3.0 - 0.4 * k
+        add("primitive_cube_add", (px, py, pz + 0.8 + k * 1.6), WOOD, size=1.0).scale = (w * 0.6, w * 0.6, 1.2)
+        add("primitive_cone_add", (px, py, pz + 1.6 + k * 1.6), mat("roof", (0.22, 0.22, 0.25)),
+            radius1=w * 0.75, depth=0.6, vertices=4, rotation=(0, 0, math.radians(45)))
+    add("primitive_cylinder_add", (px, py, pz + 9.5), TRUNK, radius=0.08, depth=2.0)
 
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
 sun.data.energy = 4; sun.rotation_euler = (math.radians(55), 0, math.radians(70))
