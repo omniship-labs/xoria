@@ -9,6 +9,7 @@ extends "res://assets/art/land_post_import.gd"
 
 const FALLING := preload("res://assets/art/falling_water.gdshader")
 const SEA := preload("res://assets/art/sea_water.gdshader")
+const STILL := preload("res://assets/art/still_water.gdshader")
 const RIPPLE := preload("res://assets/art/ripple.gdshader")
 const SURF := preload("res://assets/art/surf.gdshader")
 ## Where the headland's fall meets the sea, as pirate_cove_land.py places it (Godot axes).
@@ -36,6 +37,11 @@ func _post_import(scene: Node) -> Object:
 				pouring.shader = FALLING
 				pouring.set_shader_parameter("albedo", from.albedo_texture)
 				mesh.surface_set_material(i, pouring)
+			elif name.begins_with("river"):
+				var still := ShaderMaterial.new()
+				still.resource_name = name
+				still.shader = STILL
+				mesh.surface_set_material(i, still)
 			elif name.begins_with("water"):
 				var sea := ShaderMaterial.new()
 				sea.resource_name = name
