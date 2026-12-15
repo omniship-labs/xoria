@@ -34,6 +34,26 @@
    "view": "top",
    "frame": "scene",
    "text": "Spring orchard terraces seen straight from above: nine squarish fields of short green grass carpeted with fallen pink and white petals in a neat 3 by 3 grid, three terraces from front to back with soft shadowed banks between the rows and mossy petal-strewn paths between the columns. Round crowns of pink cherry and white almond trees ring the board, never on the fields. At the top left corner one huge round pink crown of an ancient cherry tree hung with paper lanterns. A small stream with a wooden footbridge along the bottom edge, wooden beehives at the bottom left. Tiny orchard keepers in straw hats among the trees."
+  },
+  {
+   "name": "bh-concept-hills",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A cool bright morning in early spring among soft rolling hills, soft pale sky, light from the right. The hills roll right through the board: nine squarish fields of short spring grass carpeted with fallen pink and white petals in a 3 by 3 grid lie over the hills, some on gentle slopes, some in soft hollows, some on low rounded crests, divided by mossy paths where petals pool, with no walls. Orchards of pink cherry trees and white almond trees in full flower follow the hills beside the board, never on the fields. On a hilltop at the back left one huge ancient cherry tree, wide and low, its trunk propped on wooden crutches, hung with many paper lanterns, a swing on one bough and stone seats beneath. Small cheerful orchard keepers in wide straw hats hanging lanterns from a ladder, tending wooden beehives in a soft cloud of bees, raking petals, a child asleep in a branch. Petals drifting in the air. A small stream winds along the front under a wooden footbridge, petals floating on it. Far at the back the first almond trees grow out of dark wet earth beside an old rusty pipe. On the right the orchard turns into dense green jungle with ferns and vines.",
+   "init": "xoria_bh_hills.png",
+   "denoise": 0.7
+  },
+  {
+   "name": "bh-concept-hills-loose",
+   "width": 1344,
+   "height": 768,
+   "view": "slant",
+   "frame": "scene",
+   "text": "A cool bright morning in early spring among soft rolling hills, soft pale sky, light from the right. The hills roll right through the board: nine squarish fields of short spring grass carpeted with fallen pink and white petals in a 3 by 3 grid lie over the hills, some on gentle slopes, some in soft hollows, some on low rounded crests, divided by mossy paths where petals pool, with no walls. Orchards of pink cherry trees and white almond trees in full flower follow the hills beside the board, never on the fields. On a hilltop at the back left one huge ancient cherry tree, wide and low, its trunk propped on wooden crutches, hung with many paper lanterns, a swing on one bough and stone seats beneath. Small cheerful orchard keepers in wide straw hats hanging lanterns from a ladder, tending wooden beehives in a soft cloud of bees, raking petals, a child asleep in a branch. Petals drifting in the air. A small stream winds along the front under a wooden footbridge, petals floating on it. Far at the back the first almond trees grow out of dark wet earth beside an old rusty pipe. On the right the orchard turns into dense green jungle with ferns and vines.",
+   "init": "xoria_bh_hills.png",
+   "denoise": 0.8
   }
  ]
 }

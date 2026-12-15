@@ -11,7 +11,9 @@ the bottom. Renders a flat-coloured slant view to ComfyUI's input folder as xori
 import math, os
 import bpy, bmesh
 
-OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_bh_layout.png")
+# BH_LAYOUT=hills: rolling hills through the board instead of terraces (fields on slopes and crests)
+HILLS = os.environ.get("BH_LAYOUT") == "hills"
+OUT = os.path.expanduser("~/dev/ComfyUI/input/xoria_bh_%s.png" % ("hills" if HILLS else "layout"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
@@ -39,8 +41,14 @@ def terrace(y):
         h += STEP / (1 + math.exp(-(y - k * PITCH) / 0.28))
     return h
 
+def hills(x, y):
+    # soft rounded hills running through the board, with low saddles along the grid lines
+    h = 1.4 * math.sin(x / 5.5 + 0.8) * math.cos(y / 6.5 - 0.4) + 0.9 * math.sin((x + 2 * y) / 7.5)
+    h += 0.10 * y + 0.4 * math.sin(x / 2.7 - y / 3.3)
+    return h
+
 def height(x, y):
-    h = terrace(y) + 0.06 * y          # each terrace tilts gently down toward the front
+    h = hills(x, y) if HILLS else terrace(y) + 0.06 * y          # each terrace tilts gently down toward the front
     h += 0.25 * math.sin(x / 3.1 + y / 4.3)
     r = max(abs(x), abs(y)) - HALF
     if r > 0 and y > -HALF:            # hills rise behind and beside the board
@@ -59,6 +67,8 @@ def cell_of(x, y):
                 return "field"
     if abs(x) < HALF and abs(y) < HALF:
         # column paths between fields; row gaps are terrace banks
+        if HILLS:
+            return "path"
         return "path" if min(abs(abs(x) - PITCH / 2), 99) < GAP / 2 else "bank"
     return "grass"
 
