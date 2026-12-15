@@ -138,7 +138,7 @@ func world_pose() -> Dictionary:
 
 
 ## The title view, framed like the key art: a long lens from far off and low,
-## so the board sits flat under the title with the cloud giants and the
+## so the board sits flat under the title with the clouds and the
 ## mountains behind it. Fits the board's width on a narrow screen.
 const TITLE_FOV := 30.0
 const TITLE_PITCH := -22.0

@@ -187,6 +187,52 @@ func tap() -> void:
 	Input.vibrate_handheld(TAP_MS, 0.4)
 
 
+## The start: a white blanket of cloud lies over the world, holds a moment,
+## then parts from the middle to show the board, and the title and its
+## buttons fade in once the clouds are nearly gone. Plays once per launch.
+## Any key, click or touch finishes it at once (and still does what it does).
+## With reduced motion the clouds just fade.
+const OPENING_HOLD := 0.3
+const OPENING_PART := 2.4
+const OPENING_TITLE_AT := 2.0
+const OPENING_TITLE_FADE := 0.6
+
+var _opened := false
+var _opening: Tween
+
+
+func play_opening() -> void:
+	if _opening:
+		_opening.kill()
+	world.clouds.set_part(0.0)
+	screens.modulate.a = 0.0
+	var quick := settings.reduced_motion
+	_opening = create_tween().set_parallel(true)
+	_opening.tween_method(world.clouds.set_part, 0.0, 1.0, 0.6 if quick else OPENING_PART) \
+		.set_delay(0.0 if quick else OPENING_HOLD).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_opening.tween_property(screens, "modulate:a", 1.0, OPENING_TITLE_FADE) \
+		.set_delay(0.3 if quick else OPENING_TITLE_AT)
+	_opening.finished.connect(func() -> void: _opening = null)
+
+
+func is_opening() -> bool:
+	return _opening != null
+
+
+func finish_opening() -> void:
+	if _opening:
+		_opening.kill()
+		_opening = null
+	world.clouds.set_part(1.0)
+	screens.modulate.a = 1.0
+
+
+func _input(event: InputEvent) -> void:
+	if _opening and event.is_pressed() and not event.is_echo() \
+			and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
+		finish_opening()
+
+
 func show_title() -> void:
 	computer.cancel()
 	_leave_nearby()
@@ -202,6 +248,9 @@ func show_title() -> void:
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	rig.view_title()
+	if not _opened:
+		_opened = true
+		play_opening()
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return

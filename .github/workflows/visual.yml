@@ -90,7 +90,9 @@ jobs:
       matrix:
         variant: [base, head]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The web build draws the sky's clouds in software here, which is slow:
+    # every shot takes longer since the clouds came in.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: tests/visual

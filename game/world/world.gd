@@ -120,8 +120,8 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
-## The clouds round the board and the two cloud giants.
-var sky_giants: XoriaSkyGiants
+## The clouds round the board: the cloud sea, the banks and the opening blanket.
+var clouds: XoriaSkyClouds
 
 
 func _ready() -> void:
@@ -132,8 +132,8 @@ func _ready() -> void:
 	_build_placeholder_lands()
 	_build_island()
 	_build_mountains()
-	sky_giants = XoriaSkyGiants.new()
-	add_child(sky_giants)
+	clouds = XoriaSkyClouds.new()
+	add_child(clouds)
 	_apply_look(NIGHT if night else MORNING)
 	_build_curtains()
 	_push_state()
@@ -208,8 +208,8 @@ func _apply_look(look: Dictionary) -> void:
 		sun.rotation_degrees = look.light_rotation
 		sun.light_color = look.light_colour
 		sun.light_energy = look.light_energy
-	if sky_giants:
-		sky_giants.set_colours(look.cloud, look.cloud_shade)
+	if clouds:
+		clouds.set_colours(look.cloud, look.cloud_shade)
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node == null or env_node.environment == null:
 		return
@@ -638,8 +638,8 @@ func _set_fade(n: GeometryInstance3D, v: float) -> void:
 
 func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
-	if sky_giants:
-		sky_giants.still = on
+	if clouds:
+		clouds.still = on
 	for mat in _signal_materials():
 		mat.set_shader_parameter("time_scale", 0.0 if on else 1.0)
 
