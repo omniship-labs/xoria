@@ -292,9 +292,13 @@ for o in lands:
     if key not in FILL or o.type != "MESH" or o.parent is not None:
         continue
     if re.sub(r"_\d+$", "", node_name[o]) in FILL[key]["props"]:
-        at = o.matrix_world.translation
+        # Some props keep their origin at the land's centre: what counts is where their mesh is.
+        box = [Vector(c) for c in o.bound_box]
+        mid = sum(box, Vector()) / 8
+        at = o.matrix_world @ mid
         g = ground(at.x, at.y)
-        lent[key].append((node_name[o], o.matrix_world.copy(), at.z - (g[0] if g else 0.0)))
+        low = min((o.matrix_world @ c).z for c in box)
+        lent[key].append((node_name[o], o.matrix_world.copy(), low - (g[0] if g else 0.0), Vector((mid.x, mid.y, 0)), box))
 
 FS = RAYS // FILL_RAYS
 
@@ -312,6 +316,26 @@ def fill_point(k, j):
     return Vector((x, y, fill_z(key, d, h, r, x, y)))
 
 
+WHOLE = {"jungle_falls", "standing_stones"}  # their ground is one picture of the whole land
+
+
+def mirrored(key, q):
+    """Where on the land's own ground a fill point takes its picture from: for a whole-land picture,
+    the land's outer 2 m, mirrored back and forth, so its paths and pools don't repeat outside."""
+    if key not in WHOLE:
+        return q
+    c = offset[key]
+    edge = Vector((max(c.x - 5.9, min(c.x + 5.9, q.x)), max(c.y - 5.9, min(c.y + 5.9, q.y)), q.z))
+    out = (q - edge).xy
+    far = out.length
+    if far < 1e-6:
+        return q
+    t = far % 4.0
+    back = t if t < 2.0 else 4.0 - t
+    p = edge.xy - out.normalized() * back
+    return Vector((p.x, p.y, q.z))
+
+
 fills = {key: Shape() for key in FILL}
 fill_mat = material("fill-vcol")
 for k in range(0, RAYS, FS):
@@ -324,7 +348,7 @@ for k in range(0, RAYS, FS):
     colour = src.colour(Vector((math.cos(a), math.sin(a), 0)) * (ends[k][0] - 0.3) - off)
     for j in range(STEPS):
         quad = [fill_point(k, j) - off, fill_point(k, j + 1) - off, fill_point(k1, j + 1) - off, fill_point(k1, j) - off]
-        fills[key].face(quad, fill_mat, colour, [src.uv(q) for q in quad])
+        fills[key].face(quad, fill_mat, colour, [src.uv(mirrored(key, q + off) - off) for q in quad])
 
 # The rim's height all round: the land's own ground where it reaches the rim, else the fill's.
 rim_z = []
@@ -356,11 +380,14 @@ for key, f in FILL.items():
         placed.append((x, y))
         z = fill_z(key, d, h, max(r, d), x, y)
         if lent[key] and len(markers[key]) < f.get("most", 0):
-            name, mw, lift = fill_rng.choice(lent[key])
+            name, mw, lift, mid, box = fill_rng.choice(lent[key])
             _loc, q, sc = mw.decompose()
             grow = fill_rng.uniform(0.85, 1.25)
-            m = (Matrix.Translation(Vector((x, y, z + lift - 0.04)) - off) @ Matrix.Rotation(fill_rng.uniform(0, 2 * math.pi), 4, "Z")
-                 @ q.to_matrix().to_4x4() @ Matrix.Diagonal((sc.x * grow, sc.y * grow, sc.z * grow, 1)))
+            turn = (Matrix.Rotation(fill_rng.uniform(0, 2 * math.pi), 4, "Z") @ q.to_matrix().to_4x4()
+                    @ Matrix.Diagonal((sc.x * grow, sc.y * grow, sc.z * grow, 1)))
+            turn = turn @ Matrix.Translation(-mid)
+            foot = min((turn @ c).z for c in box)
+            m = Matrix.Translation(Vector((x, y, z + lift - foot - 0.04)) - off) @ turn
             markers[key].append((name, m))
             continue
         c = Vector((x, y, z)) - off

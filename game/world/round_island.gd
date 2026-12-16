@@ -95,18 +95,27 @@ static func _fill(part: Node, node: Node3D) -> void:
 		if bits.size() < 2:
 			continue
 		if child is MeshInstance3D:
-			var lender := node.get_node_or_null(NodePath(bits[1])) as MeshInstance3D
+			var lender := _lender(node, bits[1])
 			var mi := (child as MeshInstance3D).duplicate() as MeshInstance3D
-			if lender != null:
+			if lender is MeshInstance3D:
 				for s in mi.mesh.get_surface_count():
-					mi.set_surface_override_material(s, lender.get_active_material(0))
+					mi.set_surface_override_material(s, (lender as MeshInstance3D).get_active_material(0))
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.add_child(mi)
 		elif bits[0] == "p":
-			var from := node.get_node_or_null(NodePath(bits[1])) as Node3D
+			var from := _lender(node, bits[1])
 			if from == null:
 				continue
 			var copy := from.duplicate() as Node3D
 			copy.name = String(child.name)
 			copy.transform = (child as Node3D).transform
 			node.add_child(copy)
+
+
+## The land's node of that name. Blender numbers a second mesh of the same
+## name (".001", "_001" here), so that number is dropped when needed.
+static func _lender(node: Node3D, name: String) -> Node3D:
+	var found := node.get_node_or_null(NodePath(name)) as Node3D
+	if found == null and name.length() > 4 and name[-4] == "_" and name.right(3).is_valid_int():
+		found = node.get_node_or_null(NodePath(name.left(-4))) as Node3D
+	return found
