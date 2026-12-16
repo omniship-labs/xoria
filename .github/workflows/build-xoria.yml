@@ -6,11 +6,18 @@
 #   nightly  → nightly.yml, the daily test prerelease
 #   stable   → release.yml, on a vX.Y.Z tag
 #
-# Every target exports on one Linux runner: Godot builds web, macOS, Windows
-# and Linux from Linux, so no macOS or Windows runner is needed.
+# Every target exports on one Linux runner: Godot builds web, macOS, Windows,
+# Linux and Android from Linux, so no macOS or Windows runner is needed.
 #
-# Output: one artifact named xoria-<channel> holding
-#   xoria-<version>-web.zip, -macos.zip, -windows-x86_64.zip, -linux-x86_64.zip
+# Output: one artifact named xoria-<channel> (xoria-<channel>-android when
+# targets is android) holding
+#   xoria-<version>-web.zip, -macos.zip, -windows-x86_64.zip, -linux-x86_64.zip,
+#   -android.apk
+#
+# Android: the APK is signed with the key in the ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS secrets when the caller
+# passes them. Without them a throwaway key is made for that one build, so a
+# phone has to uninstall the old build before it can install the next one.
 #
 # Signing: none yet. macOS builds are ad-hoc signed (Gatekeeper asks on first
 # open), Windows builds are unsigned (SmartScreen asks). When an Apple
@@ -31,7 +38,7 @@ on:
         type: string
         default: ''
       targets:
-        description: web, or all (web, macOS, Windows, Linux).
+        description: web, android (web and Android), or all (web, macOS, Windows, Linux, Android).
         required: false
         type: string
         default: all
@@ -45,6 +52,16 @@ on:
         required: false
         type: number
         default: 7
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        description: Base64 of the Android release keystore (optional).
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        description: Its password; the key password must be the same (optional).
+        required: false
+      ANDROID_KEY_ALIAS:
+        description: The key's alias in that keystore (optional).
+        required: false
     outputs:
       version:
         description: The version that was stamped.
@@ -129,6 +146,44 @@ jobs:
         if: steps.presets.outputs.found == 'true'
         run: python3 tools/ci/stamp_version.py "${{ steps.version.outputs.version }}" "$PROJECT_DIR/project.godot"
 
+      - name: Set up Android SDK and signing
+        id: android
+        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'android')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          # The runner image ships JDK 17 and the Android SDK; add the exact
+          # SDK parts Godot 4.7 asks for (platform-tools, build-tools 35.0.1).
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" "build-tools;35.0.1" "platforms;android-35" > /dev/null
+          KEYSTORE="$RUNNER_TEMP/xoria-android.keystore"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+            echo "kind=release key" >> "$GITHUB_OUTPUT"
+          else
+            KEYSTORE_PASSWORD="$(openssl rand -hex 16)"
+            KEY_ALIAS=xoria
+            "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEYSTORE_PASSWORD" -dname "CN=Xoria test build" > /dev/null
+            echo "::notice::Android build signed with a throwaway key: uninstall the previous build before installing this one."
+            echo "kind=throwaway key" >> "$GITHUB_OUTPUT"
+          fi
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$KEYSTORE"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEY_ALIAS"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD"
+          } >> "$GITHUB_ENV"
+          # Android only installs a build over another with a higher version
+          # code: minutes since 2026-01-01 always grows and fits in 32 bits.
+          CODE=$(( ($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60 ))
+          sed -i "s/^version\/code=.*/version\/code=$CODE/" "$PROJECT_DIR/export_presets.cfg"
+          echo "Android version code $CODE" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Import project
         if: steps.presets.outputs.found == 'true'
         run: godot --headless --import --path "$PROJECT_DIR" || true
@@ -141,7 +196,7 @@ jobs:
         run: |
           # build/ sits inside the project, so keep Godot from importing what
           # it writes there.
-          mkdir -p build/web build/macos build/windows build/linux
+          mkdir -p build/web build/macos build/windows build/linux build/android
           touch build/.gdignore
           export_one() {
             echo "::group::Export $1"
@@ -159,11 +214,17 @@ jobs:
             export_one Windows build/windows/Xoria.exe
             export_one Linux build/linux/Xoria.x86_64
           fi
+          if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "android" ]; then
+            export_one Android build/android/Xoria.apk
+          fi
 
       - name: Signing
         if: steps.presets.outputs.found == 'true'
         run: |
           echo "::notice::Unsigned build: macOS is ad-hoc signed and Windows is unsigned. See the header of build-xoria.yml."
+          if [ -n "${{ steps.android.outputs.kind }}" ]; then
+            echo "::notice::Android APK signed with a ${{ steps.android.outputs.kind }}."
+          fi
 
       - name: Package
         if: steps.presets.outputs.found == 'true'
@@ -180,6 +241,9 @@ jobs:
             chmod +x build/linux/Xoria.x86_64
             (cd build/linux && zip -q "../../dist/xoria-${VERSION}-linux-x86_64.zip" Xoria.x86_64)
           fi
+          if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "android" ]; then
+            cp build/android/Xoria.apk "dist/xoria-${VERSION}-android.apk"
+          fi
           ls -la dist
           { echo; echo '| File | Size |'; echo '| --- | --- |'; } >> "$GITHUB_STEP_SUMMARY"
           for f in dist/*; do echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"; done
@@ -187,7 +251,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: steps.presets.outputs.found == 'true'
         with:
-          name: xoria-${{ inputs.channel }}
+          name: xoria-${{ inputs.channel }}${{ inputs.targets == 'android' && '-android' || '' }}
           path: dist/*
           if-no-files-found: error
           retention-days: ${{ inputs.retention-days }}
