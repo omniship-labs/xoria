@@ -146,6 +146,7 @@ func test_a_new_game_lets_them_back_onto_the_fields() -> void:
 func test_the_game_wires_them_up() -> void:
 	var main: Node = load("res://game/main.tscn").instantiate()
 	main.ask_name = false
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = "user://test_villagers.cfg"
 	add_child_autofree(main)
 	await wait_process_frames(2)

@@ -21,6 +21,7 @@ func after_each() -> void:
 func _exploring() -> Node:
 	var main: Node = MAIN.instantiate()
 	main.ask_name = false
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = PATH
 	add_child_autofree(main)
 	await wait_process_frames(2)
@@ -105,6 +106,7 @@ func test_leaving_explore_always_restarts_time() -> void:
 func test_photo_mode_only_opens_from_explore() -> void:
 	var main: Node = MAIN.instantiate()
 	main.ask_name = false
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = PATH
 	add_child_autofree(main)
 	await wait_process_frames(2)

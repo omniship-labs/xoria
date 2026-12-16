@@ -15,6 +15,7 @@ func before_each() -> void:
 			DirAccess.remove_absolute(p)
 	main = MAIN.instantiate()
 	main.ask_name = false # first-open name screen has its own tests
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = SETTINGS
 	main.computer.profile_path = PROFILE
 	add_child_autofree(main)

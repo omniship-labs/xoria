@@ -37,12 +37,15 @@ var player_name := ""
 ## A random id that stays the same for this player, so friends recognise them
 ## and saved nearby games know whose they are. Made on first load.
 var player_id := ""
+## True once How to play has been shown before a first game, so it shows only
+## once on its own. It can still be opened from Settings and the menu.
+var rules_seen := false
 
 ## Where save() writes; tests point it elsewhere.
 var path := DEFAULT_PATH
 
 const KEYS := ["theme", "camera_flight", "reduced_motion", "sound", "music", "vibration", "battery_saver",
-	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id"]
+	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id", "rules_seen"]
 const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule"]
 
 

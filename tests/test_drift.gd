@@ -78,6 +78,7 @@ func test_drift_over_the_whole_board_when_any_land_may_be_played() -> void:
 func test_play_view_drifts_only_on_the_other_side_s_turn() -> void:
 	var main: Node = load("res://game/main.tscn").instantiate()
 	main.ask_name = false
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = "user://test_drift.cfg"
 	add_child_autofree(main)
 	await wait_process_frames(2)

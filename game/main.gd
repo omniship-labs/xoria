@@ -36,6 +36,9 @@ var in_game := false
 ## Ask for the player's name on first open (tests that aren't about it turn
 ## this off before _ready).
 var ask_name := true
+## Show How to play once, before the player's first game (tests that aren't
+## about it turn this off before _ready).
+var ask_rules := true
 ## How this device reaches friends close by (play mode 4): the same Wi-Fi in
 ## the apps, nothing yet in a browser. Tests put a fake link here before _ready.
 var transport: XoriaTransport
@@ -94,12 +97,7 @@ func _ready() -> void:
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.nearby_pressed.connect(open_nearby)
 	screens.new_game.settings = settings
-	screens.new_game.start_pressed.connect(func(first_seat: int) -> void:
-		if screens.new_game.vs_computer:
-			session.set_computer(screens.new_game.level)
-		else:
-			session.set_local()
-		start_game(first_seat, rule_toggles()))
+	screens.new_game.start_pressed.connect(start_from_new_game)
 	screens.menu.resume_pressed.connect(close_menu)
 	screens.menu.restart_pressed.connect(func() -> void:
 		start_game(session.first_seat, session.toggles))
@@ -398,6 +396,22 @@ func _setup_villagers() -> void:
 ## too).
 func rule_toggles() -> Dictionary:
 	return settings.rule_toggles()
+
+
+## Start on New game: against the computer or two people on this device. The
+## first time, How to play comes first, and the game starts when it closes.
+func start_from_new_game(first_seat: int) -> void:
+	if screens.new_game.vs_computer:
+		session.set_computer(screens.new_game.level)
+	else:
+		session.set_local()
+	var toggles := rule_toggles()
+	if ask_rules and not settings.rules_seen:
+		screens.show_first_rules(func() -> void:
+			settings.set_value("rules_seen", true)
+			start_game(first_seat, toggles))
+		return
+	start_game(first_seat, toggles)
 
 
 func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
