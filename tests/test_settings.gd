@@ -302,3 +302,30 @@ func test_settings_screen_saves_a_typed_name() -> void:
 	edit.text_submitted.emit(edit.text)
 	assert_eq(main.settings.player_name, "Mossy Kite", "an empty name keeps the old one")
 	assert_eq(edit.text, "Mossy Kite")
+
+
+func test_battery_saver_saves_and_caps_the_frame_rate() -> void:
+	_main()
+	var scr: XoriaSettingsScreen = main.screens.settings
+	main.screens.show_settings(main.screens.title)
+	assert_false(scr.battery_saver_switch.on, "off by default")
+	assert_eq(Engine.max_fps, 0)
+	scr.battery_saver_switch.on = true
+	scr.battery_saver_switch.toggled.emit(true)
+	assert_true(XoriaSettings.load_from(PATH).battery_saver)
+	assert_eq(Engine.max_fps, 30)
+	scr.battery_saver_switch.toggled.emit(false)
+	assert_eq(Engine.max_fps, 0)
+	Engine.max_fps = 0
+
+
+func test_leaving_the_app_stops_a_game_on_the_menu() -> void:
+	_main()
+	main.start_game(0)
+	assert_null(main.screens.current, "playing")
+	main.on_left_app()
+	assert_eq(main.screens.current, main.screens.menu, "back to find the menu open")
+	main.close_menu()
+	main.screens.show_screen(main.screens.title)
+	main.on_left_app()
+	assert_eq(main.screens.current, main.screens.title, "a menu screen stays as it was")

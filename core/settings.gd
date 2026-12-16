@@ -23,6 +23,9 @@ var sound := 0.8
 var music := 0.55
 ## On phones, a light tap when a mark lands.
 var vibration := true
+## Draw at most 30 frames a second instead of the screen's full rate, to save
+## battery on phones and tablets.
+var battery_saver := false
 ## The rule toggles for new games (Game design, section 1), all off for a
 ## classic game. Named as in XoriaRecord.toggles.
 var most_boards_wins := false
@@ -38,7 +41,7 @@ var player_id := ""
 ## Where save() writes; tests point it elsewhere.
 var path := DEFAULT_PATH
 
-const KEYS := ["theme", "camera_flight", "reduced_motion", "sound", "music", "vibration",
+const KEYS := ["theme", "camera_flight", "reduced_motion", "sound", "music", "vibration", "battery_saver",
 	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id"]
 const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule"]
 
