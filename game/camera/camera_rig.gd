@@ -89,9 +89,8 @@ var _flight_len := 2.0
 ## Level flights (between lands) dip down and fly at eye height; direct flights
 ## (to or from the whole world) rise or drop straight.
 var _level := false
-## How far the level flight rises over the land on its way, sampled evenly
-## over the flight's time (see terrain_lift).
-var _lift := PackedFloat32Array()
+## The way a level flight takes, built when it starts.
+var _path: XoriaFlightPath
 ## Easing out of a skipped flight: from this camera transform, over skip_seconds.
 var _skipping := false
 var _skip_t := 0.0
@@ -299,7 +298,10 @@ func _is_level(from: Dictionary, to: Dictionary) -> bool:
 	var travel: float = (from["target"] as Vector3).distance_to(to["target"])
 	var d0: float = from["distance"]
 	var d1: float = to["distance"]
-	return travel >= 0.5 and maxf(d0, d1) / maxf(minf(d0, d1), 0.01) < 1.3
+	# Both ends are play views: the same slant, and about the same distance
+	# (a land with raised fields sits a little further off).
+	return travel >= 0.5 and absf(float(from["pitch"]) - float(to["pitch"])) < 1.0 \
+		and maxf(d0, d1) / maxf(minf(d0, d1), 0.01) < 2.0
 
 
 func _start_flight(pose: Dictionary) -> void:
@@ -311,10 +313,9 @@ func _start_flight(pose: Dictionary) -> void:
 		arrived.emit()
 		return
 	_level = _is_level(_from, _to)
-	_lift = PackedFloat32Array()
-	if _level and world:
-		_lift = terrain_lift(_from, _to, eye_height, flight_route(_from, _to), world.terrain,
-			terrain_clearance, terrain_radius, terrain_climb)
+	_path = null
+	if _level:
+		_path = flight_path(_from, _to)
 	_flying = true
 	_skipping = false
 	_flight_t = 0.0
@@ -458,221 +459,75 @@ func _end_flight_state() -> void:
 		fade_rect.color.a = 0.0
 
 
-## The drone's path (MJ, 12 Dec): it dips down from above the land just played,
-## turning to face the next land, flies level at eye height so you see the land
-## as the people living there do, then rises over the next land and turns back
-## to the play view, north up. To or from the whole world it rises or
-## drops straight. The path is one smooth curve that slows to a stop exactly
-## on the play view, so nothing snaps on arrival.
+## The drone's flight between two play views (decision 12 Dec, made calm on
+## 16 Dec): it dips from above the land just played, turning toward the next
+## land, flies low so you see the land as the people living there do, rises
+## over whatever stands in its way, and rises into the next play view, north
+## up, at one steady speed that eases in and out (XoriaFlightPath). To or from
+## the whole world it rises or drops straight, easing the same way.
 func _apply_flight(t: float) -> void:
-	var pos: Vector3
-	var pitch_deg := play_pitch
-	var yaw := 0.0
-	if _level:
-		var f := flight_frame(_from, _to, eye_height, t, flight_route(_from, _to), _lift)
-		pos = f["position"]
-		pitch_deg = f["pitch"]
-		yaw = f["yaw"]
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var xf: Transform3D
+	if _level and _path:
+		xf = _path.frame(t)
 	else:
 		var a: Vector3 = M.pose_position(_from["target"], _from["distance"], _from["pitch"])
 		var b: Vector3 = M.pose_position(_to["target"], _to["distance"], _to["pitch"])
-		pos = a.lerp(b, smoothstep(0.0, 1.0, t))
-		pitch_deg = lerpf(_from["pitch"], _to["pitch"], smoothstep(0.0, 1.0, t))
-	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
-	var basis := Basis.from_euler(Vector3(deg_to_rad(pitch_deg), yaw, 0.0))
-	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis, board_xf * pos)
-	var forward := -basis.z
-	target = pos + forward * 10.0
+		var k := ease_travel(t)
+		xf = Transform3D(M.pose_basis(lerpf(_from["pitch"], _to["pitch"], k)), a.lerp(b, k))
+	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * xf.basis,
+		board_xf * xf.origin)
+	target = xf.origin - xf.basis.z * 10.0
 	distance = 10.0
 
 
-## The waypoints of the level part of a flight, at eye height, in board space.
-## Today a straight line between the two lands; once the land models exist, a
-## land can give its own route in and out (along lanes, rivers, over bridges),
-## read from its .glb (see docs/import-format.md). Override or extend here.
-func flight_route(from: Dictionary, to: Dictionary) -> PackedVector3Array:
-	return straight_route(from["target"], to["target"], eye_height)
+## The way of a level flight between two play views, through flight_route,
+## clear of the painted lands.
+func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
+	return XoriaFlightPath.build(from, to, flight_route(from, to),
+		world.terrain if world else null, eye_height, terrain_clearance, terrain_radius,
+		terrain_climb)
 
 
-## A straight level route: from a little past the land just played to a little
-## short of the next land's centre, at eye height.
-static func straight_route(a: Vector3, b: Vector3, eye: float) -> PackedVector3Array:
-	var flat := Vector3(b.x - a.x, 0.0, b.z - a.z)
-	var dir := flat.normalized()
-	var lead := minf(4.0, flat.length() * 0.2)
-	return PackedVector3Array([
-		Vector3(a.x, eye, a.z) + dir * lead,
-		Vector3(b.x, eye, b.z) - dir * lead * 1.5])
+## How much of the flight's time goes to speeding up, and as much to slowing
+## down; in between it moves at one steady speed.
+const EASE_SHARE := 0.3
+const _EASE_STEPS := 256
+static var _ease_table := PackedFloat32Array()
 
 
-## One moment of a level flight, in board space: the camera's position, its
-## pitch in degrees (never above level) and its yaw in radians (0 is north up).
-## Position runs along one smooth curve through the route, at a steady speed
-## that eases in and out to a stop; the turn down to the play view happens on
-## the last fifth. Plain maths, so the tests can check the whole path.
-static func flight_frame(from: Dictionary, to: Dictionary, eye: float, t: float,
-		route: PackedVector3Array = PackedVector3Array(),
-		lift: PackedFloat32Array = PackedFloat32Array()) -> Dictionary:
-	if route.is_empty():
-		route = straight_route(from["target"], to["target"], eye)
-	var pts := PackedVector3Array()
-	pts.append(M.pose_position(from["target"], from["distance"], from["pitch"]))
-	pts.append_array(route)
-	pts.append(M.pose_position(to["target"], to["distance"], to["pitch"]))
-	var times := _knot_times(pts)
-	var pos := _along(pts, times, t)
-	# Over the land the drone looks a little along its climb or descent, so it
-	# looks down onto the land past a pillar rather than into its face.
-	var cruise := -4.0
-	if lift.size() > 1:
-		var h0 := _along(pts, times, t - 0.01)
-		var h1 := _along(pts, times, t + 0.01)
-		var run := Vector2(h1.x - h0.x, h1.z - h0.z).length()
-		var rise := sample_lift(lift, t + 0.01) - sample_lift(lift, t - 0.01)
-		cruise = clampf(-4.0 + rad_to_deg(atan2(rise, maxf(run, 0.01))) * 0.6, -24.0, 0.0)
-	# Rise softly over the low walls between lands, only when flying low.
-	pos.y += wall_lift(pos) * (1.0 - smoothstep(eye + 1.0, eye + 4.0, pos.y))
-	pos.y = maxf(pos.y, 0.5) + sample_lift(lift, t)
-	var b: Vector3 = to["target"]
-	var a: Vector3 = from["target"]
-	var travel_yaw := atan2(-(b.x - a.x), -(b.z - a.z))
-	var pitch := cruise
-	var yaw := travel_yaw
-	if t < 0.25:
-		var k := smoothstep(0.0, 1.0, t / 0.25)
-		pitch = lerpf(from["pitch"], cruise, k)
-		yaw = lerp_angle(0.0, travel_yaw, smoothstep(0.0, 0.7, t / 0.25))
-	elif t > 0.78:
-		var k := smoothstep(0.0, 1.0, (t - 0.78) / 0.22)
-		pitch = lerpf(cruise, to["pitch"], k)
-		yaw = lerp_angle(travel_yaw, 0.0, smoothstep(0.25, 1.0, k))
-	return {"position": pos, "pitch": minf(pitch, 0.0), "yaw": yaw}
+## How far along its way (0 to 1) a flight is at time t (0 to 1): it speeds
+## up gently, holds one steady speed, and slows gently to a stop, with no jerk
+## at either end. Speed is smoothstep up over the first EASE_SHARE of the time
+## and down over the last, integrated.
+static func ease_travel(t: float) -> float:
+	if _ease_table.is_empty():
+		var acc := PackedFloat32Array()
+		acc.resize(_EASE_STEPS + 1)
+		acc[0] = 0.0
+		var total := 0.0
+		for i in _EASE_STEPS:
+			var u := (i + 0.5) / _EASE_STEPS
+			total += smoothstep(0.0, EASE_SHARE, u) * smoothstep(0.0, EASE_SHARE, 1.0 - u)
+			acc[i + 1] = total
+		for i in acc.size():
+			acc[i] /= total
+		_ease_table = acc
+	var x := clampf(t, 0.0, 1.0) * _EASE_STEPS
+	var i := mini(floori(x), _EASE_STEPS - 1)
+	var f := x - i
+	var a := _ease_table[i]
+	var b := _ease_table[i + 1]
+	return lerpf(a, b, f)
 
 
-## How many points along a flight terrain_lift looks at.
-const LIFT_SAMPLES := 120
-
-
-## How far the drone must rise above its level path at each moment of a flight
-## (LIFT_SAMPLES + 1 values, evenly over its time) to stay `clearance` above
-## the land under it (`terrain`, an XoriaTerrainHeights): over a pillar, a
-## ridge or a tall tree. It climbs at most `climb` metres per metre flown, so
-## it rises before the obstacle and glides back down to eye height after it,
-## and it is 0 where the path is already high enough (the dip and the rise at
-## the ends), so the flight still starts and ends on the play views.
-static func terrain_lift(from: Dictionary, to: Dictionary, eye: float, route: PackedVector3Array,
-		terrain: XoriaTerrainHeights, clearance: float = 1.2, radius: float = 1.0,
-		climb: float = 0.3) -> PackedFloat32Array:
-	var n := LIFT_SAMPLES + 1
-	var lift := PackedFloat32Array()
-	lift.resize(n)
-	lift.fill(0.0)
-	if terrain == null:
-		return lift
-	var base := PackedVector3Array()
-	var along := PackedFloat32Array()
-	var floor_y := PackedFloat32Array()
-	base.resize(n)
-	along.resize(n)
-	floor_y.resize(n)
-	var need := false
-	for i in n:
-		var p: Vector3 = flight_frame(from, to, eye, float(i) / LIFT_SAMPLES, route)["position"]
-		base[i] = p
-		along[i] = 0.0 if i == 0 else along[i - 1] + Vector2(p.x - base[i - 1].x, p.z - base[i - 1].z).length()
-		floor_y[i] = terrain.highest_near(p.x, p.z, radius) + clearance
-		need = need or floor_y[i] > p.y
-	if not need:
-		return lift
-	# The lowest the drone may fly at each point: over every obstacle, with
-	# slopes that start climbing early enough (a cone round each one).
-	var safe := PackedFloat32Array()
-	safe.resize(n)
-	for i in n:
-		var h := 0.0
-		for j in n:
-			h = maxf(h, floor_y[j] - climb * absf(along[i] - along[j]))
-		safe[i] = h
-	# Round off the cones' corners, never dipping below a floor.
-	for pass_i in 4:
-		var soft := safe.duplicate()
-		for i in range(1, n - 1):
-			soft[i] = maxf(floor_y[i], (safe[i - 1] + 2.0 * safe[i] + safe[i + 1]) * 0.25)
-		safe = soft
-	for i in n:
-		lift[i] = maxf(0.0, safe[i] - base[i].y)
-	lift[0] = 0.0
-	lift[n - 1] = 0.0
-	return lift
-
-
-## The lift at time t, between the samples.
-static func sample_lift(lift: PackedFloat32Array, t: float) -> float:
-	if lift.size() < 2:
-		return 0.0
-	var x := clampf(t, 0.0, 1.0) * (lift.size() - 1)
-	var i := mini(floori(x), lift.size() - 2)
-	return lerpf(lift[i], lift[i + 1], x - i)
-
-
-## When the drone reaches each point (0 to 1): the dip down takes the first
-## quarter, the rise and turn down the last fifth, and the level part shares
-## the time between by distance, so it flies at a steady speed.
-static func _knot_times(pts: PackedVector3Array) -> PackedFloat32Array:
-	var n := pts.size()
-	var times := PackedFloat32Array()
-	times.resize(n)
-	times[0] = 0.0
-	times[n - 1] = 1.0
-	var level := 0.0
-	for i in range(1, n - 2):
-		level += pts[i].distance_to(pts[i + 1])
-	var at := 0.0
-	times[1] = 0.25
-	for i in range(1, n - 2):
-		at += pts[i].distance_to(pts[i + 1])
-		times[i + 1] = lerpf(0.25, 0.8, at / maxf(level, 0.001))
-	return times
-
-
-## The point at time t on a smooth curve through pts, reached at the given
-## times. Hermite pieces with velocities per unit of time, so the speed carries
-## on smoothly from one piece to the next; it starts and ends at rest, so the
-## drone eases off and glides to a stop. Level at the inner points, so it
-## doesn't sink below eye height after the dip or bob up before the rise.
-static func _along(pts: PackedVector3Array, times: PackedFloat32Array, t: float) -> Vector3:
-	var n := pts.size()
-	t = clampf(t, 0.0, 1.0)
-	var i := 0
-	while i < n - 2 and t > times[i + 1]:
-		i += 1
-	var dt := maxf(times[i + 1] - times[i], 0.0001)
-	var tau := clampf((t - times[i]) / dt, 0.0, 1.0)
-	var m0 := _velocity(pts, times, i) * dt
-	var m1 := _velocity(pts, times, i + 1) * dt
-	var h := tau * tau
-	var c := h * tau
-	return pts[i] * (2 * c - 3 * h + 1) + m0 * (c - 2 * h + tau) \
-		+ pts[i + 1] * (-2 * c + 3 * h) + m1 * (c - h)
-
-
-static func _velocity(pts: PackedVector3Array, times: PackedFloat32Array, i: int) -> Vector3:
-	var n := pts.size()
-	if i == 0 or i == n - 1:
-		return Vector3.ZERO
-	var v := ((pts[i] - pts[i - 1]) / maxf(times[i] - times[i - 1], 0.0001)
-		+ (pts[i + 1] - pts[i]) / maxf(times[i + 1] - times[i], 0.0001)) * 0.5
-	v.y = 0.0
-	return v
-
-
-## A soft rise over the low walls along the land borders (x or z at -6 or 6).
-static func wall_lift(p: Vector3) -> float:
-	var lift := 0.0
-	for edge in [-6.0, 6.0]:
-		for d in [absf(p.x - edge), absf(p.z - edge)]:
-			lift = maxf(lift, 0.6 * (1.0 - smoothstep(0.0, 2.5, d)))
-	return lift
+## The ground waypoints of a level flight between the two play views' spots,
+## in flying order, in board space (only x and z count). Empty today: a
+## straight track from one view to the next. Once lands give their own routes
+## in and out (along lanes, rivers, over bridges; see docs/import-format.md),
+## they go here and the drone follows a smooth curve through them.
+func flight_route(_from: Dictionary, _to: Dictionary) -> PackedVector3Array:
+	return PackedVector3Array()
 
 
 func _fade_to(pose: Dictionary) -> void:
