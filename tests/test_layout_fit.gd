@@ -62,3 +62,35 @@ func test_iphone_duo() -> void:
 	assert_gt(inner.base.x, 390, "open: the big-screen layout")
 	assert_eq(F.pick(Vector2(1398, 2034), 1.0 / 3.0).base, Vector2i(390, 700), "closed: the phone layout")
 	assert_false(F.pick(Vector2(2670, 1878), 1.0 / 3.0).portrait, "open and turned: wide")
+
+
+func test_no_safe_area_means_no_insets() -> void:
+	var win := Rect2(0, 0, 1179, 2556)
+	assert_eq(F.safe_insets(win, win, 3.0), Vector4.ZERO)
+	assert_eq(F.safe_insets(win, Rect2(), 3.0), Vector4.ZERO, "a missing safe area is ignored")
+
+
+func test_notch_and_home_bar_in_portrait() -> void:
+	# iPhone 15: 59 pt at the top (Dynamic Island), 34 pt home bar, 3 px per pt.
+	var win := Rect2(0, 0, 1179, 2556)
+	var safe := Rect2(0, 177, 1179, 2556 - 177 - 102)
+	var base: Vector2i = F.pick(win.size, PHONE).base
+	var insets := F.safe_insets(win, safe, F.ui_scale(win.size, base))
+	assert_eq(insets.x, 0.0)
+	assert_eq(insets.z, 0.0)
+	assert_almost_eq(insets.y, 177.0 / (1179.0 / 390.0), 0.01, "top inset in UI pixels")
+	assert_gt(insets.w, 0.0, "home bar")
+
+
+func test_notch_on_the_side_in_landscape() -> void:
+	var win := Rect2(0, 0, 2556, 1179)
+	var safe := Rect2(177, 0, 2556 - 354, 1179 - 63)
+	var insets := F.safe_insets(win, safe, F.ui_scale(win.size, Vector2i(1280, 720)))
+	assert_gt(insets.x, 0.0)
+	assert_almost_eq(insets.x, insets.z, 0.01, "both sides, so the layout stays centred")
+	assert_eq(insets.y, 0.0)
+
+
+func test_ui_scale_follows_the_tighter_side() -> void:
+	assert_almost_eq(F.ui_scale(Vector2(2560, 1440), Vector2i(1280, 720)), 2.0, 0.001)
+	assert_almost_eq(F.ui_scale(Vector2(2556, 1179), Vector2i(1280, 720)), 1179.0 / 720.0, 0.001)
