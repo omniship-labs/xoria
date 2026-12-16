@@ -597,8 +597,9 @@ def peak(sh, x, y, height, radius, seed):
 
 
 rim_peaks = Shape()
-for x, y, h, rr, seed in ((-10.8, 10.8, 5.2, 2.5, 11), (-7.4, 11.4, 6.8, 2.9, 12), (-3.6, 11.9, 5.4, 2.5, 13),
-                          (0.2, 11.3, 7.4, 2.9, 14), (3.0, 11.9, 6.0, 2.4, 15)):
+# As tall as the snowy ridge's peaks next door, so the north rim reads as one range (#202).
+for x, y, h, rr, seed in ((-10.8, 10.8, 8.0, 3.0, 11), (-7.4, 11.4, 9.8, 3.4, 12), (-3.6, 11.9, 8.2, 3.0, 13),
+                          (0.2, 11.3, 10.8, 3.4, 14), (3.0, 11.9, 9.0, 2.9, 15)):
     peak(rim_peaks, x, y, h, rr, seed)
 place("peaks", rim_peaks.mesh("peaks"))
 

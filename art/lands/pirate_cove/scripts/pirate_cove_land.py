@@ -547,13 +547,14 @@ def ship(name, at, heading, length, masts=1, sails="furled", heel=0.0, beached=F
     return s
 
 
-# Two traders moored either side of the pier, and one under sail further out.
-ship("ship_north", (10.2, 1.55, WATER_Z + 0.1), 182, 3.6, masts=2)
-ship("ship_south", (9.4, -1.55, WATER_Z + 0.1), -4, 3.2, masts=1, paint=PAINT_RED)
-ship("ship_sailing", (15.0, -3.4, WATER_Z + 0.1), 150, 3.4, masts=2, sails="set", heel=-6)
+# Two traders moored either side of the pier, and one under sail further out. Sized to the
+# shared scale (#202): 5 to 6 m long, with masts 4.5 to 6 m.
+ship("ship_north", (10.2, 1.95, WATER_Z + 0.1), 182, 5.6, masts=2)
+ship("ship_south", (9.4, -1.85, WATER_Z + 0.1), -4, 5.0, masts=1, paint=PAINT_RED)
+ship("ship_sailing", (14.0, -3.6, WATER_Z + 0.1), 150, 5.4, masts=2, sails="set", heel=-6)
 moor = Shape()
-for a, b in (((8.0, 0.55, 0.42), (9.0, 1.25, 0.45)), ((12.3, 0.55, 0.42), (11.6, 1.3, 0.45)),
-             ((8.0, -0.55, 0.42), (8.6, -1.25, 0.4)), ((10.0, -0.55, 0.42), (10.6, -1.2, 0.4))):
+for a, b in (((8.0, 0.55, 0.42), (8.9, 1.25, 0.62)), ((12.3, 0.55, 0.42), (11.7, 1.25, 0.62)),
+             ((8.0, -0.55, 0.42), (8.4, -1.2, 0.55)), ((10.0, -0.55, 0.42), (10.6, -1.2, 0.55))):
     mid = (Vector(a) + Vector(b)) / 2 - Vector((0, 0, 0.12))
     tube(moor, a, mid, 0.02, 0.02, 4, ROPE, WHITE)
     tube(moor, mid, b, 0.02, 0.02, 4, ROPE, WHITE)
