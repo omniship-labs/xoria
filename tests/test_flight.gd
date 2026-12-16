@@ -78,24 +78,74 @@ func test_flight_dips_down_and_flies_level_at_eye_height() -> void:
 	rig.advance_flight(rig._flight_len * 0.5)
 	var mid := rig.camera.global_position
 	var forward := -rig.camera.global_transform.basis.z
-	assert_lt(mid.y, 4.0, "low over the ground mid-flight")
+	var ground := world.terrain.highest_near(mid.x, mid.z, rig.terrain_radius)
+	assert_lt(mid.y - ground, rig.eye_height + 2.0, "low over the land mid-flight")
 	assert_lt(mid.y, start.y, "below the play height")
 	assert_true(mid.x > -12 and mid.x < 12, "and between the lands")
-	assert_lt(absf(forward.y), 0.15, "looking about level, at the view")
-	assert_gt(forward.dot(Vector3(1, 0, 1).normalized()), 0.9, "facing the next land")
+	assert_true(forward.y < 0.0 and forward.y > -0.25, "looking a little down, at the view")
+	assert_gt(forward.dot(Vector3(1, 0, 1).normalized()), 0.6, "turned toward the next land")
 
 
-func test_level_flight_never_below_the_floor_or_looking_up() -> void:
-	for pair in [[0, 8], [3, 4], [2, 6], [7, 1]]:
-		var from: Dictionary = rig.land_pose(pair[0])
-		var to: Dictionary = rig.land_pose(pair[1])
+func test_level_flight_never_below_the_floor_looking_up_or_rolling() -> void:
+	for pair in [[0, 8], [3, 4], [2, 6], [7, 1], [1, 7], [4, 1]]:
+		var path := XoriaFlightPath.build(rig.land_pose(pair[0]), rig.land_pose(pair[1]),
+			PackedVector3Array(), null, rig.eye_height)
 		for i in 101:
-			var f := XoriaCameraRig.flight_frame(from, to, rig.eye_height, i / 100.0)
-			assert_true(f["position"].y >= 0.5, "above the floor")
-			if i >= 30 and i <= 70:
-				assert_true(f["position"].y >= rig.eye_height - 0.05, "at eye height mid-flight")
-				assert_true(f["position"].y <= rig.eye_height + 1.0, "not above it either")
-			assert_true(f["pitch"] <= 0.0, "never looks past level")
+			var xf := path.frame(i / 100.0)
+			assert_true(xf.origin.y >= 0.5, "above the floor %s" % str(pair))
+			if i >= 45 and i <= 55:
+				if pair == [0, 8]:
+					assert_almost_eq(xf.origin.y, rig.eye_height, 0.05, "at eye height mid-flight")
+				else:
+					# A short hop doesn't dive all the way down.
+					assert_lt(xf.origin.y, path.points[0].y - 2.0, "well down mid-flight %s" % str(pair))
+			assert_true(-xf.basis.z.y <= 0.0, "never looks past level %s" % str(pair))
+			assert_almost_eq(xf.basis.x.y, 0.0, 0.001, "never rolls %s" % str(pair))
+
+
+## Decision (16 Dec): a calm flight. Over every flight between lands the drone
+## keeps one steady speed once under way, never jolts up, down or sideways,
+## and turns its view smoothly; it never doubles back on itself.
+func test_every_flight_is_calm() -> void:
+	var dt := 1.0 / 60.0
+	for a in 9:
+		for b in 9:
+			if a == b:
+				continue
+			rig.view_land(a, true)
+			rig.view_land(b)
+			var xfs: Array[Transform3D] = [rig.camera.global_transform]
+			var times: Array[float] = [0.0]
+			while rig.is_flying():
+				rig.advance_flight(dt)
+				xfs.append(rig.camera.global_transform)
+				times.append(rig._flight_t)
+			var way := xfs[xfs.size() - 1].origin - xfs[0].origin
+			way.y = 0.0
+			var low_speed := INF
+			var high_speed := 0.0
+			var worst_acc := 0.0
+			var worst_turn_acc := 0.0
+			var backwards := false
+			for i in range(2, xfs.size()):
+				var v1 := (xfs[i].origin - xfs[i - 1].origin) / dt
+				var v0 := (xfs[i - 1].origin - xfs[i - 2].origin) / dt
+				worst_acc = maxf(worst_acc, (v1 - v0).length() / dt)
+				var r1 := xfs[i - 1].basis.get_rotation_quaternion().angle_to(
+					xfs[i].basis.get_rotation_quaternion())
+				var r0 := xfs[i - 2].basis.get_rotation_quaternion().angle_to(
+					xfs[i - 1].basis.get_rotation_quaternion())
+				worst_turn_acc = maxf(worst_turn_acc, absf(r1 - r0) / (dt * dt))
+				if times[i] > 0.35 and times[i] < 0.65:
+					low_speed = minf(low_speed, v1.length())
+					high_speed = maxf(high_speed, v1.length())
+				if Vector3(v1.x, 0.0, v1.z).dot(way) < -0.01:
+					backwards = true
+			var pair := "%d to %d" % [a, b]
+			assert_lt(high_speed / low_speed, 1.02, "one steady speed, %s" % pair)
+			assert_lt(worst_acc, 80.0, "no jolts, %s" % pair)
+			assert_lt(worst_turn_acc, 20.0, "smooth turns, %s" % pair)
+			assert_false(backwards, "never doubles back, %s" % pair)
 
 
 ## Decision (12 Dec): no choppy landing at the end of a flight. The last frames must
@@ -126,10 +176,16 @@ func test_arrival_glides_into_the_play_view() -> void:
 
 
 func test_the_level_route_is_one_interface() -> void:
-	var route := rig.flight_route(rig.land_pose(3), rig.land_pose(5))
-	assert_eq(route.size(), 2, "straight today: in and out of the level part")
-	for p in route:
-		assert_almost_eq(p.y, rig.eye_height, 0.001)
+	var from := rig.land_pose(3)
+	var to := rig.land_pose(5)
+	assert_eq(rig.flight_route(from, to).size(), 0, "straight today, view to view")
+	# A land's own route: the drone follows a smooth curve through it.
+	var via := Vector3(0.0, rig.eye_height, 24.0)
+	var path := XoriaFlightPath.build(from, to, PackedVector3Array([via]), null, rig.eye_height)
+	var nearest := INF
+	for p in path.points:
+		nearest = minf(nearest, Vector2(p.x, p.z).distance_to(Vector2(via.x, via.z)))
+	assert_lt(nearest, 0.2, "through the waypoint")
 
 
 func test_corner_to_corner_takes_longer_than_neighbours() -> void:
