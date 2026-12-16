@@ -1,4 +1,5 @@
-# Nightly: the daily desktop test build, as a GitHub prerelease.
+# Nightly: the daily test build, as a GitHub prerelease, and on TestFlight
+# when the App Store Connect secrets are set (testflight.yml).
 #
 # Runs at 03:00 UTC (skipped when main hasn't changed since the last
 # successful nightly) or on demand from the Actions tab. Each run gets its own
@@ -72,6 +73,15 @@ jobs:
       version: ${{ needs.stamp.outputs.version }}
       targets: all
       retention-days: 3
+    secrets: inherit
+
+  testflight:
+    needs: [stamp, build]
+    if: needs.stamp.outputs.should_run != 'false'
+    uses: ./.github/workflows/testflight.yml
+    with:
+      artifact: xoria-nightly
+      environment: nightly
     secrets: inherit
 
   publish:
