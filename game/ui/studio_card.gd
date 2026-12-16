@@ -1,12 +1,13 @@
 class_name XoriaStudioCard
 extends Control
 ## The studio card that opens the game, on the white blanket of cloud before
-## it parts: the OmniShip Labs glyph, the name in Space Grotesk with "Labs"
-## in the studio's orange, and "presents" under it. The glyph comes from
-## design-beacon (omniship-labs/design-beacon, pinned commit, see
+## it parts: the OmniShip Labs app icon (the sailboat on a navy rounded
+## square), the name in Space Grotesk with "Labs" in the studio's orange,
+## and "presents" under it. The icon comes from design-beacon
+## (omniship-labs/design-beacon, pinned commit, see
 ## LICENSING.md); ink colours are design-beacon's too.
 
-const GLYPH := preload("res://assets/ui/studio/omniship-glyph.svg")
+const MARK := preload("res://assets/ui/studio/omniship-mark.svg")
 const FONT := preload("res://assets/ui/fonts/SpaceGrotesk-Variable.ttf")
 const INK := Color("0e1726")
 const ORANGE := Color("f24e1e")
@@ -22,15 +23,15 @@ func _init() -> void:
 	col.add_theme_constant_override("separation", 6)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
-	var glyph := TextureRect.new()
-	glyph.name = "Glyph"
-	glyph.texture = GLYPH
-	glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	glyph.custom_minimum_size = Vector2(120, 120)
-	glyph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(glyph)
+	var mark := TextureRect.new()
+	mark.name = "Mark"
+	mark.texture = MARK
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.custom_minimum_size = Vector2(110, 118)
+	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(mark)
 	var name_label := RichTextLabel.new()
 	name_label.name = "Name"
 	name_label.bbcode_enabled = true

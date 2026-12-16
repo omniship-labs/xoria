@@ -122,6 +122,11 @@ func test_the_boot_splash_is_the_studio_card() -> void:
 	var path: String = ProjectSettings.get_setting("application/boot_splash/image")
 	assert_eq(path, "res://assets/ui/studio/boot-splash.png")
 	assert_true(FileAccess.file_exists(path))
+	# Drawn as the whole game screen at twice its size and scaled to fit the
+	# window, so it stays sharp on high-density screens.
+	var splash: Texture2D = load(path)
+	assert_eq(splash.get_size(), Vector2(2560, 1440))
+	assert_eq(int(ProjectSettings.get_setting("application/boot_splash/stretch_mode")), 1)
 	# The same light grey as the blanket of cloud the card then sits on.
 	var bg: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
 	assert_gt(bg.v, 0.85)
