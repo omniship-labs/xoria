@@ -62,8 +62,6 @@ func _init() -> void:
 	photo_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	photo_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	photo_button.pressed.connect(func() -> void: photo_pressed.emit())
-	# Photo mode comes in its own change (issue #48).
-	photo_button.visible = false
 	_bottom.add_child(photo_button)
 
 	_touch = DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")

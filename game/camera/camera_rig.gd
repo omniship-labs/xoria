@@ -381,7 +381,20 @@ func _final_transform() -> Transform3D:
 
 func _process(delta: float) -> void:
 	advance_flight(delta)
-	advance_free(delta)
+	# The drone keeps real time, so it still flies while photo mode has the
+	# world paused (time scale 0).
+	advance_free(_real_delta())
+
+
+var _last_usec := 0
+
+
+## Seconds since the last frame, whatever the time scale (at most 0.1 s).
+func _real_delta() -> float:
+	var now := Time.get_ticks_usec()
+	var d := 0.0 if _last_usec == 0 else float(now - _last_usec) / 1e6
+	_last_usec = now
+	return minf(d, 0.1)
 
 
 # --- Free flight (Explore) ---------------------------------------------------
