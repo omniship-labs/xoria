@@ -11,13 +11,14 @@ Every screen, what it holds, how players move between them, and the states each 
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
 | Menu | Resume, Restart, Rules, Settings, Leave game | Menu |
+| How to play | The rules in five short illustrated steps, Back and Next. Shown on its own once, before the first game, with Skip and Play | None yet: built in the menus' glass style |
 | Game over | The winning line of lands, the scoreboard against this opponent, Rematch, Replay, Menu | Game over, with a draw and a player leaving |
 | First open | What should friends call you?, a playful default name, shuffle, Play | Phone: first open, your name |
 | A friend nearby | Friends nearby by name with Play; Your games with Continue or Away; Can't find them? | Phone: a friend nearby; A friend nearby: tap, play |
 | A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
 | Can't find them? | Your code and QR code; their code and Scan | Phone: can't find them? |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
-| Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
+| Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
 | Replay | Step through a finished game | Later |
 
 ## How players move between screens
@@ -70,7 +71,7 @@ Every screen, what it holds, how players move between them, and the states each 
 
 ## Words on screen
 
-Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The Rules screen in the menu shows the rules in five short illustrated steps. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
+Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The How to play screen shows the rules in five short illustrated steps. It shows on its own once, the first time a player starts a game from New game, where Skip or Play at the end starts the game; after that it opens from Rules in the menu and from Settings. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
 
 ## Accessibility
 
