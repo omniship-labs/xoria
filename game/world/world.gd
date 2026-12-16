@@ -305,6 +305,9 @@ func _add_painted_land(land: int) -> void:
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
 	lands.add_child(node)
+	var lights := XoriaLandNight.make(XoriaLandArt.LANDS[land])
+	if lights:
+		node.add_child(lights)
 	fields.read_land(land, node, lands.transform * node.transform)
 	_find_rafts(land, node)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
