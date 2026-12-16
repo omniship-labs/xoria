@@ -43,6 +43,9 @@ var _fov_tween: Tween
 var extra_bottom_px := 0.0
 ## The same along the top, such as Game over's headline.
 var extra_top_px := 0.0
+## Room under a half-open fold (tabletop), UI pixels: the world sits above
+## the fold, and the controls below it leave the top free.
+var fold_bottom_px := 0.0
 
 @onready var camera: Camera3D = $Camera3D
 @onready var fade_rect: ColorRect = $Fade/Rect
@@ -115,6 +118,8 @@ func aspect() -> float:
 func bottom_share() -> float:
 	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
 	var band := portrait_bottom_px if aspect() < 0.8 else landscape_controls_px
+	if fold_bottom_px > 0.0:
+		return clampf(fold_bottom_px / maxf(h, 1.0), 0.0, 0.6)
 	return clampf(maxf(band, extra_bottom_px) / maxf(h, 1.0), 0.0, 0.5)
 
 
@@ -122,6 +127,8 @@ func bottom_share() -> float:
 func top_share() -> float:
 	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
 	var band := portrait_top_px if aspect() < 0.8 else top_controls_px
+	if fold_bottom_px > 0.0:
+		return 0.04
 	return clampf(maxf(band, extra_top_px) / maxf(h, 1.0), 0.0, 0.4)
 
 
@@ -604,6 +611,11 @@ func _apply() -> void:
 	# Keep near/far sensible if a headset build scales the board.
 	camera.near = 0.3 * s
 	camera.far = 800.0 * s
+
+
+## Reframes the current view, such as when a fold opens or closes.
+func reframe() -> void:
+	_on_resize()
 
 
 func _on_resize() -> void:

@@ -96,3 +96,51 @@ static func device_safe_insets_px() -> Vector4:
 		return Vector4.ZERO
 	var win := Rect2(Vector2(DisplayServer.window_get_position()), Vector2(DisplayServer.window_get_size()))
 	return safe_insets(win, Rect2(DisplayServer.get_display_safe_area()), 1.0)
+
+
+## Where a fold or hinge puts the UI and the world (Surface Duo spanned,
+## book foldables, iPhone Duo and flip phones half open). win and fold are in
+## screen pixels; fold is empty when there is none.
+##
+## - A fold across the screen, half open (tabletop): the world sits above the
+##   fold and every screen and the in-game bar sit below it.
+## - A fold down the screen with a real gap (two screens), or half open like a
+##   book: the UI keeps to the wider side, clear of the fold.
+## - A flat crease does nothing.
+##
+## Returns {"insets": Vector4 (left, top, right, bottom, screen pixels) to add
+## to the safe area, "world_bottom": screen pixels kept free under the world}.
+static func fold_layout(win: Vector2, fold: Rect2, half_open: bool) -> Dictionary:
+	var none := {"insets": Vector4.ZERO, "world_bottom": 0.0}
+	if fold.size.x <= 0.0 and fold.size.y <= 0.0:
+		return none
+	var across := fold.size.x >= fold.size.y
+	if across:
+		if not half_open:
+			return none
+		return {"insets": Vector4(0, fold.end.y, 0, 0), "world_bottom": win.y - fold.position.y}
+	if not half_open and fold.size.x <= 0.0:
+		return none
+	var left := fold.position.x
+	var right := win.x - fold.end.x
+	if left >= right:
+		return {"insets": Vector4(0, 0, win.x - fold.position.x, 0), "world_bottom": 0.0}
+	return {"insets": Vector4(fold.end.x, 0, 0, 0), "world_bottom": 0.0}
+
+
+## The fold for this device, in screen pixels, and whether it is half open:
+## from the XoriaFold plugin where the app has one (Android), or a
+## --fold=<x>,<y>,<w>,<h>[,half] user argument for testing. None elsewhere.
+static func device_fold() -> Dictionary:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--fold="):
+			var p := arg.trim_prefix("--fold=").split(",")
+			if p.size() >= 4:
+				return {"rect": Rect2(p[0].to_float(), p[1].to_float(), p[2].to_float(), p[3].to_float()),
+					"half_open": p.size() > 4 and p[4] == "half"}
+	if Engine.has_singleton("XoriaFold"):
+		var plugin := Engine.get_singleton("XoriaFold")
+		var r: Array = plugin.call("fold_rect")
+		if r.size() == 4:
+			return {"rect": Rect2(r[0], r[1], r[2], r[3]), "half_open": bool(plugin.call("is_half_open"))}
+	return {"rect": Rect2(), "half_open": false}
