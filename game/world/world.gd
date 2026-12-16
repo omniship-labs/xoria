@@ -628,15 +628,40 @@ func _fade_props_to(goal: Dictionary, instant: bool) -> void:
 
 
 ## Fades one prop: swaying plants dither out in their own shader (the fade
-## instance uniform in land_sway.gdshader), plain materials through the
-## engine's own transparency.
+## uniform in land_sway.gdshader), plain materials through the engine's own
+## transparency. A shader that fades gets a copy of its material for this prop
+## while it is faded, and the shared one back once it is solid again.
 func _set_fade(n: GeometryInstance3D, v: float) -> void:
 	if v <= 0.0:
 		_faded.erase(n)
 	else:
 		_faded[n] = v
-	n.set_instance_shader_parameter("fade", v)
+	var mi := n as MeshInstance3D
+	if mi and mi.mesh:
+		for i in mi.mesh.get_surface_count():
+			var own := mi.get_surface_override_material(i) as ShaderMaterial
+			if own and own.has_meta(&"xoria_fade_copy"):
+				if v <= 0.0:
+					mi.set_surface_override_material(i, null)
+				else:
+					own.set_shader_parameter("fade", v)
+			elif v > 0.0 and own == null:
+				var shared := mi.get_active_material(i) as ShaderMaterial
+				if shared and _shader_fades(shared.shader):
+					var copy := shared.duplicate() as ShaderMaterial
+					copy.set_meta(&"xoria_fade_copy", true)
+					copy.set_shader_parameter("fade", v)
+					mi.set_surface_override_material(i, copy)
 	n.transparency = v
+
+
+static func _shader_fades(shader: Shader) -> bool:
+	if shader == null:
+		return false
+	for u in shader.get_shader_uniform_list():
+		if u["name"] == "fade":
+			return true
+	return false
 
 
 func set_reduced_motion(on: bool) -> void:
