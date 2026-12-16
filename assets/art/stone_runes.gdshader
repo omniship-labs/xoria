@@ -16,8 +16,11 @@ uniform vec3 ember : source_color = vec3(0.55, 0.22, 0.4);
 instance uniform float wake = 0.0;
 instance uniform float pulse = 0.0;
 // How far the game has faded this stone out of the way of the fields in play
-// (0 solid, 1 gone), as a dither so it stays in the opaque pass.
-instance uniform float fade = 0.0;
+// (0 solid, 1 gone), as a dither so it stays in the opaque pass. A plain
+// uniform: an instance uniform takes a slot per instance in a buffer that
+// browsers cap at 4096, fewer than the lands' props. A faded prop gets its
+// own copy of the material instead (world.gd).
+uniform float fade = 0.0;
 
 void fragment() {
 	if (fade > 0.0 && !IN_SHADOW_PASS) {

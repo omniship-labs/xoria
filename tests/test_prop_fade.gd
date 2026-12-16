@@ -61,6 +61,39 @@ func test_the_old_pine_fades_in_its_lands_play_view_and_comes_back() -> void:
 	assert_eq(world.faded_props().size(), 0)
 
 
+## The fade is a plain material uniform: a faded prop dithers through its own
+## copy of the material and goes back to the shared one, so the lands' many
+## props take no slots in the instance uniform buffer browsers cap at 4096.
+func test_a_faded_plant_fades_through_its_own_material_and_gives_it_back() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var rig: XoriaCameraRig = preload("res://game/camera/camera_rig.tscn").instantiate()
+	rig.world = world
+	add_child_autofree(rig)
+	# The steeper slant, where the Old Pine stands in front of two fields.
+	rig.play_pitch = -60.0
+	world.fade_props_for(0, rig.land_pose(0), true)
+	var swapped := 0
+	for n in world.faded_props():
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var own := mi.get_surface_override_material(i) as ShaderMaterial
+			if own:
+				swapped += 1
+				assert_gt(float(own.get_shader_parameter("fade")), 0.0, "the copy carries the fade")
+				assert_ne(own, mi.mesh.surface_get_material(i), "not the material the land shares")
+	assert_gt(swapped, 0, "a swaying plant in the way got its own material")
+	var faded := world.faded_props()
+	world.clear_prop_fade(true)
+	for n in faded:
+		var mi := n as MeshInstance3D
+		if mi:
+			for i in mi.mesh.get_surface_count():
+				assert_null(mi.get_surface_override_material(i), "solid again on the shared material")
+
+
 func test_nothing_on_a_land_fades_in_another_lands_far_view() -> void:
 	var world: XoriaWorld = WORLD.instantiate()
 	add_child_autofree(world)
