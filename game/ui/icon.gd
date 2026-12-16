@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA }
 
 var kind := CROSS:
 	set(v):
@@ -92,6 +92,14 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			for y in [-0.6, 0.0, 0.6]:
 				draw_circle(c + Vector2(-r * 0.85, y * r), w * 0.6, col)
 				_cap_line(c + Vector2(-r * 0.4, y * r), c + Vector2(r, y * r), col, w)
+		CAMERA:
+			# A camera body with a raised top and a round lens.
+			var body := [c + Vector2(-r, -r * 0.45), c + Vector2(-r * 0.42, -r * 0.45),
+				c + Vector2(-r * 0.25, -r * 0.75), c + Vector2(r * 0.25, -r * 0.75),
+				c + Vector2(r * 0.42, -r * 0.45), c + Vector2(r, -r * 0.45),
+				c + Vector2(r, r * 0.75), c + Vector2(-r, r * 0.75), c + Vector2(-r, -r * 0.45)]
+			draw_polyline(PackedVector2Array(body), col, w, true)
+			draw_arc(c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w, true)
 		SHUFFLE:
 			# Two arrows passing each other: another name.
 			for sgn in [-1.0, 1.0]:

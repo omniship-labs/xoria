@@ -86,17 +86,17 @@ const MORNING := {
 }
 const NIGHT := {
 	"light_rotation": Vector3(-40.0, -140.0, 0.0),
-	"light_colour": Color(0.6, 0.71, 1.0),
-	"light_energy": 0.65,
-	"sky_top": Color(0.025, 0.04, 0.1),
-	"sky_horizon": Color(0.13, 0.16, 0.28),
-	"ground_horizon": Color(0.12, 0.15, 0.27),
-	"ground_bottom": Color(0.05, 0.07, 0.14),
-	"ambient": Color(0.45, 0.53, 0.78),
-	"ambient_energy": 0.5,
-	"fog": Color(0.1, 0.13, 0.23),
-	"cloud": Color(0.36, 0.42, 0.6),
-	"cloud_shade": Color(0.08, 0.1, 0.18),
+	"light_colour": Color(0.7, 0.79, 1.0),
+	"light_energy": 1.0,
+	"sky_top": Color(0.06, 0.09, 0.2),
+	"sky_horizon": Color(0.24, 0.29, 0.46),
+	"ground_horizon": Color(0.22, 0.27, 0.44),
+	"ground_bottom": Color(0.1, 0.13, 0.24),
+	"ambient": Color(0.58, 0.66, 0.9),
+	"ambient_energy": 0.75,
+	"fog": Color(0.17, 0.21, 0.35),
+	"cloud": Color(0.5, 0.56, 0.74),
+	"cloud_shade": Color(0.14, 0.17, 0.28),
 }
 
 ## A low golden sun, for the hour after sunrise and before sunset in the Sky
@@ -162,8 +162,8 @@ static func sky_look(sky: XoriaSkyClock) -> Dictionary:
 	var moon_up := smoothstep(-4.0, 6.0, sky.moon_elevation)
 	var glow := sky.moon_light * moon_up
 	# Starlight keeps a moonless night playable: the board still reads.
-	moonlit.light_energy = 0.18 + 0.52 * glow
-	moonlit.ambient_energy = 0.45 + 0.1 * glow
+	moonlit.light_energy = 0.35 + 0.65 * glow
+	moonlit.ambient_energy = 0.65 + 0.1 * glow
 	moonlit.sky_horizon = (NIGHT.sky_horizon as Color).darkened(0.3 * (1.0 - glow))
 	var look := blend(moonlit, day, sky.daylight())
 	var sun_strength: float = day.light_energy * smoothstep(-4.0, 6.0, sky.sun_elevation)
@@ -305,6 +305,9 @@ func _add_painted_land(land: int) -> void:
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
 	lands.add_child(node)
+	var lights := XoriaLandNight.make(XoriaLandArt.LANDS[land])
+	if lights:
+		node.add_child(lights)
 	fields.read_land(land, node, lands.transform * node.transform)
 	_find_rafts(land, node)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
