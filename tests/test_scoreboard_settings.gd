@@ -22,6 +22,7 @@ func before_each() -> void:
 	sb.record("friend:abcd0000abcd0000", "Misty Fern", O.LOSS)
 	main = MAIN.instantiate()
 	main.ask_name = false # first-open name screen has its own tests
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = SETTINGS
 	main.scoreboard_path = PATH
 	add_child_autofree(main)

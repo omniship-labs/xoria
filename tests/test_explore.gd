@@ -14,6 +14,7 @@ func after_each() -> void:
 func _main() -> Node:
 	var main: Node = MAIN.instantiate()
 	main.ask_name = false
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = PATH
 	add_child_autofree(main)
 	return main

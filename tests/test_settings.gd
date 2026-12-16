@@ -24,6 +24,7 @@ func _remove(p: String) -> void:
 func _main() -> Node:
 	main = MAIN.instantiate()
 	main.ask_name = false # first-open name screen has its own tests
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = PATH
 	add_child_autofree(main)
 	return main

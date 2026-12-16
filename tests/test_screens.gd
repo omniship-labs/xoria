@@ -9,6 +9,7 @@ var main: Node
 func before_each() -> void:
 	main = MAIN.instantiate()
 	main.ask_name = false # first-open name screen has its own tests
+	main.ask_rules = false # How to play before a first game has its own tests
 	add_child_autofree(main)
 
 

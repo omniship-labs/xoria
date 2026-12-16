@@ -305,6 +305,7 @@ var main: Node
 func _start_main(level: int, first_seat: int, toggles: Dictionary = {}) -> void:
 	main = MAIN.instantiate()
 	main.ask_name = false # first-open name screen has its own tests
+	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = SETTINGS
 	add_child_autofree(main)
 	for key in toggles:

@@ -14,6 +14,12 @@ const STEPS := [
 ]
 
 var step := 0
+## Shown on its own before the player's first game: Back on the first step
+## reads Skip, and the last step's button reads Play.
+var first_time := false:
+	set(v):
+		first_time = v
+		show_step(step)
 var _diagram: XoriaRulesDiagram
 var _text: Label
 var _count: Label
@@ -79,7 +85,11 @@ func show_step(i: int) -> void:
 	_diagram.step = step
 	_text.text = STEPS[step]
 	_count.text = "%d of %d" % [step + 1, STEPS.size()]
-	_next.text = "Done" if step == STEPS.size() - 1 else "Next"
+	if step == STEPS.size() - 1:
+		_next.text = "Play" if first_time else "Done"
+	else:
+		_next.text = "Next"
+	_prev.text = "Skip" if first_time and step == 0 else "Back"
 
 
 func on_shown() -> void:
