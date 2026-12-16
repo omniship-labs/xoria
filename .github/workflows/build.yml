@@ -1,7 +1,8 @@
 # Test pipeline: on every pull request and push to main.
 #   1. GUT tests.
-#   2. A web build (artifact xoria-test) and an Android APK
-#      (artifact xoria-test-android) to try the change on a phone.
+#   2. A web build (artifact xoria-test), and phone builds (artifact
+#      xoria-test-phones: Android APK and iOS Xcode project) to try the change
+#      on a phone. A macOS runner checks the Xcode project compiles.
 #   3. On main: pages.yml puts that build live at https://xoria.omniship.dev/.
 # Desktop test builds come from the nightly prerelease (nightly.yml).
 name: build
@@ -51,12 +52,12 @@ jobs:
       run-tests: false
       retention-days: 7
 
-  android:
+  phones:
     needs: test
     uses: ./.github/workflows/build-xoria.yml
     with:
       channel: test
-      targets: android
+      targets: phones
       run-tests: false
       retention-days: 7
 

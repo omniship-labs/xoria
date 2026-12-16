@@ -1,0 +1,70 @@
+# Putting Xoria on a phone
+
+Phone builds come from CI. Android needs no account; iPhone builds go to TestFlight through the paid Apple Developer team, or can be built from Xcode with any Apple ID.
+
+| Where | Android | iPhone |
+| --- | --- | --- |
+| A pull request or main | The `xoria-test-phones` artifact of the `build` run (signed in to GitHub, from the run's Summary page) | Same artifact |
+| Nightly or stable | `xoria-<version>-android.apk` on the [Releases page](https://github.com/omniship-labs/xoria/releases) | TestFlight, or `xoria-<version>-ios-xcode.zip` on the same page |
+
+## Android
+
+1. Open the APK on the phone (download it there, or copy it over).
+2. When Android asks, allow installs from that app (your browser or Files).
+3. Tap Install.
+
+Until a release key is added as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets, every build is signed with its own throwaway key. Android then refuses to install a new build over an old one: uninstall Xoria first.
+
+## iPhone through TestFlight
+
+Every nightly and stable build is signed and uploaded to App Store Connect (`testflight.yml`), once the secrets below are set. Install Apple's TestFlight app on the iPhone; new builds show there about half an hour after the nightly, and TestFlight can update them by itself. Testers in the App Store Connect team get builds straight away; testers outside it need Apple's beta review first.
+
+Set up once, by the Apple Developer account holder:
+
+1. In [App Store Connect](https://appstoreconnect.apple.com), Apps, add a new iOS app with the bundle ID `dev.omniship.xoria` (register the ID under Certificates, Identifiers & Profiles first if it is not offered) and SKU `xoria`.
+2. Users and Access, Integrations, App Store Connect API: make a Team key with the Admin role (signing needs it to make the distribution certificate), download the `.p8` file and note the Key ID and the Issuer ID.
+3. Find the 10-character Team ID under Membership details on developer.apple.com.
+4. In the GitHub repository, Settings, Environments, open `nightly` (and `release`) and add these secrets:
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_TEAM_ID` | The Team ID |
+| `APPSTORE_API_KEY_ID` | The Key ID |
+| `APPSTORE_API_ISSUER_ID` | The Issuer ID |
+| `APPSTORE_API_KEY_P8` | The whole text of the `.p8` file |
+
+5. Run the nightly by hand (Actions, Release nightly, Run workflow) to try it.
+
+Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag (0.1.0 until there is one).
+
+## iPhone from Xcode
+
+Without TestFlight, the build is an Xcode project you build and run on a Mac. A free Apple ID is enough, but such an install stops opening after 7 days; with a paid Apple Developer team it lasts a year.
+
+Once:
+
+1. Install Xcode from the Mac App Store and open it once.
+2. In Xcode, Settings, Accounts, add your Apple ID.
+3. On the iPhone, turn on Settings, Privacy & Security, Developer Mode, and restart when asked.
+
+Each build:
+
+1. Unzip `xoria-<version>-ios-xcode.zip` (or the zip inside the artifact) and open `Xoria.xcodeproj`.
+2. Click the Xoria project, then the Xoria target, then Signing & Capabilities. Pick your team, shown as your name with "(Personal Team)". If Xcode says the bundle identifier is taken, add something of your own to the end of it, such as `dev.omniship.xoria.mj`.
+3. Plug in the iPhone, unlock it, and pick it at the top of the Xcode window.
+4. Press Run. The first build takes a few minutes.
+5. The first time, the iPhone won't open an app from a new developer: go to Settings, General, VPN & Device Management, tap your Apple ID and trust it, then open Xoria.
+
+With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), CI writes the team into the project, so step 2 is only needed when that team is not yours.
+
+## What CI checks
+
+- The Android APK and the Xcode project are exported on Linux for every pull request.
+- A macOS runner compiles the Xcode project for iPhone, unsigned.
+- How it feels on a real phone is only known once someone has played it there.
+
+## Nearby play on phones
+
+- Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
+- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Can't find them?) working.
+- Finding friends by broadcast on iPhone may also need Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, the code join is the way in on iPhone.

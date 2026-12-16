@@ -47,4 +47,9 @@ export const SHOTS = [
     about: 'Settings after pressing the gear on the title',
     steps: [...PAST_NAME, { click: { desktop: [0.63, 0.89], phone: [0.867, 0.905] } }, { wait: 1000 }],
   },
+  {
+    name: 'explore',
+    about: 'Explore after pressing Explore on the title: free flight with Back and the photo button',
+    steps: [...PAST_NAME, { click: { desktop: [0.535, 0.89], phone: [0.6, 0.905] } }, { wait: 3000 }],
+  },
 ];
