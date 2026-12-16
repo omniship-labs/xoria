@@ -48,6 +48,7 @@ const PROPS := {
 	"village_green": [
 		{"kind": "tree", "name": "^tree_"},
 		{"kind": "hall", "name": "^bell_mill"},
+		{"kind": "house", "name": "^(cottage|bakery|farmhouse)"},
 		{"kind": "sheep", "name": "^sheep"},
 	],
 	"pirate_cove": [

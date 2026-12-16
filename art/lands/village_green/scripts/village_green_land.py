@@ -363,8 +363,9 @@ def cottage(name, x, y, turn, w, d, wall_h, roof_h, chimney=False):
         if side > 0:
             q = q[::-1]
         both(s, q, THATCH_T, (1, 1, 1), [(0, 0), (w, 0), (w, 1), (0, 1)] if side < 0 else [(0, 1), (w, 1), (w, 0), (0, 0)])
-    box(s, at((0, -hd - 0.01, wall_h * 0.36)), (0.3, 0.04, wall_h * 0.72), PLAIN, WOOD_DARK, turn=rot)  # door
-    for wx_ in (-hw * 0.55, hw * 0.55):
+    # the door: a 1 m villager walks in without ducking (#202)
+    box(s, at((0, -hd - 0.01, wall_h * 0.4)), (0.42, 0.04, wall_h * 0.8), PLAIN, WOOD_DARK, turn=rot)
+    for wx_ in (-hw * 0.7, hw * 0.7):
         box(s, at((wx_, -hd - 0.01, wall_h * 0.62)), (0.22, 0.04, 0.2), PLAIN, linear((70, 82, 90)), turn=rot)
     top = None
     if chimney:
@@ -377,12 +378,12 @@ def cottage(name, x, y, turn, w, d, wall_h, roof_h, chimney=False):
 
 # The bakery on the west lane, north of the farmhouse; the north-west corner stays open, as the
 # drone comes in low across it from the pine wood.
-smoke_top = cottage("bakery", -5.75, 3.4, math.radians(-8), 1.25, 0.85, 0.95, 0.75, chimney=True)
+smoke_top = cottage("bakery", -5.75, 3.4, math.radians(-8), 1.25, 0.85, 1.3, 0.75, chimney=True)
 print("CHIMNEY_TOP_GODOT", (round(smoke_top.x, 2), round(smoke_top.z, 2), round(-smoke_top.y, 2)))
 # A cottage at the south-west corner, by the hedge with the rust wastes.
-cottage("cottage", -5.8, -5.75, math.radians(12), 1.1, 0.8, 0.85, 0.7)
+cottage("cottage", -5.8, -5.75, math.radians(12), 1.1, 0.8, 1.25, 0.7)
 # The farmhouse on field 3's west side, on the lane: the mark played on field 3 leans on its wall.
-cottage("farmhouse", -5.55, 0.0, math.radians(90), 1.7, 0.9, 1.0, 0.8, chimney=True)
+cottage("farmhouse", -5.55, 0.0, math.radians(90), 1.7, 0.9, 1.35, 0.8, chimney=True)
 
 # The Bell Mill on the mill yard's outer corner, where the river splits.
 MX, MY = 6.15, 6.15
@@ -407,7 +408,7 @@ for dx in (-0.12, 0.12):
         tube(mill, bc + rot @ Vector((dx, dy, 0)), bc + rot @ Vector((dx, dy, 0.42)), 0.025, 0.025, 4, PLAIN, WOOD_DARK)
 box(mill, bc + Vector((0, 0, 0.47)), (0.32, 0.32, 0.06), PLAIN, WOOD_DARK, turn=rot)
 tube(mill, bc + Vector((0, 0, 0.14)), bc + Vector((0, 0, 0.34)), 0.1, 0.04, 8, PLAIN, linear((168, 132, 64)))
-box(mill, at((0, -hd - 0.01, 0.45)), (0.36, 0.04, 0.9), PLAIN, WOOD_DARK, turn=rot)  # door to the yard
+box(mill, at((0, -hd - 0.01, 0.55)), (0.48, 0.04, 1.1), PLAIN, WOOD_DARK, turn=rot)  # door to the yard
 place("bell_mill", mill.mesh("bell_mill"))
 
 # The wheel turns in the north river, on the mill's west side.
