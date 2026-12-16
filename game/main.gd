@@ -79,6 +79,7 @@ func _ready() -> void:
 	screens.settings.show_settings(settings)
 	screens.title.settings_pressed.connect(func() -> void: open_settings(screens.title))
 	screens.menu.settings_pressed.connect(func() -> void: open_settings(screens.menu))
+	screens.settings.how_to_play_pressed.connect(func() -> void: screens.show_rules(screens.settings))
 	screens.settings.forget_pressed.connect(computer.forget_mirrow)
 	screens.settings.reset_scoreboard_pressed.connect(func() -> void: scoreboard.reset())
 	screens.first_open.chosen.connect(func(n: String) -> void:

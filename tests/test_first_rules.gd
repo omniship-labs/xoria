@@ -101,3 +101,17 @@ func test_menu_rules_keeps_back_and_done() -> void:
 	assert_eq(rules._next.text, "Done")
 	rules.back_pressed.emit()
 	assert_eq(main.screens.current, main.screens.menu)
+
+
+func test_settings_shows_how_to_play_again() -> void:
+	_main()
+	main.screens.title.settings_button.pressed.emit()
+	var settings: XoriaSettingsScreen = main.screens.settings
+	settings.how_to_play_button.pressed.emit()
+	var rules: XoriaRulesScreen = main.screens.rules
+	assert_eq(main.screens.current, rules)
+	assert_false(rules.first_time, "Back and Done, not Skip and Play")
+	assert_eq(rules.step, 0)
+	rules.back_pressed.emit()
+	assert_eq(main.screens.current, settings, "back to Settings")
+	assert_false(main.in_game)

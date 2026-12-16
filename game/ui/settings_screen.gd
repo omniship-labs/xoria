@@ -3,13 +3,15 @@ extends Control
 ## Settings (feature 13; UX spec; mockup "Settings" on MJ's canvas): a Back
 ## button and the title at the top, then glass cards in two columns, one in
 ## phone portrait. Look: theme, reduced motion, camera flight. Sound: sound and
-## music levels, vibration. Rules for new games: the rule toggles (issue #9),
-## the same switches as on New game.
+## music levels, vibration. Rules for new games: How to play, then the rule
+## toggles (issue #9), the same switches as on New game.
 ## Mirrow: how many of your games it has learned from, and Forget (issue #43).
 ## Scoreboard: wins, losses and draws per opponent, and Reset (issue #150).
 ## Every change saves at once.
 
 signal back_pressed
+## Show How to play again.
+signal how_to_play_pressed
 ## The person confirmed Forget: delete Mirrow's profile.
 signal forget_pressed
 ## The person confirmed Reset: clear the scoreboard.
@@ -35,6 +37,7 @@ var vibration_switch: XoriaSwitch
 var battery_saver_switch: XoriaSwitch
 ## The rule switches by toggle name.
 var rule_switches := {}
+var how_to_play_button: Button
 var mirrow_label: Label
 var forget_button: Button
 ## One row per opponent, rebuilt by show_scoreboard().
@@ -229,6 +232,25 @@ func _build_sound() -> void:
 ## they stay off for now).
 func _build_rules() -> void:
 	var rows := card(_right, "Rules for new games")
+	# How to play shows on its own once, before the first game; here it can be
+	# seen again.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 4)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_child(row)
+	rows.add_child(pad)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 3)
+	words.add_child(XoriaUI.label("How to play", 16, XoriaPalette.CREAM, 600))
+	words.add_child(XoriaUI.label("The rules in five short steps", 14, XoriaPalette.MUTED))
+	row.add_child(words)
+	how_to_play_button = XoriaUI.button("Show", true, false, 44)
+	how_to_play_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	how_to_play_button.pressed.connect(func() -> void: how_to_play_pressed.emit())
+	row.add_child(how_to_play_button)
 	for r in XoriaNewGameScreen.RULES:
 		var key: String = r[2]
 		var sw := switch_row(rows, r[0], r[1])
