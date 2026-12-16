@@ -69,6 +69,14 @@ jobs:
       targets: all
     secrets: inherit
 
+  testflight:
+    needs: [prepare, build]
+    uses: ./.github/workflows/testflight.yml
+    with:
+      artifact: xoria-stable
+      environment: release
+    secrets: inherit
+
   publish:
     needs: [prepare, build]
     runs-on: ubuntu-latest

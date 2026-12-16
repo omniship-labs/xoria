@@ -18,10 +18,14 @@ var nearby: XoriaNearbyScreen
 var cant_find: XoriaCantFindScreen
 ## The friend in the open game walked out of reach.
 var friend_away: XoriaFriendAwayScreen
+## Explore: free flight with Back and the photo button.
+var explore: XoriaExploreScreen
 ## A friend wants to play: shown over any screen, and over the game.
 var invite: XoriaInviteBanner
 ## A quiet line at the top while a friend's link drops for a moment.
 var reconnecting: Control
+## Frames a second, for measuring on a phone (three-finger tap or F3).
+var frame_meter: XoriaFrameMeter
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
 var hud: XoriaHud
 var current: Control
@@ -50,6 +54,7 @@ func _init() -> void:
 	nearby = XoriaNearbyScreen.new()
 	friend_away = XoriaFriendAwayScreen.new()
 	cant_find = XoriaCantFindScreen.new()
+	explore = XoriaExploreScreen.new()
 	hud = XoriaHud.new()
 	hud.visible = false
 	add_child(hud)
@@ -60,6 +65,8 @@ func _init() -> void:
 	add_child(invite)
 	reconnecting = _quiet_banner("Reconnecting…")
 	add_child(reconnecting)
+	frame_meter = XoriaFrameMeter.new()
+	add_child(frame_meter)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
 	settings.back_pressed.connect(func() -> void: show_screen(_settings_return))
 
@@ -80,7 +87,8 @@ func _quiet_banner(text: String) -> Control:
 
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
-	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find]
+	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find,
+		explore]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
@@ -93,6 +101,10 @@ var _dp_per_px := 0.0
 ## (left, top, right, bottom). The world and the dark wash still fill the
 ## whole screen; every screen and the in-game bar sit inside.
 var safe_insets := Vector4.ZERO
+## UI pixels kept free under the world, above a half-open fold (tabletop).
+var fold_world_bottom := 0.0
+## The fold moved, opened or closed: the camera reframes the world.
+signal fold_changed
 var _vignette: Control
 
 
@@ -104,10 +116,27 @@ func _ready() -> void:
 
 func _fit_to_window() -> void:
 	var root := get_tree().root
-	var fit := XoriaLayoutFit.pick(Vector2(root.size), _dp_per_px)
+	var win := Vector2(root.size)
+	var fold := XoriaLayoutFit.device_fold()
+	var folded := XoriaLayoutFit.fold_layout(win, fold.rect, fold.half_open)
+	var f: Vector4 = folded.insets
+	# Tabletop: only the play view splits at the fold (world above, bar
+	# below); menus need the whole screen, so they cover the fold.
+	if f.y > 0.0 and not (in_game and current == null):
+		folded = {"insets": Vector4.ZERO, "world_bottom": 0.0}
+		f = Vector4.ZERO
+	# The layout is picked for the part of the screen the UI gets: one of two
+	# screens, or one side of a book half open. Then the base is widened to
+	# the whole window at the same scale, and the fold insets keep it clear.
+	var pane := Vector2(win.x - f.x - f.z, win.y)
+	var fit := XoriaLayoutFit.pick(pane, _dp_per_px)
+	var base: Vector2i = fit.base
+	if f.x > 0.0 or f.z > 0.0:
+		var pane_scale := XoriaLayoutFit.ui_scale(pane, base)
+		base = Vector2i(roundi(win.x / pane_scale), roundi(win.y / pane_scale))
 	var tall: bool = fit.portrait
-	root.content_scale_size = fit.base
-	_fit_to_safe_area(Vector2(root.size), fit.base)
+	root.content_scale_size = base
+	_fit_to_safe_area(win, base, folded)
 	if tall == portrait and is_node_ready():
 		return
 	portrait = tall
@@ -115,11 +144,26 @@ func _fit_to_window() -> void:
 		s.set_portrait(tall)
 
 
-## Pulls the screens in from notches and the home bar. The phone reports the
-## new safe area when it turns, so this runs on every resize.
-func _fit_to_safe_area(win: Vector2, base: Vector2i) -> void:
+## Pulls the screens in from notches, the home bar and a fold. The phone
+## reports the new safe area when it turns, so this runs on every resize; a
+## fold plugin calls refit() when the hinge moves.
+func refit() -> void:
+	_fit_to_window()
+
+
+## Pulls the screens in from notches, the home bar and a fold (screen pixels
+## in folded.insets), and tells the camera how much room a tabletop fold
+## leaves under the world.
+func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void:
 	var px := XoriaLayoutFit.device_safe_insets_px()
-	safe_insets = px / XoriaLayoutFit.ui_scale(win, base)
+	var f: Vector4 = folded.insets
+	px = Vector4(maxf(px.x, f.x), maxf(px.y, f.y), maxf(px.z, f.z), maxf(px.w, f.w))
+	var scale := XoriaLayoutFit.ui_scale(win, base)
+	safe_insets = px / scale
+	var bottom: float = folded.world_bottom / scale
+	if not is_equal_approx(bottom, fold_world_bottom):
+		fold_world_bottom = bottom
+		fold_changed.emit()
 	offset_left = safe_insets.x
 	offset_top = safe_insets.y
 	offset_right = -safe_insets.z
@@ -137,6 +181,10 @@ func show_screen(screen: Control) -> void:
 		s.visible = s == screen
 	current = screen
 	hud.visible = in_game and (screen == null)
+	# A tabletop fold splits only the play view, so going in or out of it
+	# re-fits.
+	if is_node_ready():
+		_fit_to_window()
 	if screen and screen.has_method("on_shown"):
 		screen.on_shown()
 
