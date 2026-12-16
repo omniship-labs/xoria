@@ -104,7 +104,7 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 | Palm | 2.2 to 4 m | pirate cove, cliff falls and jungle falls palms |
 | Standing stone | 1.2 to 2.6 m | |
 | Hall, mill, tower | 2.6 to 4.5 m | the bell mill, the pagoda |
-| Big machine | 2.6 to 3.6 m | the Old Engine |
+| Big machine | 2.6 to 4 m, chimney included | the Old Engine |
 | Ship | 5 to 7 m long, masts 4 to 6 m | the cove's ships |
 | Landmark tree | 5 to 7.5 m | the Old Pine |
 | Mountain, cliff, rim peaks | 8 to 14 m | the largest set pieces allowed; nothing on the board is taller |
