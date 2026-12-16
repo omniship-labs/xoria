@@ -20,8 +20,8 @@ func _init() -> void:
 	name = "SkyClouds"
 	mesh = BoxMesh.new()
 	# From under the cloud sea up over the opening blanket.
-	scale = Vector3(220, 56, 220)
-	position = Vector3(0, -4, -20)
+	scale = Vector3(220, 66, 220)
+	position = Vector3(0, -9, -20)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mat.shader = SHADER
 	# After everything else, so it reads the finished scene's depth.
