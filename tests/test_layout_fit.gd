@@ -94,3 +94,35 @@ func test_notch_on_the_side_in_landscape() -> void:
 func test_ui_scale_follows_the_tighter_side() -> void:
 	assert_almost_eq(F.ui_scale(Vector2(2560, 1440), Vector2i(1280, 720)), 2.0, 0.001)
 	assert_almost_eq(F.ui_scale(Vector2(2556, 1179), Vector2i(1280, 720)), 1179.0 / 720.0, 0.001)
+
+
+func test_no_fold_changes_nothing() -> void:
+	var f := F.fold_layout(Vector2(1878, 2670), Rect2(), false)
+	assert_eq(f.insets, Vector4.ZERO)
+	assert_eq(f.world_bottom, 0.0)
+
+
+func test_tabletop_puts_the_world_above_the_fold() -> void:
+	# Held wide, half open: the fold runs across the middle.
+	var f := F.fold_layout(Vector2(2670, 1878), Rect2(0, 930, 2670, 18), true)
+	assert_eq(f.insets, Vector4(0, 948, 0, 0), "the UI sits below the fold")
+	assert_eq(f.world_bottom, 1878.0 - 930.0, "the world sits above it")
+
+
+func test_a_flat_crease_does_nothing() -> void:
+	assert_eq(F.fold_layout(Vector2(2670, 1878), Rect2(0, 930, 2670, 0), false).insets, Vector4.ZERO)
+	assert_eq(F.fold_layout(Vector2(1878, 2670), Rect2(939, 0, 0, 2670), false).insets, Vector4.ZERO)
+
+
+func test_two_screens_keep_the_ui_on_one() -> void:
+	# Surface Duo spanned: two 1350 px screens and an 84 px hinge between.
+	var f := F.fold_layout(Vector2(2784, 1800), Rect2(1350, 0, 84, 1800), false)
+	assert_eq(f.insets, Vector4(0, 0, 2784 - 1350, 0), "the UI on the left screen")
+	assert_eq(f.world_bottom, 0.0)
+
+
+func test_a_book_half_open_keeps_the_ui_on_the_wider_side() -> void:
+	var f := F.fold_layout(Vector2(1878, 2670), Rect2(1000, 0, 0, 2670), true)
+	assert_eq(f.insets, Vector4(0, 0, 878, 0), "left is wider")
+	var g := F.fold_layout(Vector2(1878, 2670), Rect2(800, 0, 0, 2670), true)
+	assert_eq(g.insets, Vector4(800, 0, 0, 0), "right is wider")

@@ -49,6 +49,10 @@ func _ready() -> void:
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
+	screens.fold_changed.connect(func() -> void:
+		rig.fold_bottom_px = screens.fold_world_bottom
+		rig.reframe())
+	rig.fold_bottom_px = screens.fold_world_bottom
 	# System follows the device when it moves between light and dark.
 	DisplayServer.set_system_theme_change_callback(func() -> void:
 		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
