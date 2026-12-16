@@ -8,6 +8,9 @@ extends Node
 @onready var play_view: XoriaPlayView = $PlayView
 @onready var ui: CanvasLayer = $UI
 
+## A photo was saved at path ("" for a download), or failed.
+signal photo_taken(path: String, ok: bool)
+
 ## Height of the Game over panel and of its headline, with their margins, in
 ## UI pixels.
 const GAME_OVER_PANEL_PX := 272.0
@@ -40,6 +43,10 @@ var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 var lobby: XoriaNearbyLobby
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
+## Explore's drone controls (play mode 3).
+var explore_controls := XoriaExploreControls.new()
+## Where photos go; empty means this device's usual place (tests set it).
+var photo_dir_override := ""
 
 
 func _ready() -> void:
@@ -49,6 +56,10 @@ func _ready() -> void:
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
+	screens.fold_changed.connect(func() -> void:
+		rig.fold_bottom_px = screens.fold_world_bottom
+		rig.reframe())
+	rig.fold_bottom_px = screens.fold_world_bottom
 	# System follows the device when it moves between light and dark.
 	DisplayServer.set_system_theme_change_callback(func() -> void:
 		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
@@ -66,6 +77,15 @@ func _ready() -> void:
 		settings.set_value("player_name", n)
 		show_title())
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
+	screens.title.explore_pressed.connect(open_explore)
+	screens.explore.back_pressed.connect(show_title)
+	explore_controls.name = "ExploreControls"
+	explore_controls.rig = rig
+	add_child(explore_controls)
+	explore_controls.used.connect(screens.explore.drone_used)
+	screens.explore.photo_pressed.connect(open_photo_mode)
+	screens.photo.done_pressed.connect(close_photo_mode)
+	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.nearby_pressed.connect(open_nearby)
 	screens.new_game.settings = settings
@@ -123,6 +143,10 @@ func _process(delta: float) -> void:
 			apply_theme()
 	lobby.poll()
 	_update_reconnect(delta)
+	# Another screen opened over Explore (an invite, say): the drone lets go.
+	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
+		explore_controls.active = false
+		Engine.time_scale = 1.0
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
 		or (session.is_nearby() and lobby.away))
 	if not in_game:
@@ -135,6 +159,7 @@ func apply_settings() -> void:
 	rig.flights_enabled = settings.camera_flight
 	rig.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
+	Engine.max_fps = BATTERY_SAVER_FPS if settings.battery_saver else 0
 	XoriaAudioLevels.apply(settings)
 	apply_theme()
 	if lobby.player_name != settings.player_name:
@@ -249,6 +274,8 @@ func _input(event: InputEvent) -> void:
 
 
 func show_title() -> void:
+	explore_controls.active = false
+	Engine.time_scale = 1.0
 	computer.cancel()
 	_leave_nearby()
 	in_game = false
@@ -276,6 +303,72 @@ func show_title() -> void:
 	screens.show_screen(screens.title)
 
 
+## Explore (play mode 3): from the title, the camera glides down to the
+## south edge and hands over to the drone, with only Back and the photo button
+## on screen.
+func open_explore() -> void:
+	world.clear_prop_fade()
+	screens.show_screen(screens.explore)
+	explore_controls.active = true
+	rig.enter_free()
+
+
+func is_exploring() -> bool:
+	return screens.current == screens.explore
+
+
+## Photo mode (issue #48): pauses the world's time (the sky, the sea, the
+## sway in every land, villagers), not the renderer, so the drone still flies
+## to frame the shot.
+func open_photo_mode() -> void:
+	if not is_exploring() or not rig.is_free():
+		return
+	Engine.time_scale = 0.0
+	screens.show_screen(screens.photo)
+
+
+func close_photo_mode() -> void:
+	Engine.time_scale = 1.0
+	screens.show_screen(screens.explore)
+
+
+## Waits until a frame has been drawn (without the UI), or half a second of
+## frames when nothing draws (a headless run), so the UI always comes back.
+func _a_frame_drawn() -> void:
+	var drawn := [false]
+	var mark := func() -> void: drawn[0] = true
+	RenderingServer.frame_post_draw.connect(mark, CONNECT_ONE_SHOT)
+	for i in 30:
+		await get_tree().process_frame
+		if drawn[0]:
+			return
+	if RenderingServer.frame_post_draw.is_connected(mark):
+		RenderingServer.frame_post_draw.disconnect(mark)
+
+
+func is_photo_mode() -> bool:
+	return screens.current == screens.photo
+
+
+## Takes the shot: hides every button and line for one frame, saves what the
+## camera sees, and says where it went.
+func take_photo() -> void:
+	if not is_photo_mode():
+		return
+	ui.visible = false
+	await _a_frame_drawn()
+	# A headless run (the tests) draws nothing to read back.
+	var image: Image = null
+	if DisplayServer.get_name() != "headless":
+		image = get_viewport().get_texture().get_image()
+	ui.visible = true
+	var dir := photo_dir_override if photo_dir_override != "" else XoriaPhotoSaver.folder()
+	var result := XoriaPhotoSaver.save(image, dir)
+	var ok: bool = result[1] == OK
+	screens.photo.show_saved(image, XoriaPhotoSaver.saved_text() if ok else "Couldn't save the photo")
+	photo_taken.emit(result[0], ok)
+
+
 ## The rule toggles for a new game, from the settings (the computer plays them
 ## too).
 func rule_toggles() -> Dictionary:
@@ -292,6 +385,25 @@ func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 	rig.extra_top_px = 0.0
 	computer.new_game()
 	session.start(first_seat, toggles)
+
+
+## Battery saver's frame rate.
+const BATTERY_SAVER_FPS := 30
+
+
+## When the phone switches to another app, a game on this device stops on the
+## menu, so nothing has moved on when the player comes back. A nearby game
+## carries on: the friend may still be playing.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT
+			and OS.has_feature("mobile")):
+		on_left_app()
+
+
+func on_left_app() -> void:
+	if not in_game or screens.current != null or session.is_nearby():
+		return
+	open_menu()
 
 
 func open_menu() -> void:
