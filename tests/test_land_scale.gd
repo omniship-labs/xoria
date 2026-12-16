@@ -34,6 +34,8 @@ const PROPS := {
 		{"kind": "landmark_tree", "name": "^old_pine", "whole": true},
 	],
 	"snowy_ridge": [
+		{"kind": "tree", "name": "^(tree|belt_[we]|back|cross)_"},
+		{"kind": "house", "name": "^ice_hall"},
 		{"kind": "rim", "name": "^peaks$"},
 	],
 	"cliff_falls": [

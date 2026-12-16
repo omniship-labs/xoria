@@ -99,11 +99,11 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 | Bush, fern | 0.3 to 1 m | |
 | Cart, buggy, small machine | 0.8 to 1.8 m | the rust wastes buggy |
 | Young tree | 1.2 to 2.5 m | pine wood's young pines |
-| Cottage, hut, pavilion | 1.8 to 2.8 m | village green's cottages, standing stones huts, the tea pavilion |
+| Cottage, hut, pavilion | 1.8 to 2.8 m | village green's cottages, standing stones huts, the ice hall, the tea pavilion |
 | Ordinary tree | 1.8 to 4.5 m | pines, orchard trees, sakura, jungle trees |
 | Palm | 2.2 to 4 m | pirate cove, cliff falls and jungle falls palms |
 | Standing stone | 1.2 to 2.6 m | |
-| Hall, mill, tower | 2.6 to 4.5 m | the bell mill, the ice hall, the pagoda |
+| Hall, mill, tower | 2.6 to 4.5 m | the bell mill, the pagoda |
 | Big machine | 2.6 to 3.6 m | the Old Engine |
 | Ship | 5 to 7 m long, masts 4 to 6 m | the cove's ships |
 | Landmark tree | 5 to 7.5 m | the Old Pine |
