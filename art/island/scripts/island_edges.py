@@ -79,7 +79,9 @@ FILL = {
     "blossom_hills": dict(ground="hills_west", roll=0.9, props=["sakura", "almond", "maple", "pine"], gap=2.4, most=30),
     # A buffer of the jungle's own mossy edge ground, thick with trees, rather than its whole-land picture.
     "jungle_falls": dict(ground="south_edge", roll=0.4, props=["jungle_tree", "palm"], gap=1.3, most=60),
-    "standing_stones": dict(ground="ground", roll=0.35, props=["stone", "edge_stone"], gap=3.2, most=12, rocks="boulders"),
+    # A buffer of the heath's own turf (its cliff lip), with heather and gorse, stones and boulders.
+    "standing_stones": dict(ground="cliff_lip", roll=0.35, props=["stone", "edge_stone"], gap=1.1, most=10, rocks="boulders",
+                            heath=True, turf=(178, 166, 112)),
 }
 
 for o in list(bpy.data.objects):
@@ -317,7 +319,7 @@ def fill_point(k, j):
     return Vector((x, y, fill_z(key, d, h, r, x, y)))
 
 
-WHOLE = {"standing_stones"}  # their ground is one picture of the whole land
+WHOLE = set()  # their ground is one picture of the whole land
 
 
 def mirrored(key, q):
@@ -347,6 +349,8 @@ for k in range(0, RAYS, FS):
     off, src = offset[key], sources[key]
     a = 2 * math.pi * k / RAYS
     colour = src.colour(Vector((math.cos(a), math.sin(a), 0)) * (ends[k][0] - 0.3) - off)
+    if FILL[key].get("turf"):  # the heath's sunlit turf, a little patchy
+        colour = tint(FILL[key]["turf"], 0.9 + 0.2 * (noise(k, 9.0, 4) * 0.5 + 0.5))
     for j in range(STEPS):
         quad = [fill_point(k, j) - off, fill_point(k, j + 1) - off, fill_point(k1, j + 1) - off, fill_point(k1, j) - off]
         fills[key].face(quad, fill_mat, colour, [src.uv(mirrored(key, q + off) - off) for q in quad])
@@ -364,7 +368,7 @@ rocks = {key: Shape() for key in FILL}
 for key, f in FILL.items():
     off, placed = offset[key], []
     want = f.get("most", 0) if lent[key] else 0
-    want += 10 if f.get("rocks") else 0
+    want += (90 if f.get("heath") else 10) if f.get("rocks") else 0
     gap = f.get("gap", 3.0)
     tries = 0
     while len(placed) < want and tries < 6000:
@@ -398,6 +402,10 @@ for key, f in FILL.items():
                  tint(fill_rng.choice([(84, 90, 100), (70, 76, 88), (96, 102, 112)]), 1.0))
             tube(rocks[key], c + Vector((0, 0, tall - 0.05)), c + Vector((0, 0, tall + 0.18)), 0.75, 0.5, 6, fill_mat,
                  tint((96, 128, 70), 1.0))
+        elif f.get("heath") and fill_rng.random() < 0.85:  # heather and gorse clumps
+            colour = fill_rng.choice([(126, 76, 146), (148, 92, 160), (110, 66, 128), (214, 178, 60), (96, 112, 58)])
+            blob(rocks[key], c + Vector((0, 0, 0.1)), fill_rng.uniform(0.35, 0.7), fill_mat, tint(colour, fill_rng.uniform(0.9, 1.1)),
+                 squash=0.55, seed=fill_rng.randint(1, 999), rough=0.3)
         else:
             colour = {"pirate_cove": (168, 162, 148), "rust_wastes": (196, 118, 74), "standing_stones": (140, 138, 132)}[key]
             blob(rocks[key], c, fill_rng.uniform(0.4, 1.1), fill_mat, tint(colour, fill_rng.uniform(0.85, 1.1)),
