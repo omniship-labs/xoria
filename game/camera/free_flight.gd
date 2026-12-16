@@ -1,0 +1,152 @@
+class_name XoriaFreeFlight
+extends RefCounted
+## Free drone flight (issue #47, feature 16): Explore mode's drone, and later
+## the drift during the other side's turn. Plain maths in board space, tested
+## headless; the camera rig owns one and puts the camera where it says.
+##
+## The drone flies level in the way it faces (moving forward never dives),
+## rises and sinks on its own controls, and looks around freely. It glides
+## from a floor just above the ground, grass and water up to a ceiling high
+## enough to see all nine lands, and out to the edge of the outer ring. Near
+## a roof, rock or tree it rises softly over it, and it never lands. At the
+## ceiling or the outer edge it slows and stops softly, with no wall.
+
+## The lowest the drone flies over the ground or anything standing on it, in
+## metres (Technical design, Camera: about 0.5 m).
+const FLOOR := 0.5
+## How far ahead and around the drone looks for things to rise over, in metres,
+## so it starts rising before it gets there.
+const LOOKAHEAD := 1.5
+## And this many seconds of flight further, so a fast drone still glides over.
+const LOOKAHEAD_TIME := 0.4
+## How quickly it rises to the floor ahead (per second): high enough to clear
+## a roof in time, low enough to feel like a glide.
+const RISE_RATE := 6.0
+## The steepest climb over an obstacle, in metres per second, on top of the
+## flying speed.
+const MIN_CLIMB := 2.0
+## Over this last stretch before the ceiling or the edge (metres) the drone
+## slows to a stop.
+const SOFT_BAND := 6.0
+## How quickly the drone takes up the speed asked for (per second).
+const RESPONSE := 4.0
+## Flying speeds, in metres per second, from a slow skim to a fast sweep.
+## Scroll steps between them.
+const SPEEDS := [1.5, 3.0, 6.0, 12.0, 24.0]
+## Rising and sinking run at this share of the flying speed.
+const CLIMB_SHARE := 0.7
+## How far the drone may look up and down, in degrees (0 is level).
+const LOOK_UP := 60.0
+const LOOK_DOWN := -89.0
+
+## Where the drone is, in board space.
+var position := Vector3(0, 10, 30)
+## Which way it faces: yaw turns about up (0 faces north, -Z), pitch tilts the
+## view (radians; negative looks down).
+var yaw := 0.0
+var pitch := deg_to_rad(-20.0)
+var velocity := Vector3.ZERO
+var speed_index := 2
+## The highest the drone flies, in metres over the board.
+var ceiling := 60.0
+## How far from the board's centre it may fly along x and z, in metres.
+var edge := 30.0
+## What stands on the board (XoriaTerrainHeights), or null for flat ground.
+var terrain: XoriaTerrainHeights
+
+
+func speed() -> float:
+	return SPEEDS[speed_index]
+
+
+## Steps the speed up (positive) or down (negative), within the list.
+func change_speed(steps: int) -> void:
+	speed_index = clampi(speed_index + steps, 0, SPEEDS.size() - 1)
+
+
+## Turns the view by look (x yaw, y pitch, radians; positive x turns right,
+## positive y looks up).
+func turn(look: Vector2) -> void:
+	yaw -= look.x
+	yaw = wrapf(yaw, -PI, PI)
+	pitch = clampf(pitch + look.y, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+
+
+## The direction the drone faces on the ground (no pitch), and to its right.
+func forward() -> Vector3:
+	return Vector3(-sin(yaw), 0.0, -cos(yaw))
+
+
+func right() -> Vector3:
+	return Vector3(cos(yaw), 0.0, -sin(yaw))
+
+
+## The camera's turn: yaw, then pitch, no roll.
+func basis() -> Basis:
+	return Basis.from_euler(Vector3(pitch, yaw, 0.0))
+
+
+## The lowest the drone may be at a spot: FLOOR over the ground or whatever
+## stands there.
+func floor_at(x: float, z: float, radius: float = 0.0) -> float:
+	var ground := 0.0
+	if terrain:
+		ground = terrain.highest_near(x, z, radius) if radius > 0.0 else terrain.height_at(x, z)
+	return maxf(ground, 0.0) + FLOOR
+
+
+## Moves the drone on for delta seconds. move: x right, y up, z forward, each
+## -1 to 1 (a stick, or keys held).
+func step(delta: float, move: Vector3) -> void:
+	if delta <= 0.0:
+		return
+	var flat := Vector2(move.x, move.z).limit_length(1.0)
+	var wish := (right() * flat.x + forward() * flat.y) * speed()
+	wish.y = clampf(move.y, -1.0, 1.0) * speed() * CLIMB_SHARE
+	velocity = velocity.lerp(wish, 1.0 - exp(-RESPONSE * delta))
+	_soften_at_limits()
+	var p := position + velocity * delta
+	# The outer edge and the ceiling: never past them.
+	p.x = clampf(p.x, -edge, edge)
+	p.z = clampf(p.z, -edge, edge)
+	p.y = minf(p.y, ceiling)
+	# The floor: glide up to clear what lies just ahead, and never below what
+	# is right underneath.
+	# The faster it flies, the further ahead it looks.
+	var reach := LOOKAHEAD + Vector2(velocity.x, velocity.z).length() * LOOKAHEAD_TIME
+	var ahead := floor_at(p.x, p.z, reach)
+	if p.y < ahead:
+		# Climb no steeper than about one up for one on, so it reads as a
+		# glide, but always fast enough to clear what is coming.
+		var climb := RISE_RATE * (ahead - p.y)
+		climb = minf(climb, MIN_CLIMB + Vector2(velocity.x, velocity.z).length())
+		p.y = minf(ahead, p.y + climb * delta)
+	var under := floor_at(p.x, p.z)
+	if p.y < under:
+		p.y = under
+	if p.y <= ahead + 0.01 and velocity.y < 0.0:
+		velocity.y = 0.0
+	position = p
+
+
+## Slows any part of the velocity that heads into the ceiling or the edge,
+## the closer it gets, so the drone eases to a stop there.
+func _soften_at_limits() -> void:
+	if velocity.y > 0.0:
+		velocity.y *= clampf((ceiling - position.y) / SOFT_BAND, 0.0, 1.0)
+	for axis in [0, 2]:
+		var v: float = velocity[axis]
+		var p: float = position[axis]
+		if v * p > 0.0:
+			velocity[axis] = v * clampf((edge - absf(p)) / SOFT_BAND, 0.0, 1.0)
+
+
+## Starts the drone at a camera transform given in board space: where it is
+## and which way it looks (any roll is dropped).
+func start_at(xf: Transform3D) -> void:
+	var fwd := -xf.basis.z.normalized()
+	yaw = atan2(-fwd.x, -fwd.z)
+	pitch = clampf(asin(clampf(fwd.y, -1.0, 1.0)), deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+	position = Vector3(clampf(xf.origin.x, -edge, edge), clampf(xf.origin.y, floor_at(xf.origin.x,
+		xf.origin.z), ceiling), clampf(xf.origin.z, -edge, edge))
+	velocity = Vector3.ZERO

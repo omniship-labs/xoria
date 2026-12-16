@@ -97,6 +97,16 @@ var _from := {}
 var _to := {}
 var _fade: Tween
 
+## Free flight (issue #47): Explore mode's drone. Whoever drives it sets
+## free_move every frame (x right, y up, z forward, each -1 to 1) and adds
+## turns with add_free_look; the rig steps the drone and moves the camera.
+var free := XoriaFreeFlight.new()
+var free_move := Vector3.ZERO
+var _free_look := Vector2.ZERO
+## How far past the board's edge the drone may fly, over the outer ring, in
+## metres (Technical design, Camera: Default, to confirm).
+@export var free_edge_margin := 8.0
+
 
 func _ready() -> void:
 	camera.fov = vfov
@@ -351,6 +361,64 @@ func _final_transform() -> Transform3D:
 
 func _process(delta: float) -> void:
 	advance_flight(delta)
+	advance_free(delta)
+
+
+# --- Free flight (Explore) ---------------------------------------------------
+
+## Hands the camera to the drone, starting from wherever the camera is now.
+func start_free() -> void:
+	_end_flight_state()
+	_set_fov(vfov, false)
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	free.terrain = world.terrain if world else null
+	free.ceiling = free_ceiling()
+	free.edge = G.HALF_BOARD + free_edge_margin
+	free.start_at(board_xf.affine_inverse() * camera.global_transform)
+	free_move = Vector3.ZERO
+	_free_look = Vector2.ZERO
+	view = View.FREE
+	land = -1
+	_apply_free()
+
+
+func is_free() -> bool:
+	return view == View.FREE
+
+
+## The ceiling: as high as the whole-world view, so all nine lands and the
+## horizon fit in one view from the top.
+func free_ceiling() -> float:
+	var pose := world_pose()
+	var top: float = M.pose_position(pose["target"], pose["distance"], pose["pitch"]).y
+	return maxf(top, 40.0)
+
+
+## Turns the drone (radians: x right, y up). Mouse moves and sticks add here.
+func add_free_look(look: Vector2) -> void:
+	_free_look += look
+
+
+func advance_free(delta: float) -> void:
+	if view != View.FREE:
+		return
+	free.turn(_free_look)
+	_free_look = Vector2.ZERO
+	free.step(delta, free_move)
+	_apply_free()
+
+
+func _apply_free() -> void:
+	if not is_inside_tree():
+		return
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var basis := free.basis()
+	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
+		board_xf * free.position)
+	# Keep the pose in step, so a flight from here starts where the drone is.
+	target = free.position - basis.z * 10.0
+	distance = 10.0
+	pitch = rad_to_deg(free.pitch)
 
 
 func _end_flight_state() -> void:
