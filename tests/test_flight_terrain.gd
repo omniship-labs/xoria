@@ -1,7 +1,8 @@
 extends GutTest
-## The drone flies over the painted lands, not through them: the level part of
-## a flight rises over pillars, ridges and tall trees and comes back down to
-## eye height after them (flights were first tuned on flat placeholders).
+## The drone flies over or round the painted lands, not through them: the
+## low part of a flight steps round a lone pillar, rises gently over ridges and
+## walls, and comes back down to eye height after them (flights were first
+## tuned on flat placeholders).
 
 const RIG := preload("res://game/camera/camera_rig.tscn")
 const WORLD := preload("res://game/world/world.tscn")
@@ -39,39 +40,71 @@ func test_height_map_keeps_the_highest_point_over_each_spot() -> void:
 	assert_eq(t.height_at(100.0, 0.0), 0.0, "off the grid is flat")
 
 
+func flat_path(terrain: XoriaTerrainHeights) -> XoriaFlightPath:
+	return XoriaFlightPath.build(rig.land_pose(3), rig.land_pose(5), PackedVector3Array(),
+		terrain, rig.eye_height, rig.terrain_clearance, rig.terrain_radius, rig.terrain_climb)
+
+
 func test_no_lift_over_flat_ground() -> void:
-	var lift := XoriaCameraRig.terrain_lift(rig.land_pose(3), rig.land_pose(5), rig.eye_height,
-		rig.flight_route(rig.land_pose(3), rig.land_pose(5)), XoriaTerrainHeights.new())
-	for v in lift:
-		assert_eq(v, 0.0)
+	var flat := flat_path(null)
+	var mapped := flat_path(XoriaTerrainHeights.new())
+	assert_eq(mapped.points.size(), flat.points.size())
+	for i in flat.points.size():
+		assert_almost_eq(mapped.points[i], flat.points[i], Vector3.ONE * 0.0001)
 
 
-func test_flight_rises_over_a_pillar_and_comes_back_down() -> void:
-	var t := XoriaTerrainHeights.new()
-	# A 4 m pillar on the way from land 3 to land 5.
-	t.add_faces(box_faces(Vector3(-4, 2.0, 0), Vector3(1.5, 2.0, 1.5)), Transform3D.IDENTITY)
-	var from := rig.land_pose(3)
-	var to := rig.land_pose(5)
-	var route := rig.flight_route(from, to)
-	var lift := XoriaCameraRig.terrain_lift(from, to, rig.eye_height, route, t)
-	assert_eq(lift[0], 0.0, "starts on the play view")
-	assert_eq(lift[lift.size() - 1], 0.0, "ends on the play view")
+## Checks the way past something tall: clear of it all along, no steps up or
+## down, never looking past level, and on its way back down afterwards.
+func check_clear_way(path: XoriaFlightPath, t: XoriaTerrainHeights, past_x: float) -> void:
+	var top := 0.0
+	for p in path.points:
+		if absf(p.x - past_x) < 1.0:
+			top = maxf(top, p.y)
+	var start := rig.land_pose(3)
+	assert_almost_eq(path.points[0], M.pose_position(start["target"], start["distance"],
+		start["pitch"]), Vector3.ONE * 0.001, "starts on the play view")
 	var lowest_clear := INF
 	var low_after := false
-	var last_y := 0.0
+	var last_y := path.points[0].y
 	for i in 201:
-		var tt := i / 200.0
-		var f := XoriaCameraRig.flight_frame(from, to, rig.eye_height, tt, route, lift)
-		var p: Vector3 = f["position"]
+		var xf := path.frame(i / 200.0)
+		var p := xf.origin
 		lowest_clear = minf(lowest_clear, p.y - t.highest_near(p.x, p.z, rig.terrain_radius))
-		if i > 0:
-			assert_lt(absf(p.y - last_y), 0.6, "no jumps up or down, frame %d" % i)
+		assert_lt(absf(p.y - last_y), 0.6, "no jumps up or down, step %d" % i)
 		last_y = p.y
-		if tt > 0.65 and tt < 0.78 and p.y < rig.eye_height + 1.0:
+		if p.x > past_x + 3.0 and p.x < past_x + 8.0 and p.y < top - 0.5:
 			low_after = true
-		assert_true(f["pitch"] <= 0.0, "never looks past level")
-	assert_gt(lowest_clear, rig.terrain_clearance * 0.75, "clear of the pillar all the way")
-	assert_true(low_after, "back down near eye height once past it")
+		assert_true(-xf.basis.z.y <= 0.0, "never looks past level")
+	assert_gt(lowest_clear, rig.terrain_clearance * 0.9, "clear of it all the way")
+	if top > rig.eye_height + 1.5:
+		assert_true(low_after, "coming back down once past it")
+
+
+const M = preload("res://game/camera/camera_math.gd")
+
+
+func test_flight_rises_over_a_wall_and_comes_back_down() -> void:
+	var t := XoriaTerrainHeights.new()
+	# A 4 m wall across the whole way from land 3 to land 5: no way round.
+	t.add_faces(box_faces(Vector3(0, 2.0, 16), Vector3(0.5, 2.0, 20)), Transform3D.IDENTITY)
+	var path := flat_path(t)
+	var top := 0.0
+	for p in path.points:
+		top = maxf(top, p.y)
+	assert_gt(top, 4.0 + rig.terrain_clearance, "over the wall")
+	check_clear_way(path, t, 0.5)
+
+
+func test_flight_steps_round_a_lone_pillar() -> void:
+	var t := XoriaTerrainHeights.new()
+	# An 8 m pillar right on the way from land 3 to land 5.
+	t.add_faces(box_faces(Vector3(0, 4.0, 15.7), Vector3(1.0, 4.0, 1.0)), Transform3D.IDENTITY)
+	var path := flat_path(t)
+	var top := 0.0
+	for p in path.points:
+		top = maxf(top, p.y)
+	assert_lt(top, 8.5, "round it, not over it")
+	check_clear_way(path, t, 1.0)
 
 
 func test_every_flight_between_lands_stays_clear_of_the_land() -> void:
@@ -79,17 +112,18 @@ func test_every_flight_between_lands_stays_clear_of_the_land() -> void:
 		for b in 9:
 			if a == b:
 				continue
-			var from := rig.land_pose(a)
-			var to := rig.land_pose(b)
-			var route := rig.flight_route(from, to)
-			var lift := XoriaCameraRig.terrain_lift(from, to, rig.eye_height, route, world.terrain,
-				rig.terrain_clearance, rig.terrain_radius, rig.terrain_climb)
+			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
 			var worst := INF
-			for i in 101:
-				var p: Vector3 = XoriaCameraRig.flight_frame(from, to, rig.eye_height, i / 100.0,
-					route, lift)["position"]
-				worst = minf(worst, p.y - world.terrain.highest_near(p.x, p.z, rig.terrain_radius))
+			var worst_mid := INF
+			for i in path.points.size():
+				var p := path.points[i]
+				var gap := p.y - world.terrain.highest_near(p.x, p.z, rig.terrain_radius)
+				worst = minf(worst, gap)
+				if path.along[i] > XoriaFlightPath.END_EASE and \
+						path.along[i] < path.length - XoriaFlightPath.END_EASE:
+					worst_mid = minf(worst_mid, gap)
 			assert_gt(worst, 0.6, "flight %d to %d stays over the land" % [a, b])
+			assert_gt(worst_mid, rig.terrain_clearance, "and well clear of it on the way, %d to %d" % [a, b])
 
 
 func test_a_flight_over_the_land_still_arrives_on_the_play_view() -> void:
