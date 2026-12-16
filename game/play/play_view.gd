@@ -75,8 +75,18 @@ func _ready() -> void:
 	ray_input.pointed.connect(_on_pointed)
 	ray_input.selected.connect(_on_selected)
 	ray_input.cancelled.connect(cancel_preview)
-	ray_input.dragged.connect(func(rel: Vector2) -> void: rig.pan_pixels(rel))
-	ray_input.zoomed.connect(func(steps: float) -> void: rig.zoom_steps(steps))
+	# While the other side takes its turn, drags drift round the land in play
+	# (issue #49); the next turn's view eases back from there.
+	ray_input.dragged.connect(func(rel: Vector2) -> void:
+		if picks_blocked:
+			rig.drift_pixels(rel)
+		else:
+			rig.pan_pixels(rel))
+	ray_input.zoomed.connect(func(steps: float) -> void:
+		if picks_blocked:
+			rig.drift_zoom(steps)
+		else:
+			rig.zoom_steps(steps))
 
 
 ## Hooks a session to the view. The view follows its signals from then on.
