@@ -1,0 +1,139 @@
+# TestFlight: signs the iOS Xcode project from a build and uploads it to App
+# Store Connect, where it shows up in TestFlight for the team's testers.
+#
+# Only callable via workflow_call: nightly.yml (environment nightly) and
+# release.yml (environment release) call it after build-xoria.yml.
+#
+# Needs these secrets in the caller's environment (docs/phones.md says where
+# each comes from). Without them the job says so and does nothing:
+#   APPLE_TEAM_ID                 10-character Apple team ID
+#   APPSTORE_API_KEY_ID         App Store Connect API key ID
+#   APPSTORE_API_ISSUER_ID      its issuer ID
+#   APPSTORE_API_KEY_P8         the .p8 key file's text
+#
+# Signing is automatic: xcodebuild uses the API key to fetch or make the
+# certificate and profile it needs (cloud-managed signing), so no certificate
+# or profile is kept in the repo or in secrets.
+name: TestFlight (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: The build-xoria.yml artifact holding xoria-<version>-ios-xcode.zip.
+        required: true
+        type: string
+      environment:
+        description: Where the signing secrets live (nightly or release).
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check for App Store Connect secrets
+        id: secrets
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          if [ -n "$TEAM_ID" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$KEY_P8" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No App Store Connect secrets in the ${{ inputs.environment }} environment, so nothing goes to TestFlight. See docs/phones.md."
+          fi
+
+      - name: Use the newest Xcode on the runner
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          # The newest SDK makes the app native on the newest devices (iPhone
+          # Duo needs the iOS 27.1 SDK).
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          echo "Using $XCODE" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+
+      - name: Unpack the Xcode project and the API key
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          mkdir ios
+          unzip -q dist/xoria-*-ios-xcode.zip -d ios
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${KEY_ID}.p8"
+          printf '%s\n' "$KEY_P8" > "$KEY_PATH"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Archive, signed for the App Store
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: ios
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          xcodebuild -version
+          xcodebuild -project Xoria.xcodeproj -scheme Xoria -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Xoria.xcarchive" archive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
+            | tail -n 60
+          exit "${PIPESTATUS[0]}"
+
+      - name: Upload to App Store Connect
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Xoria.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            | tail -n 40
+          exit "${PIPESTATUS[0]}"
+
+      - name: Summary
+        if: steps.secrets.outputs.ready == 'true'
+        run: echo "Uploaded to App Store Connect. It shows in TestFlight once Apple has processed it (usually 5 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

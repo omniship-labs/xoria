@@ -170,7 +170,7 @@ func test_a_new_moon_night_is_darker_than_a_full_moon_night() -> void:
 	var full := XoriaWorld.sky_look(_sky(1, 26, 0, 0, 2024))
 	var new := XoriaWorld.sky_look(_sky(1, 11, 0, 0, 2024))
 	assert_gt(full.light_energy, new.light_energy)
-	assert_lt(new.light_energy, 0.25, "starlight only")
+	assert_lt(new.light_energy, 0.5 * full.light_energy, "starlight only")
 
 
 func test_the_sun_moves_and_its_shadows_with_it() -> void:

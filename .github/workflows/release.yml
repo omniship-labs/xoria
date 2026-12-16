@@ -69,6 +69,14 @@ jobs:
       targets: all
     secrets: inherit
 
+  testflight:
+    needs: [prepare, build]
+    uses: ./.github/workflows/testflight.yml
+    with:
+      artifact: xoria-stable
+      environment: release
+    secrets: inherit
+
   publish:
     needs: [prepare, build]
     runs-on: ubuntu-latest
@@ -95,5 +103,6 @@ jobs:
 
             Desktop builds are unsigned: on macOS, right-click Xoria and choose Open the first time; on Windows, choose More info, then Run anyway.
             Android: install xoria-*-android.apk on the phone (allow installs from this source when asked).
+            iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode.
           files: dist/*
           fail_on_unmatched_files: true
