@@ -7,12 +7,18 @@
 #   stable   → release.yml, on a vX.Y.Z tag
 #
 # Every target exports on one Linux runner: Godot builds web, macOS, Windows,
-# Linux and Android from Linux, so no macOS or Windows runner is needed.
+# Linux, Android and the iOS Xcode project from Linux. One macOS runner then
+# checks that the Xcode project compiles (for iPhone, unsigned).
 #
-# Output: one artifact named xoria-<channel> (xoria-<channel>-android when
-# targets is android) holding
+# Output: one artifact named xoria-<channel> (xoria-<channel>-phones when
+# targets is phones) holding
 #   xoria-<version>-web.zip, -macos.zip, -windows-x86_64.zip, -linux-x86_64.zip,
-#   -android.apk
+#   -android.apk, -ios-xcode.zip
+#
+# iOS: the Xcode project is opened in Xcode on a Mac, which signs it with the
+# person's own Apple ID team and installs it on their iPhone (see
+# docs/phones.md). With an IOS_TEAM_ID secret the project already names that
+# team.
 #
 # Android: the APK is signed with the key in the ANDROID_KEYSTORE_BASE64,
 # ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS secrets when the caller
@@ -38,7 +44,7 @@ on:
         type: string
         default: ''
       targets:
-        description: web, android (web and Android), or all (web, macOS, Windows, Linux, Android).
+        description: web, phones (web, Android, iOS), or all (web, macOS, Windows, Linux, Android, iOS).
         required: false
         type: string
         default: all
@@ -61,6 +67,9 @@ on:
         required: false
       ANDROID_KEY_ALIAS:
         description: The key's alias in that keystore (optional).
+        required: false
+      IOS_TEAM_ID:
+        description: The 10-character Apple team ID to write into the Xcode project (optional).
         required: false
     outputs:
       version:
@@ -148,7 +157,7 @@ jobs:
 
       - name: Set up Android SDK and signing
         id: android
-        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'android')
+        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -184,6 +193,17 @@ jobs:
           sed -i "s/^version\/code=.*/version\/code=$CODE/" "$PROJECT_DIR/export_presets.cfg"
           echo "Android version code $CODE" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Set the iOS team
+        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          if [ -n "$TEAM_ID" ]; then
+            sed -i "s/^application\/app_store_team_id=.*/application\/app_store_team_id=\"$TEAM_ID\"/" "$PROJECT_DIR/export_presets.cfg"
+          else
+            echo "::notice::No IOS_TEAM_ID secret: pick your team in Xcode under Signing & Capabilities."
+          fi
+
       - name: Import project
         if: steps.presets.outputs.found == 'true'
         run: godot --headless --import --path "$PROJECT_DIR" || true
@@ -196,7 +216,7 @@ jobs:
         run: |
           # build/ sits inside the project, so keep Godot from importing what
           # it writes there.
-          mkdir -p build/web build/macos build/windows build/linux build/android
+          mkdir -p build/web build/macos build/windows build/linux build/android build/ios
           touch build/.gdignore
           export_one() {
             echo "::group::Export $1"
@@ -214,8 +234,13 @@ jobs:
             export_one Windows build/windows/Xoria.exe
             export_one Linux build/linux/Xoria.x86_64
           fi
-          if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "android" ]; then
+          if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "phones" ]; then
             export_one Android build/android/Xoria.apk
+            # Project only: Godot writes the Xcode project, Xcode on a Mac builds it.
+            echo "::group::Export iOS"
+            godot --headless --path . --export-release iOS build/ios/Xoria.ipa
+            echo "::endgroup::"
+            test -d build/ios/Xoria.xcodeproj || { echo "::error::Export iOS produced no Xcode project"; exit 1; }
           fi
 
       - name: Signing
@@ -241,8 +266,9 @@ jobs:
             chmod +x build/linux/Xoria.x86_64
             (cd build/linux && zip -q "../../dist/xoria-${VERSION}-linux-x86_64.zip" Xoria.x86_64)
           fi
-          if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "android" ]; then
+          if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "phones" ]; then
             cp build/android/Xoria.apk "dist/xoria-${VERSION}-android.apk"
+            (cd build/ios && zip -q -r -y "../../dist/xoria-${VERSION}-ios-xcode.zip" .)
           fi
           ls -la dist
           { echo; echo '| File | Size |'; echo '| --- | --- |'; } >> "$GITHUB_STEP_SUMMARY"
@@ -251,7 +277,43 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: steps.presets.outputs.found == 'true'
         with:
-          name: xoria-${{ inputs.channel }}${{ inputs.targets == 'android' && '-android' || '' }}
+          name: xoria-${{ inputs.channel }}${{ inputs.targets == 'phones' && '-phones' || '' }}
           path: dist/*
           if-no-files-found: error
           retention-days: ${{ inputs.retention-days }}
+
+  ios-check:
+    # Compiles the exported Xcode project for iPhone, unsigned, so a broken iOS
+    # export shows up here and not first in Xcode on a Mac. (Godot's simulator
+    # library is Intel only, so the check builds for real devices.)
+    needs: export
+    if: ${{ !cancelled() && needs.export.result == 'success' && needs.export.outputs.built == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones') }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: xoria-${{ inputs.channel }}${{ inputs.targets == 'phones' && '-phones' || '' }}
+          path: dist
+
+      - name: Use the newest Xcode on the runner
+        run: |
+          # The newest SDK makes the app native on the newest devices (iPhone
+          # Duo needs the iOS 27.1 SDK).
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          echo "Using $XCODE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Unpack the Xcode project
+        run: |
+          mkdir ios
+          unzip -q dist/xoria-*-ios-xcode.zip -d ios
+
+      - name: Build for iPhone, unsigned
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild -project Xoria.xcodeproj -scheme Xoria -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          exit "${PIPESTATUS[0]}"
