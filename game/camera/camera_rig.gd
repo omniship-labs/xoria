@@ -391,6 +391,32 @@ func _process(delta: float) -> void:
 	# The drone keeps real time, so it still flies while photo mode has the
 	# world paused (time scale 0).
 	advance_free(_real_delta())
+	_update_weather()
+
+
+## How near the drone must be to the ground in the middle of its view, in
+## free flight, for that land's weather to run, in metres.
+const FREE_WEATHER_REACH := 20.0
+
+
+## The land whose weather runs (see XoriaLandWeather): the land in play, from
+## the moment the drone sets off for it; in free flight the land under the
+## middle of the view when the drone is low; none in the whole-board view or
+## the title.
+func weather_land() -> int:
+	match view:
+		View.PLAY:
+			return land
+		View.FREE:
+			var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+			var xf := board_xf.affine_inverse() * camera.global_transform
+			return XoriaLandWeather.land_near(xf.origin, -xf.basis.z.normalized(), FREE_WEATHER_REACH)
+	return -1
+
+
+func _update_weather() -> void:
+	if world != null and world.is_inside_tree():
+		world.weather.set_active(weather_land())
 
 
 var _last_usec := 0
