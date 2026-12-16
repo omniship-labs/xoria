@@ -70,12 +70,15 @@ float density(vec3 p) {
 	float d = clamp(0.5 - sea_d / 3.0, 0.0, 1.0) * smoothstep(0.45, 0.7, n);
 	// The banks: billows round the island's edge, low by the board so they
 	// never cover a land, piling higher further out. They roll and drift.
+	// Near the board they lie a few metres under the rim, so each land's own
+	// edge shows down the island's side (issue #197); most lands' ground
+	// reaches 6 to 12 m past the board, so the rise starts past that.
 	vec2 qb = abs(p.xz) - vec2(half_board);
 	float out_d = length(max(qb, 0.0)) + min(max(qb.x, qb.y), 0.0);
 	if (out_d > 0.5) {
 		vec3 wq = p * 0.11 + vec3(clock * 0.12, -clock * 0.05, clock * 0.07);
 		float bn = fbm(wq) * 0.65 + (1.0 - abs(noise(p * 0.07 + vec3(clock * 0.06, 0.0, 0.0)) * 2.0 - 1.0)) * 0.35;
-		float top = -1.0 + min(out_d, bank_reach) * 0.3 + (bn - 0.5) * 6.0;
+		float top = -5.5 + max(min(out_d, bank_reach) - 7.0, 0.0) * 0.45 + (bn - 0.5) * 5.0;
 		float h = min(top - p.y, p.y + 14.0);
 		float ring = clamp(h / 3.0, 0.0, 1.0) * (1.0 - smoothstep(bank_reach * 0.6, bank_reach, out_d));
 		d = max(d, clamp(ring * 1.5 - (1.0 - bn) * 1.3, 0.0, 1.0));
