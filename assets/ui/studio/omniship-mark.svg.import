@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4vfcsjrsgdg0"
-path="res://.godot/imported/omniship-glyph.svg-cdebf4256cf79b2d175b99f3f0eda4ae.ctex"
+uid="uid://c58yfxnqpciks"
+path="res://.godot/imported/omniship-mark.svg-e85337b0fd593e5e2106241dd153efa2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/studio/omniship-glyph.svg"
-dest_files=["res://.godot/imported/omniship-glyph.svg-cdebf4256cf79b2d175b99f3f0eda4ae.ctex"]
+source_file="res://assets/ui/studio/omniship-mark.svg"
+dest_files=["res://.godot/imported/omniship-mark.svg-e85337b0fd593e5e2106241dd153efa2.ctex"]
 
 [params]
 

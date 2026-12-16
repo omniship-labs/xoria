@@ -1,16 +1,23 @@
 extends SceneTree
 ## Draws the boot splash (assets/ui/studio/boot-splash.png) from the studio
 ## card itself, so the splash Godot shows while the game loads is the same
-## card the opening then shows on the cloud. Run with a renderer, e.g.:
+## card the opening then shows on the cloud. The splash is the whole
+## 1280x720 game screen drawn at twice that size, with the card where the
+## opening puts it, so it stays sharp on high-density screens and Godot can
+## scale it to fit the window (stretch mode Keep) like the game itself.
+## Run with a renderer, e.g.:
 ##   godot --path . --rendering-method gl_compatibility -s tools/brand/make_boot_splash.gd
 
 const OUT := "res://assets/ui/studio/boot-splash.png"
-const SIZE := Vector2i(560, 300)
+const BASE := Vector2i(1280, 720)
+const SCALE := 2
 
 
 func _initialize() -> void:
 	var vp := SubViewport.new()
-	vp.size = SIZE
+	vp.size = BASE * SCALE
+	vp.size_2d_override = BASE
+	vp.size_2d_override_stretch = true
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)

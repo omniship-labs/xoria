@@ -203,7 +203,7 @@ def wheel(s, centre, axis, r, w, spokes, colour):
 
 
 EX, EY = -8.4, 1.6
-K = 0.3  # the engine at the scale of the land: shorter than the pine wood's trees (2.2-3.3 m)
+K = 0.5  # the engine at the scale of the land (#202): about 3.3 m to the chimney top, three villagers tall
 EZ = height(EX, EY)
 engine = Shape()
 yaw = math.radians(-18)
