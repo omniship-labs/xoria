@@ -16,6 +16,8 @@ signal photo_taken(path: String, ok: bool)
 const GAME_OVER_PANEL_PX := 272.0
 const GAME_OVER_HEADLINE_PX := 230.0
 
+const R = preload("res://core/rules.gd")
+
 var session := XoriaGameSession.new()
 ## Plays the computer's turns when the person plays the computer.
 var computer := XoriaComputerTurn.new(session)
@@ -43,6 +45,8 @@ var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 var lobby: XoriaNearbyLobby
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
+## The villagers of every land (issue #50), on stand-in figures for now.
+var villagers := XoriaVillagers.new()
 ## Explore's drone controls (play mode 3).
 var explore_controls := XoriaExploreControls.new()
 ## Where photos go; empty means this device's usual place (tests set it).
@@ -51,6 +55,7 @@ var photo_dir_override := ""
 
 func _ready() -> void:
 	play_view.attach(session)
+	_setup_villagers()
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
@@ -158,6 +163,7 @@ func _process(delta: float) -> void:
 func apply_settings() -> void:
 	rig.flights_enabled = settings.camera_flight
 	rig.reduced_motion = settings.reduced_motion
+	villagers.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	Engine.max_fps = BATTERY_SAVER_FPS if settings.battery_saver else 0
 	XoriaAudioLevels.apply(settings)
@@ -285,6 +291,8 @@ func show_title() -> void:
 	play_view.release_hold()
 	play_view.cancel_preview()
 	world.reset_lands()
+	villagers.clear_marks()
+	villagers.set_chosen(-1)
 	play_view.marks.clear()
 	play_view.land_results.sync_to(XoriaBoard.new_game())
 	rig.extra_bottom_px = 0.0
@@ -367,6 +375,23 @@ func take_photo() -> void:
 	var ok: bool = result[1] == OK
 	screens.photo.show_saved(image, XoriaPhotoSaver.saved_text() if ok else "Couldn't save the photo")
 	photo_taken.emit(result[0], ok)
+
+
+## Villagers follow the game: they come round each new mark and cheer, cheer
+## when their land is won, and step off a field that is being chosen.
+func _setup_villagers() -> void:
+	villagers.world = world
+	world.board.add_child(villagers)
+	villagers.populate()
+	world.mark_landed.connect(func(land: int, field: int, _mark: Node3D) -> void:
+		villagers.on_mark(R.move_of(land, field)))
+	session.land_closed.connect(func(land: int, owner: int, _line: int, _b: XoriaBoard) -> void:
+		if owner == R.CROSS or owner == R.RING:
+			villagers.on_land_won(land))
+	for sig in ["started", "undone"]:
+		session.connect(sig, func(a = null, b = null) -> void:
+			villagers.sync(b if b is XoriaBoard else a))
+	play_view.preview_changed.connect(villagers.set_chosen)
 
 
 ## The rule toggles for a new game, from the settings (the computer plays them
