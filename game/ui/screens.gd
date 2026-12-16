@@ -18,6 +18,8 @@ var nearby: XoriaNearbyScreen
 var cant_find: XoriaCantFindScreen
 ## The friend in the open game walked out of reach.
 var friend_away: XoriaFriendAwayScreen
+## Explore: free flight with Back and the photo button.
+var explore: XoriaExploreScreen
 ## A friend wants to play: shown over any screen, and over the game.
 var invite: XoriaInviteBanner
 ## A quiet line at the top while a friend's link drops for a moment.
@@ -49,6 +51,7 @@ func _init() -> void:
 	nearby = XoriaNearbyScreen.new()
 	friend_away = XoriaFriendAwayScreen.new()
 	cant_find = XoriaCantFindScreen.new()
+	explore = XoriaExploreScreen.new()
 	hud = XoriaHud.new()
 	hud.visible = false
 	add_child(hud)
@@ -79,7 +82,8 @@ func _quiet_banner(text: String) -> Control:
 
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
-	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find]
+	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find,
+		explore]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,

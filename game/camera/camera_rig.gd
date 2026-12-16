@@ -106,9 +106,18 @@ var _free_look := Vector2.ZERO
 ## How far past the board's edge the drone may fly, over the outer ring, in
 ## metres (Technical design, Camera: Default, to confirm).
 @export var free_edge_margin := 8.0
+## Where Explore starts: low over the south edge, looking north over the
+## whole board, inside the drone's limits.
+const FREE_START := {"target": Vector3(0, 0, -2), "distance": 28.0, "pitch": -24.0}
+## Set while the camera glides to FREE_START, to hand over on arrival.
+var _free_pending := false
 
 
 func _ready() -> void:
+	arrived.connect(func() -> void:
+		if _free_pending:
+			_free_pending = false
+			start_free())
 	camera.fov = vfov
 	camera.near = 0.3
 	camera.far = 800.0
@@ -200,6 +209,7 @@ func title_pose() -> Dictionary:
 
 
 func view_title() -> void:
+	_free_pending = false
 	view = View.TITLE
 	land = -1
 	_set_fov(TITLE_FOV, true)
@@ -218,6 +228,7 @@ func _set_fov(fov: float, instant: bool) -> void:
 
 
 func view_land(l: int, instant: bool = false) -> void:
+	_free_pending = false
 	_set_fov(vfov, instant)
 	view = View.PLAY
 	land = l
@@ -225,6 +236,7 @@ func view_land(l: int, instant: bool = false) -> void:
 
 
 func view_world(instant: bool = false) -> void:
+	_free_pending = false
 	_set_fov(vfov, instant)
 	view = View.WORLD
 	land = -1
@@ -366,8 +378,17 @@ func _process(delta: float) -> void:
 
 # --- Free flight (Explore) ---------------------------------------------------
 
+## Opens Explore: glides (or fades, with reduced motion) to the start of free
+## flight, then hands the camera to the drone.
+func enter_free() -> void:
+	_set_fov(vfov, false)
+	_free_pending = true
+	_go(FREE_START, false)
+
+
 ## Hands the camera to the drone, starting from wherever the camera is now.
 func start_free() -> void:
+	_free_pending = false
 	_end_flight_state()
 	_set_fov(vfov, false)
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
