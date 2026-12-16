@@ -38,5 +38,5 @@ With an `IOS_TEAM_ID` secret (the 10-character ID Xcode shows for the team), CI 
 ## What CI checks
 
 - The Android APK and the Xcode project are exported on Linux for every pull request.
-- A macOS runner compiles the Xcode project for the iOS simulator, unsigned.
+- A macOS runner compiles the Xcode project for iPhone, unsigned.
 - How it feels on a real phone is only known once someone has played it there.
