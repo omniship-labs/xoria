@@ -286,7 +286,7 @@ jobs:
     # Compiles the exported Xcode project for the iOS simulator, unsigned, so a
     # broken iOS export shows up here and not first in Xcode on a Mac.
     needs: export
-    if: needs.export.outputs.built == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+    if: ${{ !cancelled() && needs.export.result == 'success' && needs.export.outputs.built == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones') }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
