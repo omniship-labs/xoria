@@ -116,3 +116,12 @@ func test_the_opening_plays_once_per_launch() -> void:
 	main.finish_opening()
 	main.show_title()
 	assert_false(main.is_opening(), "back to the title: no clouds over it again")
+
+
+func test_the_boot_splash_is_the_studio_card() -> void:
+	var path: String = ProjectSettings.get_setting("application/boot_splash/image")
+	assert_eq(path, "res://assets/ui/studio/boot-splash.png")
+	assert_true(FileAccess.file_exists(path))
+	# The same light grey as the blanket of cloud the card then sits on.
+	var bg: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	assert_gt(bg.v, 0.85)
