@@ -81,7 +81,10 @@ static func _squeezed(mesh: Mesh, xf: Transform3D, centre: Vector3) -> ArrayMesh
 				w.z = flat.y - centre.z
 				points[i] = back * w
 		arrays[Mesh.ARRAY_VERTEX] = points
-		out.add_surface_from_arrays(mesh.surface_get_primitive_type(s), arrays)
+		var kind := Mesh.PRIMITIVE_TRIANGLES
+		if mesh is ArrayMesh:
+			kind = (mesh as ArrayMesh).surface_get_primitive_type(s)
+		out.add_surface_from_arrays(kind, arrays)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 	return out
 

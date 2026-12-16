@@ -3,10 +3,10 @@
     Blender -b -P art/island/scripts/island_edges.py
 
 Reads every land's .glb from assets/art, so run it after a land changes its outer ground. Writes
-models/island.blend, assets/art/island/island.glb and previews in renders/.
+models/island.blend, assets/art/island/island.glb, island_fill.glb and previews in renders/.
 
 Each land carries its own edge down the island's side, and they all join below into one great
-tapering rock that ends in a point under the cloud sea (sea_level -22 in sky_clouds.gdshader):
+tapering rock that ends in a point over the cloud sea (sea_level -31 in sky_clouds.gdshader):
 
 - pine wood: grey granite under a band of dark earth, pine roots hanging out of it;
 - snowy ridge: blue ice under a snow cornice, icicles hanging from it;
@@ -15,13 +15,15 @@ tapering rock that ends in a point under the cloud sea (sea_level -22 in sky_clo
 - pirate cove: pale sea-worn limestone under the sea's edge (the sea pours over it, in the cove's
   own art);
 - blossom hills: mossy dry stone with pink blossom trailing down;
-- jungle falls and standing stones: they have their own cliffs (moss and lianas, standing-stone
-  columns), so only the shared rock runs under them.
+- jungle falls: mossy stone with lianas;
+- standing stones: grey stone.
 
-The island's outline is not the board's square: most lands' ground reaches past the board (the
-snowy ridge's north rim, the wastes' desert, the blossom hills). So the script finds the outline
-by casting rays down onto the lands from the centre outwards, and every edge band starts just under
-its land's ground there. The island's origin is the board's centre at height 0, axes as in
+The island is round (decision, 16 Dec: concept R2, round-island_s102): every land is trimmed to a
+circle RADIUS from the board's centre, as game/world/round_island.gd does in the game, and each outer
+land is filled out to it with its own ground and props in assets/art/island/island_fill.glb. Rays
+cast down onto the trimmed lands find where each land's own ground ends; the fill runs from there to
+the rim, and every edge band starts just under the rim. Below, one cone of rock narrows to a point
+just above the cloud sea. The island's origin is the board's centre at height 0, axes as in
 docs/import-format.md (Blender +Y is north).
 """
 import math, os, random, re, sys
