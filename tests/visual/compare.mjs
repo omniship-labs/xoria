@@ -78,7 +78,7 @@ for (const file of baseFiles.filter((f) => !headFiles.includes(f))) {
 
 const lines = [];
 if (!headFiles.length) {
-  lines.push('_No screenshots from this pull request; see the capture (head) job._');
+  lines.push('_No screenshots from this pull request; see the capture (head, …) jobs._');
 } else {
   if (!baseFiles.length) lines.push('_No base screenshots to compare against (the base commit has no web build yet), so every shot is new._', '');
   lines.push('| Shot | Screen | Pixels changed | Base · Head · Diff |', '| --- | --- | --- | --- |', ...rows);
