@@ -16,7 +16,7 @@ const SIZES := {
 	"palm": [2.2, 4.0],
 	"stone": [1.2, 2.6],
 	"hall": [2.6, 4.5],
-	"machine": [2.6, 3.6],
+	"machine": [2.6, 4.0],
 	"ship": [5.0, 7.0],
 	"mast": [4.0, 6.0],
 	"landmark_tree": [5.0, 7.5],
@@ -43,6 +43,7 @@ const PROPS := {
 	],
 	"rust_wastes": [
 		{"kind": "cart", "name": "^buggy"},
+		{"kind": "machine", "name": "^(old_engine|engine_chimney)", "whole": true},
 	],
 	"village_green": [
 		{"kind": "tree", "name": "^tree_"},
