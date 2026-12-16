@@ -67,7 +67,6 @@ jobs:
       channel: stable
       version: ${{ needs.prepare.outputs.version }}
       targets: all
-      environment: release
     secrets: inherit
 
   testflight:

@@ -6,7 +6,7 @@
 #
 # Needs these secrets in the caller's environment (docs/phones.md says where
 # each comes from). Without them the job says so and does nothing:
-#   IOS_TEAM_ID                 10-character Apple team ID
+#   APPLE_TEAM_ID                 10-character Apple team ID
 #   APPSTORE_API_KEY_ID         App Store Connect API key ID
 #   APPSTORE_API_ISSUER_ID      its issuer ID
 #   APPSTORE_API_KEY_P8         the .p8 key file's text
@@ -40,7 +40,7 @@ jobs:
       - name: Check for App Store Connect secrets
         id: secrets
         env:
-          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
           KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
@@ -83,7 +83,7 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios
         env:
-          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
         run: |
@@ -102,7 +102,7 @@ jobs:
       - name: Upload to App Store Connect
         if: steps.secrets.outputs.ready == 'true'
         env:
-          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
         run: |

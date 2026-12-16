@@ -72,7 +72,6 @@ jobs:
       channel: nightly
       version: ${{ needs.stamp.outputs.version }}
       targets: all
-      environment: nightly
       retention-days: 3
     secrets: inherit
 

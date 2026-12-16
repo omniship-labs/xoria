@@ -28,7 +28,7 @@ Set up once, by the Apple Developer account holder:
 
 | Secret | Value |
 | --- | --- |
-| `IOS_TEAM_ID` | The Team ID |
+| `APPLE_TEAM_ID` | The Team ID |
 | `APPSTORE_API_KEY_ID` | The Key ID |
 | `APPSTORE_API_ISSUER_ID` | The Issuer ID |
 | `APPSTORE_API_KEY_P8` | The whole text of the `.p8` file |
@@ -55,7 +55,7 @@ Each build:
 4. Press Run. The first build takes a few minutes.
 5. The first time, the iPhone won't open an app from a new developer: go to Settings, General, VPN & Device Management, tap your Apple ID and trust it, then open Xoria.
 
-With an `IOS_TEAM_ID` secret (the 10-character ID Xcode shows for the team), CI writes the team into the project, so step 2 is only needed when that team is not yours.
+With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), CI writes the team into the project, so step 2 is only needed when that team is not yours.
 
 ## What CI checks
 

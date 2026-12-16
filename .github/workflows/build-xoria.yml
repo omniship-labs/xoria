@@ -17,7 +17,7 @@
 #
 # iOS: the Xcode project is opened in Xcode on a Mac, which signs it with the
 # person's own Apple ID team and installs it on their iPhone (see
-# docs/phones.md). With an IOS_TEAM_ID secret the project already names that
+# docs/phones.md). With an APPLE_TEAM_ID secret the project already names that
 # team.
 #
 # Android: the APK is signed with the key in the ANDROID_KEYSTORE_BASE64,
@@ -53,13 +53,6 @@ on:
         required: false
         type: boolean
         default: true
-      environment:
-        description: >-
-          Where the signing secrets live (nightly or release). Empty for test
-          builds, which sign with a throwaway key.
-        required: false
-        type: string
-        default: ''
       retention-days:
         description: How long to keep the artifact.
         required: false
@@ -75,7 +68,7 @@ on:
       ANDROID_KEY_ALIAS:
         description: The key's alias in that keystore (optional).
         required: false
-      IOS_TEAM_ID:
+      APPLE_TEAM_ID:
         description: The 10-character Apple team ID to write into the Xcode project (optional).
         required: false
     outputs:
@@ -112,9 +105,10 @@ jobs:
     if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Environment secrets (the Android key, the iOS team) reach only a job
-    # that names its environment.
-    environment: ${{ inputs.environment }}
+    # The deployment environments hold the signing secrets (as in eyeread's
+    # build-app.yml): nightly for nightly, release for stable. Test builds name
+    # none, so they get no secrets and sign Android with a throwaway key.
+    environment: ${{ inputs.channel == 'nightly' && 'nightly' || inputs.channel == 'stable' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       built: ${{ steps.presets.outputs.found }}
@@ -219,12 +213,12 @@ jobs:
       - name: Set the iOS team
         if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
         env:
-          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           if [ -n "$TEAM_ID" ]; then
             sed -i "s/^application\/app_store_team_id=.*/application\/app_store_team_id=\"$TEAM_ID\"/" "$PROJECT_DIR/export_presets.cfg"
           else
-            echo "::notice::No IOS_TEAM_ID secret: pick your team in Xcode under Signing & Capabilities."
+            echo "::notice::No APPLE_TEAM_ID secret: pick your team in Xcode under Signing & Capabilities."
           fi
 
       - name: Import project
