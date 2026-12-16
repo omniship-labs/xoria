@@ -48,6 +48,8 @@ var _overlays: Array[ShaderMaterial] = []
 var prop_fade := XoriaPropFade.new()
 ## How tall the painted lands stand at each point, so the drone flies over them.
 var terrain := XoriaTerrainHeights.new()
+## Each land's weather, which runs only while the camera is down at that land.
+var weather := XoriaLandWeather.new()
 ## How much of each prop is faded now (0 solid, 1 gone), by node.
 var _faded := {}
 var _fade_tween: Tween
@@ -312,6 +314,7 @@ func _add_painted_land(land: int) -> void:
 	_find_rafts(land, node)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
 	terrain.add_node(node, board.global_transform.affine_inverse())
+	weather.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
 	var plane := PlaneMesh.new()
