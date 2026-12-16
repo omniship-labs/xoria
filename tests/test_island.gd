@@ -1,7 +1,7 @@
 extends GutTest
 ## The island under the board (issue #197): each land's own edge down the side
 ## over one shared rock, from art/island. It reaches out under the lands'
-## ground past the board, ends under the cloud sea, and never rises into the
+## ground past the board, tapers to a point over the cloud sea, and never rises into the
 ## board where the fields and the drone are.
 
 const WORLD := preload("res://game/world/world.tscn")
@@ -29,7 +29,7 @@ func test_world_uses_the_painted_island() -> void:
 	for p in _island_points(world):
 		low = minf(low, p.y)
 		reach = maxf(reach, maxf(absf(p.x), absf(p.z)))
-	assert_lt(low, -24.0, "its point is lost in the cloud sea")
+	assert_lt(low, -20.0, "its point hangs just over the cloud sea")
 	assert_gt(reach, G.HALF_BOARD + 5.0, "it reaches out under the lands' ground past the board")
 
 
