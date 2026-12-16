@@ -40,6 +40,8 @@ var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 var lobby: XoriaNearbyLobby
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
+## Explore's drone controls (play mode 3).
+var explore_controls := XoriaExploreControls.new()
 
 
 func _ready() -> void:
@@ -70,6 +72,12 @@ func _ready() -> void:
 		settings.set_value("player_name", n)
 		show_title())
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
+	screens.title.explore_pressed.connect(open_explore)
+	screens.explore.back_pressed.connect(show_title)
+	explore_controls.name = "ExploreControls"
+	explore_controls.rig = rig
+	add_child(explore_controls)
+	explore_controls.used.connect(screens.explore.drone_used)
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.nearby_pressed.connect(open_nearby)
 	screens.new_game.settings = settings
@@ -127,6 +135,9 @@ func _process(delta: float) -> void:
 			apply_theme()
 	lobby.poll()
 	_update_reconnect(delta)
+	# Another screen opened over Explore (an invite, say): the drone lets go.
+	if explore_controls.active and screens.current != screens.explore:
+		explore_controls.active = false
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
 		or (session.is_nearby() and lobby.away))
 	if not in_game:
@@ -254,6 +265,7 @@ func _input(event: InputEvent) -> void:
 
 
 func show_title() -> void:
+	explore_controls.active = false
 	computer.cancel()
 	_leave_nearby()
 	in_game = false
@@ -279,6 +291,20 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
+
+
+## Explore (play mode 3): from the title, the camera glides down to the
+## south edge and hands over to the drone, with only Back and the photo button
+## on screen.
+func open_explore() -> void:
+	world.clear_prop_fade()
+	screens.show_screen(screens.explore)
+	explore_controls.active = true
+	rig.enter_free()
+
+
+func is_exploring() -> bool:
+	return screens.current == screens.explore
 
 
 ## The rule toggles for a new game, from the settings (the computer plays them
