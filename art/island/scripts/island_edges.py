@@ -42,7 +42,7 @@ RADIUS = 29.0  # the island's rim; game/world/round_island.gd trims the lands to
 BIG = 4.0  # a land's part at least this wide is squeezed in to the rim; a smaller one past it goes
 RAYS = 720
 FILL_RAYS = 360
-TIP = -28.0  # the point of the rock, lost in the cloud sea
+TIP = -21.0  # the point of the rock, just over the cloud sea (sea_level -31 in sky_clouds.gdshader)
 
 # Each land's edge: depth of its band (m), base colours from the top down, and its details.
 STYLE = {
@@ -473,8 +473,9 @@ for k in range(1, RAYS + 1):
 # --- The shared rock: rings from just under the edges down to the point. ------------------------
 STEP = 4  # every 4th ray: the rock is coarse and faceted
 cols = list(range(0, RAYS, STEP))
-rings = [(-0.6, 0.0), (-3.0, 0.15), (-6.5, 0.45), (-10.0, 0.9), (-13.5, 1.8), (-17.0, 3.4), (-20.5, 5.6),
-         (-24.0, 8.2), (TIP + 1.2, 10.5)]
+rings = [(z if z > -1 else z * (-TIP) / 28.0, pull) for z, pull in
+         [(-0.6, 0.0), (-3.0, 0.15), (-6.5, 0.45), (-10.0, 0.9), (-13.5, 1.8), (-17.0, 3.4), (-20.5, 5.6), (-24.0, 8.2),
+          (-26.8, 10.5)]]
 # The point is not the centre: it leans a little south-west, like a hanging crag.
 tip = Vector((-2.5, -3.0, TIP))
 round_r = sum(p.length for p in smooth) / RAYS * 0.72
@@ -486,8 +487,8 @@ for ri, (z, pull) in enumerate(rings):
         p = smooth[c]
         d = p.normalized()
         # The upper rings keep the edge's outline; lower down they round off and shrink.
-        r = p.length * (1 - share * 0.35) + (round_r * (1 - share) - p.length * (1 - share)) * share * 0.6
-        r = max(0.6, r * (1 - share ** 1.4 * 0.92) - pull * 0.35)
+        # One cone from just inside the rim down to the point (decision, 16 Dec), a little bellied.
+        r = max(0.6, (p.length - 0.6) * (1 - share) ** 0.85)
         r += noise(along[c], 3.0, ri) * (0.5 + share * 1.6) - 0.35
         centre = tip.xy * share ** 2
         q = Vector((centre.x + d.x * r, centre.y + d.y * r, z + noise(along[c], 5.0, ri + 40) * (0.4 + share * 1.8)))
@@ -516,9 +517,9 @@ for ci in range(n):
 for k in range(9):
     a = rng.uniform(0, 2 * math.pi)
     r = rng.uniform(4.0, 11.0)
-    top_z = rng.uniform(-16.0, -11.0)
+    top_z = rng.uniform(-11.0, -7.5)
     base = Vector((math.cos(a) * r, math.sin(a) * r, top_z))
-    length = rng.uniform(4.0, 9.0)
+    length = rng.uniform(3.0, 6.5)
     tube(s, base, base + Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), -length)), rng.uniform(1.0, 2.0), 0.05, 5,
          rock_mat, tint(CORE[k % len(CORE)], 0.85))
 
