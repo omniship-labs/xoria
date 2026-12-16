@@ -216,8 +216,15 @@ func take_look(delta: float) -> Vector2:
 	return l
 
 
-func _process(delta: float) -> void:
+var _last_usec := 0
+
+
+func _process(_delta: float) -> void:
+	# Real time, so the sticks still turn while photo mode pauses the world.
+	var now := Time.get_ticks_usec()
+	var dt := 0.0 if _last_usec == 0 else minf(float(now - _last_usec) / 1e6, 0.1)
+	_last_usec = now
 	if not active or rig == null:
 		return
 	rig.free_move = move_vector()
-	rig.add_free_look(take_look(delta))
+	rig.add_free_look(take_look(dt))

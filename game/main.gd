@@ -8,6 +8,9 @@ extends Node
 @onready var play_view: XoriaPlayView = $PlayView
 @onready var ui: CanvasLayer = $UI
 
+## A photo was saved at path ("" for a download), or failed.
+signal photo_taken(path: String, ok: bool)
+
 ## Height of the Game over panel and of its headline, with their margins, in
 ## UI pixels.
 const GAME_OVER_PANEL_PX := 272.0
@@ -42,6 +45,8 @@ var lobby: XoriaNearbyLobby
 var nearby_match: XoriaNearbyMatch
 ## Explore's drone controls (play mode 3).
 var explore_controls := XoriaExploreControls.new()
+## Where photos go; empty means this device's usual place (tests set it).
+var photo_dir_override := ""
 
 
 func _ready() -> void:
@@ -74,6 +79,9 @@ func _ready() -> void:
 	explore_controls.rig = rig
 	add_child(explore_controls)
 	explore_controls.used.connect(screens.explore.drone_used)
+	screens.explore.photo_pressed.connect(open_photo_mode)
+	screens.photo.done_pressed.connect(close_photo_mode)
+	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.nearby_pressed.connect(open_nearby)
 	screens.new_game.settings = settings
@@ -132,8 +140,9 @@ func _process(delta: float) -> void:
 	lobby.poll()
 	_update_reconnect(delta)
 	# Another screen opened over Explore (an invite, say): the drone lets go.
-	if explore_controls.active and screens.current != screens.explore:
+	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
 		explore_controls.active = false
+		Engine.time_scale = 1.0
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
 		or (session.is_nearby() and lobby.away))
 	if not in_game:
@@ -261,6 +270,7 @@ func _input(event: InputEvent) -> void:
 
 func show_title() -> void:
 	explore_controls.active = false
+	Engine.time_scale = 1.0
 	computer.cancel()
 	_leave_nearby()
 	in_game = false
@@ -300,6 +310,58 @@ func open_explore() -> void:
 
 func is_exploring() -> bool:
 	return screens.current == screens.explore
+
+
+## Photo mode (issue #48): pauses the world's time (the sky, the sea, the
+## sway in every land, villagers), not the renderer, so the drone still flies
+## to frame the shot.
+func open_photo_mode() -> void:
+	if not is_exploring() or not rig.is_free():
+		return
+	Engine.time_scale = 0.0
+	screens.show_screen(screens.photo)
+
+
+func close_photo_mode() -> void:
+	Engine.time_scale = 1.0
+	screens.show_screen(screens.explore)
+
+
+## Waits until a frame has been drawn (without the UI), or half a second of
+## frames when nothing draws (a headless run), so the UI always comes back.
+func _a_frame_drawn() -> void:
+	var drawn := [false]
+	var mark := func() -> void: drawn[0] = true
+	RenderingServer.frame_post_draw.connect(mark, CONNECT_ONE_SHOT)
+	for i in 30:
+		await get_tree().process_frame
+		if drawn[0]:
+			return
+	if RenderingServer.frame_post_draw.is_connected(mark):
+		RenderingServer.frame_post_draw.disconnect(mark)
+
+
+func is_photo_mode() -> bool:
+	return screens.current == screens.photo
+
+
+## Takes the shot: hides every button and line for one frame, saves what the
+## camera sees, and says where it went.
+func take_photo() -> void:
+	if not is_photo_mode():
+		return
+	ui.visible = false
+	await _a_frame_drawn()
+	# A headless run (the tests) draws nothing to read back.
+	var image: Image = null
+	if DisplayServer.get_name() != "headless":
+		image = get_viewport().get_texture().get_image()
+	ui.visible = true
+	var dir := photo_dir_override if photo_dir_override != "" else XoriaPhotoSaver.folder()
+	var result := XoriaPhotoSaver.save(image, dir)
+	var ok: bool = result[1] == OK
+	screens.photo.show_saved(image, XoriaPhotoSaver.saved_text() if ok else "Couldn't save the photo")
+	photo_taken.emit(result[0], ok)
 
 
 ## The rule toggles for a new game, from the settings (the computer plays them
