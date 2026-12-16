@@ -25,6 +25,9 @@ var _pressed := false
 var _dragging := false
 var _touches := {}
 var _pinch_start := 0.0
+## Two or more fingers touched since the screen was last clear: a pinch or a
+## gesture such as the frame meter's three-finger tap, never a tap on a field.
+var _multi_touch := false
 
 
 func ray_from_screen(pos: Vector2) -> Array:
@@ -55,7 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_dragging = false
 					_press_pos = event.position
 				else:
-					if _pressed and not _dragging and _touches.size() < 2:
+					if _pressed and not _dragging and _touches.size() < 2 and not _multi_touch:
 						var r := ray_from_screen(event.position)
 						var from_touch: bool = event.device == InputEvent.DEVICE_ID_EMULATION
 						if not from_touch:
@@ -74,7 +77,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					zoomed.emit(-1.0)
 	elif event is InputEventScreenTouch:
 		if event.pressed:
+			if _touches.is_empty():
+				_multi_touch = false
 			_touches[event.index] = event.position
+			if _touches.size() >= 2:
+				_multi_touch = true
 			if _touches.size() == 2:
 				_pinch_start = _pinch_distance()
 		else:
