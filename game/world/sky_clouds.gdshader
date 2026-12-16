@@ -117,7 +117,12 @@ void fragment() {
 	vec3 rd = normalize(wp.xyz - ro);
 	// Stop at the scene: the island and lands in front hide the clouds behind.
 	float raw = texture(depth_tex, SCREEN_UV).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// OpenGL keeps depth in 0..1 but its clip space runs -1..1 (the web build).
+	vec4 ndc = vec4(SCREEN_UV * 2.0 - 1.0, raw * 2.0 - 1.0, 1.0);
+#else
 	vec4 ndc = vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
+#endif
 	vec4 vpos = INV_PROJECTION_MATRIX * ndc;
 	vpos.xyz /= vpos.w;
 	float scene_t = length(vpos.xyz);
