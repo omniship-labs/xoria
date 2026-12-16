@@ -114,19 +114,25 @@ def pine(seed, tiers=7):
 kinds = [pine(3), pine(8, 8), pine(12, 6)]
 spots = [(-5.45, 3.9), (-5.5, 0.6), (-5.35, -0.9), (-5.45, -3.4), (-5.4, -5.3), (5.45, 4.0), (5.5, -0.3),
          (5.35, -3.7), (5.4, -5.35), (-3.4, -5.55), (3.6, -5.55), (-0.6, -5.65), (5.55, 0.9), (-5.55, 1.7)]
+# One scale for every land (#202): with a villager 1 m tall, the pines by the fields stand 2 to 3.5 m.
+# They grow taller more than wider, as slim spruces, so they stay off the fields. The rng draws are
+# the same as before, so nothing else on the land moves.
+TALL, WIDE = 1.6, 1.2
 for i, (x, y) in enumerate(spots):
     k = rng.uniform(0.17, 0.24) * (0.75 if y < -5 else 1)
-    place(f"tree_{i}", kinds[i % 3], (x, y, 0), rng.uniform(0, 6.28), (k, k, k * rng.uniform(0.95, 1.2)))
+    place(f"tree_{i}", kinds[i % 3], (x, y, 0), rng.uniform(0, 6.28),
+          (k * WIDE, k * WIDE, k * TALL * rng.uniform(0.95, 1.2)))
 
 
 # --- More pines: a thicker belt on both sides, and a stand behind the hall -------
-def pine_at(name, x, y, k):
-    place(name, kinds[rng.randrange(3)], (x, y, 0), rng.uniform(0, 6.28), (k, k, k * rng.uniform(0.95, 1.2)))
+def pine_at(name, x, y, k, tall=1.0, wide=1.0):
+    place(name, kinds[rng.randrange(3)], (x, y, 0), rng.uniform(0, 6.28),
+          (k * wide, k * wide, k * tall * rng.uniform(0.95, 1.2)))
 
 
 for i, y in enumerate((5.6, 4.7, 3.1, 1.3, -1.4, -2.7, -4.3, -4.9)):
-    pine_at(f"belt_w_{i}", -5.75 + rng.uniform(-0.15, 0.2), y + rng.uniform(-0.2, 0.2), rng.uniform(0.11, 0.18))
-    pine_at(f"belt_e_{i}", 5.78 + rng.uniform(-0.15, 0.12), y + rng.uniform(-0.3, 0.3), rng.uniform(0.11, 0.18))
+    pine_at(f"belt_w_{i}", -5.75 + rng.uniform(-0.15, 0.2), y + rng.uniform(-0.2, 0.2), rng.uniform(0.11, 0.18), 2.1, 1.3)
+    pine_at(f"belt_e_{i}", 5.78 + rng.uniform(-0.15, 0.12), y + rng.uniform(-0.3, 0.3), rng.uniform(0.11, 0.18), 2.1, 1.3)
 for i in range(34):  # behind and beside the hall and lake, at the foot of the peaks
     x = -6.0 + 12.0 * i / 33 + rng.uniform(-0.2, 0.2)
     y = rng.uniform(9.0, 10.1) if -5.8 < x < -1.2 else rng.uniform(10.0, 10.5)
@@ -169,7 +175,7 @@ for i in range(26):  # fern fronds poking through
             border.face(list(tri)[::-1], NEEDLES, FERN_GREEN)
 place("border_pine_wood", border.mesh("border"))
 for i, y in enumerate((5.2, 2.2, -0.2, -2.9, -5.2)):
-    pine_at(f"cross_{i}", -6.35 - rng.uniform(0, 0.45), y + rng.uniform(-0.3, 0.3), rng.uniform(0.15, 0.22))
+    pine_at(f"cross_{i}", -6.35 - rng.uniform(0, 0.45), y + rng.uniform(-0.3, 0.3), rng.uniform(0.15, 0.22), 1.6, 1.2)
 
 
 # --- Slate rocks under snow caps -----------------------------------------------

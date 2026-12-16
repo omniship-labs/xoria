@@ -91,7 +91,10 @@ def fern(s, x, y, size=1.0, seed=0):
 
 
 centres = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
-HEIGHTS = [7.0, 8.0, 6.4, 5.2, 6.0, 4.6, 2.8, 3.6, 2.2]  # each field's pillar, field_0 to field_8
+# Each field's pillar, field_0 to field_8. Lowered by about a quarter (#202) so the cliffs
+# stand under the snowy ridge's peaks next door.
+LOWER = 0.78
+HEIGHTS = [5.5, 6.2, 5.0, 4.1, 4.7, 3.6, 2.2, 2.8, 1.7]
 for i, (x, y) in enumerate(centres):
     e = bpy.data.objects.new(f"field_{i}", None)
     # The empties stay on the ground, as docs/import-format.md and tests/test_land_art.gd
@@ -265,7 +268,7 @@ for i in range(26):  # a rim of wet slate stones
 place("pool", pool.mesh("pool"))
 
 cliff = Shape()
-CY, TOP = 10.4, 12.0
+CY, TOP = 10.4, 9.0
 LIPZ = TOP * 0.82  # where the river leaves the notch
 for i in range(12):  # broad slate columns, each a little different, rising behind the pool
     x0 = -4.4 + i * 1.0 + rng.uniform(-0.1, 0.1)
@@ -390,8 +393,9 @@ for i in range(6):
     blob(stream, (5.15 + rng.uniform(-0.5, 0.5), -7.1 + rng.uniform(-0.15, 0.15), -2.3), rng.uniform(0.15, 0.25),
          PLAIN, FOAM, 0.45, seed=1100 + i, rough=0.15)
 for y in (3.2, -1.8):  # thin falls coming down the eastern crags, feeding the stream
-    top = Vector((9.0, y, 4.6))
-    pts = [top, Vector((8.4, y, 3.0)), Vector((7.9, y, 1.6)), Vector((7.4, y, 0.5)), Vector((6.9, y, 0.04))]
+    top = Vector((9.0, y, 4.6 * LOWER))
+    pts = [top, Vector((8.4, y, 3.0 * LOWER)), Vector((7.9, y, 1.6 * LOWER)), Vector((7.4, y, 0.5 * LOWER)),
+           Vector((6.9, y, 0.04))]
     for r, (p, q) in enumerate(zip(pts, pts[1:])):
         w0, w1 = 0.16 + 0.04 * r, 0.2 + 0.04 * r
         stream.face([p + Vector((0, -w0, 0)), q + Vector((0, -w1, 0)), q + Vector((0, w1, 0)), p + Vector((0, w0, 0))],
@@ -423,7 +427,7 @@ k = 0
 while y < 12.0:  # columns of painted cliff, taller toward the north-east corner
     w = rng.uniform(0.9, 1.4)
     x0 = 9.6 + rng.uniform(-0.3, 0.5)
-    top = 3.2 + 3.4 * max(0.0, (y + 6.0) / 18.0) + rng.uniform(-0.6, 0.8)
+    top = (3.2 + 3.4 * max(0.0, (y + 6.0) / 18.0) + rng.uniform(-0.6, 0.8)) * LOWER
     corners = [(x0, y), (x0, y + w), (x0 + 1.6, y + w), (x0 + 1.6, y)]
     u0 = (k * 0.31) % 1.0
     v = (top + 0.2) / 2.6
@@ -437,7 +441,7 @@ while y < 12.0:  # columns of painted cliff, taller toward the north-east corner
 x = 7.4
 while x < 10.0:  # the north cliff's columns carried round the corner
     w = rng.uniform(0.9, 1.3)
-    top = 6.4 + rng.uniform(-0.5, 0.8)
+    top = (6.4 + rng.uniform(-0.5, 0.8)) * LOWER
     corners = [(x, CY - 0.05), (x + w, CY - 0.05), (x + w, CY + 1.25)]
     for (ax, ay), (bx, by) in zip(corners, corners[1:]):
         crags.face([(ax, ay, PZ - 0.2), (bx, by, PZ - 0.2), (bx, by, top), (ax, ay, top)], CLIFF, (1, 1, 1),
@@ -517,7 +521,10 @@ def palm(s, x, y, height, seed):
             s.face(list(tri)[::-1], PALM, GREENS[k % 3])
 
 
-for i, (x, y, h) in enumerate(((-5.0, -7.0, 1.5), (-0.9, -7.1, 1.3), (3.2, -6.95, 1.7))):
+# As tall as the pirate cove's palms just south of them (#202: one scale, villagers 1 m).
+# The east one stands far enough from the cove's north-east field that its crown stays
+# off it, so the play view still frames that field at its own height.
+for i, (x, y, h) in enumerate(((-5.0, -7.0, 2.5), (-0.9, -7.1, 2.2), (5.4, -6.95, 2.8))):
     palm(palms, x, y, h, 60 + i)
 place("palms", palms.mesh("palms"))
 

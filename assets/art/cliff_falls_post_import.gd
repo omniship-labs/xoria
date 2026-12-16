@@ -13,7 +13,7 @@ const RAINBOW := preload("res://assets/art/rainbow.gdshader")
 const MIST := preload("res://assets/art/mist.gdshader")
 ## Where the water lands, as cliff_falls_land.py places it (Godot axes).
 # Where the falls land: the pool, the Bright Fall's shelf halfway down, and the cove.
-const SPRAY := [Vector3(2.4, 1.9, -8.8), Vector3(2.4, 6.9, -9.6), Vector3(5.15, -2.1, 7.0)]
+const SPRAY := [Vector3(2.4, 1.9, -8.8), Vector3(2.4, 5.3, -9.6), Vector3(5.15, -2.1, 7.0)]
 
 
 func _post_import(scene: Node) -> Object:
@@ -143,7 +143,7 @@ func _mist() -> GPUParticles3D:
 	quad.material = look
 	var mist := GPUParticles3D.new()
 	mist.name = "mist"
-	mist.position = Vector3(-1.2, 4.6, -0.5)  # upwind of the middle, among the stack tops
+	mist.position = Vector3(-1.2, 3.6, -0.5)  # upwind of the middle, among the stack tops
 	mist.amount = 26
 	mist.lifetime = 14.0
 	mist.preprocess = 14.0
