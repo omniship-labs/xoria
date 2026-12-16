@@ -76,7 +76,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 **Default, to confirm:** keep .blend files as the source and commit exported .glb files, so teammates and CI don't need Blender.
 
 1. **Set up.** An official Blender release. Sources in `art/` with an empty `.gdignore` so Godot skips it, exports into `assets/art/<land>/`. One .blend per land, plus shared files for marks, villagers, giants and props.
-2. **Scale.** 1 Blender unit is 1 metre, as in Godot. A field is 4 m across, a land 12 m, the whole board 36 m, a villager about 1 m tall and a mark about 3 m wide. Apply rotation and scale before every export. A prop's origin sits at the centre of its base, a land's at its centre.
+2. **Scale.** 1 Blender unit is 1 metre, as in Godot. A field is 4 m across, a land 12 m, the whole board 36 m, a villager 1 m tall and a mark about 3 m wide; every other prop follows the scale reference below. Apply rotation and scale before every export. A prop's origin sits at the centre of its base, a land's at its centre.
 3. **Look.** Soft rounded shapes, coloured with vertex colours or one shared palette texture, not a large texture per object. A material name ending in `-vcol` makes Godot use its vertex colours. Switch backface culling on in each material before export. Only the marks' seams and the rune stones glow.
 4. **Triangle budgets.** A tree 300 to 800, a rock 50 to 200, a cottage 1,000 to 2,000, a villager 500 to 1,000, a mark piece 50 to 150. Grass, flowers and falling leaves are scattered in the engine, not modelled. Godot builds the lower-detail versions on import.
 5. **Lands.** Model each land's ground with its own height and shape, but keep the nine field centres flat and clear. Keep every edge at the shared border height so neighbours meet without a step. Add an empty at each field centre named `field_0` to `field_8`, top left to bottom right. Draw the lanes, paths and walls to match the grid exactly.
@@ -86,6 +86,28 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 9. **Giants.** One soft figure with only a hint of a face, and shape keys for `reach` and `arms_folded`. The cloud look, colour and beam are added in the engine.
 10. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
 11. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
+
+### Scale reference
+
+Every land is built to one scale, so props match across borders (decision, 16 Dec). The yardstick is a villager 1 m tall, and village green's cottages are the anchor for buildings. Heights run from a prop's base to its top; ships are measured by length. `tests/test_land_scale.gd` measures each land's props against this table.
+
+| Prop | Size | Examples |
+| --- | --- | --- |
+| Villager | 1 m | the stand-in figures, later the rigged villagers |
+| Door | 1 to 1.4 m tall | cottage doors, hut doors: a villager walks through without ducking |
+| Sheep, goat | 0.35 to 0.55 m | village green and standing stones sheep |
+| Bush, fern | 0.3 to 1 m | |
+| Cart, buggy, small machine | 0.8 to 1.8 m | the rust wastes buggy |
+| Young tree | 1.2 to 2.5 m | pine wood's young pines |
+| Cottage, hut, pavilion | 1.8 to 2.8 m | village green's cottages, standing stones huts, the tea pavilion |
+| Ordinary tree | 1.8 to 4.5 m | pines, orchard trees, sakura, jungle trees |
+| Palm | 2.2 to 4 m | pirate cove, cliff falls and jungle falls palms |
+| Standing stone | 1.2 to 2.6 m | |
+| Hall, mill, tower | 2.6 to 4.5 m | the bell mill, the ice hall, the pagoda |
+| Big machine | 2.6 to 3.6 m | the Old Engine |
+| Ship | 5 to 7 m long, masts 4 to 6 m | the cove's ships |
+| Landmark tree | 5 to 7.5 m | the Old Pine |
+| Mountain, cliff, rim peaks | 8 to 14 m | the largest set pieces allowed; nothing on the board is taller |
 
 **Starting assets, Default, to confirm:** free CC0 packs restyled to match, replaced with Xoria's own models over time.
 

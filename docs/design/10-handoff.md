@@ -106,6 +106,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 15 Dec | The play view slants further, 60 degrees off straight down (was 30), so the land fills the screen and reads as a place. The whole-world view keeps 30 degrees so all nine lands stay in view. Drone flights start and end on the new view |
 | 15 Dec | Jungle falls: the fields are nine old mossy stone platforms lifted and tilted by roots (concept `jf-concept-ruins_s103`). The slim mountain stands in the land's south-east corner, on the island; the south border is the island's cliff, with the pool's overflow pouring over it |
 | 15 Dec | Jungle falls marks: the cross is two carved stone columns bound with lianas, one broken and fallen across the other; the ring is a carved stone ring of worn blocks |
+| 16 Dec | All nine lands share one scale: a villager is 1 m tall and village green's cottages are the anchor for buildings. Props that don't fit the scale reference in `02-art-bible.md` are resized to it, and later lands follow it from the start (issue #202) |
 
 ## Open questions
 
