@@ -56,6 +56,10 @@ func _ready() -> void:
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
+	screens.fold_changed.connect(func() -> void:
+		rig.fold_bottom_px = screens.fold_world_bottom
+		rig.reframe())
+	rig.fold_bottom_px = screens.fold_world_bottom
 	# System follows the device when it moves between light and dark.
 	DisplayServer.set_system_theme_change_callback(func() -> void:
 		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
@@ -155,6 +159,7 @@ func apply_settings() -> void:
 	rig.flights_enabled = settings.camera_flight
 	rig.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
+	Engine.max_fps = BATTERY_SAVER_FPS if settings.battery_saver else 0
 	XoriaAudioLevels.apply(settings)
 	apply_theme()
 	if lobby.player_name != settings.player_name:
@@ -380,6 +385,25 @@ func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 	rig.extra_top_px = 0.0
 	computer.new_game()
 	session.start(first_seat, toggles)
+
+
+## Battery saver's frame rate.
+const BATTERY_SAVER_FPS := 30
+
+
+## When the phone switches to another app, a game on this device stops on the
+## menu, so nothing has moved on when the player comes back. A nearby game
+## carries on: the friend may still be playing.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT
+			and OS.has_feature("mobile")):
+		on_left_app()
+
+
+func on_left_app() -> void:
+	if not in_game or screens.current != null or session.is_nearby():
+		return
+	open_menu()
 
 
 func open_menu() -> void:
