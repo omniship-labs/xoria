@@ -77,7 +77,8 @@ FILL = {
     "rust_wastes": dict(ground="dunes_west", roll=0.9, props=["almond"], gap=4.0, most=8, rocks="buggy"),
     "pirate_cove": dict(ground="ocean", roll=0.0, props=[], rocks="headland"),
     "blossom_hills": dict(ground="hills_west", roll=0.9, props=["sakura", "almond", "maple", "pine"], gap=2.4, most=30),
-    "jungle_falls": dict(ground="ground", roll=0.4, props=["jungle_tree", "palm", "ledge_plants"], gap=1.7, most=44),
+    # A buffer of the jungle's own mossy edge ground, thick with trees, rather than its whole-land picture.
+    "jungle_falls": dict(ground="south_edge", roll=0.4, props=["jungle_tree", "palm"], gap=1.3, most=60),
     "standing_stones": dict(ground="ground", roll=0.35, props=["stone", "edge_stone"], gap=3.2, most=12, rocks="boulders"),
 }
 
@@ -316,7 +317,7 @@ def fill_point(k, j):
     return Vector((x, y, fill_z(key, d, h, r, x, y)))
 
 
-WHOLE = {"jungle_falls", "standing_stones"}  # their ground is one picture of the whole land
+WHOLE = {"standing_stones"}  # their ground is one picture of the whole land
 
 
 def mirrored(key, q):
