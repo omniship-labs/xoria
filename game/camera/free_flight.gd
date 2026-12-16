@@ -49,8 +49,10 @@ var velocity := Vector3.ZERO
 var speed_index := 2
 ## The highest the drone flies, in metres over the board.
 var ceiling := 60.0
-## How far from the board's centre it may fly along x and z, in metres.
+## How far from centre it may fly along x and z, in metres: the board's
+## centre in Explore, one land's when drifting during the other side's turn.
 var edge := 30.0
+var centre := Vector2.ZERO
 ## What stands on the board (XoriaTerrainHeights), or null for flat ground.
 var terrain: XoriaTerrainHeights
 
@@ -105,16 +107,26 @@ func step(delta: float, move: Vector3) -> void:
 	wish.y = clampf(move.y, -1.0, 1.0) * speed() * CLIMB_SHARE
 	velocity = velocity.lerp(wish, 1.0 - exp(-RESPONSE * delta))
 	_soften_at_limits()
-	var p := position + velocity * delta
 	# The outer edge and the ceiling: never past them.
-	p.x = clampf(p.x, -edge, edge)
-	p.z = clampf(p.z, -edge, edge)
-	p.y = minf(p.y, ceiling)
+	var p := _clamp_to_area(position + velocity * delta)
 	# The floor: glide up to clear what lies just ahead, and never below what
-	# is right underneath.
-	# The faster it flies, the further ahead it looks.
+	# is right underneath. The faster it flies, the further ahead it looks.
 	var reach := LOOKAHEAD + Vector2(velocity.x, velocity.z).length() * LOOKAHEAD_TIME
 	var ahead := floor_at(p.x, p.z, reach)
+	position = _settle(p, ahead, delta)
+
+
+## Keeps a point inside the edge and under the ceiling.
+func _clamp_to_area(p: Vector3) -> Vector3:
+	p.x = clampf(p.x, centre.x - edge, centre.x + edge)
+	p.z = clampf(p.z, centre.y - edge, centre.y + edge)
+	p.y = minf(p.y, ceiling)
+	return p
+
+
+## Lifts a point to the floor: a glide up to what lies ahead, and never below
+## what is right underneath.
+func _settle(p: Vector3, ahead: float, delta: float) -> Vector3:
 	if p.y < ahead:
 		# Climb no steeper than about one up for one on, so it reads as a
 		# glide, but always fast enough to clear what is coming.
@@ -126,7 +138,15 @@ func step(delta: float, move: Vector3) -> void:
 		p.y = under
 	if p.y <= ahead + 0.01 and velocity.y < 0.0:
 		velocity.y = 0.0
-	position = p
+	return p
+
+
+## Moves the drone straight to a point (a drag that holds the world, not a
+## stick), within the edge, the ceiling and the floor.
+func move_to(p: Vector3) -> void:
+	p = _clamp_to_area(p)
+	position = _settle(p, floor_at(p.x, p.z, LOOKAHEAD), 1.0)
+	velocity = Vector3.ZERO
 
 
 ## Slows any part of the velocity that heads into the ceiling or the edge,
@@ -134,11 +154,12 @@ func step(delta: float, move: Vector3) -> void:
 func _soften_at_limits() -> void:
 	if velocity.y > 0.0:
 		velocity.y *= clampf((ceiling - position.y) / SOFT_BAND, 0.0, 1.0)
-	for axis in [0, 2]:
+	var soft := minf(SOFT_BAND, edge * 0.5)
+	for axis: int in [0, 2]:
 		var v: float = velocity[axis]
-		var p: float = position[axis]
+		var p: float = position[axis] - (centre.x if axis == 0 else centre.y)
 		if v * p > 0.0:
-			velocity[axis] = v * clampf((edge - absf(p)) / SOFT_BAND, 0.0, 1.0)
+			velocity[axis] = v * clampf((edge - absf(p)) / soft, 0.0, 1.0)
 
 
 ## Starts the drone at a camera transform given in board space: where it is
@@ -147,6 +168,6 @@ func start_at(xf: Transform3D) -> void:
 	var fwd := -xf.basis.z.normalized()
 	yaw = atan2(-fwd.x, -fwd.z)
 	pitch = clampf(asin(clampf(fwd.y, -1.0, 1.0)), deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
-	position = Vector3(clampf(xf.origin.x, -edge, edge), clampf(xf.origin.y, floor_at(xf.origin.x,
-		xf.origin.z), ceiling), clampf(xf.origin.z, -edge, edge))
+	position = _clamp_to_area(xf.origin)
+	position.y = maxf(position.y, floor_at(position.x, position.z))
 	velocity = Vector3.ZERO
