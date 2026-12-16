@@ -307,6 +307,7 @@ func _add_painted_land(land: int) -> void:
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
 	lands.add_child(node)
+	XoriaRoundIsland.shape(land, node)
 	var lights := XoriaLandNight.make(XoriaLandArt.LANDS[land])
 	if lights:
 		node.add_child(lights)

@@ -24,23 +24,24 @@ by casting rays down onto the lands from the centre outwards, and every edge ban
 its land's ground there. The island's origin is the board's centre at height 0, axes as in
 docs/import-format.md (Blender +Y is north).
 """
-import math, os, random, sys
+import math, os, random, re, sys
 from pathlib import Path
-import bpy
+import bmesh, bpy
 from mathutils import Vector
 
 here = Path(__file__).resolve()
 art = str(here.parents[1])
 repo = str(here.parents[3])
 sys.path.insert(0, str(here.parents[2] / "lands/snowy_ridge/scripts"))
-from kit import Shape, linear, material, tube  # noqa: E402
+from kit import Shape, blob, linear, material, tube  # noqa: E402
 
 LANDS = ["pine_wood", "snowy_ridge", "cliff_falls", "rust_wastes", "village_green", "pirate_cove",
          "blossom_hills", "jungle_falls", "standing_stones"]
 HALF = 18.0
-# How far the outline may reach from the centre (the cove's sea pours off at 30 m east).
-REACH_X, REACH_Y = 31.0, 27.0
+RADIUS = 29.0  # the island's rim; game/world/round_island.gd trims the lands to the same circle
+BIG = 4.0  # a land's part at least this wide is squeezed in to the rim; a smaller one past it goes
 RAYS = 720
+FILL_RAYS = 360
 TIP = -28.0  # the point of the rock, lost in the cloud sea
 
 # Each land's edge: depth of its band (m), base colours from the top down, and its details.
@@ -57,29 +58,79 @@ STYLE = {
                         lip=(232, 214, 168), extra="wet"),
     "blossom_hills": dict(tex="blossom", depth=4.5, bands=[(86, 120, 64), (128, 124, 112), (110, 108, 100), (132, 128, 118)],
                           lip=(104, 150, 76), extra="blossom"),
+    "jungle_falls": dict(tex="blossom", depth=5.5, bands=[(70, 104, 56), (110, 112, 96), (96, 100, 86), (120, 120, 104)],
+                         lip=(70, 120, 56), extra="vines"),
+    "standing_stones": dict(tex="slate", depth=5.0, bands=[(120, 118, 112), (98, 98, 96), (130, 128, 120), (104, 104, 100)],
+                            lip=(118, 104, 128), extra="wet"),
     "village_green": dict(tex="underside", depth=4.5, bands=[(96, 80, 60), (128, 122, 110)], lip=(110, 156, 72), extra=None),
 }
-OWN_EDGE = {"jungle_falls", "standing_stones"}
 CORE = [(150, 128, 106), (124, 104, 88), (138, 120, 104), (110, 94, 82), (128, 112, 98)]
+
+# What fills each land out to the rim: its own outer ground (by name in its .glb, for the game to
+# lend its material), how much that ground rolls, and which of its own props stand on it (names up
+# to a trailing _number) and how far apart. Generated rocks lend the material of `rocks`.
+FILL = {
+    "pine_wood": dict(ground="beyond_ground", roll=0.25, props=["tree", "young", "edge", "bush", "fern", "log", "stump"], gap=1.5,
+                      most=48),
+    "snowy_ridge": dict(ground="north_snow", roll=0.45, props=["tree", "back", "belt_w", "rock"], gap=2.0, most=36),
+    "cliff_falls": dict(ground="beyond_east", roll=0.3, props=[], rocks="east_edge", stacks=True),
+    "rust_wastes": dict(ground="dunes_west", roll=0.9, props=["almond"], gap=4.0, most=8, rocks="buggy"),
+    "pirate_cove": dict(ground="ocean", roll=0.0, props=[], rocks="headland"),
+    "blossom_hills": dict(ground="hills_west", roll=0.9, props=["sakura", "almond", "maple", "pine"], gap=2.4, most=30),
+    "jungle_falls": dict(ground="ground", roll=0.4, props=["jungle_tree", "palm", "ledge_plants"], gap=1.7, most=44),
+    "standing_stones": dict(ground="ground", roll=0.35, props=["stone", "edge_stone"], gap=3.2, most=12, rocks="boulders"),
+}
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
 scene = bpy.context.scene
 
 
-# --- The lands, only to find where their ground ends. ------------------------------------------
-lands = []
+# --- The lands, trimmed to the circle as the game trims them. ------------------------------------
+lands, land_key, node_name, offset = [], {}, {}, {}
 for i, key in enumerate(LANDS):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(repo, f"assets/art/{key}/{key}.glb"))
     root = Vector(((i % 3 - 1) * 12.0, -(i // 3 - 1) * 12.0, 0))
+    offset[key] = root
     for o in set(bpy.data.objects) - before:
+        node_name[o] = re.sub(r"\.\d{3}$", "", o.name)  # its name in the game, before Blender's .001
         if o.parent is None:
             o.location += root
         lands.append(o)
+        land_key[o] = key
+bpy.context.view_layer.update()
+
+
+def trim():
+    """game/world/round_island.gd does the same: a big part is squeezed in to the rim, a small one
+    reaching past it goes."""
+    for o in list(lands):
+        if o.type != "MESH":
+            continue
+        box = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        x0, x1 = min(b.x for b in box), max(b.x for b in box)
+        y0, y1 = min(b.y for b in box), max(b.y for b in box)
+        if max(math.hypot(x, y) for x in (x0, x1) for y in (y0, y1)) <= RADIUS:
+            continue
+        if max(x1 - x0, y1 - y0) >= BIG:
+            o.data = o.data.copy()
+            mw = o.matrix_world.copy()
+            inv = mw.inverted()
+            for v in o.data.vertices:
+                w = mw @ v.co
+                r = math.hypot(w.x, w.y)
+                if r > RADIUS:
+                    w.x, w.y = w.x * RADIUS / r, w.y * RADIUS / r
+                    v.co = inv @ w
+        else:
+            lands.remove(o)
+            bpy.data.objects.remove(o, do_unlink=True)
+
+
+trim()
 bpy.context.view_layer.update()
 depsgraph = bpy.context.evaluated_depsgraph_get()
-
 
 # The lands' ground, sea and water: the rays look through trees, peaks, cliffs and houses to these.
 GROUND = {"ground", "beyond_ground", "beyond_east", "north_snow", "drifts", "dunes_west", "hills_south", "hills_west",
@@ -87,34 +138,43 @@ GROUND = {"ground", "beyond_ground", "beyond_east", "north_snow", "drifts", "dun
 
 
 def ground(x, y):
-    """Height of the lands' ground at (x, y), or None where there is none."""
+    """Height of the lands' ground at (x, y), and what it is, or None where there is none."""
     origin = Vector((x, y, 60))
     for _ in range(24):
         hit, at, _n, _i, ob, _m = scene.ray_cast(depsgraph, origin, Vector((0, 0, -1)))
         if not hit or at.z < -1.5:
             return None
-        if ob.name.split(".")[0] in GROUND:
+        if node_name.get(ob, ob.name) in GROUND:
             return at.z, ob
         origin = at - Vector((0, 0, 0.01))
     return None
 
 
 def land_of(x, y):
+    """The land a spot past the board belongs to: the one whose side or corner it lies off."""
+    x, y = max(-HALF + 0.1, min(HALF - 0.1, x)), max(-HALF + 0.1, min(HALF - 0.1, y))
     col = min(2, max(0, int((x + HALF) // 12)))
     row = min(2, max(0, int((HALF - y) // 12)))
     return LANDS[row * 3 + col]
 
 
-outline = []  # (point, top height, land) for each ray
+def find(key, name):
+    for o in lands:
+        if land_key[o] == key and node_name[o] == name:
+            return o
+    return None
+
+
+# Where each land's own ground ends, ray by ray from the board's edge out to the rim.
+ends = []  # (distance, height, land)
 for k in range(RAYS):
     a = 2 * math.pi * k / RAYS
     d = Vector((math.cos(a), math.sin(a), 0))
-    limit = min(REACH_X / max(abs(d.x), 1e-6), REACH_Y / max(abs(d.y), 1e-6))
     # From just inside the board's edge outwards: inside a land the ground may have gaps (the cliff
     # falls' stacks stand in holes in theirs).
     edge = (HALF - 0.5) / max(abs(d.x), abs(d.y))
     r, last, miss = edge, None, 0.0
-    while r < limit:
+    while r <= RADIUS:
         g = ground(d.x * r, d.y * r)
         if g:
             last, miss = (r, g[0]), 0.0
@@ -124,25 +184,10 @@ for k in range(RAYS):
                 break
         r += 0.1
     r, top = last if last else (edge + 0.5, 0.0)
-    p = d * r
-    outline.append((p, min(top, 5.0), land_of(p.x, p.y)))
-
-# Smooth the outline a little, so one stray prop doesn't make a spike.
-pts = [o[0] for o in outline]
-smooth = []
-for k in range(RAYS):
-    rs = [pts[(k + j) % RAYS].length for j in range(-3, 4)]
-    rs.sort()
-    r = rs[3]  # median
-    smooth.append(pts[k].normalized() * r)
-tops = []
-for k in range(RAYS):
-    near = [outline[(k + j) % RAYS][1] for j in range(-1, 2)]
-    tops.append(min(near))
-for o in lands:
-    bpy.data.objects.remove(o, do_unlink=True)
-bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)  # the lands' meshes and pictures
-
+    p = d * RADIUS
+    ends.append((min(r, RADIUS), min(top, 5.0), land_of(p.x, p.y)))
+# Smooth the ends a little, so one stray prop doesn't make a spike or a notch.
+ends = [(sorted(ends[(k + j) % RAYS][0] for j in range(-3, 4))[3], ends[k][1], ends[k][2]) for k in range(RAYS)]
 
 # --- Noise. --------------------------------------------------------------------------------------
 rng = random.Random(197)
@@ -164,8 +209,222 @@ def noise(t, scale, seed=0):
     return _g(i) * (1 - f) + _g(i + 1) * f
 
 
+def noise2(x, y, scale, seed=0):
+    return (noise(x + 0.37 * y, scale, seed) + noise(y - 0.29 * x, scale, seed + 3)) * 0.5
+
+
 def tint(rgb, k):
     return tuple(min(1.0, c * k) for c in linear(rgb))
+
+
+# --- Each outer land filled out to the rim with its own ground and props. -----------------------
+# The fill goes to assets/art/island/island_fill.glb, one node per land in that land's own space:
+# meshes named "<what>__<node>" take the material of the land's node of that name, and empty nodes
+# named "p__<node>__<n>" are where the game sets down a copy of that node (round_island.gd).
+import numpy as np  # noqa: E402
+from mathutils import Matrix  # noqa: E402
+from mathutils.kdtree import KDTree  # noqa: E402
+
+fill_rng = random.Random(29)
+STEPS = 16
+
+
+def smoothstep(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def fill_z(key, d, h, r, x, y):
+    """The filled ground's height at r along a ray whose land's own ground ends at d, height h."""
+    roll = FILL[key]["roll"] if key in FILL else 0.0
+    rise = smoothstep((r - d) / 2.5)
+    return h - 0.02 + roll * rise * (0.8 * noise2(x, y, 3.5, 5) + 0.2 * noise2(x, y, 1.3, 9) + 0.35)
+
+
+class Source:
+    """A land's outer ground: how its pictures lie (u, v as planes over x, y) and its colours."""
+
+    def __init__(self, o, off):
+        me, mw = o.data, o.matrix_world
+        pos = [mw @ v.co - off for v in me.vertices]
+        uvl = me.uv_layers.active
+        if uvl:
+            rows = np.array([(pos[l.vertex_index].x, pos[l.vertex_index].y, 1.0) for l in me.loops])
+            us = np.array([uvl.data[i].uv for i in range(len(me.loops))])
+            self.u = np.linalg.lstsq(rows, us[:, 0], rcond=None)[0]
+            self.v = np.linalg.lstsq(rows, us[:, 1], rcond=None)[0]
+            miss = float(np.abs(rows @ self.u - us[:, 0]).max() + np.abs(rows @ self.v - us[:, 1]).max())
+        else:
+            self.u = self.v = np.zeros(3)
+            miss = 0.0
+        cols = [Vector((1, 1, 1))] * len(pos)
+        ca = me.color_attributes.active_color
+        if ca is not None:
+            if ca.domain == "POINT":
+                cols = [Vector(ca.data[i].color[:3]) for i in range(len(pos))]
+            else:
+                sums, counts = [Vector() for _ in pos], [0] * len(pos)
+                for i, l in enumerate(me.loops):
+                    sums[l.vertex_index] += Vector(ca.data[i].color[:3])
+                    counts[l.vertex_index] += 1
+                cols = [sm / max(c, 1) for sm, c in zip(sums, counts)]
+        self.cols = cols
+        self.tree = KDTree(len(pos))
+        for i, q in enumerate(pos):
+            self.tree.insert(Vector((q.x, q.y, 0)), i)
+        self.tree.balance()
+        print("FILL", o.name, "uv fit off by", round(miss, 3), "colours", ca is not None)
+
+    def uv(self, q):
+        row = np.array((q.x, q.y, 1.0))
+        return float(row @ self.u), float(row @ self.v)
+
+    def colour(self, q):
+        return tuple(self.cols[self.tree.find(Vector((q.x, q.y, 0)))[1]])
+
+
+sources = {key: Source(find(key, f["ground"]), offset[key]) for key, f in FILL.items()}
+
+# The props each land lends, with how high each stands over the ground under it.
+lent = {key: [] for key in FILL}
+for o in lands:
+    key = land_key[o]
+    if key not in FILL or o.type != "MESH" or o.parent is not None:
+        continue
+    if re.sub(r"_\d+$", "", node_name[o]) in FILL[key]["props"]:
+        at = o.matrix_world.translation
+        g = ground(at.x, at.y)
+        lent[key].append((node_name[o], o.matrix_world.copy(), at.z - (g[0] if g else 0.0)))
+
+FS = RAYS // FILL_RAYS
+
+
+def ray_of(x, y):
+    return round(math.atan2(y, x) / (2 * math.pi) * RAYS) % RAYS
+
+
+def fill_point(k, j):
+    d, h, key = ends[k]
+    a = 2 * math.pi * k / RAYS
+    start = d - 0.1
+    r = start + (RADIUS + 0.05 - start) * j / STEPS
+    x, y = math.cos(a) * r, math.sin(a) * r
+    return Vector((x, y, fill_z(key, d, h, r, x, y)))
+
+
+fills = {key: Shape() for key in FILL}
+fill_mat = material("fill-vcol")
+for k in range(0, RAYS, FS):
+    k1 = (k + FS) % RAYS
+    key = ends[k][2]
+    if key not in FILL or min(ends[k][0], ends[k1][0]) >= RADIUS - 0.15:
+        continue
+    off, src = offset[key], sources[key]
+    a = 2 * math.pi * k / RAYS
+    colour = src.colour(Vector((math.cos(a), math.sin(a), 0)) * (ends[k][0] - 0.3) - off)
+    for j in range(STEPS):
+        quad = [fill_point(k, j) - off, fill_point(k, j + 1) - off, fill_point(k1, j + 1) - off, fill_point(k1, j) - off]
+        fills[key].face(quad, fill_mat, colour, [src.uv(q) for q in quad])
+
+# The rim's height all round: the land's own ground where it reaches the rim, else the fill's.
+rim_z = []
+for k in range(RAYS):
+    d, h, key = ends[k]
+    a = 2 * math.pi * k / RAYS
+    rim_z.append(h if d >= RADIUS - 0.15 else fill_z(key, d, h, RADIUS, math.cos(a) * RADIUS, math.sin(a) * RADIUS))
+
+# Props and rocks on the fill, never closer than the land's gap to each other.
+markers = {key: [] for key in FILL}
+rocks = {key: Shape() for key in FILL}
+for key, f in FILL.items():
+    off, placed = offset[key], []
+    want = f.get("most", 0) if lent[key] else 0
+    want += 10 if f.get("rocks") else 0
+    gap = f.get("gap", 3.0)
+    tries = 0
+    while len(placed) < want and tries < 6000:
+        tries += 1
+        a = fill_rng.uniform(0, 2 * math.pi)
+        r = math.sqrt(fill_rng.uniform(17.5 ** 2, (RADIUS - 0.9) ** 2))
+        x, y = math.cos(a) * r, math.sin(a) * r
+        d, h, kk = ends[ray_of(x, y)]
+        sea = key == "pirate_cove" and r > 21.0
+        if kk != key or (r < d + 0.9 and not sea) or (abs(x) < HALF + 0.3 and abs(y) < HALF + 0.3):
+            continue
+        if any((x - px) ** 2 + (y - py) ** 2 < gap * gap for px, py in placed):
+            continue
+        placed.append((x, y))
+        z = fill_z(key, d, h, max(r, d), x, y)
+        if lent[key] and len(markers[key]) < f.get("most", 0):
+            name, mw, lift = fill_rng.choice(lent[key])
+            _loc, q, sc = mw.decompose()
+            grow = fill_rng.uniform(0.85, 1.25)
+            m = (Matrix.Translation(Vector((x, y, z + lift - 0.04)) - off) @ Matrix.Rotation(fill_rng.uniform(0, 2 * math.pi), 4, "Z")
+                 @ q.to_matrix().to_4x4() @ Matrix.Diagonal((sc.x * grow, sc.y * grow, sc.z * grow, 1)))
+            markers[key].append((name, m))
+            continue
+        c = Vector((x, y, z)) - off
+        if f.get("stacks"):  # slate stacks, mossy on top
+            tall = fill_rng.uniform(1.5, 5.5)
+            tube(rocks[key], c - Vector((0, 0, 0.3)), c + Vector((0, 0, tall)), fill_rng.uniform(0.7, 1.4), 0.6, 6, fill_mat,
+                 tint(fill_rng.choice([(84, 90, 100), (70, 76, 88), (96, 102, 112)]), 1.0))
+            tube(rocks[key], c + Vector((0, 0, tall - 0.05)), c + Vector((0, 0, tall + 0.18)), 0.75, 0.5, 6, fill_mat,
+                 tint((96, 128, 70), 1.0))
+        else:
+            colour = {"pirate_cove": (168, 162, 148), "rust_wastes": (196, 118, 74), "standing_stones": (140, 138, 132)}[key]
+            blob(rocks[key], c, fill_rng.uniform(0.4, 1.1), fill_mat, tint(colour, fill_rng.uniform(0.85, 1.1)),
+                 seed=fill_rng.randint(1, 999))
+    print("FILL", key, "props", len(markers[key]), "rocks", len(placed) - len(markers[key]))
+
+fill_objects = []
+for key in FILL:
+    holder = bpy.data.objects.new(key, None)
+    scene.collection.objects.link(holder)
+    fill_objects.append(holder)
+    if fills[key].faces:
+        me = fills[key].mesh(f"fill__{FILL[key]['ground']}")
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
+        bm.to_mesh(me)
+        bm.free()
+        for poly in me.polygons:
+            poly.use_smooth = True
+        ob = bpy.data.objects.new(me.name, me)
+        scene.collection.objects.link(ob)
+        ob.parent = holder
+        fill_objects.append(ob)
+    if rocks[key].faces:
+        ob = bpy.data.objects.new(f"rocks__{FILL[key]['rocks']}", rocks[key].mesh(f"rocks__{FILL[key]['rocks']}"))
+        scene.collection.objects.link(ob)
+        ob.parent = holder
+        fill_objects.append(ob)
+    for n, (name, m) in enumerate(markers[key]):
+        e = bpy.data.objects.new(f"p__{name}__{n}", None)
+        scene.collection.objects.link(e)
+        e.parent = holder
+        e.matrix_basis = m
+        fill_objects.append(e)
+
+for o in lands:
+    bpy.data.objects.remove(o, do_unlink=True)
+bpy.ops.outliner.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)  # the lands' meshes and pictures
+os.makedirs(os.path.join(repo, "assets/art/island"), exist_ok=True)
+bpy.ops.object.select_all(action="DESELECT")
+for o in fill_objects:
+    o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(repo, "assets/art/island/island_fill.glb"), export_format="GLB",
+                          use_selection=True, export_yup=True, export_apply=True, export_animations=False,
+                          export_cameras=False, export_lights=False)
+fill_tris = sum(len(o.data.polygons) for o in fill_objects if o.type == "MESH")
+print("FILL faces", fill_tris)
+for o in fill_objects:
+    bpy.data.objects.remove(o, do_unlink=True)
+
+# The rim, ray by ray, for the edges below.
+smooth = [Vector((math.cos(2 * math.pi * k / RAYS), math.sin(2 * math.pi * k / RAYS), 0)) * RADIUS for k in range(RAYS)]
+outline = [(smooth[k], rim_z[k], ends[k][2]) for k in range(RAYS)]
+tops = [min(min(rim_z[(k + j) % RAYS] for j in range(-1, 2)), 5.0) for k in range(RAYS)]
 
 
 # One painted strip of cliff per land (island_textures.py), seen straight on from its rim at the top
@@ -281,9 +540,6 @@ def strata(st, z, t):
 k = 0
 while k < RAYS:
     key = outline[k][2]
-    if key in OWN_EDGE:
-        k += 1
-        continue
     st = STYLE[key]
     width = 4 if key != "snowy_ridge" else 6
     k1 = min(k + width, RAYS)
@@ -336,6 +592,12 @@ while k < RAYS:
             f = rim.lerp(tip_pt, rng.uniform(0.2, 1.0)) + out * 0.1
             tube(details, f, f + Vector((0, 0, -0.2)), 0.15, 0.06, 5, detail_mat,
                  tint(rng.choice([(240, 170, 196), (250, 206, 220), (226, 140, 176)]), 1.0))
+    elif extra == "vines" and rng.random() < 0.55:  # lianas with leaves
+        tip_pt = rim + out * 0.2 + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), -rng.uniform(1.2, 3.5)))
+        tube(details, rim, tip_pt, 0.07, 0.04, 4, detail_mat, tint((70, 92, 44), 1.0))
+        for j in range(3):
+            f = rim.lerp(tip_pt, rng.uniform(0.2, 1.0)) + out * 0.08
+            tube(details, f, f + Vector((0, 0, -0.25)), 0.18, 0.05, 5, detail_mat, tint((60, 120, 50), rng.uniform(0.9, 1.1)))
     elif extra == "wet" and rng.random() < 0.5:
         f = rim + out * 0.05 + Vector((0, 0, -rng.uniform(0.2, 1.0)))
         tube(details, f, f + Vector((0, 0, -rng.uniform(0.3, 1.0))), 0.12, 0.03, 4, detail_mat, tint((52, 84, 66), 1.0))
@@ -347,11 +609,12 @@ while k < RAYS:
 # Snow cornice over the ridge and moss over the blossom hills' rim: lumps along the lip.
 for k in range(0, RAYS, 3):
     key = outline[k][2]
-    if key not in ("snowy_ridge", "blossom_hills", "pine_wood"):
+    if key not in ("snowy_ridge", "blossom_hills", "pine_wood", "jungle_falls"):
         continue
     out = smooth[k].normalized()
     p = smooth[k] + out * 0.3
-    colour = {"snowy_ridge": (244, 248, 252), "blossom_hills": (98, 142, 70), "pine_wood": (72, 102, 50)}[key]
+    colour = {"snowy_ridge": (244, 248, 252), "blossom_hills": (98, 142, 70), "pine_wood": (72, 102, 50),
+              "jungle_falls": (64, 112, 50)}[key]
     tube(details, Vector((p.x, p.y, tops[k] - 0.05)), Vector((p.x + out.x * 0.15, p.y + out.y * 0.15, tops[k] - 0.5)),
          0.35, 0.15, 5, detail_mat, tint(colour, rng.uniform(0.92, 1.04)))
 
