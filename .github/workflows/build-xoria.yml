@@ -53,6 +53,13 @@ on:
         required: false
         type: boolean
         default: true
+      environment:
+        description: >-
+          Where the signing secrets live (nightly or release). Empty for test
+          builds, which sign with a throwaway key.
+        required: false
+        type: string
+        default: ''
       retention-days:
         description: How long to keep the artifact.
         required: false
@@ -105,6 +112,9 @@ jobs:
     if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Environment secrets (the Android key, the iOS team) reach only a job
+    # that names its environment.
+    environment: ${{ inputs.environment }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       built: ${{ steps.presets.outputs.found }}

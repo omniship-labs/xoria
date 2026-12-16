@@ -52,6 +52,15 @@ jobs:
             echo "::notice::No App Store Connect secrets in the ${{ inputs.environment }} environment, so nothing goes to TestFlight. See docs/phones.md."
           fi
 
+      - name: Use the newest Xcode on the runner
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          # The newest SDK makes the app native on the newest devices (iPhone
+          # Duo needs the iOS 27.1 SDK).
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          echo "Using $XCODE" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         if: steps.secrets.outputs.ready == 'true'
         with:
