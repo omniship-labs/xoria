@@ -1,0 +1,19 @@
+{
+ "land": "edges",
+ "shared": "Fantasy concept art painting of a stylised 3D world, loose visible brush strokes, soft atmospheric depth, huge soft sky, soft muted palette with a few saturated accents, gentle light, an original world, clean readable shapes, no text, no logos. A square floating island in the sky carries nine small lands in a 3 by 3 grid: pine wood, snowy ridge with an ice palace and a frozen lake, tall grey cliff falls, red rust desert dunes, a green village, a turquoise pirate cove with ships, a pink blossom garden, a green jungle with one tall slim mountain, a purple heath of standing stones.",
+ "closing": "The island floats high above a sea of soft white clouds with snowy mountains far behind. The edges of the island are the subject: thick, deep and three dimensional, full of detail, clearly readable. A calm, magical, cheerful, handmade mood.",
+ "views": {
+  "front": "Seen from the front, a little above, the whole island in view with its sides and underside clearly visible",
+  "corner": "Seen from a front corner, a little above, two sides of the island and its underside clearly visible"
+ },
+ "pieces": [
+  {"name": "edge-strata", "width": 1344, "height": 768, "view": "front", "init": "xoria_edge_key-front.png", "denoise": 0.8,
+   "text": "The island's sides are tall cliffs of warm layered sandstone in bands of ochre, rust and cream, cracked into rugged blocks and ledges, with a thick lip of turf and moss hanging over the top edge. Below, the rock narrows into a deep jagged inverted mountain, a long pointed underside of hanging rock spires lost in the clouds. Three thin waterfalls pour off the front edge and fall away into mist."},
+  {"name": "edge-roots", "width": 1344, "height": 768, "view": "front", "init": "xoria_edge_key-front.png", "denoise": 0.8,
+   "text": "The island's sides are dark rich earth and mossy rock, with huge tangled tree roots and long hanging vines and moss curtains spilling down the sides from the lands above, small ferns and flowers in the cracks. The underside is a rounded bulb of earth and boulders wrapped in roots that dangle down into the clouds. Little waterfalls trickle off the edge, and a few small rocks float beside the island, tied to it by roots."},
+  {"name": "edge-lands", "width": 1344, "height": 768, "view": "front", "init": "xoria_edge_key-front.png", "denoise": 0.8,
+   "text": "Each land carries its own edge down the side of the island: under the pine wood dark pine roots and grey granite, under the snowy ridge blue ice and icicles, under the rust desert red sandstone, under the blossom garden mossy stone walls, under the jungle mossy rock with lianas, under the standing stones grey basalt columns, and the pirate cove's sea pours off its edge as a wide waterfall. All of them join below into one great tapering grey rock underside that ends in a sharp point in the clouds."},
+  {"name": "edge-basalt", "width": 1344, "height": 768, "view": "corner", "init": "xoria_edge_corner.png", "denoise": 0.8,
+   "text": "The island's sides are tall hexagonal basalt columns of blue-grey stone, stepped at different heights like organ pipes, with grass and moss on their tops along the rim, a few broken columns floating loose beside the island. Underneath the columns hang down in uneven lengths, forming a ragged fringe that tapers into a point. Thin waterfalls and mist spill over the edge."}
+ ]
+}
