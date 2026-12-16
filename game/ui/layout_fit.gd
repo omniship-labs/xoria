@@ -59,3 +59,40 @@ static func device_dp_per_px() -> float:
 		return 1.0 / scale if scale > 0.0 else 0.0
 	var dpi := float(DisplayServer.screen_get_dpi())
 	return 160.0 / dpi if dpi > 0.0 else 0.0
+
+
+## How far the UI must stay in from each edge, in UI pixels, to keep clear of
+## notches, camera holes, rounded corners and the home bar. window and safe
+## are in screen pixels (DisplayServer.get_display_safe_area()); ui_scale is
+## screen pixels per UI pixel. Returns left, top, right, bottom as x, y, z, w.
+static func safe_insets(window: Rect2, safe: Rect2, ui_scale: float) -> Vector4:
+	if ui_scale <= 0.0 or safe.size.x <= 0.0 or safe.size.y <= 0.0:
+		return Vector4.ZERO
+	var left := maxf(safe.position.x - window.position.x, 0.0)
+	var top := maxf(safe.position.y - window.position.y, 0.0)
+	var right := maxf(window.end.x - safe.end.x, 0.0)
+	var bottom := maxf(window.end.y - safe.end.y, 0.0)
+	return Vector4(left, top, right, bottom) / ui_scale
+
+
+## Screen pixels per UI pixel for a window shown on a base size, with the
+## project's canvas_items stretch and expand aspect.
+static func ui_scale(win: Vector2, base: Vector2i) -> float:
+	if base.x <= 0 or base.y <= 0:
+		return 1.0
+	return minf(win.x / float(base.x), win.y / float(base.y))
+
+
+## The safe area for this device, in screen pixels: the phone's own in the
+## apps, the whole window elsewhere. A --insets=<left>,<top>,<right>,<bottom>
+## user argument (screen pixels, after --) fakes one for testing.
+static func device_safe_insets_px() -> Vector4:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--insets="):
+			var p := arg.trim_prefix("--insets=").split(",")
+			if p.size() == 4:
+				return Vector4(p[0].to_float(), p[1].to_float(), p[2].to_float(), p[3].to_float())
+	if not OS.has_feature("mobile"):
+		return Vector4.ZERO
+	var win := Rect2(Vector2(DisplayServer.window_get_position()), Vector2(DisplayServer.window_get_size()))
+	return safe_insets(win, Rect2(DisplayServer.get_display_safe_area()), 1.0)
