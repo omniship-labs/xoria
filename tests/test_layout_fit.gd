@@ -53,3 +53,12 @@ func test_folding_back_to_the_cover_screen() -> void:
 
 func test_empty_window() -> void:
 	assert_eq(F.pick(Vector2.ZERO, PHONE).base, Vector2i(1280, 720))
+
+
+func test_iphone_duo() -> void:
+	# Points per pixel is 1/3. Inner 1878 x 2670 (626 pt wide), outer 1398 x 2034.
+	var inner := F.pick(Vector2(1878, 2670), 1.0 / 3.0)
+	assert_true(inner.portrait)
+	assert_gt(inner.base.x, 390, "open: the big-screen layout")
+	assert_eq(F.pick(Vector2(1398, 2034), 1.0 / 3.0).base, Vector2i(390, 700), "closed: the phone layout")
+	assert_false(F.pick(Vector2(2670, 1878), 1.0 / 3.0).portrait, "open and turned: wide")

@@ -51,5 +51,11 @@ static func device_dp_per_px() -> float:
 			return 160.0 / dpi if dpi > 0.0 else 0.0
 	if not OS.has_feature("mobile"):
 		return 0.0
+	# iOS: Apple's points are its dp, and the screen scale is always right,
+	# while Godot's dpi comes from a list of models that misses new ones
+	# (such as iPhone Duo).
+	if OS.get_name() == "iOS":
+		var scale := DisplayServer.screen_get_scale()
+		return 1.0 / scale if scale > 0.0 else 0.0
 	var dpi := float(DisplayServer.screen_get_dpi())
 	return 160.0 / dpi if dpi > 0.0 else 0.0
