@@ -296,6 +296,14 @@ jobs:
           name: xoria-${{ inputs.channel }}${{ inputs.targets == 'phones' && '-phones' || '' }}
           path: dist
 
+      - name: Use the newest Xcode on the runner
+        run: |
+          # The newest SDK makes the app native on the newest devices (iPhone
+          # Duo needs the iOS 27.1 SDK).
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          echo "Using $XCODE" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Unpack the Xcode project
         run: |
           mkdir ios
