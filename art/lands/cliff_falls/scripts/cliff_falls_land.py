@@ -517,7 +517,10 @@ def palm(s, x, y, height, seed):
             s.face(list(tri)[::-1], PALM, GREENS[k % 3])
 
 
-for i, (x, y, h) in enumerate(((-5.0, -7.0, 1.5), (-0.9, -7.1, 1.3), (3.2, -6.95, 1.7))):
+# As tall as the pirate cove's palms just south of them (#202: one scale, villagers 1 m).
+# The east one stands far enough from the cove's north-east field that its crown stays
+# off it, so the play view still frames that field at its own height.
+for i, (x, y, h) in enumerate(((-5.0, -7.0, 2.5), (-0.9, -7.1, 2.2), (5.4, -6.95, 2.8))):
     palm(palms, x, y, h, 60 + i)
 place("palms", palms.mesh("palms"))
 

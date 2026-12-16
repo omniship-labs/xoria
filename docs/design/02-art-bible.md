@@ -107,7 +107,7 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 | Big machine | 2.6 to 4 m, chimney included | the Old Engine |
 | Ship | 5 to 7 m long, masts 4 to 6 m | the cove's ships |
 | Landmark tree | 5 to 7.5 m | the Old Pine |
-| Mountain, cliff, rim peaks | 8 to 14 m | the largest set pieces allowed; nothing on the board is taller |
+| Mountain, cliff, rim peaks | 5 to 14 m | the north rim climbs from pine wood (5 to 7.4 m) to snowy ridge (up to 11 m) and cliff falls; these are the largest set pieces allowed, and nothing on the board is taller |
 
 **Starting assets, Default, to confirm:** free CC0 packs restyled to match, replaced with Xoria's own models over time.
 

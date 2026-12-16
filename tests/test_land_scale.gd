@@ -20,7 +20,7 @@ const SIZES := {
 	"ship": [5.0, 7.0],
 	"mast": [4.0, 6.0],
 	"landmark_tree": [5.0, 7.5],
-	"rim": [8.0, 14.0],
+	"rim": [5.0, 14.0],
 }
 
 ## Which objects of each land are which kind of prop. A prop made of several
@@ -32,6 +32,7 @@ const PROPS := {
 		{"kind": "tree", "name": "^(tree|edge)_"},
 		{"kind": "young_tree", "name": "^young_"},
 		{"kind": "landmark_tree", "name": "^old_pine", "whole": true},
+		{"kind": "rim", "name": "^peaks$"},
 	],
 	"snowy_ridge": [
 		{"kind": "tree", "name": "^(tree|belt_[we]|back|cross)_"},
@@ -40,6 +41,7 @@ const PROPS := {
 	],
 	"cliff_falls": [
 		{"kind": "rim", "name": "^cliff(_\\d+)?$"},
+		{"kind": "palm", "name": "^palms(_\\d+)?$"},
 	],
 	"rust_wastes": [
 		{"kind": "cart", "name": "^buggy"},
@@ -57,6 +59,7 @@ const PROPS := {
 	"blossom_hills": [
 		{"kind": "tree", "name": "^(sakura|maple|almond|pine|festival_tree)_"},
 		{"kind": "hall", "name": "^pagoda"},
+		{"kind": "house", "name": "^tea_pavilion"},
 	],
 	"jungle_falls": [
 		{"kind": "tree", "name": "^jungle_tree_"},
