@@ -11,4 +11,4 @@ npm ci && npx playwright install chromium
 XORIA_WEB_DIR=../../build/web npx playwright test
 ```
 
-Add a screen by adding an entry to `shots.mjs`.
+Add a screen by adding an entry to `shots.mjs`. Each viewport loads the game once and visits the shots in order, so a new shot starts where the one before it left off.

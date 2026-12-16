@@ -90,8 +90,8 @@ jobs:
       matrix:
         variant: [base, head]
     runs-on: ubuntu-latest
-    # The web build draws in software here, at a few seconds a frame, so each
-    # shot takes one to two minutes (12 shots per side).
+    # The web build draws in software here, at a few seconds a frame: one game
+    # per viewport walks through all the shots, which takes 20 to 30 minutes.
     timeout-minutes: 50
     defaults:
       run:

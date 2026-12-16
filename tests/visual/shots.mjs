@@ -1,19 +1,27 @@
 /**
- * The screens the visual tests capture. Add a shot here to cover a new screen.
+ * The screens the visual tests capture, in the order one game visits them.
+ * Add a shot here to cover a new screen.
  *
  *   name     file name stem (screenshots/<viewport>-<name>.png)
  *   about    one line for the PR comment
- *   steps    what to do after the game has loaded, before the screenshot:
+ *   steps    what to do after the previous shot, before this one:
  *            { wait: ms } or { click: [x, y] } (fractions of the canvas size,
  *            so they work at every viewport) or { key: 'Enter' }
  *
- * Shots past the title screen assume play mode 1's screens; until those are
- * on main, a click lands on nothing and the shot shows the title again.
+ * Each viewport loads the game once and walks through the shots in order:
+ * a shot starts where the one before it left off. CI draws the game in
+ * software at a few seconds a frame, and starting it takes one to two
+ * minutes, so loading it afresh for every shot ran the job past its limit.
+ * Put a new shot where its screen is easy to reach, and leave the screen
+ * the next shot expects (Escape goes back from Settings and Explore).
  *
  * A fresh browser opens on First open (the player's name); Enter presses its
  * Play, which has focus, and goes on to the title.
  */
-const PAST_NAME = [{ wait: 3000 }, { key: 'Enter' }, { wait: 1000 }];
+const PLAY = { desktop: [0.415, 0.89], phone: [0.256, 0.905] };
+const EXPLORE = { desktop: [0.535, 0.89], phone: [0.6, 0.905] };
+const GEAR = { desktop: [0.63, 0.89], phone: [0.867, 0.905] };
+const NEARBY = { desktop: [0.694, 0.362], phone: [0.488, 0.379] };
 
 export const SHOTS = [
   {
@@ -24,32 +32,26 @@ export const SHOTS = [
   {
     name: 'title',
     about: 'Title screen after naming the player',
-    steps: [...PAST_NAME],
-  },
-  {
-    name: 'new-game',
-    about: 'New game screen after pressing Play',
-    steps: [...PAST_NAME, { click: { desktop: [0.415, 0.89], phone: [0.256, 0.905] } }, { wait: 2000 }],
-  },
-  {
-    name: 'nearby',
-    about: 'A friend nearby, from New game (nobody close by in the test)',
-    steps: [
-      ...PAST_NAME,
-      { click: { desktop: [0.415, 0.89], phone: [0.256, 0.905] } },
-      { wait: 2000 },
-      { click: { desktop: [0.694, 0.362], phone: [0.488, 0.379] } },
-      { wait: 1000 },
-    ],
+    steps: [{ key: 'Enter' }, { wait: 1000 }],
   },
   {
     name: 'settings',
     about: 'Settings after pressing the gear on the title',
-    steps: [...PAST_NAME, { click: { desktop: [0.63, 0.89], phone: [0.867, 0.905] } }, { wait: 1000 }],
+    steps: [{ click: GEAR }, { wait: 1000 }],
   },
   {
     name: 'explore',
     about: 'Explore after pressing Explore on the title: free flight with Back and the photo button',
-    steps: [...PAST_NAME, { click: { desktop: [0.535, 0.89], phone: [0.6, 0.905] } }, { wait: 3000 }],
+    steps: [{ key: 'Escape' }, { wait: 1000 }, { click: EXPLORE }, { wait: 3000 }],
+  },
+  {
+    name: 'new-game',
+    about: 'New game screen after pressing Play',
+    steps: [{ key: 'Escape' }, { wait: 2000 }, { click: PLAY }, { wait: 2000 }],
+  },
+  {
+    name: 'nearby',
+    about: 'A friend nearby, from New game (nobody close by in the test)',
+    steps: [{ click: NEARBY }, { wait: 1000 }],
   },
 ];
