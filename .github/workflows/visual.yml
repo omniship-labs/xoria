@@ -89,10 +89,12 @@ jobs:
       fail-fast: false
       matrix:
         variant: [base, head]
+        # One job per viewport, side by side: the web build draws in software
+        # here at several seconds a frame, and one game walking through all
+        # the shots takes 15 to 25 minutes per viewport.
+        viewport: [desktop, phone]
     runs-on: ubuntu-latest
-    # The web build draws the sky's clouds in software here, which is slow:
-    # every shot takes longer since the clouds came in.
-    timeout-minutes: 35
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: tests/visual
@@ -138,12 +140,12 @@ jobs:
           CI: 'true'
           XORIA_WEB_DIR: ${{ github.workspace }}/web
           XORIA_SCREENSHOTS_DIR: ${{ github.workspace }}/screenshots
-        run: npx playwright test
+        run: npx playwright test --project=${{ matrix.viewport }}
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() && steps.unzip.outputs.ok == 'true' }}
         with:
-          name: visual-screenshots-${{ matrix.variant }}
+          name: visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}
           path: screenshots/
           retention-days: 7
           if-no-files-found: ignore
@@ -151,7 +153,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() && steps.unzip.outputs.ok == 'true' }}
         with:
-          name: visual-report-${{ matrix.variant }}
+          name: visual-report-${{ matrix.variant }}-${{ matrix.viewport }}
           path: |
             tests/visual/playwright-report
             tests/visual/test-results
@@ -182,14 +184,16 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: visual-screenshots-base
+          pattern: visual-screenshots-base-*
+          merge-multiple: true
           path: __base__
 
       - name: Download head screenshots
         continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: visual-screenshots-head
+          pattern: visual-screenshots-head-*
+          merge-multiple: true
           path: __head__
 
       - name: Where the diff images go
