@@ -84,20 +84,23 @@ func all_screens() -> Array:
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
 ## 390 wide in phone portrait, so text stays readable on a phone (UX spec,
-## Layout). Each screen lays itself out for portrait or not.
+## Layout); tablets and opened foldables get a base that grows with the screen
+## (XoriaLayoutFit). Each screen lays itself out for portrait or not.
 var portrait := false
+var _dp_per_px := 0.0
 
 
 func _ready() -> void:
+	_dp_per_px = XoriaLayoutFit.device_dp_per_px()
 	get_tree().root.size_changed.connect(_fit_to_window)
 	_fit_to_window()
 
 
 func _fit_to_window() -> void:
 	var root := get_tree().root
-	var win := Vector2(root.size)
-	var tall := win.x < win.y * 0.8
-	root.content_scale_size = Vector2i(390, 700) if tall else Vector2i(1280, 720)
+	var fit := XoriaLayoutFit.pick(Vector2(root.size), _dp_per_px)
+	var tall: bool = fit.portrait
+	root.content_scale_size = fit.base
 	if tall == portrait and is_node_ready():
 		return
 	portrait = tall
