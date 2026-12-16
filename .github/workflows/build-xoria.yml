@@ -8,7 +8,7 @@
 #
 # Every target exports on one Linux runner: Godot builds web, macOS, Windows,
 # Linux, Android and the iOS Xcode project from Linux. One macOS runner then
-# checks that the Xcode project compiles (for the iOS simulator, unsigned).
+# checks that the Xcode project compiles (for iPhone, unsigned).
 #
 # Output: one artifact named xoria-<channel> (xoria-<channel>-phones when
 # targets is phones) holding
@@ -283,8 +283,9 @@ jobs:
           retention-days: ${{ inputs.retention-days }}
 
   ios-check:
-    # Compiles the exported Xcode project for the iOS simulator, unsigned, so a
-    # broken iOS export shows up here and not first in Xcode on a Mac.
+    # Compiles the exported Xcode project for iPhone, unsigned, so a broken iOS
+    # export shows up here and not first in Xcode on a Mac. (Godot's simulator
+    # library is Intel only, so the check builds for real devices.)
     needs: export
     if: ${{ !cancelled() && needs.export.result == 'success' && needs.export.outputs.built == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones') }}
     runs-on: macos-latest
@@ -300,11 +301,11 @@ jobs:
           mkdir ios
           unzip -q dist/xoria-*-ios-xcode.zip -d ios
 
-      - name: Build for the iOS simulator
+      - name: Build for iPhone, unsigned
         working-directory: ios
         run: |
           xcodebuild -version
           xcodebuild -project Xoria.xcodeproj -scheme Xoria -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO build | tail -n 40
           exit "${PIPESTATUS[0]}"
