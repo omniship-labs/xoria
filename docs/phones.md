@@ -62,3 +62,9 @@ With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), C
 - The Android APK and the Xcode project are exported on Linux for every pull request.
 - A macOS runner compiles the Xcode project for iPhone, unsigned.
 - How it feels on a real phone is only known once someone has played it there.
+
+## Nearby play on phones
+
+- Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
+- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Can't find them?) working.
+- Finding friends by broadcast on iPhone may also need Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, the code join is the way in on iPhone.
