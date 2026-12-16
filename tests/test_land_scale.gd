@@ -60,6 +60,8 @@ const PROPS := {
 	],
 	"standing_stones": [
 		{"kind": "stone", "name": "^stone_"},
+		{"kind": "house", "name": "^hut_\\d+$"},
+		{"kind": "door", "name": "^hut_door_"},
 		{"kind": "sheep", "name": "^sheep"},
 	],
 }

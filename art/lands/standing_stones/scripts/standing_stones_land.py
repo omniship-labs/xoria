@@ -369,7 +369,7 @@ for k, (x, y, turn) in enumerate(HUTS):
     # As in the concept: a round hut of dry stone under a turf roof, its back dug into a grassy bank,
     # an arched door with stone jambs and a lintel, facing the slabs.
     s = Shape()
-    rad, wall_h, tall = 0.62, 0.52, 1.05
+    rad, wall_h, tall = 0.8, 1.1, 2.0  # a villager (1 m) walks in under the lintel (#202)
     base = Vector((x, y, height(x, y) - 0.06))
     face = Matrix.Rotation(turn, 3, "Z")
     out = face @ Vector((1, 0, 0))
@@ -397,16 +397,16 @@ for k, (x, y, turn) in enumerate(HUTS):
     for j in range(7):  # heather and grass tufts on the roof
         p = roof(rng.uniform(0, 2 * math.pi), rng.uniform(0.2, 0.8))
         disc(s, p + Vector((0, 0, 0.01)), 0.1, 0.08, PLAIN, rng.choice(HEATHERS + [TUSSOCK]), 6)
-    back = base - out * 0.55  # the bank it is dug into, behind and round its sides
-    blob(s, (back.x, back.y, base.z - 0.12), 0.7, PLAIN, TURF[2], 0.55, seed=880 + k, rough=0.18)
+    back = base - out * 0.7  # the bank it is dug into, behind and round its sides
+    blob(s, (back.x, back.y, base.z - 0.12), 0.9, PLAIN, TURF[2], 0.8, seed=880 + k, rough=0.18)
     side = face @ Vector((0, 1, 0))
     for sign in (1, -1):  # the door's jambs and lintel, standing proud of the wall
-        box(s, base + out * (rad + 0.02) + side * sign * 0.2 + Vector((0, 0, 0.24)), (0.1, 0.1, 0.48), STONE,
+        box(s, base + out * (rad + 0.02) + side * sign * 0.32 + Vector((0, 0, 0.55)), (0.14, 0.14, 1.1), STONE,
             (0.9, 0.9, 0.88), face, 0.01, rng)
-    box(s, base + out * (rad + 0.02) + Vector((0, 0, 0.52)), (0.12, 0.52, 0.1), STONE, (0.86, 0.86, 0.84), face, 0.01, rng)
+    box(s, base + out * (rad + 0.02) + Vector((0, 0, 1.15)), (0.16, 0.8, 0.14), STONE, (0.86, 0.86, 0.84), face, 0.01, rng)
     place(f"hut_{k}", s.mesh(f"hut_{k}"))
     door = Shape()  # an arched wooden door between the jambs: lit from inside at night
-    arch = [(-0.15, 0.0), (0.15, 0.0)] + [(0.15 * math.cos(math.pi * i / 6), 0.3 + 0.15 * math.sin(math.pi * i / 6))
+    arch = [(-0.25, 0.0), (0.25, 0.0)] + [(0.25 * math.cos(math.pi * i / 6), 0.82 + 0.25 * math.sin(math.pi * i / 6))
                                           for i in range(7)]
     pts = [base + face @ Vector((rad + 0.03, sx, z)) for sx, z in arch]
     if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(out) < 0:
