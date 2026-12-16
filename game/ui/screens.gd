@@ -22,6 +22,8 @@ var friend_away: XoriaFriendAwayScreen
 var invite: XoriaInviteBanner
 ## A quiet line at the top while a friend's link drops for a moment.
 var reconnecting: Control
+## Frames a second, for measuring on a phone (three-finger tap or F3).
+var frame_meter: XoriaFrameMeter
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
 var hud: XoriaHud
 var current: Control
@@ -60,6 +62,8 @@ func _init() -> void:
 	add_child(invite)
 	reconnecting = _quiet_banner("Reconnecting…")
 	add_child(reconnecting)
+	frame_meter = XoriaFrameMeter.new()
+	add_child(frame_meter)
 	rules.back_pressed.connect(func() -> void: show_screen(_rules_return))
 	settings.back_pressed.connect(func() -> void: show_screen(_settings_return))
 
