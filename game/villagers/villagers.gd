@@ -26,11 +26,12 @@ const PER_LAND_PHONE := 4
 const PER_LAND := 6
 ## How many go to a new mark.
 const GATHERERS := 3
-## The stand-in figure's height, in metres.
-const HEIGHT := 1.3
+## The stand-in figure's height, in metres: villagers are the world's 1 m
+## scale (issue #202).
+const HEIGHT := 1.0
 ## How far north of a villager it can hide a mark in the play view: about its
 ## height over the tangent of the view's 30 degree drop, plus a little.
-const SHADOW := 2.6
+const SHADOW := 2.0
 ## Room kept from a field's edge and from the land's edge, in metres.
 const MARGIN := 0.35
 ## Things standing taller than this (metres) on the height map are in the way.
@@ -89,14 +90,14 @@ func _make_meshes() -> void:
 	_material.albedo_color = Color(0.62, 0.62, 0.6)
 	_material.roughness = 0.9
 	var body := CapsuleMesh.new()
-	body.radius = 0.2
+	body.radius = HEIGHT * 0.15
 	body.height = HEIGHT * 0.72
 	body.radial_segments = 10
 	body.rings = 3
 	_body_mesh = body
 	var head := SphereMesh.new()
-	head.radius = 0.16
-	head.height = 0.32
+	head.radius = HEIGHT * 0.12
+	head.height = HEIGHT * 0.24
 	head.radial_segments = 10
 	head.rings = 5
 	_head_mesh = head
@@ -112,7 +113,7 @@ func _figure() -> Node3D:
 	var head := MeshInstance3D.new()
 	head.mesh = _head_mesh
 	head.material_override = _material
-	head.position.y = HEIGHT - 0.16
+	head.position.y = HEIGHT - HEIGHT * 0.12
 	fig.add_child(head)
 	return fig
 
