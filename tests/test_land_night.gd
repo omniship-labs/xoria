@@ -41,5 +41,5 @@ func test_lights_follow_the_night_and_fade() -> void:
 	lights._process(10.0)
 	assert_eq(lights.lit, 0.0)
 	assert_false(lamp.visible, "off by day")
-	var flies := lights.get_node("fireflies") as GPUParticles3D
+	var flies := lights.get_node("sparkles_0") as GPUParticles3D
 	assert_false(flies.emitting, "no fireflies by day")
