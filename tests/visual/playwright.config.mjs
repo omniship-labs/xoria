@@ -20,7 +20,9 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  timeout: 120_000,
+  // CI draws the game in software at a few seconds a frame: starting the game
+  // alone takes about a minute, so each shot gets four.
+  timeout: 240_000,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

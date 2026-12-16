@@ -32,7 +32,10 @@ for (const shot of SHOTS) {
       if (step.key) await page.keyboard.press(step.key);
     }
     await mkdir(OUT, { recursive: true });
-    await canvas.screenshot({ path: `${OUT}/${testInfo.project.name}-${shot.name}.png` });
+    // A page shot clipped to the canvas, not canvas.screenshot(): the element
+    // shot first waits for the canvas to hold still over several frames, and in
+    // CI's software renderer each frame takes seconds, so it took about a minute.
+    await page.screenshot({ path: `${OUT}/${testInfo.project.name}-${shot.name}.png`, clip: box });
     // A crash or script error in the game fails the test even if the picture looks fine.
     expect(errors.filter((e) => !/favicon/.test(e)), 'errors in the browser console').toEqual([]);
   });
