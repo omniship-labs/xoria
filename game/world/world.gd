@@ -17,6 +17,8 @@ const CURTAIN_SHADER := preload("res://game/world/land_curtain.gdshader")
 const CURTAIN_HEIGHT := 2.0
 ## How far the rock island under the board reaches down, in metres.
 const ISLAND_DEPTH := 14.0
+## The island under the board, made in Blender (art/island/scripts/island_edges.py).
+const ISLAND_ART := "res://assets/art/island/island.glb"
 
 ## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
 const CROSS_COLOUR := Color("55c8ff")
@@ -336,6 +338,16 @@ func _add_painted_land(land: int) -> void:
 ## a rock island under the nine lands, its cliffs narrowing as they fall away
 ## into the clouds below.
 func _build_island() -> void:
+	# The painted island (issue #197): each land's own edge down the side over
+	# one shared rock. Until it's there, a plain four-sided rock.
+	if ResourceLoader.exists(ISLAND_ART):
+		var island := (load(ISLAND_ART) as PackedScene).instantiate() as Node3D
+		island.name = "Island"
+		for m: GeometryInstance3D in island.find_children("*", "GeometryInstance3D", true, false):
+			# It only throws shadow down into the clouds, where nothing shows it.
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(island)
+		return
 	var rock := MeshInstance3D.new()
 	rock.name = "Island"
 	var c := CylinderMesh.new()
