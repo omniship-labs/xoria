@@ -43,6 +43,9 @@ var _fov_tween: Tween
 var extra_bottom_px := 0.0
 ## The same along the top, such as Game over's headline.
 var extra_top_px := 0.0
+## Room under a half-open fold (tabletop), UI pixels: the world sits above
+## the fold, and the controls below it leave the top free.
+var fold_bottom_px := 0.0
 
 @onready var camera: Camera3D = $Camera3D
 @onready var fade_rect: ColorRect = $Fade/Rect
@@ -97,8 +100,27 @@ var _from := {}
 var _to := {}
 var _fade: Tween
 
+## Free flight (issue #47): Explore mode's drone. Whoever drives it sets
+## free_move every frame (x right, y up, z forward, each -1 to 1) and adds
+## turns with add_free_look; the rig steps the drone and moves the camera.
+var free := XoriaFreeFlight.new()
+var free_move := Vector3.ZERO
+var _free_look := Vector2.ZERO
+## How far past the board's edge the drone may fly, over the outer ring, in
+## metres (Technical design, Camera: Default, to confirm).
+@export var free_edge_margin := 8.0
+## Where Explore starts: low over the south edge, looking north over the
+## whole board, inside the drone's limits.
+const FREE_START := {"target": Vector3(0, 0, -2), "distance": 28.0, "pitch": -24.0}
+## Set while the camera glides to FREE_START, to hand over on arrival.
+var _free_pending := false
+
 
 func _ready() -> void:
+	arrived.connect(func() -> void:
+		if _free_pending:
+			_free_pending = false
+			start_free())
 	camera.fov = vfov
 	camera.near = 0.3
 	camera.far = 800.0
@@ -115,6 +137,8 @@ func aspect() -> float:
 func bottom_share() -> float:
 	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
 	var band := portrait_bottom_px if aspect() < 0.8 else landscape_controls_px
+	if fold_bottom_px > 0.0:
+		return clampf(fold_bottom_px / maxf(h, 1.0), 0.0, 0.6)
 	return clampf(maxf(band, extra_bottom_px) / maxf(h, 1.0), 0.0, 0.5)
 
 
@@ -122,6 +146,8 @@ func bottom_share() -> float:
 func top_share() -> float:
 	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
 	var band := portrait_top_px if aspect() < 0.8 else top_controls_px
+	if fold_bottom_px > 0.0:
+		return 0.04
 	return clampf(maxf(band, extra_top_px) / maxf(h, 1.0), 0.0, 0.4)
 
 
@@ -190,6 +216,7 @@ func title_pose() -> Dictionary:
 
 
 func view_title() -> void:
+	_free_pending = false
 	view = View.TITLE
 	land = -1
 	_set_fov(TITLE_FOV, true)
@@ -208,6 +235,7 @@ func _set_fov(fov: float, instant: bool) -> void:
 
 
 func view_land(l: int, instant: bool = false) -> void:
+	_free_pending = false
 	_set_fov(vfov, instant)
 	view = View.PLAY
 	land = l
@@ -215,6 +243,7 @@ func view_land(l: int, instant: bool = false) -> void:
 
 
 func view_world(instant: bool = false) -> void:
+	_free_pending = false
 	_set_fov(vfov, instant)
 	view = View.WORLD
 	land = -1
@@ -351,6 +380,86 @@ func _final_transform() -> Transform3D:
 
 func _process(delta: float) -> void:
 	advance_flight(delta)
+	# The drone keeps real time, so it still flies while photo mode has the
+	# world paused (time scale 0).
+	advance_free(_real_delta())
+
+
+var _last_usec := 0
+
+
+## Seconds since the last frame, whatever the time scale (at most 0.1 s).
+func _real_delta() -> float:
+	var now := Time.get_ticks_usec()
+	var d := 0.0 if _last_usec == 0 else float(now - _last_usec) / 1e6
+	_last_usec = now
+	return minf(d, 0.1)
+
+
+# --- Free flight (Explore) ---------------------------------------------------
+
+## Opens Explore: glides (or fades, with reduced motion) to the start of free
+## flight, then hands the camera to the drone.
+func enter_free() -> void:
+	_set_fov(vfov, false)
+	_free_pending = true
+	_go(FREE_START, false)
+
+
+## Hands the camera to the drone, starting from wherever the camera is now.
+func start_free() -> void:
+	_free_pending = false
+	_end_flight_state()
+	_set_fov(vfov, false)
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	free.terrain = world.terrain if world else null
+	free.ceiling = free_ceiling()
+	free.edge = G.HALF_BOARD + free_edge_margin
+	free.start_at(board_xf.affine_inverse() * camera.global_transform)
+	free_move = Vector3.ZERO
+	_free_look = Vector2.ZERO
+	view = View.FREE
+	land = -1
+	_apply_free()
+
+
+func is_free() -> bool:
+	return view == View.FREE
+
+
+## The ceiling: as high as the whole-world view, so all nine lands and the
+## horizon fit in one view from the top.
+func free_ceiling() -> float:
+	var pose := world_pose()
+	var top: float = M.pose_position(pose["target"], pose["distance"], pose["pitch"]).y
+	return maxf(top, 40.0)
+
+
+## Turns the drone (radians: x right, y up). Mouse moves and sticks add here.
+func add_free_look(look: Vector2) -> void:
+	_free_look += look
+
+
+func advance_free(delta: float) -> void:
+	if view != View.FREE:
+		return
+	free.turn(_free_look)
+	_free_look = Vector2.ZERO
+	free.step(delta, free_move)
+	_apply_free()
+
+
+func _apply_free() -> void:
+	if not is_inside_tree():
+		return
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var basis := free.basis()
+	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
+		board_xf * free.position)
+	# Keep the pose in step, so a flight from here starts where the drone is.
+	target = free.position - basis.z * 10.0
+	distance = 10.0
+	pitch = rad_to_deg(free.pitch)
 
 
 func _end_flight_state() -> void:
@@ -604,6 +713,11 @@ func _apply() -> void:
 	# Keep near/far sensible if a headset build scales the board.
 	camera.near = 0.3 * s
 	camera.far = 800.0 * s
+
+
+## Reframes the current view, such as when a fold opens or closes.
+func reframe() -> void:
+	_on_resize()
 
 
 func _on_resize() -> void:
