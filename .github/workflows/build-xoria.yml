@@ -187,11 +187,24 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEY_ALIAS"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD"
           } >> "$GITHUB_ENV"
-          # Android only installs a build over another with a higher version
-          # code: minutes since 2026-01-01 always grows and fits in 32 bits.
+
+      - name: Stamp phone build numbers
+        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Android and the App Store only take a build over another with a
+          # higher build number: minutes since 2026-01-01 always grows and
+          # fits in 32 bits. Both stores also want a plain X.Y.Z version.
           CODE=$(( ($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60 ))
-          sed -i "s/^version\/code=.*/version\/code=$CODE/" "$PROJECT_DIR/export_presets.cfg"
-          echo "Android version code $CODE" >> "$GITHUB_STEP_SUMMARY"
+          SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true)
+          if [ -z "$SHORT" ] || [ "$SHORT" = "0.0.0" ]; then SHORT=0.1.0; fi
+          sed -i \
+            -e "s/^version\/code=.*/version\/code=$CODE/" \
+            -e "s/^application\/version=.*/application\/version=\"$CODE\"/" \
+            -e "s/^application\/short_version=.*/application\/short_version=\"$SHORT\"/" \
+            "$PROJECT_DIR/export_presets.cfg"
+          echo "Phone builds: version $SHORT, build number $CODE" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set the iOS team
         if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
