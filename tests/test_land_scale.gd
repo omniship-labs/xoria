@@ -1,0 +1,137 @@
+extends GutTest
+## One scale for every land (issue #202): each land's props are measured
+## against the scale reference in docs/design/02-art-bible.md, so trees,
+## buildings, machines and set pieces match their neighbours across borders.
+## The yardstick is a villager 1 m tall.
+
+## The allowed size of each kind of prop, in metres: [shortest, tallest].
+## Ships are measured by length, everything else by height.
+const SIZES := {
+	"door": [1.0, 1.4],
+	"sheep": [0.33, 0.55],
+	"cart": [0.8, 1.8],
+	"young_tree": [1.2, 2.5],
+	"house": [1.8, 2.8],
+	"tree": [1.8, 4.5],
+	"palm": [2.2, 4.0],
+	"stone": [1.2, 2.6],
+	"hall": [2.6, 4.5],
+	"machine": [2.6, 4.0],
+	"ship": [5.0, 7.0],
+	"mast": [4.0, 6.0],
+	"landmark_tree": [5.0, 7.5],
+	"rim": [5.0, 14.0],
+}
+
+## Which objects of each land are which kind of prop. A prop made of several
+## objects (a crown and its trunk, a hull in three parts) is the objects of
+## one kind standing at the same spot. With "whole", all the objects of the
+## rule make one prop.
+const PROPS := {
+	"pine_wood": [
+		{"kind": "tree", "name": "^(tree|edge)_"},
+		{"kind": "young_tree", "name": "^young_"},
+		{"kind": "landmark_tree", "name": "^old_pine", "whole": true},
+		{"kind": "rim", "name": "^peaks$"},
+	],
+	"snowy_ridge": [
+		{"kind": "tree", "name": "^(tree|belt_[we]|back|cross)_"},
+		{"kind": "house", "name": "^ice_hall"},
+		{"kind": "rim", "name": "^peaks$"},
+	],
+	"cliff_falls": [
+		{"kind": "rim", "name": "^cliff(_\\d+)?$"},
+		{"kind": "palm", "name": "^palms(_\\d+)?$"},
+	],
+	"rust_wastes": [
+		{"kind": "cart", "name": "^buggy"},
+		{"kind": "machine", "name": "^(old_engine|engine_chimney)", "whole": true},
+	],
+	"village_green": [
+		{"kind": "tree", "name": "^tree_"},
+		{"kind": "hall", "name": "^bell_mill"},
+		{"kind": "house", "name": "^(cottage|bakery|farmhouse)"},
+		{"kind": "sheep", "name": "^sheep"},
+	],
+	"pirate_cove": [
+		{"kind": "palm", "name": "^palm_\\d+$"},
+	],
+	"blossom_hills": [
+		{"kind": "tree", "name": "^(sakura|maple|almond|pine|festival_tree)_"},
+		{"kind": "hall", "name": "^pagoda"},
+		{"kind": "house", "name": "^tea_pavilion"},
+	],
+	"jungle_falls": [
+		{"kind": "tree", "name": "^jungle_tree_"},
+		{"kind": "rim", "name": "^mountain"},
+	],
+	"standing_stones": [
+		{"kind": "stone", "name": "^stone_"},
+		{"kind": "house", "name": "^hut_\\d+$"},
+		{"kind": "door", "name": "^hut_door_"},
+		{"kind": "sheep", "name": "^sheep"},
+	],
+}
+
+## Objects of one prop stand closer together than this, in metres.
+const SAME_SPOT := 0.35
+
+
+func test_every_land_has_its_props_listed() -> void:
+	for land in XoriaLandArt.LANDS:
+		assert_true(PROPS.has(XoriaLandArt.LANDS[land]), "%s is measured" % XoriaLandArt.LANDS[land])
+
+
+func test_props_follow_the_scale_reference() -> void:
+	for land in XoriaLandArt.LANDS:
+		var key: String = XoriaLandArt.LANDS[land]
+		var root := XoriaLandArt.scene(land).instantiate() as Node3D
+		add_child_autofree(root)
+		var meshes := _meshes(root)
+		for rule in PROPS[key]:
+			var props := _props(meshes, rule)
+			assert_gt(props.size(), 0, "%s has %s" % [key, rule["name"]])
+			var lo: float = SIZES[rule["kind"]][0]
+			var hi: float = SIZES[rule["kind"]][1]
+			for p in props:
+				var size := _size(p.box, rule["kind"])
+				assert_between(size, lo, hi, "%s %s (%s): %.2f m" % [key, p.name, rule["kind"], size])
+
+
+## A prop's size: its length for a ship, otherwise its height.
+static func _size(box: AABB, kind: String) -> float:
+	if kind == "ship":
+		return maxf(box.size.x, box.size.z)
+	return box.size.y
+
+
+## Every mesh in a land, with its box in the land's own space.
+static func _meshes(root: Node3D) -> Array:
+	var out := []
+	var inv := root.global_transform.affine_inverse()
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		out.append({"name": String(mi.name), "box": (inv * mi.global_transform) * mi.mesh.get_aabb()})
+	return out
+
+
+## The props a rule names: its objects, joined where they stand at one spot.
+static func _props(meshes: Array, rule: Dictionary) -> Array:
+	var re := RegEx.create_from_string(rule["name"])
+	var whole: bool = rule.get("whole", false)
+	var props := []
+	for m in meshes:
+		if re.search(m.name) == null:
+			continue
+		var at := Vector2(m.box.get_center().x, m.box.get_center().z)
+		var joined := false
+		for p in props:
+			if whole or p.at.distance_to(at) < SAME_SPOT:
+				p.box = p.box.merge(m.box)
+				joined = true
+				break
+		if not joined:
+			props.append({"name": m.name, "at": at, "box": m.box})
+	return props

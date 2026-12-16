@@ -455,7 +455,7 @@ def tea_pavilion(s, x, y, k=1.0):
 
 
 pav = Shape()
-tea_pavilion(pav, -7.7, 2.9)
+tea_pavilion(pav, -7.7, 2.9, 1.4)  # a villager (1 m) stands under its eaves (#202)
 place("tea_pavilion", pav.mesh("tea_pavilion"))
 
 
