@@ -32,6 +32,7 @@ var camera_flight_switch: XoriaSwitch
 var sound_slider: HSlider
 var music_slider: HSlider
 var vibration_switch: XoriaSwitch
+var battery_saver_switch: XoriaSwitch
 ## The rule switches by toggle name.
 var rule_switches := {}
 var mirrow_label: Label
@@ -209,6 +210,9 @@ func _build_look() -> void:
 	camera_flight_switch = switch_row(rows, "Camera flight",
 		"The drone flies between lands after each move")
 	camera_flight_switch.toggled.connect(func(on: bool) -> void: _change("camera_flight", on))
+	battery_saver_switch = switch_row(rows, "Battery saver",
+		"Draws 30 frames a second, so a phone lasts longer")
+	battery_saver_switch.toggled.connect(func(on: bool) -> void: _change("battery_saver", on))
 
 
 func _build_sound() -> void:
@@ -453,6 +457,7 @@ func show_settings(s: XoriaSettings) -> void:
 	sound_slider.value = roundi(s.sound * 100)
 	music_slider.value = roundi(s.music * 100)
 	vibration_switch.on = s.vibration
+	battery_saver_switch.on = s.battery_saver
 	for key in rule_switches:
 		rule_switches[key].on = bool(s.get(key))
 	_filling = false
