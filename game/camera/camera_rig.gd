@@ -96,6 +96,7 @@ var _lift := PackedFloat32Array()
 var _skipping := false
 var _skip_t := 0.0
 var _skip_from := Transform3D()
+var _skip_len := 0.3
 var _from := {}
 var _to := {}
 var _fade: Tween
@@ -264,6 +265,11 @@ func set_pose(pose: Dictionary) -> void:
 func _go(pose: Dictionary, instant: bool) -> void:
 	_home_target = pose["target"]
 	_home_distance = pose["distance"]
+	var was_drifting := drifting
+	drifting = false
+	if was_drifting and not instant and flights_enabled and not reduced_motion and is_inside_tree():
+		_ease_back(pose)
+		return
 	if instant or not flights_enabled or not is_inside_tree():
 		_end_flight_state()
 		set_pose(pose)
@@ -333,6 +339,7 @@ func skip_flight() -> void:
 	elif not _skipping:
 		_skipping = true
 		_skip_t = 0.0
+		_skip_len = skip_seconds
 		_skip_from = camera.global_transform
 
 
@@ -340,7 +347,7 @@ func advance_flight(delta: float) -> void:
 	if not _flying:
 		return
 	if _skipping:
-		_skip_t = minf(1.0, _skip_t + delta / maxf(skip_seconds, 0.001))
+		_skip_t = minf(1.0, _skip_t + delta / maxf(_skip_len, 0.001))
 		if _skip_t >= 1.0:
 			_finish_flight()
 			return
@@ -398,6 +405,68 @@ func _real_delta() -> float:
 
 # --- Free flight (Explore) ---------------------------------------------------
 
+## Drift (issue #49): while the other side takes its turn, a drag drifts the
+## camera round the land in play (or the whole board when the other side may
+## play anywhere), held inside it, and the next view the game asks for eases
+## back from wherever it drifted to along a short curve.
+var drifting := false
+## How long the ease back from a drift takes, in seconds.
+@export var drift_return_seconds := 0.9
+
+
+## Drifts by a screen drag in pixels: the world follows the finger.
+func drift_pixels(relative: Vector2) -> void:
+	if is_flying():
+		return
+	if not drifting:
+		_start_drift()
+	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	var above := maxf(free.position.y - free.floor_at(free.position.x, free.position.z), 2.0)
+	var reach := maxf(above / maxf(sin(-free.pitch), 0.3), 4.0)
+	var metres_per_px := 2.0 * reach * tan(deg_to_rad(vfov) * 0.5) / maxf(h, 1.0)
+	free.move_to(free.position - free.right() * relative.x * metres_per_px
+		+ free.forward() * relative.y * metres_per_px)
+	_apply_free()
+
+
+## Drifts closer (positive steps) or further away along the view.
+func drift_zoom(steps: float) -> void:
+	if is_flying():
+		return
+	if not drifting:
+		_start_drift()
+	free.move_to(free.position - free.basis().z * steps * 1.2)
+	_apply_free()
+
+
+func _start_drift() -> void:
+	var l := land
+	start_free()
+	land = l
+	var top := free.position.y
+	if l >= 0:
+		var c := G.land_center(l)
+		free.centre = Vector2(c.x, c.z)
+		free.edge = G.LAND_SIZE * 0.5
+	else:
+		free.edge = G.HALF_BOARD
+	# Never higher than the view it started from.
+	free.ceiling = top
+	drifting = true
+
+
+## Eases from wherever the camera drifted to into pose along a short curve,
+## over drift_return_seconds, rising over anything in the way.
+func _ease_back(pose: Dictionary) -> void:
+	_end_flight_state()
+	_to = pose
+	_flying = true
+	_skipping = true
+	_skip_t = 0.0
+	_skip_len = drift_return_seconds
+	_skip_from = camera.global_transform
+	flight_started.emit()
+
 ## Opens Explore: glides (or fades, with reduced motion) to the start of free
 ## flight, then hands the camera to the drone.
 func enter_free() -> void:
@@ -415,6 +484,8 @@ func start_free() -> void:
 	free.terrain = world.terrain if world else null
 	free.ceiling = free_ceiling()
 	free.edge = G.HALF_BOARD + free_edge_margin
+	free.centre = Vector2.ZERO
+	drifting = false
 	free.start_at(board_xf.affine_inverse() * camera.global_transform)
 	free_move = Vector3.ZERO
 	_free_look = Vector2.ZERO
