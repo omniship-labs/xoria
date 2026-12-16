@@ -103,6 +103,7 @@ jobs:
 
             Unsigned: on macOS, right-click Xoria and choose Open the first time; on Windows, choose More info, then Run anyway.
             The web build is the xoria-*-web.zip below: unzip it and serve the folder with any local web server.
+            Android: install xoria-*-android.apk on the phone (allow installs from this source when asked). Builds signed with a throwaway key need the previous build uninstalled first.
           files: dist/*
           fail_on_unmatched_files: true
 
