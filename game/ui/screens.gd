@@ -38,7 +38,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = XoriaUI.theme()
 	# A dark wash at the top and bottom, so the UI reads over the world.
-	add_child(XoriaUI.Vignette.new())
+	_vignette = XoriaUI.Vignette.new()
+	add_child(_vignette)
 	title = XoriaTitleScreen.new()
 	new_game = XoriaNewGameScreen.new()
 	menu = XoriaMenuScreen.new()
@@ -84,25 +85,50 @@ func all_screens() -> Array:
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
 ## 390 wide in phone portrait, so text stays readable on a phone (UX spec,
-## Layout). Each screen lays itself out for portrait or not.
+## Layout); tablets and opened foldables get a base that grows with the screen
+## (XoriaLayoutFit). Each screen lays itself out for portrait or not.
 var portrait := false
+var _dp_per_px := 0.0
+## Space kept clear of notches, camera holes and the home bar, in UI pixels
+## (left, top, right, bottom). The world and the dark wash still fill the
+## whole screen; every screen and the in-game bar sit inside.
+var safe_insets := Vector4.ZERO
+var _vignette: Control
 
 
 func _ready() -> void:
+	_dp_per_px = XoriaLayoutFit.device_dp_per_px()
 	get_tree().root.size_changed.connect(_fit_to_window)
 	_fit_to_window()
 
 
 func _fit_to_window() -> void:
 	var root := get_tree().root
-	var win := Vector2(root.size)
-	var tall := win.x < win.y * 0.8
-	root.content_scale_size = Vector2i(390, 700) if tall else Vector2i(1280, 720)
+	var fit := XoriaLayoutFit.pick(Vector2(root.size), _dp_per_px)
+	var tall: bool = fit.portrait
+	root.content_scale_size = fit.base
+	_fit_to_safe_area(Vector2(root.size), fit.base)
 	if tall == portrait and is_node_ready():
 		return
 	portrait = tall
 	for s in all_screens() + [hud, invite]:
 		s.set_portrait(tall)
+
+
+## Pulls the screens in from notches and the home bar. The phone reports the
+## new safe area when it turns, so this runs on every resize.
+func _fit_to_safe_area(win: Vector2, base: Vector2i) -> void:
+	var px := XoriaLayoutFit.device_safe_insets_px()
+	safe_insets = px / XoriaLayoutFit.ui_scale(win, base)
+	offset_left = safe_insets.x
+	offset_top = safe_insets.y
+	offset_right = -safe_insets.z
+	offset_bottom = -safe_insets.w
+	# The wash reaches back out to the screen's edges.
+	_vignette.offset_left = -safe_insets.x
+	_vignette.offset_top = -safe_insets.y
+	_vignette.offset_right = safe_insets.z
+	_vignette.offset_bottom = safe_insets.w
 
 
 ## Shows one screen (or none, for the play view).

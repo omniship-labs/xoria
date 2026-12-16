@@ -94,5 +94,7 @@ jobs:
             Web build: xoria-*-web.zip below. The latest build of main is playable at https://xoria.omniship.dev/
 
             Desktop builds are unsigned: on macOS, right-click Xoria and choose Open the first time; on Windows, choose More info, then Run anyway.
+            Android: install xoria-*-android.apk on the phone (allow installs from this source when asked).
+            iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode.
           files: dist/*
           fail_on_unmatched_files: true

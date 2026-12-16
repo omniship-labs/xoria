@@ -1,0 +1,98 @@
+class_name XoriaLayoutFit
+extends RefCounted
+
+## Picks the UI's layout (phone portrait or wide) and base size from the
+## window, so phones, foldables and tablets each get readable text and the
+## layout that suits their shape.
+##
+## Web and desktop keep one rule: portrait when the window is clearly taller
+## than wide, on a 390 by 700 base; otherwise wide on 1280 by 720.
+##
+## Phone and tablet apps also know the screen's density, so they can tell a
+## big screen (tablet, opened foldable: shortest side 600 dp or more) from a
+## phone. A big screen goes portrait as soon as it is taller than wide, and its
+## base grows with the screen so the UI is not blown up to phone size: about
+## 1.2 dp per base pixel in portrait, and 1 dp in wide, with the wide base
+## between 960 and 1280 pixels across. Folding or unfolding a phone changes
+## the window, and the layout follows.
+
+## Shortest side, in dp, from which a screen counts as big (Android's own
+## line between phones and tablets).
+const BIG_SCREEN_DP := 600.0
+const PHONE_PORTRAIT := Vector2i(390, 700)
+const WIDE := Vector2i(1280, 720)
+
+
+## Returns {"portrait": bool, "base": Vector2i}. win is the window in pixels;
+## dp_per_px is 1 / (screen dpi / 160), or 0 when the density is not known
+## (web and desktop).
+static func pick(win: Vector2, dp_per_px: float) -> Dictionary:
+	if win.x <= 0.0 or win.y <= 0.0:
+		return {"portrait": false, "base": WIDE}
+	var win_dp := win * dp_per_px
+	var big := dp_per_px > 0.0 and minf(win_dp.x, win_dp.y) >= BIG_SCREEN_DP
+	if not big:
+		var tall := win.x < win.y * 0.8
+		return {"portrait": tall, "base": PHONE_PORTRAIT if tall else WIDE}
+	if win.x < win.y:
+		var w := clampf(win_dp.x / 1.2, float(PHONE_PORTRAIT.x), 720.0)
+		var h := w * float(PHONE_PORTRAIT.y) / float(PHONE_PORTRAIT.x)
+		return {"portrait": true, "base": Vector2i(roundi(w), roundi(h))}
+	var wide_w := clampf(win_dp.x, 960.0, float(WIDE.x))
+	return {"portrait": false, "base": Vector2i(roundi(wide_w), WIDE.y)}
+
+
+## dp per pixel for this device: known in the phone and tablet apps, 0
+## elsewhere. A --density=<dpi> user argument (after --) sets it for testing.
+static func device_dp_per_px() -> float:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--density="):
+			var dpi := arg.trim_prefix("--density=").to_float()
+			return 160.0 / dpi if dpi > 0.0 else 0.0
+	if not OS.has_feature("mobile"):
+		return 0.0
+	# iOS: Apple's points are its dp, and the screen scale is always right,
+	# while Godot's dpi comes from a list of models that misses new ones
+	# (such as iPhone Duo).
+	if OS.get_name() == "iOS":
+		var scale := DisplayServer.screen_get_scale()
+		return 1.0 / scale if scale > 0.0 else 0.0
+	var dpi := float(DisplayServer.screen_get_dpi())
+	return 160.0 / dpi if dpi > 0.0 else 0.0
+
+
+## How far the UI must stay in from each edge, in UI pixels, to keep clear of
+## notches, camera holes, rounded corners and the home bar. window and safe
+## are in screen pixels (DisplayServer.get_display_safe_area()); ui_scale is
+## screen pixels per UI pixel. Returns left, top, right, bottom as x, y, z, w.
+static func safe_insets(window: Rect2, safe: Rect2, ui_scale: float) -> Vector4:
+	if ui_scale <= 0.0 or safe.size.x <= 0.0 or safe.size.y <= 0.0:
+		return Vector4.ZERO
+	var left := maxf(safe.position.x - window.position.x, 0.0)
+	var top := maxf(safe.position.y - window.position.y, 0.0)
+	var right := maxf(window.end.x - safe.end.x, 0.0)
+	var bottom := maxf(window.end.y - safe.end.y, 0.0)
+	return Vector4(left, top, right, bottom) / ui_scale
+
+
+## Screen pixels per UI pixel for a window shown on a base size, with the
+## project's canvas_items stretch and expand aspect.
+static func ui_scale(win: Vector2, base: Vector2i) -> float:
+	if base.x <= 0 or base.y <= 0:
+		return 1.0
+	return minf(win.x / float(base.x), win.y / float(base.y))
+
+
+## The safe area for this device, in screen pixels: the phone's own in the
+## apps, the whole window elsewhere. A --insets=<left>,<top>,<right>,<bottom>
+## user argument (screen pixels, after --) fakes one for testing.
+static func device_safe_insets_px() -> Vector4:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--insets="):
+			var p := arg.trim_prefix("--insets=").split(",")
+			if p.size() == 4:
+				return Vector4(p[0].to_float(), p[1].to_float(), p[2].to_float(), p[3].to_float())
+	if not OS.has_feature("mobile"):
+		return Vector4.ZERO
+	var win := Rect2(Vector2(DisplayServer.window_get_position()), Vector2(DisplayServer.window_get_size()))
+	return safe_insets(win, Rect2(DisplayServer.get_display_safe_area()), 1.0)
