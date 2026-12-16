@@ -1,0 +1,22 @@
+{
+ "land": "island",
+ "shared": "",
+ "closing": "",
+ "views": {},
+ "pieces": [
+  {"name": "edge-pine", "width": 1536, "height": 512, "frame": "plain",
+   "text": "Hand-painted stylised game texture, a straight-on flat front view of a cliff face filling the whole frame edge to edge, no sky, no horizon, no ground below, soft even light. Along the top edge a thin band of dark forest soil with moss, pine needles and a few small ferns, pine roots hanging down over the rock. Below it rugged grey granite in big cracked blocks with a few patches of moss, getting darker toward the bottom. Painterly fantasy concept art style with loose brush strokes, natural colours, no text."},
+  {"name": "edge-snow", "width": 1536, "height": 512, "frame": "plain",
+   "text": "Hand-painted stylised game texture, a straight-on flat front view of an ice cliff face filling the whole frame edge to edge, no sky, no horizon, soft even light. Along the top edge a thick rounded cornice of white snow overhanging. Below it a wall of clear pale blue glacier ice with deeper blue cracks and layers, long icicles hanging down. Painterly fantasy concept art style with loose brush strokes, cold blue and white colours, no text."},
+  {"name": "edge-slate", "width": 1536, "height": 512, "frame": "plain",
+   "text": "Hand-painted stylised game texture, a straight-on flat front view of a cliff face filling the whole frame edge to edge, no sky, no horizon, soft even light. Along the top edge a thin band of short green turf. Below it dark blue-grey slate in thin horizontal jutting layers and ledges, wet dark streaks, small tufts of moss and ferns on the ledges. Painterly fantasy concept art style with loose brush strokes, natural colours, no text."},
+  {"name": "edge-sandstone", "width": 1536, "height": 512, "frame": "plain",
+   "text": "Hand-painted stylised game texture, a straight-on flat front view of a desert cliff face filling the whole frame edge to edge, no sky, no horizon, soft even light. Along the top edge a thin band of red desert sand spilling over. Below it layered sandstone in level horizontal bands of rust red, ochre, orange and cream, weathered and cracked, with a few rusty old iron bolts. Painterly fantasy concept art style with loose brush strokes, warm natural colours, no text."},
+  {"name": "edge-limestone", "width": 1536, "height": 512, "frame": "plain",
+   "text": "Hand-painted stylised game texture, a straight-on flat front view of a sea cliff face filling the whole frame edge to edge, no sky, no horizon, no water, soft even light. Along the top edge a thin band of pale golden sand. Below it pale cream sea-worn limestone, smooth and pitted, with a few small barnacles, darker wet grey stone with green seaweed streaks toward the bottom. Painterly fantasy concept art style with loose brush strokes, natural colours, no text."},
+  {"name": "edge-blossom", "width": 1536, "height": 512, "frame": "plain",
+   "text": "Hand-painted stylised game texture, a straight-on flat front view of a garden cliff face filling the whole frame edge to edge, no sky, no horizon, soft even light. Along the top edge a thick cushion of bright green moss with fallen pink petals. Below it mossy grey dry-stone with rounded stones, trailing green ivy and long strands of small pink blossom hanging down over the stone. Painterly fantasy concept art style with loose brush strokes, natural colours, no text."},
+  {"name": "edge-underside", "width": 1536, "height": 512, "frame": "plain",
+   "text": "Hand-painted stylised game texture, a straight-on flat front view of a rugged rock face filling the whole frame edge to edge, no sky, no horizon, soft even light. Layered warm brown and grey-brown rock in uneven horizontal strata, deep vertical cracks, broken blocks and small overhangs, a few dangling roots. Painterly fantasy concept art style with loose brush strokes, natural earthy colours, no text."}
+ ]
+}

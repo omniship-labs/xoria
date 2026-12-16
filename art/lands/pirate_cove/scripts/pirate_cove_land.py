@@ -60,6 +60,8 @@ FOAM = linear((236, 244, 244))
 CRATE = linear((150, 116, 78))
 
 WATER_Z = 0.06           # its troughs (less SWELL) stay above the floating island's top (-0.05)
+SEA_EDGE = 18.0          # how far east the sea reaches from the land's centre before it pours off (12 m past the board)
+SEA_Y0, SEA_Y1 = -7.6, 6.0  # its south and north sides past the board
 DECK = 0.0               # deck tops, on each raft: the marks sit here
 RAFT_Z = 0.16            # each raft's deck above the land's origin, riding the water
 SWELL = 0.08             # how high the rafts and the bay rise on the swell (field_swell)
@@ -199,10 +201,10 @@ for name, x0, x1, y0, y1 in (("surf", -6, 6, -6, 6), ("surf_sandbar", 6, 13, -7.
                           lambda x, y: (x, y, max(height(x, y), SURF_LO) + 0.012), SURF_MAT,
                           uv_of=lambda q: ((min(max(height(q.x, q.y), SURF_LO), SURF_HI) - SURF_LO) / (SURF_HI - SURF_LO),
                                            (q.x + q.y) / 3)))
-place("ocean", grid_mesh("ocean", 6, 30, -18, 6, 0.75, lambda x, y: True,
+# The sea reaches SEA_EDGE past the board's edge and pours off the island there (issue #197,
+# decision 16 Dec: each land carries its own edge; the island's rock is art/island).
+place("ocean", grid_mesh("ocean", 6, SEA_EDGE, SEA_Y0, SEA_Y1, 0.75, lambda x, y: True,
                          lambda x, y: (x, y, WATER_Z), WATER, sea_colour))
-place("ocean_far", grid_mesh("ocean_far", 13, 40, 6, 30, 1.5, lambda x, y: True,
-                             lambda x, y: (x, y, WATER_Z), WATER, lambda x, y: SEA_DEEP))
 
 
 # --- The rafts. ---------------------------------------------------------------------------------
@@ -548,7 +550,7 @@ def ship(name, at, heading, length, masts=1, sails="furled", heel=0.0, beached=F
 # Two traders moored either side of the pier, and one under sail further out.
 ship("ship_north", (10.2, 1.55, WATER_Z + 0.1), 182, 3.6, masts=2)
 ship("ship_south", (9.4, -1.55, WATER_Z + 0.1), -4, 3.2, masts=1, paint=PAINT_RED)
-ship("ship_sailing", (19.0, -6.5, WATER_Z + 0.1), 150, 3.4, masts=2, sails="set", heel=-6)
+ship("ship_sailing", (15.0, -3.4, WATER_Z + 0.1), 150, 3.4, masts=2, sails="set", heel=-6)
 moor = Shape()
 for a, b in (((8.0, 0.55, 0.42), (9.0, 1.25, 0.45)), ((12.3, 0.55, 0.42), (11.6, 1.3, 0.45)),
              ((8.0, -0.55, 0.42), (8.6, -1.25, 0.4)), ((10.0, -0.55, 0.42), (10.6, -1.2, 0.4))):
@@ -646,6 +648,25 @@ for k in range(8):  # foam where it lands
          PLAIN, FOAM, 0.4, seed=740 + k, rough=0.15)
 place("headland_fall", falls.mesh("headland_fall"))
 print("FALL_FOOT_GODOT", (FX, round(WATER_Z + 0.1, 2), -(HY0 - 0.4)))
+
+# The sea pours over the island's east edge: a wide curtain curling over the lip, thinning as it
+# falls into the cloud sea, with foam along the lip.
+sea_fall = Shape()
+lip = [(-0.0, WATER_Z), (0.35, -0.45), (0.6, -2.5), (0.75, -7.0), (0.85, -14.0)]
+y = SEA_Y0 + 0.2
+while y < SEA_Y1 - 0.2:
+    w = min(1.0, SEA_Y1 - 0.2 - y)
+    k = rng.uniform(-0.08, 0.08)
+    for r_, ((o0, z0), (o1, z1)) in enumerate(zip(lip, lip[1:])):
+        a0, a1 = Vector((SEA_EDGE + o0 + k * r_, y, z0)), Vector((SEA_EDGE + o0 + k * r_, y + w, z0))
+        b0, b1 = Vector((SEA_EDGE + o1 + k * (r_ + 1), y, z1)), Vector((SEA_EDGE + o1 + k * (r_ + 1), y + w, z1))
+        sea_fall.face([a0, b0, b1, a1], FALL, WHITE,
+                      [(0.1, 1 - r_ * 0.25), (0.1, 0.75 - r_ * 0.25), (0.9, 0.75 - r_ * 0.25), (0.9, 1 - r_ * 0.25)])
+    y += w
+for k in range(int((SEA_Y1 - SEA_Y0) * 2.5)):
+    blob(sea_fall, (SEA_EDGE - rng.uniform(0.0, 0.3), rng.uniform(SEA_Y0 + 0.3, SEA_Y1 - 0.3), WATER_Z - 0.05),
+         rng.uniform(0.14, 0.26), PLAIN, FOAM, 0.4, seed=900 + k, rough=0.15)
+place("sea_fall", sea_fall.mesh("sea_fall"))
 
 # The north-east corner, where the cliff falls' stream pours in: wet slate and foam.
 ne = Shape()
