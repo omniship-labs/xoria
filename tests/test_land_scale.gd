@@ -55,6 +55,7 @@ const PROPS := {
 	],
 	"pirate_cove": [
 		{"kind": "palm", "name": "^palm_\\d+$"},
+		{"kind": "ship", "name": "^ship_(north|south|sailing)(_\\d+)?$"},
 	],
 	"blossom_hills": [
 		{"kind": "tree", "name": "^(sakura|maple|almond|pine|festival_tree)_"},
@@ -94,15 +95,19 @@ func test_props_follow_the_scale_reference() -> void:
 			var lo: float = SIZES[rule["kind"]][0]
 			var hi: float = SIZES[rule["kind"]][1]
 			for p in props:
-				var size := _size(p.box, rule["kind"])
+				var size: float = _length(p.points) if rule["kind"] == "ship" else p.box.size.y
 				assert_between(size, lo, hi, "%s %s (%s): %.2f m" % [key, p.name, rule["kind"], size])
 
 
-## A prop's size: its length for a ship, otherwise its height.
-static func _size(box: AABB, kind: String) -> float:
-	if kind == "ship":
-		return maxf(box.size.x, box.size.z)
-	return box.size.y
+## A ship's length: the longest span across its hull seen from above, whichever
+## way it heads (a box round a ship moored at a slant would read it short).
+static func _length(points: PackedVector2Array) -> float:
+	var hull := Geometry2D.convex_hull(points)
+	var best := 0.0
+	for a in hull:
+		for b in hull:
+			best = maxf(best, a.distance_to(b))
+	return best
 
 
 ## Every mesh in a land, with its box in the land's own space.
@@ -113,7 +118,12 @@ static func _meshes(root: Node3D) -> Array:
 		var mi := m as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		out.append({"name": String(mi.name), "box": (inv * mi.global_transform) * mi.mesh.get_aabb()})
+		var xf := inv * mi.global_transform
+		var flat := PackedVector2Array()
+		for v in mi.mesh.get_faces():
+			var w := xf * v
+			flat.append(Vector2(w.x, w.z))
+		out.append({"name": String(mi.name), "box": xf * mi.mesh.get_aabb(), "points": flat})
 	return out
 
 
@@ -130,8 +140,9 @@ static func _props(meshes: Array, rule: Dictionary) -> Array:
 		for p in props:
 			if whole or p.at.distance_to(at) < SAME_SPOT:
 				p.box = p.box.merge(m.box)
+				p.points.append_array(m.points)
 				joined = true
 				break
 		if not joined:
-			props.append({"name": m.name, "at": at, "box": m.box})
+			props.append({"name": m.name, "at": at, "box": m.box, "points": m.points.duplicate()})
 	return props
