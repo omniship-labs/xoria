@@ -627,21 +627,36 @@ func _end_flight_state() -> void:
 ## land, flies low so you see the land as the people living there do, rises
 ## over whatever stands in its way, and rises into the next play view, north
 ## up, at one steady speed that eases in and out (XoriaFlightPath). To or from
-## the whole world it rises or drops straight, easing the same way.
+## the whole world it pulls back or closes in (_pull_frame), easing the same
+## way.
 func _apply_flight(t: float) -> void:
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var xf: Transform3D
 	if _level and _path:
 		xf = _path.frame(t)
 	else:
-		var a: Vector3 = M.pose_position(_from["target"], _from["distance"], _from["pitch"])
-		var b: Vector3 = M.pose_position(_to["target"], _to["distance"], _to["pitch"])
-		var k := ease_travel(t)
-		xf = Transform3D(M.pose_basis(lerpf(_from["pitch"], _to["pitch"], k)), a.lerp(b, k))
+		xf = _pull_frame(_from, _to, ease_travel(t))
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * xf.basis,
 		board_xf * xf.origin)
 	target = xf.origin - xf.basis.z * 10.0
 	distance = 10.0
+
+
+## A flight to or from the whole world (such as Game over) at k (0 to 1 along
+## the way): the pose itself glides, the spot looked at across the board, the
+## distance evenly in scale, the slant between the two. The camera keeps
+## looking at the board all the way, so the lands shrink away (or grow) in the
+## middle of the view, and the mountains behind come into view only as the
+## whole world does. Decision (17 Dec): gliding the camera's position in a
+## straight line instead aimed it past the board half way, and the mountains
+## filled the screen.
+static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform3D:
+	var tgt := (from["target"] as Vector3).lerp(to["target"], k)
+	var d0 := maxf(from["distance"], 0.01)
+	var d1 := maxf(to["distance"], 0.01)
+	var dist := d0 * pow(d1 / d0, k)
+	var p := lerpf(from["pitch"], to["pitch"], k)
+	return Transform3D(M.pose_basis(p), M.pose_position(tgt, dist, p))
 
 
 ## The way of a level flight between two play views, through flight_route,
