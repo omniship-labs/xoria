@@ -14,6 +14,13 @@ name: Visual tests
 
 on:
   pull_request:
+    # Nothing to screenshot when only docs or the info site change.
+    paths-ignore:
+      - 'docs/**'
+      - 'site/**'
+      - '**.md'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
 
 concurrency:
   group: visual-${{ github.head_ref || github.ref }}
