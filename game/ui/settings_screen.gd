@@ -317,6 +317,7 @@ func _build_you() -> void:
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.custom_minimum_size = Vector2(0, 44)
 	name_edit.tooltip_text = "Your name"
+	name_edit.accessibility_name = "Your name"
 	name_edit.text_submitted.connect(func(_t: String) -> void: _save_name())
 	name_edit.focus_exited.connect(_save_name)
 	row.add_child(name_edit)
@@ -563,6 +564,7 @@ func _slider_row(rows: VBoxContainer, title_text: String) -> HSlider:
 	s.custom_minimum_size = Vector2(0, XoriaUI.MIN_TOUCH)
 	s.focus_mode = Control.FOCUS_ALL
 	s.tooltip_text = title_text
+	s.accessibility_name = title_text
 	_style_slider(s)
 	row.add_child(s)
 	return s

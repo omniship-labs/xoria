@@ -57,15 +57,15 @@ func _notification(what: int) -> void:
 		var ae := get_accessibility_element()
 		if not ae.is_valid():
 			return
-		DisplayServer.accessibility_update_set_role(ae, DisplayServer.ROLE_CHECK_BOX)
-		DisplayServer.accessibility_update_set_role_description(ae, "switch")
+		AccessibilityServer.update_set_role(ae, AccessibilityServer.ROLE_CHECK_BOX)
+		AccessibilityServer.update_set_role_description(ae, "switch")
 		var n := accessibility_name if not accessibility_name.is_empty() else tooltip_text
-		DisplayServer.accessibility_update_set_name(ae, n)
-		DisplayServer.accessibility_update_set_checked(ae, on)
+		AccessibilityServer.update_set_name(ae, n)
+		AccessibilityServer.update_set_checked(ae, on)
 		if disabled:
-			DisplayServer.accessibility_update_set_flag(ae, DisplayServer.FLAG_DISABLED, true)
+			AccessibilityServer.update_set_flag(ae, AccessibilityServer.FLAG_DISABLED, true)
 		else:
-			DisplayServer.accessibility_update_add_action(ae, DisplayServer.ACTION_CLICK, func(_v: Variant) -> void: flip())
+			AccessibilityServer.update_add_action(ae, AccessibilityServer.ACTION_CLICK, func(_v: Variant) -> void: flip())
 
 
 func _draw() -> void:

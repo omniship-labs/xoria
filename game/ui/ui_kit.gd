@@ -186,6 +186,7 @@ static func set_icon_pill(b: Button, kind: int, text: String, primary: bool) -> 
 	icon.kind = kind
 	word.text = text
 	b.tooltip_text = text
+	b.accessibility_name = text
 	b.theme_type_variation = "PrimaryButton" if primary else ""
 	var ink := PAL.INK if primary else PAL.CREAM
 	icon.colour = ink
@@ -195,8 +196,10 @@ static func set_icon_pill(b: Button, kind: int, text: String, primary: bool) -> 
 ## A round 44 by 44 button with a drawn icon, and a tooltip saying what it does.
 static func icon_button(kind: int, tip: String, enabled: bool = true) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(44, 44)
+	b.custom_minimum_size = Vector2(MIN_TOUCH, MIN_TOUCH)
 	b.tooltip_text = tip
+	# The icon has no words: screen readers read the tooltip's.
+	b.accessibility_name = tip
 	b.disabled = not enabled
 	b.focus_mode = Control.FOCUS_NONE
 	var round := pill(PAL.BUTTON, PAL.BUTTON_EDGE, 0)
