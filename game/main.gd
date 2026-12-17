@@ -59,6 +59,7 @@ var photo_dir_override := ""
 func _ready() -> void:
 	XoriaBootLog.mark("main")
 	XoriaBootLog.mark_first_frame()
+	XoriaBootLog.apply_switches(world)
 	play_view.attach(session)
 	_setup_villagers()
 	settings = XoriaSettings.load_from(settings_path)
