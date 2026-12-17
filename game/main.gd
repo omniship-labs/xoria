@@ -57,6 +57,9 @@ var photo_dir_override := ""
 
 
 func _ready() -> void:
+	XoriaBootLog.mark("main")
+	RenderingServer.frame_post_draw.connect(func() -> void: XoriaBootLog.mark("first frame drawn"),
+		CONNECT_ONE_SHOT)
 	play_view.attach(session)
 	_setup_villagers()
 	settings = XoriaSettings.load_from(settings_path)
