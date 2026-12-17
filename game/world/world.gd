@@ -54,6 +54,10 @@ var prop_fade := XoriaPropFade.new()
 var terrain := XoriaTerrainHeights.new()
 ## Off to work the heights out from the lands at launch, as the bake tool does.
 var use_baked_terrain := true
+## The sun's shadows. Off in a phone's browser: there every material needs a
+## second shadow version that the browser builds before the first frame, which
+## held an iPhone on the boot screen about 20 s longer.
+var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
 var _terrain_baked := false
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
@@ -142,6 +146,9 @@ var clouds: XoriaSkyClouds
 
 func _ready() -> void:
 	XoriaBootLog.mark("world")
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.shadow_enabled = sun_shadows
 	set_night(night)
 	_land_state.resize(9)
 	_land_map = make_land_map()
