@@ -78,6 +78,7 @@ func test_the_look_setting_changes_menus_and_world() -> void:
 func test_labels_on_a_screen_follow_the_theme() -> void:
 	var main := _main()
 	await wait_frames(2)
+	main.settings.set_value("theme", XoriaSettings.ThemeChoice.DARK)
 	var muted: Array[Label] = []
 	_collect_muted(main.screens, muted)
 	assert_gt(muted.size(), 0, "screens have muted labels")

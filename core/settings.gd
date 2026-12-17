@@ -9,11 +9,15 @@ signal changed
 
 const DEFAULT_PATH := "user://settings.cfg"
 const SECTION := "settings"
+## Saves from before version 2 hold System as the theme whether or not the
+## player chose it, from when System was the default; they load as Light.
+const VERSION := 2
 
 enum ThemeChoice { SYSTEM, LIGHT, DARK, SKY }
 
-## System, Light, Dark, or Sky (follows the real sun and moon).
-var theme := ThemeChoice.SYSTEM
+## System, Light, Dark, or Sky (follows the real sun and moon). Light until
+## the player picks another.
+var theme := ThemeChoice.LIGHT
 ## The drone flies between lands after each move. Off cuts straight there.
 var camera_flight := true
 ## A fade instead of a flight, no dips, still waves.
@@ -81,6 +85,7 @@ func to_dict() -> Dictionary:
 
 func save() -> Error:
 	var cfg := ConfigFile.new()
+	cfg.set_value(SECTION, "version", VERSION)
 	for k in KEYS:
 		cfg.set_value(SECTION, k, get(k))
 	return cfg.save(path)
@@ -100,6 +105,8 @@ static func load_from(p: String = DEFAULT_PATH) -> XoriaSettings:
 			var v: Variant = cfg.get_value(SECTION, k)
 			if _type_ok(k, v, s.get(k)):
 				s.set(k, _clean(k, v))
+	if int(cfg.get_value(SECTION, "version", 1)) < VERSION and s.theme == ThemeChoice.SYSTEM:
+		s.theme = ThemeChoice.LIGHT
 	if s.player_id.is_empty():
 		s.player_id = _new_id()
 	return s

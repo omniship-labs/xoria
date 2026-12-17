@@ -115,7 +115,7 @@ The protocol:
 
 - Everything lives in Godot's user folder, which is browser storage on the web.
 - The current game saves after every move and resumes on launch.
-- Settings: theme (System, Light, Dark, Sky), camera flight on or off, sound and music levels, vibration, reduced motion, the rule toggles, and Mirrow's games with Forget.
+- Settings: theme (System, Light, Dark, Sky; Light until the player picks another), camera flight on or off, sound and music levels, vibration, reduced motion, the rule toggles, and Mirrow's games with Forget.
 
 ## Theme, logo and fonts
 
