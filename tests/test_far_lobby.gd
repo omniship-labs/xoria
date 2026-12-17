@@ -81,10 +81,10 @@ func test_a_stranger_cannot_be_reached() -> void:
 
 func test_a_game_waits_while_the_friend_is_away_and_goes_on_when_they_return() -> void:
 	_start_game()
-	alex.current.play(alex.current.board().legal_moves()[0])
+	var mover: XoriaNearbyLobby = alex if alex.current.is_my_turn() else sam
+	assert_true(mover.current.play(mover.current.board().legal_moves()[0]))
 	_pump()
-	var played := alex.current.record.moves().size()
-	assert_gt(played, 0)
+	assert_gt(alex.current.record.moves().size(), 0)
 	watch_signals(alex)
 	(b.room_of("aaaa0001").socket as XoriaFakeRelay.Socket)._drop()
 	_pump(2)
@@ -99,7 +99,8 @@ func test_a_game_waits_while_the_friend_is_away_and_goes_on_when_they_return() -
 
 func test_a_saved_game_can_be_continued_with_a_friend_who_is_away() -> void:
 	_start_game()
-	alex.current.play(alex.current.board().legal_moves()[0])
+	var mover: XoriaNearbyLobby = alex if alex.current.is_my_turn() else sam
+	assert_true(mover.current.play(mover.current.board().legal_moves()[0]))
 	_pump()
 	var game_id: String = alex.current.game_id
 	alex.leave_current()

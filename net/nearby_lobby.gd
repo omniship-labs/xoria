@@ -55,6 +55,9 @@ var _ask_on_code := false
 var _rng := RandomNumberGenerator.new()
 ## The game being picked up again after its friend came back.
 var _resuming := ""
+## A game to send to the first friend who arrives by this device's far code:
+## {"record": XoriaRecord, "mark": the sender's mark}, or empty.
+var _send := {}
 
 
 func _init(p_transport: XoriaTransport, p_games: XoriaNearbyGames, p_player_id: String,
@@ -158,6 +161,23 @@ func join_code(code: String) -> bool:
 	return true
 
 
+## Sends a game played on this device to a friend far away (Send to a friend
+## far away): returns the code to share (or "" when this device has no far
+## link). The first friend who joins by that code gets the game as an invite
+## carrying the moves so far.
+func send_game_far(record: XoriaRecord, my_mark: int) -> String:
+	var code := transport.far_code()
+	if code.is_empty() or record.board().is_over():
+		return ""
+	_send = {"record": record, "mark": my_mark}
+	return code
+
+
+## Stops waiting to send a game far away.
+func cancel_send_far() -> void:
+	_send = {}
+
+
 ## Asks the first friend reached by a code (or the app a browser page came
 ## from) to play, as soon as they answer.
 func ask_first_found() -> void:
@@ -246,6 +266,7 @@ func _send_invite(m: XoriaNearbyMatch, friend_id: String) -> void:
 func _set_current(m: XoriaNearbyMatch) -> void:
 	current = m
 	away = false
+	_offer_far_link(m)
 	var friend_name := friend_name_of(m)
 	games.keep_match(m, friend_name)
 	m.move_played.connect(func(_mv: int, _mine: bool) -> void: _save(m))
@@ -255,6 +276,17 @@ func _set_current(m: XoriaNearbyMatch) -> void:
 		games_changed.emit())
 	games_changed.emit()
 	match_started.emit(m, friend_name)
+
+
+## A game that began close by gets a meeting place at the relay, so it goes on
+## if the friend walks away: the side that invited sends a code and the friend
+## joins it. Nothing shows on screen.
+func _offer_far_link(m: XoriaNearbyMatch) -> void:
+	if not m.is_host:
+		return
+	var code := transport.far_code()
+	if not code.is_empty():
+		transport.send(m.friend_id, M.room(m.game_id, code))
 
 
 func _save(m: XoriaNearbyMatch) -> void:
@@ -284,6 +316,12 @@ func _on_peer_found(id: String, info: Dictionary) -> void:
 	if _ask_on_code and info.get("code", false):
 		_ask_on_code = false
 		play_with(id)
+	elif not _send.is_empty() and info.get("code", false) and same_version(id):
+		var rec: XoriaRecord = _send["record"]
+		var sent := _send
+		_send = {}
+		_send_invite(XoriaNearbyMatch.invite(transport, id, int(sent["mark"]),
+			rec.toggles, rec), id)
 	friends_changed.emit()
 	if current and away and current.friend_id == id:
 		# Back again: the side with the lower player id picks the game up.
@@ -312,6 +350,11 @@ func _on_peer_lost(id: String) -> void:
 
 
 func _on_message(id: String, msg: Dictionary) -> void:
+	if msg["t"] == M.ROOM:
+		# Only a friend in a game with this device may choose where it goes on.
+		if current and current.friend_id == id and current.game_id == msg["game"]:
+			transport.join_far(msg["code"])
+		return
 	if msg["t"] != M.INVITE:
 		return
 	var game_id: String = msg["game"]

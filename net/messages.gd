@@ -17,6 +17,7 @@ const ACK := "ack"
 const RESIGN := "resign"
 const REMATCH := "rematch"
 const PING := "ping"
+const ROOM := "room"
 
 ## The longest player name a message may carry.
 const MAX_NAME := 24
@@ -65,6 +66,12 @@ static func rematch(game_id: String, new_game_id: String) -> Dictionary:
 	return {"t": REMATCH, "game": game_id, "new": new_game_id}
 
 
+## Where to keep playing this game if the two devices lose each other: a
+## code for the relay, so a game that began close by can go on far away.
+static func room(game_id: String, code: String) -> Dictionary:
+	return {"t": ROOM, "game": game_id, "code": code}
+
+
 ## A friend close by asks to play: game is a saved game to pick up, or empty
 ## for a new one.
 static func ping(game_id: String = "") -> Dictionary:
@@ -99,6 +106,9 @@ static func validate(msg: Variant) -> bool:
 			return _is_id(d.get("game")) and _is_id(d.get("new"))
 		PING:
 			return typeof(d.get("game")) == TYPE_STRING
+		ROOM:
+			return _is_id(d.get("game")) and typeof(d.get("code")) == TYPE_STRING \
+				and (d["code"] as String).length() <= 16
 	return false
 
 

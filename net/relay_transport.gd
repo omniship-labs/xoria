@@ -137,6 +137,14 @@ func join_code(code: String) -> bool:
 
 
 ## The link a friend opens to join this device's current code.
+func far_code() -> String:
+	return my_code()
+
+
+func join_far(code: String) -> bool:
+	return join_code(code)
+
+
 func invite_link() -> String:
 	var code := my_code()
 	return "" if code.is_empty() else "https://xoria.omniship.dev/?join=%s" % code
