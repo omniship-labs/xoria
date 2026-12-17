@@ -167,6 +167,7 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	villagers.reduced_motion = settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
+	screens.rules.set_still(settings.reduced_motion)
 	world.set_reduced_motion(settings.reduced_motion)
 	Engine.max_fps = BATTERY_SAVER_FPS if settings.battery_saver else 0
 	XoriaAudioLevels.apply(settings)
