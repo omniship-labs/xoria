@@ -19,6 +19,8 @@ const CURTAIN_HEIGHT := 2.0
 const ISLAND_DEPTH := 14.0
 ## The island under the board, made in Blender (art/island/scripts/island_edges.py).
 const ISLAND_ART := "res://assets/art/island/island.glb"
+## The terrain heights worked out ahead of time (tools/world/bake_terrain.gd).
+const BAKED_TERRAIN := "res://assets/art/terrain_heights.res"
 
 ## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
 const CROSS_COLOUR := Color("55c8ff")
@@ -50,6 +52,9 @@ var _overlays: Array[ShaderMaterial] = []
 var prop_fade := XoriaPropFade.new()
 ## How tall the painted lands stand at each point, so the drone flies over them.
 var terrain := XoriaTerrainHeights.new()
+## Off to work the heights out from the lands at launch, as the bake tool does.
+var use_baked_terrain := true
+var _terrain_baked := false
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
 ## How much of each prop is faded now (0 solid, 1 gone), by node.
@@ -133,6 +138,7 @@ func _ready() -> void:
 	_land_state.resize(9)
 	_land_map = make_land_map()
 	_build_ground()
+	_terrain_baked = use_baked_terrain and terrain.load_baked(BAKED_TERRAIN)
 	_build_placeholder_lands()
 	_build_island()
 	_build_mountains()
@@ -316,7 +322,8 @@ func _add_painted_land(land: int) -> void:
 	fields.read_land(land, node, lands.transform * node.transform)
 	_find_rafts(land, node)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
-	terrain.add_node(node, board.global_transform.affine_inverse())
+	if not _terrain_baked:
+		terrain.add_node(node, board.global_transform.affine_inverse())
 	weather.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land

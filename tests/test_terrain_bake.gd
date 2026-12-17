@@ -1,0 +1,26 @@
+extends GutTest
+## The terrain heights baked into assets/art/terrain_heights.res must match the
+## lands as they stand; if a land's art changed, run tools/world/bake_terrain.gd.
+
+const WORLD := preload("res://game/world/world.tscn")
+
+
+func test_baked_heights_match_the_lands() -> void:
+	var fresh: XoriaWorld = WORLD.instantiate()
+	fresh.use_baked_terrain = false
+	add_child_autofree(fresh)
+	var baked: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(baked)
+	assert_true(ResourceLoader.exists(XoriaWorld.BAKED_TERRAIN), "baked map is there")
+	var a := fresh.terrain.heights
+	var b := baked.terrain.heights
+	assert_eq(a.size(), b.size())
+	var worst := 0.0
+	for i in a.size():
+		worst = maxf(worst, absf(a[i] - b[i]))
+	assert_lt(worst, 0.001, "baked heights are out of date: run tools/world/bake_terrain.gd")
+
+
+func test_a_world_without_a_baked_map_still_works_it_out() -> void:
+	var t := XoriaTerrainHeights.new()
+	assert_false(t.load_baked("res://no/such/file.res"))
