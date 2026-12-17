@@ -17,6 +17,8 @@ var map: XoriaMiniMap
 var subtitle: Label
 
 
+## Scrolls the panel where the screen is too short for it.
+var scroll: ScrollContainer
 var _panel: PanelContainer
 
 
@@ -34,10 +36,18 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	XoriaUI.overlay(self, 0.55)
+	# The panel sits in the middle; where the screen is too short for it (a
+	# phone held sideways) it scrolls, by a drag of the finger too.
+	scroll = ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	add_child(scroll)
 	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
+	scroll.add_child(centre)
 	var panel := XoriaUI.glass_panel(28, 30, 32)
 	_panel = panel
 	panel.custom_minimum_size = Vector2(420, 0)

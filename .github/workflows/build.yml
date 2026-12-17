@@ -1,5 +1,5 @@
 # Test pipeline: on every pull request and push to main.
-#   1. GUT tests.
+#   1. GUT tests, in four parallel shards (job `test` gathers them).
 #   2. A web build (artifact xoria-test), and phone builds (artifact
 #      xoria-test-phones: Android APK and iOS Xcode project) to try the change
 #      on a phone. A macOS runner checks the Xcode project compiles.
@@ -24,17 +24,19 @@ env:
   GODOT_VERSION: "4.7.2"
 
 jobs:
-  test:
+  # The GUT suite runs as parallel shards (tools/ci/shard_tests.py balances
+  # them by measured seconds), so the slowest test script, not the sum of all
+  # of them, sets how long this takes.
+  gut:
+    name: gut (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Theme tokens match design-beacon
-        run: node tools/theme/export_theme.mjs --check
-
-      - name: Website tests (install banner)
-        run: node --test tests/web/*.test.mjs
 
       - uses: ./.github/actions/setup-godot
         with:
@@ -44,10 +46,41 @@ jobs:
         run: godot --headless --import --path . || true
 
       - name: Run tests
-        run: godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+        run: |
+          scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 4)
+          godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest="$scripts" -gexit
+
+  # The one required check ("test" in the branch rules): the quick non-Godot
+  # checks, plus a pass only when every GUT shard passed.
+  test:
+    needs: gut
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Theme tokens match design-beacon
+        run: node tools/theme/export_theme.mjs --check
+
+      - name: Website tests (install banner)
+        run: node --test tests/web/*.test.mjs
+
+      - name: Relay tests (online play)
+        working-directory: server/relay
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm test
+
+      - name: Every GUT shard passed
+        env:
+          GUT_RESULT: ${{ needs.gut.result }}
+        run: |
+          echo "GUT shards: $GUT_RESULT"
+          test "$GUT_RESULT" = success
 
   web:
-    needs: test
     uses: ./.github/workflows/build-xoria.yml
     with:
       channel: test
@@ -56,7 +89,6 @@ jobs:
       retention-days: 7
 
   phones:
-    needs: test
     uses: ./.github/workflows/build-xoria.yml
     with:
       channel: test
@@ -65,7 +97,7 @@ jobs:
       retention-days: 7
 
   pages:
-    needs: web
+    needs: [test, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read

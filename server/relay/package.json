@@ -1,0 +1,17 @@
+{
+  "name": "xoria-relay",
+  "private": true,
+  "description": "Online play relay for Xoria: passes nearby play messages between two friends far apart.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "deploy": "wrangler deploy",
+    "check": "tsc"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.175.0"
+  }
+}
