@@ -97,12 +97,16 @@ func test_flight_rises_over_a_wall_and_comes_back_down() -> void:
 
 func test_flight_steps_round_a_lone_pillar() -> void:
 	var t := XoriaTerrainHeights.new()
-	# An 8 m pillar right on the way from land 3 to land 5.
-	t.add_faces(box_faces(Vector3(0, 4.0, 15.7), Vector3(1.0, 4.0, 1.0)), Transform3D.IDENTITY)
+	# An 8 m pillar right on the way from land 3 to land 5, half way along.
+	var mid := flat_path(null).position_at(flat_path(null).length * 0.5)
+	t.add_faces(box_faces(Vector3(mid.x, 4.0, mid.z), Vector3(1.0, 4.0, 1.0)), Transform3D.IDENTITY)
 	var path := flat_path(t)
 	var top := 0.0
-	for p in path.points:
-		top = maxf(top, p.y)
+	for i in path.points.size():
+		# The play views at either end may stand higher than the pillar.
+		if path.along[i] > XoriaFlightPath.END_EASE and \
+				path.along[i] < path.length - XoriaFlightPath.END_EASE:
+			top = maxf(top, path.points[i].y)
 	assert_lt(top, 8.5, "round it, not over it")
 	check_clear_way(path, t, 1.0)
 

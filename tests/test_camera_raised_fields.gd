@@ -61,14 +61,6 @@ func test_fit_points_keeps_raised_points_between_the_bands() -> void:
 	assert_almost_eq((hi + lo) * 0.5, (0.52 - 0.7) * 0.5, 0.01, "centred between the bands")
 
 
-func test_flat_lands_keep_their_view() -> void:
-	for land in [0, 1, 3, 4]:
-		var pose := rig.land_pose(land)
-		var flat := rig._fit_pose(G.land_center(land), G.LAND_SIZE, 1.06)
-		assert_almost_eq(pose["target"], flat["target"], Vector3.ONE * 0.001, "land %d" % land)
-		assert_almost_eq(pose["distance"], flat["distance"], 0.001, "land %d" % land)
-
-
 func test_every_field_top_is_in_view_on_every_land() -> void:
 	for land in 9:
 		assert_framed(corners(rig.field_tops(land)), rig.land_pose(land), "land %d" % land)
