@@ -87,3 +87,60 @@ func test_short_words_on_a_phone_keep_full_names_for_screen_readers() -> void:
 	assert_eq(ng.who_segments[0].accessibility_name, "Two players on this device")
 	ng.set_portrait(false)
 	assert_eq(ng.who_segments[0].text, "Two players on this device")
+
+
+func _settings_screen() -> XoriaSettingsScreen:
+	var scr := XoriaSettingsScreen.new()
+	_host(scr)
+	scr.settings = XoriaSettings.new()
+	scr.set_portrait(true)
+	return scr
+
+
+func _page_scroll(scr: XoriaSettingsScreen) -> ScrollContainer:
+	for c in scr.get_children():
+		if c is ScrollContainer:
+			return c
+	return null
+
+
+func test_settings_on_a_phone_is_a_list_that_fits() -> void:
+	var scr := _settings_screen()
+	await wait_process_frames(3)
+	assert_true(scr.section_list.visible)
+	assert_eq(scr.section_buttons.size(), 6)
+	assert_false(_scrolls(_page_scroll(scr)), "the list fits without scrolling")
+	assert_true(_fits_across(scr))
+
+
+func test_each_settings_section_fits_on_its_own_page() -> void:
+	var scr := _settings_screen()
+	for heading in scr.section_buttons:
+		scr.section_buttons[heading].pressed.emit()
+		await wait_process_frames(3)
+		assert_eq(scr.open_section, heading)
+		assert_eq(scr._title.text, heading)
+		assert_false(scr.section_list.visible)
+		assert_false(_scrolls(_page_scroll(scr)), heading + " fits without scrolling")
+		assert_true(_fits_across(scr), heading + " fits across")
+		scr.go_back()
+		assert_eq(scr.open_section, "", "Back returns to the list")
+
+
+func test_back_from_the_list_leaves_settings() -> void:
+	var scr := _settings_screen()
+	watch_signals(scr)
+	scr.open("Sound")
+	scr.go_back()
+	assert_signal_not_emitted(scr, "back_pressed")
+	scr.go_back()
+	assert_signal_emitted(scr, "back_pressed")
+
+
+func test_wide_settings_shows_every_card() -> void:
+	var scr := _settings_screen()
+	scr.set_portrait(false)
+	assert_false(scr.section_list.visible)
+	for heading in scr._cards:
+		assert_true(scr._cards[heading].visible, heading)
+	assert_eq(scr._title.text, "Settings")

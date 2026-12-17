@@ -223,6 +223,8 @@ func _close_rules() -> void:
 
 func show_settings(return_to: Control) -> void:
 	_settings_return = return_to
+	# A phone opens Settings on its list of sections.
+	settings.open_section = ""
 	show_screen(settings)
 
 

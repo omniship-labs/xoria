@@ -8,6 +8,10 @@ extends Control
 ## Mirrow: how many of your games it has learned from, and Forget (issue #43).
 ## Scoreboard: wins, losses and draws per opponent, and Reset (issue #150).
 ## Every change saves at once.
+##
+## On a phone in portrait (decision, 17 Dec) the page is a short list of the
+## sections instead, and each opens on its own page, so nothing needs
+## scrolling; Back goes from a section to the list, then out.
 
 signal back_pressed
 ## Show How to play again.
@@ -49,6 +53,24 @@ var _grid: GridContainer
 var _left: VBoxContainer
 var _right: VBoxContainer
 var _title: Label
+var _portrait := false
+## The cards by section name, in the order of the list on a phone.
+var _cards := {}
+var _card_order: Array[String] = []
+## A line under each section's name in the phone list.
+const SECTION_LINES := {
+	"You": "The name friends see",
+	"Look": "Theme, motion and battery",
+	"Sound": "Sound, music and vibration",
+	"Rules for new games": "How to play and the rule switches",
+	"Mirrow": "What it has learned from you",
+	"Scoreboard": "Wins, losses and draws",
+}
+## The list of sections on a phone, and its rows by section name.
+var section_list: Control
+var section_buttons := {}
+## The section open on a phone, or "" for the list.
+var open_section := ""
 ## Set while controls are being filled from the settings, so they don't save.
 var _filling := false
 
@@ -79,8 +101,17 @@ func _init() -> void:
 	head.add_child(_title)
 	back_button = XoriaUI.icon_button(XoriaIcon.BACK, "Back")
 	back_button.position = Vector2(28, 24)
-	back_button.pressed.connect(func() -> void: back_pressed.emit())
+	back_button.pressed.connect(go_back)
 	head.add_child(back_button)
+
+	var list_pad := MarginContainer.new()
+	list_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right"]:
+		list_pad.add_theme_constant_override("margin_" + side, 12)
+	list_pad.add_theme_constant_override("margin_bottom", 24)
+	list_pad.visible = false
+	page.add_child(list_pad)
+	section_list = list_pad
 
 	_margin = MarginContainer.new()
 	_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -100,7 +131,119 @@ func _init() -> void:
 	_build_rules()
 	_build_mirrow()
 	_build_scoreboard()
+	_build_section_list()
+	_portrait = true
 	set_portrait(false)
+
+
+## The phone's list: one glass card, a row per section with its line and an
+## arrow.
+func _build_section_list() -> void:
+	var panel := XoriaUI.glass_panel(24, 6, 6)
+	section_list.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	panel.add_child(col)
+	for i in _card_order.size():
+		var heading: String = _card_order[i]
+		if i > 0:
+			var line := ColorRect.new()
+			line.color = XoriaPalette.DIVIDER
+			line.custom_minimum_size = Vector2(0, 1)
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col.add_child(line)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 64)
+		b.focus_mode = Control.FOCUS_ALL
+		b.accessibility_name = heading
+		b.accessibility_description = SECTION_LINES.get(heading, "")
+		var clear := StyleBoxFlat.new()
+		clear.bg_color = Color(0, 0, 0, 0)
+		var hover := StyleBoxFlat.new()
+		hover.bg_color = Color(XoriaPalette.CREAM, 0.06)
+		hover.set_corner_radius_all(18)
+		var focus := XoriaUI.pill(Color(0, 0, 0, 0), XoriaPalette.FOCUS)
+		focus.set_border_width_all(2)
+		focus.set_corner_radius_all(18)
+		focus.draw_center = false
+		b.add_theme_stylebox_override("normal", clear)
+		b.add_theme_stylebox_override("hover", hover)
+		b.add_theme_stylebox_override("pressed", hover)
+		b.add_theme_stylebox_override("focus", focus)
+		var row := HBoxContainer.new()
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 18
+		row.offset_right = -14
+		row.add_theme_constant_override("separation", 12)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(row)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_theme_constant_override("separation", 2)
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_label := XoriaUI.label(heading, 16, XoriaPalette.CREAM, 600)
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.add_child(name_label)
+		var sub := XoriaUI.label(SECTION_LINES.get(heading, ""), 14, XoriaPalette.MUTED)
+		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.add_child(sub)
+		row.add_child(words)
+		var arrow := XoriaUI.label("›", 26, XoriaPalette.MUTED, 500)
+		arrow.autowrap_mode = TextServer.AUTOWRAP_OFF
+		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(arrow)
+		b.pressed.connect(func() -> void: open(heading))
+		col.add_child(b)
+		section_buttons[heading] = b
+
+
+## On a phone: shows one section on its own page ("" for the list).
+func open(heading: String) -> void:
+	open_section = heading if _portrait else ""
+	_show_sections()
+	if open_section.is_empty():
+		if _portrait and section_buttons.has(heading):
+			section_buttons[heading].grab_focus()
+		return
+	var first := _first_focusable(_cards[heading])
+	if first:
+		first.grab_focus()
+
+
+func _first_focusable(c: Node) -> Control:
+	for ch in c.get_children():
+		if ch is Control and (ch as Control).focus_mode == Control.FOCUS_ALL and (ch as Control).is_visible_in_tree():
+			return ch
+		var f := _first_focusable(ch)
+		if f:
+			return f
+	return null
+
+
+## Back: from a section to the list on a phone, else out of Settings.
+func go_back() -> void:
+	if _portrait and not open_section.is_empty():
+		open("")
+		return
+	back_pressed.emit()
+
+
+func _show_sections() -> void:
+	var listing := _portrait and open_section.is_empty()
+	section_list.visible = listing
+	_margin.visible = not listing
+	for heading in _cards:
+		(_cards[heading] as Control).visible = not _portrait or heading == open_section
+		# On its own page the title already names the section.
+		((_cards[heading] as Control).get_meta("heading") as Control).visible = not _portrait
+	_title.text = open_section if _portrait and not open_section.is_empty() else "Settings"
+	# A long section name on a phone needs a smaller title to clear Back.
+	var size := 44
+	if _portrait:
+		size = 36 if _title.text.length() <= 10 else 28
+	_title.add_theme_font_size_override("font_size", size)
 
 
 func _column() -> VBoxContainer:
@@ -118,12 +261,15 @@ func card(column: VBoxContainer, heading: String) -> VBoxContainer:
 	var box := panel.get_theme_stylebox("panel") as StyleBoxFlat
 	box.content_margin_bottom = 10
 	column.add_child(panel)
+	_cards[heading] = panel
+	_card_order.append(heading)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	panel.add_child(col)
 	var lbl := XoriaUI.section(heading)
 	lbl.custom_minimum_size = Vector2(0, 26)
 	col.add_child(lbl)
+	panel.set_meta("heading", lbl)
 	return col
 
 
@@ -457,14 +603,19 @@ static func _knob(colour: Color) -> Texture2D:
 	return _knob_tex
 
 
-## Phone portrait: one column, 12 px from each side, a smaller title.
+## Phone portrait: the list of sections, each opening alone in one column,
+## 12 px from each side, with a smaller title.
 func set_portrait(on: bool) -> void:
+	if on == _portrait:
+		return
+	_portrait = on
 	_grid.columns = 1 if on else 2
 	var side := 12 if on else 120
 	_margin.add_theme_constant_override("margin_left", side)
 	_margin.add_theme_constant_override("margin_right", side)
-	_title.add_theme_font_size_override("font_size", 36 if on else 44)
 	back_button.position = Vector2(12, 22) if on else Vector2(28, 24)
+	open_section = ""
+	_show_sections()
 
 
 ## Fills the controls from the settings. Changes save as they're made.
@@ -494,10 +645,17 @@ func _change(key: String, value: Variant) -> void:
 func on_shown() -> void:
 	if settings:
 		show_settings(settings)
-	theme_segments[settings.theme if settings else 0].grab_focus()
+	# Coming back from How to play keeps its section open.
+	_show_sections()
+	if _portrait and open_section.is_empty():
+		section_buttons[_card_order[0]].grab_focus()
+	elif _portrait:
+		open(open_section)
+	else:
+		theme_segments[settings.theme if settings else 0].grab_focus()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if visible and event.pressed and event.keycode == KEY_ESCAPE:
-		back_pressed.emit()
+		go_back()
 		get_viewport().set_input_as_handled()
