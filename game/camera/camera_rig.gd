@@ -260,8 +260,19 @@ const TITLE_DISTANCE := 90.0
 const TITLE_TARGET := Vector3(0, 0, -12)
 
 
+## On a phone held upright the title view comes closer and looks further
+## down (decision, 17 Dec), so the land fills the screen behind the menus and
+## the sky above the cloud sea stays out of the picture. The island's sides
+## may then run off the screen's edges.
+@export var title_phone_zoom := 0.7
+@export var title_phone_pitch := -30.0
+
+
 func title_pose() -> Dictionary:
 	var widen := maxf(1.0, (16.0 / 9.0) / maxf(aspect(), 0.1))
+	if aspect() < 0.8:
+		return {"target": TITLE_TARGET, "distance": TITLE_DISTANCE * widen * title_phone_zoom,
+			"pitch": title_phone_pitch}
 	return {"target": TITLE_TARGET, "distance": TITLE_DISTANCE * widen, "pitch": TITLE_PITCH}
 
 
