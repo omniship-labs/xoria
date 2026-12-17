@@ -11,8 +11,8 @@ uniform float density_scale = 1.2;
 uniform int steps = 64;
 // Phones: light each step from its own thickness, no samples toward the sun.
 uniform bool lite = false;
-// The cloud sea under the island. Off on phones, which leaves the banks and the opening blanket.
-uniform bool sea = true;
+// The cloud sea under the island. Off everywhere for now (frame cost); the banks and the opening blanket stay.
+uniform bool sea = false;
 uniform vec3 white : source_color = vec3(0.98, 0.97, 0.95);
 uniform vec3 shade : source_color = vec3(0.5, 0.55, 0.68);
 uniform vec3 sun_dir = vec3(0.85, 0.45, -0.25);
