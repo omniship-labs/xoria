@@ -247,6 +247,27 @@ func test_play_anywhere_rises_straight_up() -> void:
 	assert_gt(mid.y, start.y)
 
 
+## Decision (17 Dec): on the way to the whole world (Game over) the camera
+## keeps looking at the board, so the lands shrink away in the middle of the
+## view instead of the mountains filling it.
+func test_rise_to_the_world_keeps_looking_at_the_board() -> void:
+	for l in 9:
+		rig.view_land(l, true)
+		rig.view_world()
+		var half := XoriaCameraRig.G.BOARD_SIZE * 0.5 + 1.0
+		var last_height := -INF
+		while rig.is_flying():
+			rig.advance_flight(1.0 / 30.0)
+			var xf := rig.camera.global_transform
+			var ahead := -xf.basis.z
+			assert_lt(ahead.y, -0.3, "looking down, land %d" % l)
+			var hit := xf.origin + ahead * (-xf.origin.y / ahead.y)
+			assert_lt(absf(hit.x), half, "at the board, land %d" % l)
+			assert_lt(absf(hit.z), half, "at the board, land %d" % l)
+			assert_true(xf.origin.y >= last_height - 0.001, "only rising, land %d" % l)
+			last_height = xf.origin.y
+
+
 func test_flights_off_cuts_straight_to_the_land() -> void:
 	rig.flights_enabled = false
 	rig.view_land(0, true)
