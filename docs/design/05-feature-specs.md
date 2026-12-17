@@ -83,6 +83,16 @@ One short brief per feature of the first release, in the shape studios use: what
 - **Depends on:** 1 to 7.
 - **Done when:** two phones, and a phone and a browser, find each other and finish a game with no internet; a game interrupted by a friend leaving resumes later from the same move.
 
+## 10a. Online play
+
+- **Player gets:** a game with a friend anywhere, in two taps: tap A friend far away and send the link; the friend taps it and plays, with or without the app.
+- **Rules:** same as nearby play: names only, no technical words, the inviting device checks every move, no undo. The link and a 6-letter code are the only ways in, plus Invite from Game Center on iPhone and iPad. A game waits while a friend is away and picks up from the same move.
+- **Taking a game with you:** a nearby game carries on online when a friend leaves Wi-Fi range, with no taps. A game on one device can be sent to a friend far away mid-game. Game over offers Play again far away.
+- **States:** waiting for the friend to open the link, your friend's turn, friend away, reconnecting, versions differ, the relay busy (Try again in a little while; saved games stay safe).
+- **Edge cases:** the link opened twice (only the first device joins), a code mistyped, both friends without internet, the friend opening the link in a browser on the same phone that has the app.
+- **Depends on:** 10.
+- **Done when:** an iPhone, an Android phone and a browser in different places each finish a game with each other; a nearby game whose friend walks away finishes online; a game left for a day resumes from the same move.
+
 ## 11. Undo, history and replay
 
 - **Player gets:** undo in local and computer games, a move list, and a replay of a finished game.
@@ -108,6 +118,16 @@ One short brief per feature of the first release, in the shape studios use: what
 - **Shown:** on the Game over panel, the tally against this opponent; in Settings, a Scoreboard card with every opponent and Reset.
 - **Depends on:** 6 and the game record.
 - **Done when:** the tally survives a restart, every play mode adds to the right opponent, and Reset leaves nothing on the device.
+
+## 13b. Achievements and stats
+
+- **Player gets:** achievements and win rates on every platform, an unlock toast and an Achievements screen; on Apple devices the same in Game Center, on Android in Google Play Games, with leaderboards.
+- **Draft list, for review:** first win; win online; win a field on every land; beat each computer level; beat Mirrow; win without losing a field; play 10 different friends; a full-board tie; and a hidden joke achievement for losing to Beginner, shown only once earned.
+- **Stats:** win rate against friends and against each computer level, built on the scoreboard (13a).
+- **Leaderboards:** online wins; online win rate; win rate against each computer level and Mirrow; fewest moves to beat Expert. A win-rate board lists a player only after 10 games against that opponent. Each board also has a weekly version.
+- **Rules:** unlocks are kept on the device first and sent to the store when signed in, so nothing is lost offline. Undo or leaving a game partway earns nothing.
+- **Depends on:** 13a.
+- **Done when:** every achievement unlocks from a test game, survives a restart, and shows in Game Center on an iPhone.
 
 ## 14. Villagers
 
