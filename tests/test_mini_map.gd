@@ -53,3 +53,73 @@ func test_map_draws_with_a_route() -> void:
 	map.show_win = true
 	await get_tree().process_frame
 	assert_true(true, "drew without errors")
+
+
+# --- Tapping the map (issue #294) ---------------------------------------------
+
+func _main() -> Node:
+	var main: Node = preload("res://game/main.tscn").instantiate()
+	main.ask_name = false
+	main.ask_rules = false
+	add_child_autofree(main)
+	main.rig.flights_enabled = false
+	return main
+
+
+func test_land_at_finds_the_tapped_land() -> void:
+	var map := XoriaMiniMap.new(116)
+	add_child_autofree(map)
+	map.size = Vector2(116, 116)
+	for land in 9:
+		assert_eq(map.land_at(map.land_rect(land).get_center()), land)
+	assert_eq(map.land_at(Vector2(-5, -5)), -1)
+
+
+func test_only_the_play_map_takes_taps() -> void:
+	var main := _main()
+	assert_true(main.screens.hud.map.tappable)
+	assert_eq(main.screens.hud.map.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_false(main.screens.menu.map.tappable)
+	assert_eq(main.screens.menu.map.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+
+func test_tapping_a_land_to_play_in_flies_there_ready_to_play() -> void:
+	var main := _main()
+	main.start_game(0)
+	var view: XoriaPlayView = main.play_view
+	main.session.play(R.move_of(4, 2)) # sends the next player to land 2
+	view.show_turn_view(main.session.board())
+	main.screens.hud.map.land_tapped.emit(2)
+	assert_eq(main.rig.view, XoriaCameraRig.View.PLAY)
+	assert_false(view.away)
+	assert_eq(view.looking, -1)
+	assert_eq(main.screens.hud.map.peek_land, -1)
+
+
+func test_tapping_another_land_is_only_a_look() -> void:
+	var main := _main()
+	main.start_game(0)
+	var view: XoriaPlayView = main.play_view
+	main.session.play(R.move_of(4, 2))
+	view.show_turn_view(main.session.board())
+	main.screens.hud.map.land_tapped.emit(7)
+	assert_true(view.away)
+	assert_eq(view.looking, 7)
+	assert_eq(main.screens.hud.map.peek_land, 7, "the map outlines the land being looked at")
+	assert_eq(main.session.board().moves.size(), 1, "a tap on the map places nothing")
+	main.screens.hud.recentre_pressed.emit()
+	assert_false(view.away)
+	assert_eq(main.screens.hud.map.peek_land, -1, "back to play clears the outline")
+
+
+func test_whole_world_is_away_unless_any_land_will_do() -> void:
+	var main := _main()
+	main.start_game(0)
+	var view: XoriaPlayView = main.play_view
+	main.screens.hud.world_pressed.emit()
+	assert_false(view.away, "first move: any land will do, so the world view is the play view")
+	main.session.play(R.move_of(4, 2))
+	view.show_turn_view(main.session.board())
+	main.screens.hud.world_pressed.emit()
+	assert_true(view.away)
+	assert_eq(view.looking, -1)

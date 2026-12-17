@@ -10,6 +10,8 @@ signal undo_pressed
 signal menu_pressed
 signal world_pressed
 signal recentre_pressed
+## A land on the overview map was tapped: fly there to play or to look.
+signal land_pressed(land: int)
 ## Swap rule: the player to move chose to switch sides.
 signal swap_pressed
 
@@ -54,6 +56,9 @@ func _init() -> void:
 	map_box.resized.connect(_layout)
 	map_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map = XoriaMiniMap.new(116)
+	map.tappable = true
+	map.tooltip_text = "Tap a land to fly there"
+	map.land_tapped.connect(func(land: int) -> void: land_pressed.emit(land))
 	map_box.add_child(map)
 	add_child(map_box)
 
@@ -167,6 +172,12 @@ func set_portrait(on: bool) -> void:
 		_list_panel.offset_top = 104
 		_list_panel.offset_bottom = -260
 	_layout.call_deferred()
+
+
+## Where the camera is: away from the land to play in (whole world or a land
+## only being looked at), and which land is only being looked at (-1: none).
+func show_view(away: bool, looking: int) -> void:
+	map.peek_land = looking
 
 
 ## Lands and fields are named by the number keys that reach them (1 to 9, top

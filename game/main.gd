@@ -118,9 +118,10 @@ func _ready() -> void:
 			play_view.cancel_preview()
 			session.swap())
 	screens.hud.menu_pressed.connect(open_menu)
-	screens.hud.world_pressed.connect(func() -> void:
-		rig.view_world()
-		world.clear_prop_fade())
+	screens.hud.world_pressed.connect(play_view.view_world)
+	screens.hud.land_pressed.connect(play_view.zoom_to_land)
+	play_view.view_changed.connect(func() -> void:
+		screens.hud.show_view(play_view.away, play_view.looking))
 	screens.hud.recentre_pressed.connect(func() -> void:
 		if not session.board().is_over():
 			play_view.show_turn_view(session.board()))
