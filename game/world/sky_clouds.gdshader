@@ -28,6 +28,17 @@ uniform vec3 blanket_half = vec3(40.0, 4.0, 36.0);
 
 varying vec3 world_cam;
 
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// The web build (WebGL): Safari turns every shader into Metal before the
+// first frame, and the full raymarch with its sun samples took it about 20 s
+// on a phone. Here each step reads the cloud once and lights it from its own
+// thickness and height, with one octave less of noise.
+#define LITE_CLOUDS
+const int OCTAVES = 3;
+#else
+const int OCTAVES = 4;
+#endif
+
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
 	p *= 17.0;
@@ -47,7 +58,7 @@ float noise(vec3 x) {
 float fbm(vec3 p) {
 	float a = 0.5;
 	float v = 0.0;
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < OCTAVES; i++) {
 		v += a * noise(p);
 		p = p * 2.03 + vec3(1.7, 9.2, 3.1);
 		a *= 0.5;
@@ -150,8 +161,14 @@ void fragment() {
 		vec3 p = ro + rd * t;
 		float d = density(p);
 		if (d > 0.01) {
+#ifdef LITE_CLOUDS
+			// No samples toward the sun: thin wisps and cloud tops are lit,
+			// thick cores and the undersides fall into shade.
+			float lit = clamp(1.0 - d * 0.75 + (p.y - sea_level) * 0.02 + sd.y * 0.15, 0.15, 1.0);
+#else
 			float toward_sun = density(p + sd * 1.5) + density(p + sd * 4.0);
 			float lit = clamp(1.0 - toward_sun * 0.9, 0.1, 1.0);
+#endif
 			lit *= mix(0.7, 1.0, smoothstep(0.2, 0.8, d));
 			lit = mix(lit, 1.0, smoothstep(0.0, 1.0, (p.y - 6.0) / 20.0) * 0.4);
 			vec3 c = mix(white * shade * 1.05, white, lit);
