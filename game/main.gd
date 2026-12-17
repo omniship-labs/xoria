@@ -216,13 +216,14 @@ func tap() -> void:
 ## from the middle to show the board, and the title and its buttons fade in
 ## once the clouds are nearly gone. Plays once per launch. Any key, click or
 ## touch finishes it at once (and still does what it does). With reduced
-## motion the card shows briefly and the clouds just fade.
-const OPENING_CARD_IN := 0.3
+## motion the card shows briefly and the clouds just fade. The card is already
+## up at the first frame: the boot splash is the same card, so it carries on
+## from it without blinking out and back.
 const OPENING_CARD_FADE := 0.5
-const OPENING_CARD_HOLD := 1.4
-const OPENING_HOLD := 2.2
+const OPENING_CARD_HOLD := 1.0
+const OPENING_HOLD := 1.0
 const OPENING_PART := 2.4
-const OPENING_TITLE_AT := 3.9
+const OPENING_TITLE_AT := 2.7
 const OPENING_TITLE_FADE := 0.6
 
 var _opened := false
@@ -238,13 +239,11 @@ func play_opening() -> void:
 	if studio_card == null:
 		studio_card = XoriaStudioCard.new()
 		ui.add_child(studio_card)
-	studio_card.modulate.a = 0.0
+	studio_card.modulate.a = 1.0
 	var quick := settings.reduced_motion
-	var card_hold := 0.8 if quick else OPENING_CARD_HOLD
-	var card_out := OPENING_CARD_IN + OPENING_CARD_FADE + card_hold
+	var card_out := 0.8 if quick else OPENING_CARD_HOLD
 	var hold := card_out + OPENING_CARD_FADE * 0.6 if quick else OPENING_HOLD
 	_opening = create_tween().set_parallel(true)
-	_opening.tween_property(studio_card, "modulate:a", 1.0, OPENING_CARD_FADE).set_delay(OPENING_CARD_IN)
 	_opening.tween_property(studio_card, "modulate:a", 0.0, OPENING_CARD_FADE).set_delay(card_out)
 	_opening.tween_method(world.clouds.set_part, 0.0, 1.0, 0.6 if quick else OPENING_PART) \
 		.set_delay(hold).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
