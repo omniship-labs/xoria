@@ -30,6 +30,10 @@ var settings_path := XoriaSettings.DEFAULT_PATH
 var scoreboard: XoriaScoreboard
 ## Where the scoreboard is kept (tests point it elsewhere before _ready).
 var scoreboard_path := XoriaScoreboard.DEFAULT_PATH
+## Achievements and win rates (issue #330), loaded at launch.
+var achievements: XoriaAchievements
+## Where achievements are kept (tests point it elsewhere before _ready).
+var achievements_path := XoriaAchievements.DEFAULT_PATH
 ## The game last counted on the scoreboard, so a game counts once.
 var _counted: XoriaRecord
 var in_game := false
@@ -78,6 +82,7 @@ func _ready() -> void:
 		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
 			apply_theme())
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
+	achievements = XoriaAchievements.load_from(achievements_path)
 	_setup_nearby()
 	settings.changed.connect(apply_settings)
 	apply_settings()
@@ -505,7 +510,16 @@ func count_game(winner: int) -> String:
 		outcome = XoriaScoreboard.Outcome.WIN if session.seat_of(winner) == 0 \
 			else XoriaScoreboard.Outcome.LOSS
 	scoreboard.record(key, opponent_name(), outcome)
+	achievements.record_game(key, session.board(), session.seat_marks[0], is_far_game())
 	return key
+
+
+## True when the friend game on the board goes through the relay: the friend
+## is not close by.
+func is_far_game() -> bool:
+	if not session.is_nearby() or nearby_match == null or lobby == null:
+		return false
+	return not lobby.is_near(nearby_match.friend_id)
 
 
 ## Which scoreboard tally the game on the board counts towards.
