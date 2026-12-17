@@ -1,0 +1,105 @@
+// Tests for site/install/banner.js: which device, and what it is offered.
+// Run: node --test tests/web/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const banner = require('../../site/install/banner.js');
+const links = JSON.parse(readFileSync(new URL('../../site/install/links.json', import.meta.url)));
+
+const UA = {
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
+  ipadDesktop: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+  linux: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+  chromebook: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+};
+
+const withDownloads = {
+  ...links,
+  downloads: {
+    android: 'https://example.test/xoria-android.apk',
+    mac: 'https://example.test/xoria-macos.zip',
+    windows: 'https://example.test/xoria-windows-x86_64.zip',
+    linux: 'https://example.test/xoria-linux-x86_64.zip',
+  },
+};
+
+test('picks the device from what the browser reports', () => {
+  assert.equal(banner.pickDevice(UA.android, 'Linux armv8l', 5), 'android');
+  assert.equal(banner.pickDevice(UA.iphone, 'iPhone', 5), 'ios');
+  assert.equal(banner.pickDevice(UA.ipadDesktop, 'MacIntel', 5), 'ios');
+  assert.equal(banner.pickDevice(UA.mac, 'MacIntel', 0), 'mac');
+  assert.equal(banner.pickDevice(UA.windows, 'Win32', 0), 'windows');
+  assert.equal(banner.pickDevice(UA.linux, 'Linux x86_64', 0), 'linux');
+  assert.equal(banner.pickDevice(UA.chromebook, 'Linux x86_64', 0), 'other');
+  assert.equal(banner.pickDevice('', '', 0), 'other');
+});
+
+test('an iPad that reports itself as a Mac is named iPad', () => {
+  assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5), true);
+  assert.equal(banner.isIpad(UA.mac, 'MacIntel', 0), false);
+  assert.equal(banner.isIpad(UA.iphone, 'iPhone', 5), false);
+});
+
+test('the committed link list keeps the phone app ID and empty downloads', () => {
+  assert.equal(links.appId, 'dev.omniship.xoria');
+  for (const k of ['android', 'mac', 'windows', 'linux']) assert.equal(links.downloads[k], '');
+});
+
+test('no download and no store means no banner', () => {
+  for (const d of ['android', 'ios', 'mac', 'windows', 'linux']) assert.equal(banner.offerFor(d, links), null, d);
+});
+
+test('each device gets its own download', () => {
+  assert.deepEqual(banner.offerFor('android', withDownloads).actions, [{ label: 'Get it', href: withDownloads.downloads.android }]);
+  assert.equal(banner.offerFor('android', withDownloads).title, 'Xoria for Android');
+  assert.equal(banner.offerFor('mac', withDownloads).actions[0].href, withDownloads.downloads.mac);
+  assert.equal(banner.offerFor('mac', withDownloads).actions[0].label, 'Download');
+  assert.equal(banner.offerFor('windows', withDownloads).actions[0].href, withDownloads.downloads.windows);
+  assert.equal(banner.offerFor('linux', withDownloads).actions[0].href, withDownloads.downloads.linux);
+  assert.equal(banner.offerFor('ios', withDownloads), null, 'iPhone has no download');
+});
+
+test('iPhone and iPad: test link first, then the App Store', () => {
+  const test = { ...links, testFlight: 'https://testflight.apple.com/join/ABC123' };
+  const offer = banner.offerFor('ios', test);
+  assert.equal(offer.title, 'Xoria for iPhone');
+  assert.equal(offer.line, 'Be among the first');
+  assert.deepEqual(offer.actions, [{ label: 'Join', href: test.testFlight }]);
+  assert.equal(banner.offerFor('ios', test, { ipad: true }).title, 'Xoria for iPad');
+  const live = { ...test, appStoreId: '1234567890' };
+  assert.equal(banner.offerFor('ios', live).actions[0].href, 'https://apps.apple.com/app/id1234567890');
+});
+
+test('store listings replace the downloads once set', () => {
+  const live = { ...withDownloads, playStore: true, microsoftStoreId: '9NXORIA', macAppStore: 'https://apps.apple.com/app/id1' };
+  assert.equal(banner.offerFor('android', live).actions[0].href, 'https://play.google.com/store/apps/details?id=dev.omniship.xoria');
+  assert.equal(banner.offerFor('windows', live).actions[0].href, 'https://apps.microsoft.com/detail/9NXORIA');
+  assert.equal(banner.offerFor('mac', live).actions[0].href, 'https://apps.apple.com/app/id1');
+  assert.equal(banner.offerFor('linux', live).actions[0].href, withDownloads.downloads.linux);
+});
+
+test('other devices get every choice there is', () => {
+  const today = banner.offerFor('other', withDownloads);
+  assert.equal(today.title, 'Get the Xoria app');
+  assert.deepEqual(today.actions.map((a) => a.label), ['Android', 'Computers']);
+  const live = { ...withDownloads, appStoreId: '1', playStore: true, microsoftStoreId: '9N' };
+  const all = banner.offerFor('other', live).actions;
+  assert.deepEqual(all.map((a) => a.label), ['App Store', 'Google Play', 'Microsoft', 'Mac, Linux']);
+  assert.deepEqual(all.map((a) => !!a.badge), [true, true, true, false]);
+  assert.equal(banner.offerFor('other', { downloads: {} }), null);
+});
+
+test('stays away when closed, inside the app, or asked by the address', () => {
+  assert.equal(banner.shouldHide({ closed: false, standalone: false, search: '' }), false);
+  assert.equal(banner.shouldHide({ closed: true, standalone: false, search: '' }), true);
+  assert.equal(banner.shouldHide({ closed: false, standalone: true, search: '' }), true);
+  assert.equal(banner.shouldHide({ closed: false, standalone: false, search: '?noapp' }), true);
+  assert.equal(banner.shouldHide({ closed: false, standalone: false, search: '?log=1&noapp=1' }), true);
+  assert.equal(banner.shouldHide({ closed: false, standalone: false, search: '?noapple' }), false);
+});
