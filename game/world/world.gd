@@ -123,6 +123,13 @@ const GOLDEN := {
 	"cloud": Color(1.0, 0.92, 0.84),
 	"cloud_shade": Color(0.55, 0.52, 0.62),
 }
+## The web build draws with Godot's Compatibility renderer, which has no
+## soft fill from the sky and clips bright light hard: the morning came out
+## blown out there, with snow, stone and sand burnt to white. There the sun
+## is a little weaker by day and the tone curve keeps more of the highlights,
+## so it looks like the desktop and phone builds.
+const COMPAT_DAY_SUN := 0.85
+const COMPAT_TONEMAP_WHITE := 3.0
 ## A sun or moon lower than this still lights the board from this height, so
 ## its shadows stay on the board instead of stretching away for ever.
 const MIN_SHADOW_ELEVATION := 12.0
@@ -212,18 +219,28 @@ static func blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	return out
 
 
+## Whether the world is drawn by the Compatibility renderer (the web build).
+static func is_compatibility() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
 func _apply_look(look: Dictionary) -> void:
+	var compat := is_compatibility()
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
 		sun.rotation_degrees = look.light_rotation
 		sun.light_color = look.light_colour
 		sun.light_energy = look.light_energy
+		if compat and not night:
+			sun.light_energy *= COMPAT_DAY_SUN
 	if clouds:
 		clouds.set_colours(look.cloud, look.cloud_shade)
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node == null or env_node.environment == null:
 		return
 	var env := env_node.environment
+	if compat:
+		env.tonemap_white = COMPAT_TONEMAP_WHITE
 	env.ambient_light_color = look.ambient
 	env.ambient_light_energy = look.ambient_energy
 	env.fog_light_color = look.fog
