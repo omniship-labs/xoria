@@ -172,7 +172,7 @@ func apply_settings() -> void:
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
 	world.set_reduced_motion(settings.reduced_motion)
-	Engine.max_fps = BATTERY_SAVER_FPS if settings.battery_saver else 0
+	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
 	XoriaAudioLevels.apply(settings)
 	apply_theme()
 	if lobby.player_name != settings.player_name:
@@ -432,10 +432,6 @@ func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 	rig.extra_top_px = 0.0
 	computer.new_game()
 	session.start(first_seat, toggles)
-
-
-## Battery saver's frame rate.
-const BATTERY_SAVER_FPS := 30
 
 
 ## When the phone switches to another app, a game on this device stops on the

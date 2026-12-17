@@ -36,3 +36,13 @@ static func apply(vp: Viewport) -> void:
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = scale_for(vp.size)
+
+
+## Frames a second a phone draws for now (Engine.max_fps), so every frame is
+## finished and the phone runs cooler. Battery saver has the same 30 on any device.
+const FPS_CAP := 30
+
+
+## The frame cap to set: 0 is no cap.
+static func frame_cap(battery_saver: bool, phone: bool = is_phone()) -> int:
+	return FPS_CAP if (battery_saver or phone) else 0

@@ -31,3 +31,10 @@ func test_the_cloud_sea_is_off_for_now() -> void:
 	assert_false(clouds.mat.get_shader_parameter("sea"), "off on every device for now")
 	assert_false(clouds.mat.get_shader_parameter("lite"))
 	clouds.free()
+
+
+func test_a_phone_is_held_to_30_fps() -> void:
+	assert_eq(T.frame_cap(false, true), 30)
+	assert_eq(T.frame_cap(true, true), 30)
+	assert_eq(T.frame_cap(true, false), 30, "battery saver on a desktop")
+	assert_eq(T.frame_cap(false, false), 0, "a desktop is not capped")
