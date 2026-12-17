@@ -17,6 +17,8 @@ Every screen, what it holds, how players move between them, and the states each 
 | A friend nearby | Friends nearby by name with Play; Your games with Continue or Away; Can't find them? | Phone: a friend nearby; A friend nearby: tap, play |
 | A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
 | Can't find them? | Your code and QR code; their code and Scan | Phone: can't find them? |
+| A friend far away | Send an invite (the share sheet), the 6-letter code to read out, Have a code?, Invite from Game Center on iPhone and iPad, Your games | To draw: A friend far away |
+| Achievements | Each achievement, earned or still to earn (hidden ones stay hidden), and win rates against friends and each computer level | To draw: Achievements |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
 | Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
 | Replay | Step through a finished game | Later |
@@ -25,9 +27,10 @@ Every screen, what it holds, how players move between them, and the states each 
 
 1. Title, then Play, then New game, then the Play view.
 2. Title, then Play, then New game with A friend nearby, then tap a friend (who taps Play on their banner), then the Play view.
-3. Play view, then Game over, then Rematch (back to the Play view) or Menu (back to the Title).
-4. The menu button opens Menu from the Play view at any time; closing it resumes.
-5. Opening the app with a saved game shows Continue above Play on the Title.
+3. Title, then Play, then New game with A friend far away, then Send an invite; the friend taps the link and Play on their banner, then the Play view.
+4. Play view, then Game over, then Rematch (back to the Play view) or Menu (back to the Title).
+5. The menu button opens Menu from the Play view at any time; closing it resumes.
+6. Opening the app with a saved game shows Continue above Play on the Title.
 
 **Explore mode:** the Explore button on the Title opens free flight with only a Back button and a camera button for photo mode on screen.
 
@@ -45,6 +48,8 @@ Every screen, what it holds, how players move between them, and the states each 
 - **Reconnecting:** a quiet banner, Reconnecting, with a count; the board stays visible.
 - **Friend away:** Your friend is away, your game is saved, with Play something else and Wait here; the game waits in Your games and picks up when they return.
 - **Versions differ:** Update to play together, on the older device.
+- **Your friend's turn:** in an online game, one quiet line while the friend thinks; the player can leave and come back.
+- **Achievement earned:** a short toast at the top with the achievement's name, gone in a few seconds, never over the board during a move.
 - **No local network permission (iOS):** one line on what to allow, with a button that opens Settings.
 - **Play anywhere:** on the first move and whenever a send lands on a closed land, every open land glows and the camera rises to show the whole world.
 
@@ -92,4 +97,4 @@ Short labels that say what a button does, like Rematch or Explore. Lands carry n
 
 ## Boards still to draw on the canvas
 
-The states above and Xoria on a table in a headset, so the builder has a picture for every screen.
+A friend far away, the far-away invite banner, Your friend's turn, Send to a friend far away (Menu), Play again far away (Game over), Achievements and the unlock toast; the states above and Xoria on a table in a headset, so the builder has a picture for every screen.
