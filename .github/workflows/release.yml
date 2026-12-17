@@ -71,6 +71,9 @@ jobs:
 
   testflight:
     needs: [prepare, build]
+    # Runs once the files are built, even when the iOS check in build failed or
+    # never got a macOS runner, so desktop and Android still go out.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' }}
     uses: ./.github/workflows/testflight.yml
     with:
       artifact: xoria-stable
@@ -79,6 +82,9 @@ jobs:
 
   publish:
     needs: [prepare, build]
+    # Runs once the files are built, even when the iOS check in build failed or
+    # never got a macOS runner, so desktop and Android still go out.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
