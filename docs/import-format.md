@@ -94,6 +94,7 @@ The grey marks in play mode 1 (`game/marks/marks.gd`) follow these same names, s
 - File > Export > glTF 2.0, format **glTF Binary (.glb)**, **+Y Up** on, **Apply Modifiers** on, Animation off (on only for rigged files such as villagers).
 - One .glb per land and one per land's marks. Commit the .blend in `art/` and the .glb in `assets/art/`, so teammates and CI don't need Blender.
 - Godot builds the lower-detail versions on import; don't model them for lands.
+- Godot pulls each .glb's pictures out as `<land>_<name>.png` beside it. Set each one to **Lossy** compression at quality 0.8 in its import settings (the web build downloads every land before the title shows, and lossless pictures were most of its size). `tests/test_land_art.gd` checks this.
 - Never fix things in the imported scene in Godot. Fix them in Blender and export again.
 
 ## Checking a land before its pull request

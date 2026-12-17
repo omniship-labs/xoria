@@ -18,9 +18,9 @@ dest_files=["res://.godot/imported/pirate_cove_rope.png-ff31f6fc5d6049aa41a819ce
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
