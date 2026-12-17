@@ -1,0 +1,15 @@
+{
+  "appId": "dev.omniship.xoria",
+  "appStoreId": "",
+  "testFlight": "",
+  "playStore": false,
+  "microsoftStoreId": "",
+  "macAppStore": "",
+  "releases": "https://github.com/omniship-labs/xoria/releases",
+  "downloads": {
+    "android": "",
+    "mac": "",
+    "windows": "",
+    "linux": ""
+  }
+}
