@@ -85,3 +85,24 @@ func highest_near(x: float, z: float, radius: float) -> float:
 		for gx in range(_index(x - radius), _index(x + radius) + 1):
 			best = maxf(best, heights[row + gx])
 	return best
+
+
+## Takes the heights from a map baked ahead of time (tools/world/bake_terrain.gd),
+## so the game needn't walk every triangle of every land at launch. False if
+## there is no baked map or it was made for another grid.
+func load_baked(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	var baked := load(path) as XoriaBakedHeights
+	if baked == null or baked.size != size or baked.heights.size() != size * size:
+		return false
+	heights = baked.heights.duplicate()
+	return true
+
+
+## The heights as a resource to save (tools/world/bake_terrain.gd).
+func to_baked() -> XoriaBakedHeights:
+	var baked := XoriaBakedHeights.new()
+	baked.size = size
+	baked.heights = heights.duplicate()
+	return baked
