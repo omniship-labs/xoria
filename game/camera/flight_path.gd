@@ -14,9 +14,11 @@ extends RefCounted
 ##   on a gentle, well-rounded slope, never stepping;
 ## - the drone moves along the way at one steady speed, easing in and out
 ##   (XoriaCameraRig.ease_travel), so it never rushes or stalls;
-## - the view never tilts with the ground: it only turns once toward the way
-##   ahead (at most YAW_LIMIT to the side) while looking a little down, and
-##   turns back into the next play view as it arrives. It never rolls.
+## - the view never tilts with the ground: it keeps facing the way the play
+##   views face and only leans a little toward the way ahead (at most
+##   YAW_LIMIT to the side, less the more the way runs straight ahead or
+##   back), looking a little down, and eases back into the next play view
+##   as it arrives. It never rolls or swings round.
 ##
 ## Everything is in board space (metres, the board's own axes).
 
@@ -34,12 +36,17 @@ const DIP_MAX_SHARE := 0.6
 ## A short hop doesn't dive: the low part sits at most this many metres below
 ## the lower view per metre of track.
 const DIP_PER_METRE := 0.25
-## How the view looks on the low part: degrees below level, and about the
-## furthest it turns to either side of the play views' heading (a soft limit).
+## How the view looks on the low part: degrees below level, and the furthest
+## it leans to either side of the play views' heading. Decision (17 Dec): a
+## steady gaze; turning up to 110 degrees toward the way ahead and back again
+## made the arrival swing round.
 const CRUISE_PITCH := -8.0
-const YAW_LIMIT := 110.0
-## Headings further round than this (radians) count as straight back.
-const BACK_LIMIT := PI * 0.85
+const YAW_LIMIT := 30.0
+## Decision (17 Dec): between turns the view shows the lands only, never the
+## plain ring round them or the sky. On the way the view looks down at least
+## so far that the top of the picture meets the ground inside the board, less
+## LANDS_MARGIN metres.
+const LANDS_MARGIN := 1.0
 ## The share of the time spent turning toward the way ahead, and as much
 ## turning back into the next play view.
 const TURN_SHARE := 0.42
@@ -72,6 +79,10 @@ var _pitch_to := 0.0
 ## The heading (radians about up, 0 = the play views' own) at each point.
 var _yaw := PackedFloat32Array()
 var _end_dir := Vector3.FORWARD
+## The camera's vertical field of view (degrees), and half the board's side
+## (metres), for keeping the view on the lands.
+var vfov := 50.0
+var board_half := 18.0
 
 
 ## Builds the path between two rig poses (target, distance, pitch). route is a
@@ -80,8 +91,11 @@ var _end_dir := Vector3.FORWARD
 ## over the ground. terrain may be null (flat).
 static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		terrain: XoriaTerrainHeights = null, eye: float = 2.4, clearance: float = 1.2,
-		radius: float = 1.0, climb: float = 0.3) -> XoriaFlightPath:
+		radius: float = 1.0, climb: float = 0.3, vfov: float = 50.0,
+		board_half: float = 18.0) -> XoriaFlightPath:
 	var path := XoriaFlightPath.new()
+	path.vfov = vfov
+	path.board_half = board_half
 	var a := M.pose_position(from["target"], from["distance"], from["pitch"])
 	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
 	path._pitch_from = deg_to_rad(from["pitch"])
@@ -179,10 +193,35 @@ func frame(t: float) -> Transform3D:
 	var s := distance_at(t)
 	var turn := _smoother(t / TURN_SHARE) * _smoother((1.0 - t) / TURN_SHARE)
 	var view_pitch := lerpf(_pitch_from, _pitch_to, smoothstep(0.0, 1.0, t))
-	var pitch := lerpf(view_pitch, deg_to_rad(CRUISE_PITCH), turn)
 	var yaw := _sample(_yaw, s) * turn
+	var pos := position_at(s)
+	var cruise := _soft_min(deg_to_rad(CRUISE_PITCH), lands_pitch(pos, yaw), 0.08)
+	var pitch := lerpf(view_pitch, cruise, turn)
 	var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-	return Transform3D(basis, position_at(s))
+	return Transform3D(basis, pos)
+
+
+## The highest pitch (radians, negative is down) at which a camera at pos,
+## heading yaw, sees only the lands: the top edge of its picture meets the
+## ground inside the board, LANDS_MARGIN in from its edge.
+func lands_pitch(pos: Vector3, yaw: float) -> float:
+	var dir := Vector2(-sin(yaw), -cos(yaw))
+	var half := board_half - LANDS_MARGIN
+	# How far ahead the board's far edge is (where the look leaves the board).
+	var reach := INF
+	for axis in 2:
+		var p := pos.x if axis == 0 else pos.z
+		var d := dir.x if axis == 0 else dir.y
+		if absf(d) > 0.0001:
+			reach = minf(reach, maxf((-half - p) / d, (half - p) / d))
+	reach = maxf(reach, 0.5)
+	return -(atan2(maxf(pos.y, 0.1), reach) + deg_to_rad(vfov) * 0.5)
+
+
+## A smooth minimum of a and b, rounded over about k.
+static func _soft_min(a: float, b: float, k: float) -> float:
+	var h := clampf(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+	return lerpf(b, a, h) - k * h * (1.0 - h)
 
 
 ## The point at distance s along the way; past the end, on along its last
@@ -241,29 +280,23 @@ func _measure() -> void:
 	length = along[along.size() - 1]
 
 
-## The heading toward the way ahead at each point: along the track (looking
-## HEADING_REACH either side, so a bend turns the view softly), no more than
-## YAW_LIMIT from the play views' own heading.
+## The lean toward the way ahead at each point: along the track (looking
+## HEADING_REACH either side, so a bend leans the view softly), YAW_LIMIT
+## times the sideways share of the way. Flying straight across, the view leans
+## the most; flying away or back toward the viewer, it keeps looking ahead
+## over the lands, so it never has to turn round.
 func _headings(track: PackedVector2Array) -> void:
 	var n := track.size()
 	var reach := maxi(1, roundi(HEADING_REACH / SPACING))
 	var limit := deg_to_rad(YAW_LIMIT)
-	# Going away from the play views' heading, turn to one side or the other
-	# by which way the next land lies, never flipping between them.
-	var away := (track[n - 1] - track[0])
-	var side := -1.0 if away.x > 0.0 else 1.0
 	_yaw = PackedFloat32Array()
 	_yaw.resize(n)
 	for i in n:
 		var d := track[mini(i + reach, n - 1)] - track[maxi(i - reach, 0)]
+		if d.length() < 0.0001:
+			continue
 		# Facing -z is heading 0; turning toward +x is a negative turn.
-		var yaw := atan2(-d.x, -d.y)
-		# Straight back the way the views face: keep to one side, so the turn
-		# never flips from left to right.
-		if absf(yaw) > BACK_LIMIT:
-			yaw = BACK_LIMIT * side
-		# A soft limit, so the turn eases into it rather than stopping dead.
-		_yaw[i] = limit * tanh(yaw / limit)
+		_yaw[i] = -limit * d.normalized().x
 
 
 ## The ground track through the waypoints: straight for two, a centripetal

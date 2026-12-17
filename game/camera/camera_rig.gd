@@ -649,7 +649,7 @@ func _apply_flight(t: float) -> void:
 func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
 		world.terrain if world else null, eye_height, terrain_clearance, terrain_radius,
-		terrain_climb)
+		terrain_climb, vfov, G.BOARD_SIZE * 0.5)
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing
