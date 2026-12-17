@@ -103,3 +103,13 @@ test('stays away when closed, inside the app, or asked by the address', () => {
   assert.equal(banner.shouldHide({ closed: false, standalone: false, search: '?log=1&noapp=1' }), true);
   assert.equal(banner.shouldHide({ closed: false, standalone: false, search: '?noapple' }), false);
 });
+
+test("with an App Store listing, Safari's own banner takes over", () => {
+  const live = { ...links, appStoreId: '1234567890' };
+  assert.equal(banner.offerFor('ios', live, { safari: true }), null);
+  assert.equal(banner.offerFor('ios', live, { safari: false }).actions[0].href, 'https://apps.apple.com/app/id1234567890');
+  assert.equal(banner.isSafari(UA.iphone), true);
+  assert.equal(banner.isSafari(UA.iphone.replace('Version/18.2', 'CriOS/131.0')), false);
+  assert.equal(banner.isSafari(UA.mac), false);
+  assert.equal(banner.isSafari(UA.android), false);
+});

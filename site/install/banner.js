@@ -30,6 +30,13 @@
     return 'other';
   }
 
+  // Safari itself, not another browser on iPhone or iPad (they all report
+  // Safari, plus their own name).
+  function isSafari(ua) {
+    ua = ua || '';
+    return /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo|Chrome|Android/.test(ua);
+  }
+
   function isIpad(ua, platform, maxTouchPoints) {
     ua = ua || '';
     if (/iPad/.test(ua)) return true;
@@ -64,6 +71,9 @@
         return one('Xoria for Android', TAGLINE, 'Get it', store.playStore || dl.android);
       case 'ios': {
         var name = opts.ipad ? 'Xoria for iPad' : 'Xoria for iPhone';
+        // Safari shows its own app banner once the App Store listing is set
+        // (the deploy adds the apple-itunes-app tag), so ours stays away there.
+        if (store.appStore && opts.safari) return null;
         if (store.appStore) return one(name, TAGLINE, 'Get it', store.appStore);
         return one(name, 'Be among the first', 'Join', links.testFlight);
       }
@@ -97,7 +107,7 @@
     return false;
   }
 
-  var api = { pickDevice: pickDevice, isIpad: isIpad, offerFor: offerFor, shouldHide: shouldHide, storeLinks: storeLinks };
+  var api = { pickDevice: pickDevice, isIpad: isIpad, isSafari: isSafari, offerFor: offerFor, shouldHide: shouldHide, storeLinks: storeLinks };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     return;
@@ -201,7 +211,7 @@
     fetch(base + 'links.json', { cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (links) {
-        var offer = links && offerFor(device, links, { ipad: ipad });
+        var offer = links && offerFor(device, links, { ipad: ipad, safari: isSafari(nav.userAgent) });
         if (offer) setTimeout(function () { render(offer); }, SHOW_DELAY_MS[place] || 1000);
       })
       .catch(function () { /* no banner */ });

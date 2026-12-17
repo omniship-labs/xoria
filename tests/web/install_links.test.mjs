@@ -2,7 +2,7 @@
 // Run: node --test tests/web/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickDownloads, addBannerTag, BANNER_TAG } from '../../tools/web/install_links.mjs';
+import { pickDownloads, addBannerTag, addAppleTag, BANNER_TAG } from '../../tools/web/install_links.mjs';
 
 const rel = (tag, date, names, draft = false) => ({
   tag_name: tag,
@@ -39,4 +39,13 @@ test('the banner tag goes before </body>, once', () => {
   const once = addBannerTag(page);
   assert.equal(once, `<html><body><canvas></canvas>${BANNER_TAG}\n</body></html>`);
   assert.equal(addBannerTag(once), once);
+});
+
+test("Safari's app banner tag goes in once an App Store ID is set", () => {
+  const page = '<html><head><title>x</title></head><body></body></html>';
+  assert.equal(addAppleTag(page, ''), page);
+  const tagged = addAppleTag(page, '1234567890');
+  assert.equal(tagged, '<html><head><title>x</title><meta name="apple-itunes-app" content="app-id=1234567890">\n</head><body></body></html>');
+  assert.equal(addAppleTag(tagged, '1234567890'), tagged);
+  assert.ok(addAppleTag(page, '12"><script>').includes('content="app-id=12"'));
 });
