@@ -9,6 +9,8 @@ render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float density_scale = 1.2;
 uniform int steps = 64;
+// Phones: light each step from its own thickness, no samples toward the sun.
+uniform bool lite = false;
 uniform vec3 white : source_color = vec3(0.98, 0.97, 0.95);
 uniform vec3 shade : source_color = vec3(0.5, 0.55, 0.68);
 uniform vec3 sun_dir = vec3(0.85, 0.45, -0.25);
@@ -36,6 +38,8 @@ varying vec3 world_cam;
 #define LITE_CLOUDS
 const int OCTAVES = 3;
 #else
+// Phones on the mobile renderer use `lite` for the sun samples; the noise is
+// one octave less there too, set by the uniform below.
 const int OCTAVES = 4;
 #endif
 
@@ -161,13 +165,18 @@ void fragment() {
 		vec3 p = ro + rd * t;
 		float d = density(p);
 		if (d > 0.01) {
+			float lit;
 #ifdef LITE_CLOUDS
 			// No samples toward the sun: thin wisps and cloud tops are lit,
 			// thick cores and the undersides fall into shade.
-			float lit = clamp(1.0 - d * 0.75 + (p.y - sea_level) * 0.02 + sd.y * 0.15, 0.15, 1.0);
+			lit = clamp(1.0 - d * 0.75 + (p.y - sea_level) * 0.02 + sd.y * 0.15, 0.15, 1.0);
 #else
-			float toward_sun = density(p + sd * 1.5) + density(p + sd * 4.0);
-			float lit = clamp(1.0 - toward_sun * 0.9, 0.1, 1.0);
+			if (lite) {
+				lit = clamp(1.0 - d * 0.75 + (p.y - sea_level) * 0.02 + sd.y * 0.15, 0.15, 1.0);
+			} else {
+				float toward_sun = density(p + sd * 1.5) + density(p + sd * 4.0);
+				lit = clamp(1.0 - toward_sun * 0.9, 0.1, 1.0);
+			}
 #endif
 			lit *= mix(0.7, 1.0, smoothstep(0.2, 0.8, d));
 			lit = mix(lit, 1.0, smoothstep(0.0, 1.0, (p.y - 6.0) / 20.0) * 0.4);
