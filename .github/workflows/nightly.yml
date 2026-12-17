@@ -135,3 +135,13 @@ jobs:
             echo "Pruning $tag"
             gh release delete "$tag" --repo "${{ github.repository }}" --yes || true
           done
+
+  # Refresh the website so its install banner points at the new files.
+  pages:
+    needs: publish
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
