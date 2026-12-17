@@ -4,6 +4,10 @@ extends Control
 ## a big mark and a colour wash on won lands, grey on tied lands, and a glowing
 ## edge in the mover's colour on the lands to play in. Game over also edges the
 ## winning lands in the winner's colour with a white glowing line through them.
+## The last mark played sits on a pale disc with a slowly pulsing ring in its
+## player's colour, and an arrow runs from it to the land it sent the next
+## player to (dashed when that land is closed and the next player may play
+## anywhere).
 
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
@@ -17,6 +21,9 @@ var show_win := false:
 	set(v):
 		show_win = v
 		queue_redraw()
+## Holds the last move's ring still (Settings, Reduced motion).
+var reduced_motion := false
+var _clock := 0.0
 
 
 func _init(side: float = 120.0) -> void:
@@ -27,6 +34,32 @@ func _init(side: float = 120.0) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if reduced_motion or route(board).is_empty() or not is_visible_in_tree():
+		return
+	_clock += delta
+	queue_redraw()
+
+
+## The last move and where it sent the next player, or {} before the first
+## move: {move, land, field, who, to: the land sent to, anywhere: that land is
+## closed so the next player may play in any open land}.
+static func route(b: XoriaBoard) -> Dictionary:
+	if b == null or b.moves.is_empty():
+		return {}
+	var mv := b.moves[b.moves.size() - 1]
+	var land := R.land_of(mv)
+	var field := R.field_of(mv)
+	return {move = mv, land = land, field = field, who = b.field_owner(land, field), to = field,
+		anywhere = not b.is_land_open(field)}
+
+
+## Centre of a field on the map.
+func field_centre(land: int, field: int) -> Vector2:
+	var r := land_rect(land)
+	return r.position + Vector2(field % 3 + 0.5, field / 3 + 0.5) * (r.size.x / 3.0)
 
 
 ## Tile side and gap for this size: 36 and 4 at 116 px, scaled.
@@ -48,6 +81,7 @@ func _draw() -> void:
 	var radius := roundi(8.0 * t.x / 36.0)
 	var playable: Array[int] = []
 	var mover := R.CROSS
+	var last := route(board)
 	if board != null and not board.is_over():
 		playable = board.playable_lands()
 		mover = board.to_move
@@ -77,14 +111,20 @@ func _draw() -> void:
 			continue
 		if board == null:
 			continue
-		# Small marks on the fields.
+		# Small marks on the fields; the last one played on a pale disc.
 		var cell := r.size.x / 3.0
 		for f in 9:
 			var who := board.field_owner(land, f)
 			if who == R.CROSS or who == R.RING:
 				var cc := r.position + Vector2(f % 3 + 0.5, f / 3 + 0.5) * cell
-				XoriaIcon.draw_mark(self, cc, cell * 0.36, who == R.CROSS, PAL.colour_of(who),
+				var col := PAL.colour_of(who)
+				if last.get("land", -1) == land and last.get("field", -1) == f:
+					_draw_last(cc, cell, who)
+					col = col.darkened(0.45) if PAL.dark else col.lightened(0.35)
+				XoriaIcon.draw_mark(self, cc, cell * 0.36, who == R.CROSS, col,
 					maxf(1.2, cell * 0.16))
+	if not last.is_empty() and not show_win and not board.is_over():
+		_draw_route(last, t, mover)
 	if show_win and board != null and board.is_over() and board.winner != R.TIED:
 		var lands := R.cells_of(board.winning_lands)
 		var col := PAL.colour_of(board.winner)
@@ -102,3 +142,44 @@ func _draw() -> void:
 			var b := land_rect(lands[2]).get_center()
 			draw_line(a, b, Color(1, 1, 1, 0.35), maxf(6.0, t.x * 0.3), true)
 			draw_line(a, b, Color(1, 1, 1, 0.95), maxf(2.5, t.x * 0.1), true)
+
+
+## The pale disc and pulsing ring behind the last mark played.
+func _draw_last(c: Vector2, cell: float, who: int) -> void:
+	draw_circle(c, cell * 0.5, Color(PAL.PRIMARY, 0.9), true, -1.0, true)
+	var pulse := 1.0 if reduced_motion else 0.55 + 0.45 * cos(_clock * TAU / 1.6)
+	draw_arc(c, cell * 0.68, 0.0, TAU, 32, Color(PAL.colour_of(who), pulse),
+		maxf(1.2, cell * 0.12), true)
+
+
+## The arrow from the last mark to the land it sends the next player to. Bent
+## a little so it never runs along the grid lines; dashed when that land is
+## closed (its big mark shows why).
+func _draw_route(last: Dictionary, t: Vector2, mover: int) -> void:
+	if last.land == last.to:
+		return  # Sent back to the same land: the ring already sits inside it.
+	var cell := t.x / 3.0
+	var a := field_centre(last.land, last.field)
+	var target := land_rect(last.to).get_center()
+	var dir := (target - a).normalized()
+	var start := a + dir * cell * 0.85
+	var end := target - dir * t.x * 0.36
+	var length := start.distance_to(end)
+	var bend := start.lerp(end, 0.5) + Vector2(-dir.y, dir.x) * length * 0.18
+	var pts := PackedVector2Array()
+	for i in 13:
+		var k := i / 12.0
+		pts.append(start.lerp(bend, k).lerp(bend.lerp(end, k), k))
+	var col: Color = Color(PAL.CREAM, 0.85) if last.anywhere else PAL.colour_of(mover)
+	var w := maxf(1.5, t.x * 0.06)
+	draw_polyline(pts, PAL.GLASS_SHADOW, w * 2.0, true)
+	if last.anywhere:
+		for i in range(0, pts.size() - 1, 2):
+			draw_line(pts[i], pts[i + 1], col, w, true)
+	else:
+		draw_polyline(pts, col, w, true)
+	var head := (end - pts[pts.size() - 2]).normalized()
+	var side := Vector2(-head.y, head.x)
+	var hs := maxf(4.0, t.x * 0.15)
+	draw_colored_polygon(PackedVector2Array([end + head * hs * 0.4,
+		end - head * hs + side * hs * 0.7, end - head * hs - side * hs * 0.7]), col)
