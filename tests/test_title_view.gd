@@ -132,3 +132,17 @@ func test_the_boot_splash_is_the_studio_card() -> void:
 	# The same light grey as the blanket of cloud the card then sits on.
 	var bg: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
 	assert_gt(bg.v, 0.85)
+
+
+func test_the_web_clouds_take_the_light_path() -> void:
+	# Safari compiles the web build's shaders before the first frame; the
+	# full clouds, with their samples toward the sun, held a phone on the
+	# boot screen for about 20 s. The web renderer takes a lighter path.
+	var code: String = (load("res://game/world/sky_clouds.gdshader") as Shader).code
+	var compat := code.find("#if CURRENT_RENDERER == RENDERER_COMPATIBILITY\n// The web build (WebGL)")
+	assert_gt(compat, -1, "a web-only block")
+	assert_gt(code.find("#define LITE_CLOUDS", compat), compat)
+	var lite := code.find("#ifdef LITE_CLOUDS")
+	var full := code.find("#else", lite)
+	assert_gt(lite, -1)
+	assert_eq(code.substr(lite, full - lite).find("density("), -1, "no extra cloud reads per step on the web")
