@@ -2,9 +2,10 @@ class_name XoriaHud
 extends Control
 ## The play view's controls in local play (issue #22, features 7 and 11), laid
 ## out as on the mockup "Play view": a chip for each player at the top corners,
-## the overview map at the top centre, the menu button at the bottom left, and a column of
-## round buttons at the bottom right (whole world, fly to your land, undo, the
-## move list). Every other tap passes through to the board.
+## the overview map at the top centre (tap a land to fly there), the menu, Undo
+## and the move list at the bottom left, and one camera pill at the bottom
+## right: All lands, or Back to play while away (issue #294). Every other tap
+## passes through to the board.
 
 signal undo_pressed
 signal menu_pressed
@@ -20,11 +21,17 @@ const PAL = preload("res://game/ui/palette.gd")
 
 var chips: Array[_Chip] = []
 var map: XoriaMiniMap
+const ALL_LANDS := "All lands"
+const BACK_TO_PLAY := "Back to play"
+
 var menu_button: Button
-var world_button: Button
-var recentre_button: Button
+## Undo, with its word (icon only in phone portrait).
 var undo_button: Button
 var moves_button: Button
+## All lands, or Back to play while away from the land to play in.
+var view_button: Button
+var left_row: HBoxContainer
+var _away := false
 ## Swap rule: "Swap sides", at the bottom centre right after cross's first
 ## move.
 var swap_button: Button
@@ -32,7 +39,6 @@ var _can_swap := false
 var move_list: ItemList
 var _list_panel: PanelContainer
 var map_box: PanelContainer
-var column: BoxContainer
 var _dock: MarginContainer
 var _portrait := false
 var _turn_text := ""
@@ -79,29 +85,32 @@ func _init() -> void:
 	swap_button.pressed.connect(func() -> void: swap_pressed.emit())
 	dock.add_child(swap_button)
 
-	# The menu button at the bottom left.
+	# Bottom left: the menu, Undo and the move list.
+	left_row = HBoxContainer.new()
+	left_row.add_theme_constant_override("separation", 10)
+	left_row.resized.connect(_layout)
+	left_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(left_row)
 	menu_button = XoriaUI.icon_button(XoriaIcon.MENU, "Menu")
 	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
-	add_child(menu_button)
-
-	# The round buttons at the bottom right.
-	column = BoxContainer.new()
-	column.vertical = true
-	column.add_theme_constant_override("separation", 10)
-	column.resized.connect(_layout)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(column)
-	world_button = XoriaUI.icon_button(XoriaIcon.ZOOM_OUT, "Zoom out to the whole world")
-	world_button.pressed.connect(func() -> void: world_pressed.emit())
-	recentre_button = XoriaUI.icon_button(XoriaIcon.TARGET, "Fly to the land you play in")
-	recentre_button.pressed.connect(func() -> void: recentre_pressed.emit())
-	undo_button = XoriaUI.icon_button(XoriaIcon.UNDO, "Undo the last move")
+	undo_button = XoriaUI.icon_pill(XoriaIcon.UNDO, "Undo")
 	undo_button.pressed.connect(func() -> void: undo_pressed.emit())
-	moves_button = XoriaUI.icon_button(XoriaIcon.LIST, "The moves so far")
+	moves_button = XoriaUI.icon_button(XoriaIcon.LIST, "Moves so far")
 	moves_button.toggle_mode = true
 	moves_button.toggled.connect(func(on: bool) -> void: _list_panel.visible = on)
-	for b in [world_button, recentre_button, undo_button, moves_button]:
-		column.add_child(b)
+	for b in [menu_button, undo_button, moves_button]:
+		left_row.add_child(b)
+
+	# Bottom right: one pill for the camera. All lands shows the whole world;
+	# once away from the land to play in it turns into Back to play.
+	view_button = XoriaUI.icon_pill(XoriaIcon.LANDS, ALL_LANDS)
+	view_button.resized.connect(_layout)
+	view_button.pressed.connect(func() -> void:
+		if _away:
+			recentre_pressed.emit()
+		else:
+			world_pressed.emit())
+	add_child(view_button)
 
 	# The move list: a panel on the right, under Player 2's chip.
 	_list_panel = XoriaUI.glass_panel(20, 16, 18)
@@ -132,7 +141,7 @@ func _notification(what: int) -> void:
 
 ## Places the corner pieces 24 px in from the edges.
 func _layout() -> void:
-	if chips.size() < 2 or column == null:
+	if chips.size() < 2 or view_button == null:
 		return
 	var w := size.x
 	var h := size.y
@@ -142,21 +151,22 @@ func _layout() -> void:
 	# In portrait the map sits under the chips; on wide screens between them.
 	var map_y := m + chips[0].size.y + 10.0 if _portrait else m
 	map_box.position = Vector2((w - map_box.size.x) * 0.5, map_y)
-	menu_button.position = Vector2(m, h - m - menu_button.size.y)
-	column.position = Vector2(w - m - column.size.x, h - m - column.size.y)
+	left_row.position = Vector2(m, h - m - left_row.size.y)
+	view_button.position = Vector2(w - m - view_button.size.x, h - m - view_button.size.y)
 	if _portrait:
 		_list_panel.offset_top = map_y + map_box.size.y + 10.0
 
 
 ## Phone portrait (UX spec, Layout; canvas board PhoneTop): chips across the
 ## top with the map under them, and everything you press in the bottom third,
-## within thumb reach: a row with the menu on the left and the round buttons
-## on the right.
+## within thumb reach: the menu, Undo and moves on the left and the camera
+## pill on the right.
 func set_portrait(on: bool) -> void:
 	_portrait = on
 	map.custom_minimum_size = Vector2.ONE * (96.0 if on else 116.0)
-	column.vertical = not on
-	column.reset_size()
+	# Undo is an icon alone here, so the camera pill keeps its words.
+	(undo_button.get_meta("word") as Label).visible = not on
+	left_row.reset_size()
 	for side in ["left", "right"]:
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
 	_dock.add_theme_constant_override("margin_bottom", 12 + 44 + 12 if on else 24)
@@ -178,12 +188,24 @@ func set_portrait(on: bool) -> void:
 ## only being looked at), and which land is only being looked at (-1: none).
 func show_view(away: bool, looking: int) -> void:
 	map.peek_land = looking
+	_away = away
+	if away:
+		XoriaUI.set_icon_pill(view_button, XoriaIcon.TARGET, BACK_TO_PLAY, true)
+	else:
+		XoriaUI.set_icon_pill(view_button, XoriaIcon.LANDS, ALL_LANDS, false)
+	view_button.reset_size()
+	_layout.call_deferred()
 
 
-## Lands and fields are named by the number keys that reach them (1 to 9, top
-## left to bottom right); lands carry no names in play (UX spec).
+## Places named by where they sit, top left to bottom right.
+const PLACES := ["top left", "top", "top right", "left", "middle", "right",
+	"bottom left", "bottom", "bottom right"]
+
+
+## A move in words, by position, since lands carry no names in play (UX spec):
+## "middle land, top right".
 static func describe(move: int) -> String:
-	return "land %d, field %d" % [R.land_of(move) + 1, R.field_of(move) + 1]
+	return "%s land, %s" % [PLACES[R.land_of(move)], PLACES[R.field_of(move)]]
 
 
 ## A seat's name: "Player 1" and "Player 2" on one device; against the
@@ -242,14 +264,13 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 	else:
 		_turn_text = seat_name(session, session.seat_of(b.to_move))
 	undo_button.disabled = locked or not session.can_undo() or over
-	recentre_button.disabled = over
 	_can_swap = session.can_swap() and not locked and not thinking
 	swap_button.visible = _can_swap
 	move_list.clear()
 	for i in b.moves.size():
 		var mv := b.moves[i]
 		var who := R.CROSS if i % 2 == 0 else R.RING
-		var idx := move_list.add_item("%d.  %s  %s" % [i + 1, seat_name(session, session.seat_of(who)), describe(mv)])
+		var idx := move_list.add_item("%d.  %s · %s" % [i + 1, seat_name(session, session.seat_of(who)), describe(mv)])
 		move_list.set_item_custom_fg_color(idx, PAL.colour_of(who))
 	if move_list.item_count > 0:
 		move_list.ensure_current_is_visible()

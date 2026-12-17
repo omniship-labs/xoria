@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS }
 
 var kind := CROSS:
 	set(v):
@@ -88,6 +88,17 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			var tip := c + Vector2(-r * 0.74, -r * 0.05)
 			_cap_line(tip, tip + Vector2(-r * 0.05, -r * 0.6), col, w)
 			_cap_line(tip, tip + Vector2(r * 0.55, -r * 0.2), col, w)
+		LANDS:
+			# Four rounded tiles: the lands seen from above.
+			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				var tile := StyleBoxFlat.new()
+				tile.draw_center = false
+				tile.border_color = col
+				tile.set_border_width_all(maxi(1, roundi(w * 0.8)))
+				tile.set_corner_radius_all(maxi(1, roundi(r * 0.22)))
+				tile.anti_aliasing = true
+				var side := r * 0.95
+				draw_style_box(tile, Rect2(c + q * r * 0.6 - Vector2.ONE * side * 0.5, Vector2.ONE * side))
 		LIST:
 			for y in [-0.6, 0.0, 0.6]:
 				draw_circle(c + Vector2(-r * 0.85, y * r), w * 0.6, col)
