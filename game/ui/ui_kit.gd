@@ -148,6 +148,47 @@ static func button(text: String, enabled: bool = true, primary: bool = false, he
 	return b
 
 
+## A pill button with a drawn icon before its word, such as Undo or All lands.
+## Change it later with set_icon_pill().
+static func icon_pill(kind: int, text: String, primary: bool = false, height: int = 44) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, height)
+	b.focus_mode = Control.FOCUS_NONE
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	var icon := XoriaIcon.new(kind)
+	icon.custom_minimum_size = Vector2(22, 22)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(icon)
+	var word := label(text, 15, PAL.CREAM, 600)
+	word.autowrap_mode = TextServer.AUTOWRAP_OFF
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(word)
+	b.set_meta("icon", icon)
+	b.set_meta("word", word)
+	row.minimum_size_changed.connect(func() -> void:
+		b.custom_minimum_size.x = row.get_combined_minimum_size().x + 36)
+	set_icon_pill(b, kind, text, primary)
+	return b
+
+
+## Changes an icon pill's icon, word and whether it is the cream primary pill.
+static func set_icon_pill(b: Button, kind: int, text: String, primary: bool) -> void:
+	var icon: XoriaIcon = b.get_meta("icon")
+	var word: Label = b.get_meta("word")
+	icon.kind = kind
+	word.text = text
+	b.tooltip_text = text
+	b.theme_type_variation = "PrimaryButton" if primary else ""
+	var ink := PAL.INK if primary else PAL.CREAM
+	icon.colour = ink
+	word.add_theme_color_override("font_color", ink)
+
+
 ## A round 44 by 44 button with a drawn icon, and a tooltip saying what it does.
 static func icon_button(kind: int, tip: String, enabled: bool = true) -> Button:
 	var b := Button.new()

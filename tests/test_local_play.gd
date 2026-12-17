@@ -101,8 +101,8 @@ func test_move_list() -> void:
 	main.session.play(R.move_of(4, 2))
 	main.session.play(R.move_of(2, 0))
 	assert_eq(hud.move_list.item_count, 2)
-	assert_eq(hud.move_list.get_item_text(0), "1.  Player 1  land 5, field 3")
-	assert_eq(hud.move_list.get_item_text(1), "2.  Player 2  land 3, field 1")
+	assert_eq(hud.move_list.get_item_text(0), "1.  Player 1 · middle land, top right")
+	assert_eq(hud.move_list.get_item_text(1), "2.  Player 2 · top right land, top left")
 
 
 func test_full_game_from_title_to_rematch() -> void:

@@ -123,3 +123,40 @@ func test_whole_world_is_away_unless_any_land_will_do() -> void:
 	main.screens.hud.world_pressed.emit()
 	assert_true(view.away)
 	assert_eq(view.looking, -1)
+
+
+# --- Play controls (issue #294) -----------------------------------------------
+
+func test_camera_pill_reads_all_lands_then_back_to_play() -> void:
+	var main := _main()
+	main.start_game(0)
+	var hud: XoriaHud = main.screens.hud
+	main.session.play(R.move_of(4, 2))
+	main.play_view.show_turn_view(main.session.board())
+	var word: Label = hud.view_button.get_meta("word")
+	assert_eq(word.text, "All lands")
+	hud.view_button.pressed.emit()
+	assert_true(main.play_view.away)
+	assert_eq(word.text, "Back to play")
+	assert_eq(hud.view_button.theme_type_variation, &"PrimaryButton")
+	hud.view_button.pressed.emit()
+	assert_false(main.play_view.away)
+	assert_eq(word.text, "All lands")
+	hud.map.land_tapped.emit(7)
+	assert_eq(word.text, "Back to play", "looking at another land")
+
+
+func test_undo_has_its_word_except_in_phone_portrait() -> void:
+	var main := _main()
+	var hud: XoriaHud = main.screens.hud
+	var word: Label = hud.undo_button.get_meta("word")
+	assert_eq(word.text, "Undo")
+	hud.set_portrait(true)
+	assert_false(word.visible)
+	hud.set_portrait(false)
+	assert_true(word.visible)
+
+
+func test_moves_are_named_by_position() -> void:
+	assert_eq(XoriaHud.describe(R.move_of(4, 2)), "middle land, top right")
+	assert_eq(XoriaHud.describe(R.move_of(8, 0)), "bottom right land, top left")
