@@ -141,12 +141,14 @@ var clouds: XoriaSkyClouds
 
 
 func _ready() -> void:
+	XoriaBootLog.mark("world")
 	set_night(night)
 	_land_state.resize(9)
 	_land_map = make_land_map()
 	_build_ground()
 	_terrain_baked = use_baked_terrain and terrain.load_baked(BAKED_TERRAIN)
 	_build_placeholder_lands()
+	XoriaBootLog.mark("lands built")
 	_build_island()
 	_build_mountains()
 	clouds = XoriaSkyClouds.new()
@@ -328,6 +330,7 @@ func _build_placeholder_lands() -> void:
 
 
 func _add_painted_land(land: int) -> void:
+	XoriaBootLog.mark("land " + XoriaLandArt.LANDS[land])
 	var node := XoriaLandArt.scene(land).instantiate() as Node3D
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
