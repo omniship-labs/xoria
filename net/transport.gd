@@ -39,6 +39,13 @@ func peers() -> PackedStringArray:
 	return PackedStringArray()
 
 
+## Friends this transport can still reach later even when they are not online
+## right now (their messages wait for them): player id -> name. Links that only
+## reach friends who are close by have none.
+func known_peers() -> Dictionary:
+	return {}
+
+
 ## Delivers what has arrived since the last call, as signals.
 func poll() -> void:
 	pass
