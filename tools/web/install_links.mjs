@@ -6,11 +6,13 @@
 // 1. Fills "downloads" in <site-dir>/about/install/links.json with the newest
 //    file for each device from GitHub Releases (nightly prereleases count).
 // 2. Adds the banner's <script> to the game page, <site-dir>/index.html.
+// 3. Once links.json has an appStoreId, adds Safari's own app banner tag
+//    (apple-itunes-app) to the game page and the About page.
 //
 // Reads GITHUB_REPOSITORY and GH_TOKEN (or GITHUB_TOKEN) from the environment.
 // If Releases can't be read, the downloads stay empty and those devices just
 // see no banner: the deploy never fails because of this.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -49,6 +51,15 @@ export function addBannerTag(html) {
   return html.slice(0, i) + BANNER_TAG + '\n' + html.slice(i);
 }
 
+// The page with Safari's app banner tag for this App Store ID in its <head>.
+export function addAppleTag(html, appStoreId) {
+  if (!appStoreId || html.includes('name="apple-itunes-app"')) return html;
+  const tag = `<meta name="apple-itunes-app" content="app-id=${String(appStoreId).replace(/[^0-9]/g, '')}">`;
+  const i = html.indexOf('</head>');
+  if (i < 0) return tag + '\n' + html;
+  return html.slice(0, i) + tag + '\n' + html.slice(i);
+}
+
 async function fetchReleases(repo, token) {
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'xoria-pages' };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -73,7 +84,11 @@ async function main(siteDir) {
   }
 
   const gamePath = join(siteDir, 'index.html');
-  writeFileSync(gamePath, addBannerTag(readFileSync(gamePath, 'utf8')));
+  writeFileSync(gamePath, addAppleTag(addBannerTag(readFileSync(gamePath, 'utf8')), links.appStoreId));
+  const aboutPath = join(siteDir, 'about', 'index.html');
+  if (existsSync(aboutPath)) {
+    writeFileSync(aboutPath, addAppleTag(readFileSync(aboutPath, 'utf8'), links.appStoreId));
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
