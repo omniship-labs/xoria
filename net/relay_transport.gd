@@ -13,7 +13,7 @@ extends XoriaTransport
 ## carry can be picked up after a restart.
 
 const M = preload("res://net/messages.gd")
-const URL := "wss://relay.xoria.omniship.dev"
+const URL := "wss://xoria-relay.omniship.dev"
 const CODE_LENGTH := 6
 const MAX_PACKET := 16384
 const RETRY_MS := 2000

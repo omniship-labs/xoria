@@ -116,7 +116,7 @@ The protocol:
 
 Online play is one more transport behind the nearby play interface, so the lobby, the games and the messages stay the same (Decision, 17 Dec).
 
-- **The relay:** a Cloudflare Worker on the free plan, in `server/relay` (TypeScript), deployed by CI from main to `relay.xoria.omniship.dev`. Each 6-letter code is one Durable Object that holds the two players' WebSockets, with hibernation so idle games cost nothing. It passes messages between the two players and holds a message for a player who is away until they come back, then deletes it.
+- **The relay:** a Cloudflare Worker on the free plan, in `server/relay` (TypeScript), deployed by CI from main to `xoria-relay.omniship.dev`. Each 6-letter code is one Durable Object that holds the two players' WebSockets, with hibernation so idle games cost nothing. It passes messages between the two players and holds a message for a player who is away until they come back, then deletes it.
 - **What it keeps:** for each code, the two random player ids and names, and messages not yet delivered. Codes idle for 30 days are deleted. It keeps no game records, accounts, emails or device details, and serves no game files, so it is not game hosting.
 - **Limits:** two players per code, a few new codes a minute per address, and the same 16 KB message cap as nearby play.
 - **Codes:** 6 characters in the same Crockford alphabet as nearby codes, made at random by the relay. A code stands for a game, not a device.

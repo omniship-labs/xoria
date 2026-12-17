@@ -1,5 +1,5 @@
 # Deploys the online play relay (server/relay, issue #322) to Cloudflare
-# Workers: relay.xoria.omniship.dev. The Worker only passes messages between
+# Workers: xoria-relay.omniship.dev. The Worker only passes messages between
 # two friends, so this is not game hosting (Decision, 17 Dec).
 #
 # Runs when server/relay changes on main, or by hand. The Cloudflare API token
