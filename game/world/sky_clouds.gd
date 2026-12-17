@@ -27,8 +27,10 @@ func _init() -> void:
 	# After everything else, so it reads the finished scene's depth.
 	mat.render_priority = 126
 	# Fewer steps where the GPU is small.
-	var small := OS.has_feature("web") or OS.has_feature("mobile")
-	mat.set_shader_parameter("steps", 48 if small else 80)
+	var phone := XoriaPhoneTier.is_phone()
+	var small := phone or OS.has_feature("web")
+	mat.set_shader_parameter("steps", XoriaPhoneTier.CLOUD_STEPS if phone else (48 if small else 80))
+	mat.set_shader_parameter("lite", phone)
 	material_override = mat
 
 

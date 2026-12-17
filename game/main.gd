@@ -57,6 +57,8 @@ var photo_dir_override := ""
 
 
 func _ready() -> void:
+	XoriaPhoneTier.apply(get_viewport())
+	get_viewport().size_changed.connect(func() -> void: XoriaPhoneTier.apply(get_viewport()))
 	XoriaBootLog.mark("main")
 	XoriaBootLog.mark_first_frame()
 	XoriaBootLog.apply_switches(world)
