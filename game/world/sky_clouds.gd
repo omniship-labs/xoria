@@ -31,7 +31,7 @@ func _init() -> void:
 	var small := phone or OS.has_feature("web")
 	mat.set_shader_parameter("steps", XoriaPhoneTier.CLOUD_STEPS if phone else (48 if small else 80))
 	mat.set_shader_parameter("lite", phone)
-	mat.set_shader_parameter("sea", not phone)
+	mat.set_shader_parameter("sea", false)
 	material_override = mat
 
 
