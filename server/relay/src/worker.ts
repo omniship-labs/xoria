@@ -1,9 +1,14 @@
 // The online play relay's front door (Technical design, Online play).
-//   POST /new           a fresh code: {"code": "K7RM2Q"}
-//   GET  /room/<code>   WebSocket for one player: ?id=<player id>&name=<name>
-// Everything else is a plain 404. The relay serves no game files.
+//   GET /room/<code>?id=<player id>&name=<name>[&new=1]
+// opens one player's WebSocket. The game makes a code at random and opens it
+// with new=1, which takes the code (a few a minute per address); a friend
+// opens the same code without it. When a socket can't join, the relay opens
+// it and closes it at once with a code the game can read: 4004 no such code,
+// 4009 code taken or full, 4029 too many new codes, 4000 replaced by a newer
+// socket for the same player. Everything else is a plain 404. The relay
+// serves no game files.
 
-import { clean, randomCode } from "./codes.ts";
+import { clean } from "./codes.ts";
 import { peerMessage, Room, type Store } from "./room.ts";
 
 interface DurableObjectState {
@@ -32,42 +37,30 @@ interface Env {
 
 declare const WebSocketPair: { new (): { 0: WebSocket; 1: WebSocket } };
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json", ...CORS },
-  });
+// Opens the socket only to close it with a reason, since a browser can't read
+// the status of a refused WebSocket handshake.
+function refuse(code: number, reason: string): Response {
+  const pair = new WebSocketPair();
+  pair[1].accept();
+  pair[1].close(code, reason);
+  return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
-
-    if (url.pathname === "/new" && request.method === "POST") {
-      const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-      if (env.NEW_CODES && !(await env.NEW_CODES.limit({ key: ip })).success) {
-        return json({ error: "busy" }, 429);
-      }
-      for (let tries = 0; tries < 5; tries++) {
-        const code = randomCode(crypto.getRandomValues(new Uint8Array(6)));
-        const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const r = await stub.fetch("https://room/claim", { method: "POST" });
-        if (r.ok) return json({ code });
-      }
-      return json({ error: "busy" }, 503);
-    }
 
     const m = url.pathname.match(/^\/room\/([^/]+)$/);
     if (m && request.headers.get("Upgrade") === "websocket") {
       const code = clean(decodeURIComponent(m[1]));
-      if (!code) return json({ error: "code" }, 404);
+      if (!code) return refuse(4004, "unknown");
+      if (url.searchParams.get("new") === "1") {
+        const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+        if (env.NEW_CODES && !(await env.NEW_CODES.limit({ key: ip })).success) {
+          return refuse(4029, "busy");
+        }
+      }
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
       return stub.fetch(request);
     }
@@ -95,17 +88,17 @@ export class RoomObject {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/claim") {
-      const ok = await this.room.claim();
-      if (ok) await this.state.storage.setAlarm(await this.room.expiry());
-      return new Response(null, { status: ok ? 200 : 409 });
-    }
-    if (!(await this.room.claimed())) return json({ error: "code" }, 404);
-
     const id = url.searchParams.get("id");
     const name = url.searchParams.get("name") ?? "";
+    if (url.searchParams.get("new") === "1") {
+      const players = await this.room.players();
+      const mine = players.some((p) => p.id === id);
+      if (!mine && !(await this.room.claim())) return refuse(4009, "taken");
+    } else if (!(await this.room.claimed())) {
+      return refuse(4004, "unknown");
+    }
     const joined = await this.room.join(id, name);
-    if (!joined.ok) return json({ error: joined.reason }, joined.reason === "full" ? 409 : 400);
+    if (!joined.ok) return refuse(joined.reason === "full" ? 4009 : 4004, joined.reason);
     const me = { id: id as string, name };
 
     // A second socket for the same player (a quick reconnect) replaces the old one.
