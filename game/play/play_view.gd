@@ -19,6 +19,8 @@ signal lock_changed(locked: bool)
 signal preview_changed(move: int)
 ## The ending has played; Game over can show. winner is R.CROSS, R.RING or R.TIED.
 signal game_over_ready(winner: int, winning_lands: int)
+## The camera left the view of the land to play in, or came back to it.
+signal view_changed
 
 ## Game over waits this long after the last move, so the ending can play.
 const GAME_WIN_SECONDS := 3.2
@@ -45,6 +47,11 @@ var locked := false
 var picks_blocked := false
 ## Keyboard cursor on the 9 by 9 grid.
 var cursor_cell := Vector2i(4, 4)
+## The camera is away from the land (or, when any land will do, the whole world)
+## the player is to play in: the whole world, or a land only being looked at.
+var away := false
+## The land being looked at, one the player may not play in now; -1 if none.
+var looking := -1
 
 var _instant_next_view := false
 ## While a mark rises (and later a land is won), input is locked and the next
@@ -238,6 +245,7 @@ func _begin_turn(b: XoriaBoard) -> void:
 ## Asks the rig for the view this turn needs: the sent land, or the whole world.
 ## A new game cuts straight there; every later turn flies.
 func show_turn_view(b: XoriaBoard) -> void:
+	_set_view(false, -1)
 	var instant := _instant_next_view
 	_instant_next_view = false
 	if b.may_play_anywhere():
@@ -296,8 +304,7 @@ func choose(mv: int) -> void:
 	if picking_land():
 		var land := R.land_of(mv)
 		if board().is_land_open(land):
-			rig.view_land(land)
-			cursor_cell = G.grid_cell(R.move_of(land, 4))
+			zoom_to_land(land)
 		else:
 			shake_at(mv)
 		return
@@ -453,7 +460,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				menu_requested.emit()
 		KEY_0, KEY_KP_0:
-			rig.view_world()
+			view_world()
 		KEY_C:
 			rig.recentre()
 		KEY_Z, KEY_BACKSPACE, KEY_U:
@@ -480,9 +487,30 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Flies to a land (number keys, a tap on the overview map). A land the
+## player may play in is ready to play; any other is only looked at.
 func zoom_to_land(land: int) -> void:
 	rig.view_land(land)
 	cursor_cell = G.grid_cell(R.move_of(land, 4))
+	var b := board() if session else null
+	var playable := b != null and not b.is_over() and b.playable_lands().has(land)
+	_set_view(not playable, -1 if playable else land)
+
+
+## Shows the whole world. Away from play unless any land will do.
+func view_world() -> void:
+	rig.view_world()
+	world.clear_prop_fade()
+	var b := board() if session else null
+	_set_view(b == null or b.is_over() or not b.may_play_anywhere(), -1)
+
+
+func _set_view(is_away: bool, land: int) -> void:
+	if is_away == away and land == looking:
+		return
+	away = is_away
+	looking = land
+	view_changed.emit()
 
 
 ## Arrow keys move a cursor between fields. It stays in the land to play in,
