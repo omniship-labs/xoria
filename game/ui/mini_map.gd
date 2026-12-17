@@ -7,7 +7,11 @@ extends Control
 ## The last mark played sits on a pale disc with a slowly pulsing ring in its
 ## player's colour, and an arrow runs from it to the land it sent the next
 ## player to (dashed when that land is closed and the next player may play
-## anywhere).
+## anywhere). In play the map can be tapped: land_tapped asks to fly there,
+## and the land only being looked at gets a dashed outline.
+
+## A land on the map was tapped or clicked (only when tappable).
+signal land_tapped(land: int)
 
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
@@ -21,6 +25,17 @@ var show_win := false:
 	set(v):
 		show_win = v
 		queue_redraw()
+## The land only being looked at, outlined; -1 for none.
+var peek_land := -1:
+	set(v):
+		peek_land = v
+		queue_redraw()
+## Taps and clicks on a land send land_tapped; off, the map lets them through.
+var tappable := false:
+	set(v):
+		tappable = v
+		mouse_filter = Control.MOUSE_FILTER_STOP if v else Control.MOUSE_FILTER_IGNORE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if v else Control.CURSOR_ARROW
 ## Holds the last move's ring still (Settings, Reduced motion).
 var reduced_motion := false
 var _clock := 0.0
@@ -34,6 +49,32 @@ func _init(side: float = 120.0) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
+
+
+## The land under a point on the map, or -1 between lands and outside.
+func land_at(pos: Vector2) -> int:
+	for land in 9:
+		if land_rect(land).grow(_tile().y * 0.5).has_point(pos):
+			return land
+	return -1
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not tappable:
+		return
+	var mb := event as InputEventMouseButton
+	var touch := event as InputEventScreenTouch
+	var at := Vector2(-1, -1)
+	if mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+		at = mb.position
+	elif touch and touch.pressed:
+		at = touch.position
+	else:
+		return
+	var land := land_at(at)
+	if land >= 0:
+		land_tapped.emit(land)
+	accept_event()
 
 
 func _process(delta: float) -> void:
@@ -125,6 +166,8 @@ func _draw() -> void:
 					maxf(1.2, cell * 0.16))
 	if not last.is_empty() and not show_win and not board.is_over():
 		_draw_route(last, t, mover)
+	if peek_land >= 0 and not show_win:
+		_draw_peek(land_rect(peek_land).grow(t.x * 0.07), t)
 	if show_win and board != null and board.is_over() and board.winner != R.TIED:
 		var lands := R.cells_of(board.winning_lands)
 		var col := PAL.colour_of(board.winner)
@@ -183,3 +226,12 @@ func _draw_route(last: Dictionary, t: Vector2, mover: int) -> void:
 	var hs := maxf(4.0, t.x * 0.15)
 	draw_colored_polygon(PackedVector2Array([end + head * hs * 0.4,
 		end - head * hs + side * hs * 0.7, end - head * hs - side * hs * 0.7]), col)
+
+
+## A dashed outline around the land only being looked at.
+func _draw_peek(r: Rect2, t: Vector2) -> void:
+	var w := maxf(1.5, t.x * 0.055)
+	var dash := maxf(3.0, t.x * 0.11)
+	var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		draw_dashed_line(c[i], c[(i + 1) % 4], PAL.CREAM, w, dash, true, true)
