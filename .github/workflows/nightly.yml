@@ -77,7 +77,9 @@ jobs:
 
   testflight:
     needs: [stamp, build]
-    if: needs.stamp.outputs.should_run != 'false'
+    # Runs once the files are built, even when the iOS check in build failed or
+    # never got a macOS runner, so desktop and Android still go out.
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' }}
     uses: ./.github/workflows/testflight.yml
     with:
       artifact: xoria-nightly
@@ -86,7 +88,9 @@ jobs:
 
   publish:
     needs: [stamp, build]
-    if: needs.stamp.outputs.should_run != 'false'
+    # Runs once the files are built, even when the iOS check in build failed or
+    # never got a macOS runner, so desktop and Android still go out.
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: nightly

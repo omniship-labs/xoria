@@ -78,6 +78,9 @@ on:
       built:
         description: true when there was something to export (false at a commit without export_presets.cfg).
         value: ${{ jobs.export.outputs.built }}
+      uploaded:
+        description: true once the export job has uploaded the artifact. Callers publish on this, not on the whole workflow's result, so a slow or failed iOS check (macOS runners) never holds back the other files.
+        value: ${{ jobs.export.outputs.uploaded }}
 
 permissions:
   contents: read
@@ -112,6 +115,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       built: ${{ steps.presets.outputs.found }}
+      uploaded: ${{ steps.uploaded.outputs.uploaded }}
     env:
       PROJECT_DIR: .
     steps:
@@ -298,6 +302,11 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: ${{ inputs.retention-days }}
+
+      - name: Mark the artifact uploaded
+        id: uploaded
+        if: steps.presets.outputs.found == 'true'
+        run: echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
   ios-check:
     # Compiles the exported Xcode project for iPhone, unsigned, so a broken iOS
