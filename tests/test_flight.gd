@@ -82,8 +82,11 @@ func test_flight_dips_down_and_flies_level_at_eye_height() -> void:
 	assert_lt(mid.y - ground, rig.eye_height + 2.0, "low over the land mid-flight")
 	assert_lt(mid.y, start.y, "below the play height")
 	assert_true(mid.x > -12 and mid.x < 12, "and between the lands")
-	assert_true(forward.y < 0.0 and forward.y > -0.25, "looking a little down, at the view")
-	assert_gt(forward.dot(Vector3(1, 0, 1).normalized()), 0.6, "turned toward the next land")
+	assert_lt(forward.y, 0.0, "looking down at the lands")
+	# Decision (17 Dec): a steady gaze, leaning toward the next land.
+	var level := Vector3(forward.x, 0.0, forward.z).normalized()
+	assert_lt(level.z, -0.8, "still facing the way the play views face")
+	assert_gt(level.x, 0.2, "leaning toward the next land")
 
 
 func test_level_flight_never_below_the_floor_looking_up_or_rolling() -> void:
@@ -173,6 +176,44 @@ func test_arrival_glides_into_the_play_view() -> void:
 			last_turn = turn
 		assert_lt(last_move, 0.01, "no snap on arrival %s" % str(pair))
 		assert_lt(last_turn, 0.005, "no turn snap on arrival %s" % str(pair))
+
+
+## Decision (17 Dec): a steady gaze. On every flight between lands the view
+## keeps facing about the way the play views face, leaning at most
+## YAW_LIMIT toward the way ahead, so it never swings round on arrival.
+func test_the_view_only_leans_toward_the_way_ahead() -> void:
+	var limit := deg_to_rad(XoriaFlightPath.YAW_LIMIT) + 0.01
+	for a in 9:
+		for b in 9:
+			if a == b:
+				continue
+			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
+			for i in 41:
+				var xf := path.frame(i / 40.0)
+				var ahead := -xf.basis.z
+				var heading := atan2(-ahead.x, -ahead.z)
+				assert_lt(absf(heading), limit, "%d to %d at %d/40" % [a, b, i])
+
+
+## Decision (17 Dec): on the way the view shows the lands only. In the middle
+## of every flight the top edge of the picture meets the ground inside the
+## board, so the plain ring round it and the sky stay out of view.
+func test_the_view_shows_only_the_lands_on_the_way() -> void:
+	var half := XoriaCameraRig.G.BOARD_SIZE * 0.5
+	for a in 9:
+		for b in 9:
+			if a == b:
+				continue
+			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
+			for i in range(14, 27):
+				var xf := path.frame(i / 40.0)
+				var top := (xf.basis * Basis(Vector3.RIGHT, deg_to_rad(rig.vfov) * 0.5)) \
+					* Vector3.FORWARD
+				var pair := "%d to %d at %d/40" % [a, b, i]
+				assert_lt(top.y, 0.0, "top of the view below the horizon, %s" % pair)
+				var hit := xf.origin + top * (-xf.origin.y / minf(top.y, -0.0001))
+				assert_lt(absf(hit.x), half + 0.5, "top of the view on the lands, %s" % pair)
+				assert_lt(absf(hit.z), half + 0.5, "top of the view on the lands, %s" % pair)
 
 
 func test_the_level_route_is_one_interface() -> void:
