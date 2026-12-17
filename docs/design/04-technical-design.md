@@ -40,6 +40,7 @@ xoria/
   core/ai/         beginner.gd, minimax.gd, mcts.gd, mirrow.gd, profile.gd (Computer players track)
   game/            world/, camera/, marks/, villagers/, ui/, audio/
   net/             transport.gd, enet_lan.gd, ws_host.gd, webrtc.gd, ble/
+  server/relay/    the online play relay, a Cloudflare Worker in TypeScript (Game track)
   assets/art/<land>/    glTF exported from Blender (Graphics track)
   assets/audio/<land>/  sounds (Audio track)
   art/             Blender and texture sources, with art/audio/ for the Audio track (Godot skips it)
@@ -111,9 +112,26 @@ The protocol:
 - **Codes:** behind "Can't find them?", a 4-character code of letters and digits, such as K7RM, that stands for the device's local address, and a QR code holding a link to the game served by the app, with the code in it.
 - **Dropped links:** a short drop reconnects on its own. Longer, the friend shows as away and the game stays saved on both devices until it ends or a player deletes it. The move list is the truth, so resuming replays it.
 
+## Online play
+
+Online play is one more transport behind the nearby play interface, so the lobby, the games and the messages stay the same (Decision, 17 Dec).
+
+- **The relay:** a Cloudflare Worker on the free plan, in `server/relay` (TypeScript), deployed by CI from main to `relay.xoria.omniship.dev`. Each 6-letter code is one Durable Object that holds the two players' WebSockets, with hibernation so idle games cost nothing. It passes messages between the two players and holds a message for a player who is away until they come back, then deletes it.
+- **What it keeps:** for each code, the two random player ids and names, and messages not yet delivered. Codes idle for 30 days are deleted. It keeps no game records, accounts, emails or device details, and serves no game files, so it is not game hosting.
+- **Limits:** two players per code, a few new codes a minute per address, and the same 16 KB message cap as nearby play.
+- **Codes:** 6 characters in the same Crockford alphabet as nearby codes, made at random by the relay. A code stands for a game, not a device.
+- **In the game:** `net/relay_transport.gd` implements the transport over Godot's WebSocket, which works on every platform including the web build. The inviting device still hosts and checks every move, and both devices save the game, so the relay is only a messenger.
+- **Moving a game online:** while a nearby game runs and both devices have internet, they register a relay code for it in the background; if the local link drops, moves go through the relay. A one-device game can be sent as an invite carrying its record.
+- **Invite links:** `https://xoria.omniship.dev/?join=CODE`. The web build joins from it; universal links (iOS) and app links (Android) open the app when it is installed, from files under `/.well-known/` on the site.
+- **Why not WebRTC:** a move every few seconds gains nothing from a direct link, WebRTC still needs a relay for signalling and a TURN relay for blocked networks, and Godot builds it in only on the web. It stays an option for live voice or a real-time mode later.
+- **Free plan headroom:** roughly 10,000 games a day. Past it, Workers Paid is 5 US dollars a month with a spending limit.
+
+**Game Center and Google Play Games** sit on top and never carry a game. Game Center through GodotApplePlugins (MIT, GDExtension, iOS 17 and up): quiet sign-in, the player's name as a suggestion, Invite from Game Center (the devices swap a relay code over Game Center, then play over the relay), achievements and leaderboards. Google Play Games through the Google Play Games Services plugin for Godot (MIT, Play Games v2): sign-in, achievements and leaderboards; it has no multiplayer, so Android invites go through the share sheet. Store ids stay on the device and are never sent to the relay.
+
 ## Saves and settings
 
 - Everything lives in Godot's user folder, which is browser storage on the web.
+- Achievements and stats live there too, kept by one module in `core/` fed by game-over events; store reporters in `game/` send unlocks and scores on when signed in.
 - The current game saves after every move and resumes on launch.
 - Settings: theme (System, Light, Dark, Sky; Light until the player picks another), camera flight on or off, sound and music levels, vibration, reduced motion, the rule toggles, and Mirrow's games with Forget.
 
