@@ -32,7 +32,7 @@ func _main() -> Node:
 
 func test_defaults() -> void:
 	var s := XoriaSettings.load_from(PATH)
-	assert_eq(s.theme, XoriaSettings.ThemeChoice.SYSTEM)
+	assert_eq(s.theme, XoriaSettings.ThemeChoice.LIGHT)
 	assert_true(s.camera_flight)
 	assert_false(s.reduced_motion)
 	assert_almost_eq(s.sound, 0.8, 0.001)
@@ -330,3 +330,26 @@ func test_leaving_the_app_stops_a_game_on_the_menu() -> void:
 	main.screens.show_screen(main.screens.title)
 	main.on_left_app()
 	assert_eq(main.screens.current, main.screens.title, "a menu screen stays as it was")
+
+
+func test_an_old_save_with_the_old_default_theme_loads_as_light() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value(XoriaSettings.SECTION, "theme", XoriaSettings.ThemeChoice.SYSTEM)
+	cfg.set_value(XoriaSettings.SECTION, "sound", 0.4)
+	cfg.save(PATH)
+	var s := XoriaSettings.load_from(PATH)
+	assert_eq(s.theme, XoriaSettings.ThemeChoice.LIGHT)
+	assert_almost_eq(s.sound, 0.4, 0.001)
+
+
+func test_system_chosen_now_stays_system() -> void:
+	var s := XoriaSettings.load_from(PATH)
+	s.set_value("theme", XoriaSettings.ThemeChoice.SYSTEM)
+	assert_eq(XoriaSettings.load_from(PATH).theme, XoriaSettings.ThemeChoice.SYSTEM)
+
+
+func test_an_old_save_with_dark_stays_dark() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value(XoriaSettings.SECTION, "theme", XoriaSettings.ThemeChoice.DARK)
+	cfg.save(PATH)
+	assert_eq(XoriaSettings.load_from(PATH).theme, XoriaSettings.ThemeChoice.DARK)
