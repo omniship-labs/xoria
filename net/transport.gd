@@ -56,6 +56,17 @@ func my_code() -> String:
 	return ""
 
 
+## A code for a friend far away to meet this device at, or "" when this
+## transport has no far link.
+func far_code() -> String:
+	return ""
+
+
+## Joins a far link's code a friend made. Returns false when it can't be used.
+func join_far(_code: String) -> bool:
+	return false
+
+
 ## Reaches the device a friend's code stands for. Once its hello comes back,
 ## the friend shows up through peer_found with info["code"] true. Returns
 ## false when the code can't be used (mistyped, or no network).
