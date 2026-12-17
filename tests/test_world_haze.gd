@@ -10,7 +10,10 @@ var env: Environment
 
 
 func before_all() -> void:
-	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate()
+	# Uncached: a world in another test moves the haze of the shared one.
+	var scene := ResourceLoader.load("res://game/world/world.tscn", "",
+		ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+	var world := scene.instantiate()
 	env = (world.get_node("WorldEnvironment") as WorldEnvironment).environment.duplicate()
 	world.free()
 
