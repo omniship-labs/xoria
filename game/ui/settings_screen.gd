@@ -39,6 +39,8 @@ var sound_slider: HSlider
 var music_slider: HSlider
 var vibration_switch: XoriaSwitch
 var battery_saver_switch: XoriaSwitch
+var text_size_segments: Array[Button] = []
+var high_contrast_switch: XoriaSwitch
 ## The rule switches by toggle name.
 var rule_switches := {}
 var how_to_play_button: Button
@@ -62,6 +64,7 @@ const SECTION_LINES := {
 	"You": "The name friends see",
 	"Look": "Theme, motion and battery",
 	"Sound": "Sound, music and vibration",
+	"Accessibility": "Text size and contrast",
 	"Rules for new games": "How to play and the rule switches",
 	"Mirrow": "What it has learned from you",
 	"Scoreboard": "Wins, losses and draws",
@@ -128,6 +131,7 @@ func _init() -> void:
 	_build_you()
 	_build_look()
 	_build_sound()
+	_build_access()
 	_build_rules()
 	_build_mirrow()
 	_build_scoreboard()
@@ -373,6 +377,27 @@ func _build_sound() -> void:
 	music_slider.value_changed.connect(func(v: float) -> void: _change("music", v / 100.0))
 	vibration_switch = switch_row(rows, "Vibration", "On phones, a light tap when a mark lands")
 	vibration_switch.toggled.connect(func(on: bool) -> void: _change("vibration", on))
+
+
+## Accessibility: text size and High contrast (Reduced motion sits in Look).
+func _build_access() -> void:
+	var rows := card(_left, "Accessibility")
+	var head := XoriaUI.label("Text size", 16, XoriaPalette.CREAM, 600)
+	rows.add_child(head)
+	var seg := XoriaUI.segmented(["Normal", "Large", "Largest"])
+	for b in seg.get_meta("segments"):
+		text_size_segments.append(b)
+	for i in text_size_segments.size():
+		text_size_segments[i].accessibility_name = "Text size " + text_size_segments[i].text
+		text_size_segments[i].pressed.connect(func() -> void: _change("text_size", i))
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_child(seg)
+	rows.add_child(pad)
+	high_contrast_switch = switch_row(rows, "High contrast",
+		"Solid panels, stronger lines and brighter small text")
+	high_contrast_switch.toggled.connect(func(on: bool) -> void: _change("high_contrast", on))
 
 
 ## The rule toggles for new games (between two people; against the computer
@@ -633,6 +658,9 @@ func show_settings(s: XoriaSettings) -> void:
 	music_slider.value = roundi(s.music * 100)
 	vibration_switch.on = s.vibration
 	battery_saver_switch.on = s.battery_saver
+	for i in text_size_segments.size():
+		text_size_segments[i].button_pressed = i == s.text_size
+	high_contrast_switch.on = s.high_contrast
 	for key in rule_switches:
 		rule_switches[key].on = bool(s.get(key))
 	_filling = false

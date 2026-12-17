@@ -353,6 +353,7 @@ func set_portrait(on: bool) -> void:
 		_compact_card(card, on)
 	_show_level_line()
 	_set_vs_words()
+	fit_text()
 	# The rules: one row and a sheet on a phone, the grid of three otherwise.
 	_grid.get_parent().remove_child(_grid)
 	if on:
@@ -367,6 +368,18 @@ func set_portrait(on: bool) -> void:
 	_show_rules_summary()
 	_grid.columns = 1 if on else 3
 	_grid.add_theme_constant_override("v_separation", 8 if on else 0)
+
+
+## With larger text on a phone the choices no longer fit side by side: they
+## stack, with their full words, and the panel may then scroll.
+func fit_text() -> void:
+	var stack := _portrait and XoriaUI.text_scale > 1.05
+	(_who.get_meta("row") as BoxContainer).vertical = stack
+	(_seats.get_meta("row") as BoxContainer).vertical = stack
+	_level_row.vertical = stack
+	var who_words: Array = WHO_SHORT if _portrait and not stack else WHO_WORDS
+	for i in who_segments.size():
+		who_segments[i].text = who_words[i]
 
 
 ## Segments on a phone keep only a little room beside their words, so three
@@ -490,9 +503,9 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	words.add_child(head)
 	words.add_child(sub)
 	b.add_child(words)
-	var head_off := Color("ffc58f") if mirrow else XoriaPalette.CREAM
 	var paint := func(on: bool) -> void:
-		head.add_theme_color_override("font_color", XoriaPalette.INK if on else head_off)
+		head.add_theme_color_override("font_color", XoriaPalette.INK if on else _mirrow_colour() if mirrow \
+			else XoriaPalette.CREAM)
 		sub.add_theme_color_override("font_color",
 			Color(XoriaPalette.INK if on else XoriaPalette.CREAM, 0.8))
 	b.set_meta("head", head)
@@ -505,7 +518,17 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 			level = lv
 			_show_level_line())
 	paint.call(b.button_pressed)
+	b.set_meta("paint", paint)
 	return b
+
+
+## Mirrow's name when not chosen: a soft amber on the dark glass; on the
+## light glass, and in High contrast, the strong text colour, since amber on
+## cream is too faint to read.
+static func _mirrow_colour() -> Color:
+	if XoriaPalette.dark and not XoriaPalette.high_contrast:
+		return Color("ffc58f")
+	return XoriaPalette.CREAM
 
 
 func _card_box(fill: Color, edge: Color) -> StyleBoxFlat:
@@ -600,6 +623,9 @@ static func _rule_name(key: String) -> String:
 
 func on_shown() -> void:
 	_show_rules()
+	# The theme or High contrast may have changed since: repaint the names.
+	for card in level_cards:
+		(card.get_meta("paint") as Callable).call(card.button_pressed)
 	rules_sheet.visible = false
 	start_button.grab_focus()
 

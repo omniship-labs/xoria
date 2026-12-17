@@ -109,6 +109,18 @@ var _dp_per_px := 0.0
 var safe_insets := Vector4.ZERO
 ## UI pixels kept free under the world, above a half-open fold (tabletop).
 var fold_world_bottom := 0.0
+## How much bigger the interface draws (Settings, Text size): 1, 1.15 or 1.3.
+var text_scale := 1.0:
+	set(v):
+		if is_equal_approx(v, text_scale):
+			return
+		text_scale = v
+		XoriaUI.text_scale = v
+		if is_node_ready():
+			_fit_to_window()
+		for s in all_screens():
+			if s.has_method("fit_text"):
+				s.fit_text()
 ## The fold moved, opened or closed: the camera reframes the world.
 signal fold_changed
 var _vignette: Control
@@ -137,6 +149,9 @@ func _fit_to_window() -> void:
 	var pane := Vector2(win.x - f.x - f.z, win.y)
 	var fit := XoriaLayoutFit.pick(pane, _dp_per_px)
 	var base: Vector2i = fit.base
+	# Larger text: a smaller base, so the whole interface draws bigger.
+	if text_scale > 1.0:
+		base = Vector2i(roundi(base.x / text_scale), roundi(base.y / text_scale))
 	if f.x > 0.0 or f.z > 0.0:
 		var pane_scale := XoriaLayoutFit.ui_scale(pane, base)
 		base = Vector2i(roundi(win.x / pane_scale), roundi(win.y / pane_scale))
