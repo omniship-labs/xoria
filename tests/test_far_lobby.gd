@@ -61,6 +61,12 @@ func _start_game() -> void:
 	assert_not_null(sam.current)
 
 
+## Whoever won the coin toss plays the first move.
+func _play_first_move() -> void:
+	var m: XoriaNearbyMatch = alex.current if alex.current.is_my_turn() else sam.current
+	assert_true(m.play(m.board().legal_moves()[0]))
+
+
 func test_a_friend_met_by_code_is_far_not_close_by_when_away() -> void:
 	assert_true(alex.far_friend_list().is_empty())
 	assert_true(sam.join_code(alex.my_code()))
@@ -81,7 +87,7 @@ func test_a_stranger_cannot_be_reached() -> void:
 
 func test_a_game_waits_while_the_friend_is_away_and_goes_on_when_they_return() -> void:
 	_start_game()
-	alex.current.play(alex.current.board().legal_moves()[0])
+	_play_first_move()
 	_pump()
 	var played := alex.current.record.moves().size()
 	assert_gt(played, 0)
@@ -99,7 +105,7 @@ func test_a_game_waits_while_the_friend_is_away_and_goes_on_when_they_return() -
 
 func test_a_saved_game_can_be_continued_with_a_friend_who_is_away() -> void:
 	_start_game()
-	alex.current.play(alex.current.board().legal_moves()[0])
+	_play_first_move()
 	_pump()
 	var game_id: String = alex.current.game_id
 	alex.leave_current()
