@@ -56,3 +56,19 @@ func test_grey_lands_keep_grey_marks() -> void:
 	var m := XoriaMarks.build(R.CROSS, false, -1, 0)
 	assert_not_null(m.get_node_or_null("glow"))
 	m.free()
+
+
+func test_land_pictures_are_lossy() -> void:
+	# The web build downloads every land's pictures before the title shows;
+	# lossless ones made it several times larger.
+	var checked := 0
+	for key in XoriaLandArt.LANDS.values():
+		var dir := "res://assets/art/%s/" % key
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".png.import"):
+				continue
+			var cfg := ConfigFile.new()
+			assert_eq(cfg.load(dir + file), OK)
+			assert_eq(int(cfg.get_value("params", "compress/mode")), 1, file + " should be lossy")
+			checked += 1
+	assert_gt(checked, 50)
