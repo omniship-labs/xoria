@@ -110,6 +110,8 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 16 Dec | The island is round (concept `round-island_s102`, R2): the nine lands sit in the middle of a circle 29 m from the board's centre, each outer land trimmed to it and filled out to it with its own ground and props (the jungle falls with a strip of its mossy edge ground and trees, the standing stones with heath of turf, heather, gorse and boulders). Each land's own edge runs round the circle, over one cone of rock that narrows to a point just above the cloud sea, which now lies lower so the whole rock shows |
 | 16 Dec | All nine lands share one scale: a villager is 1 m tall and village green's cottages are the anchor for buildings. Props that don't fit the scale reference in `02-art-bible.md` are resized to it, and later lands follow it from the start (issue #202) |
 | 16 Dec | How to play shows on its own once, before a player's first game, so new players learn the rules before their first move. It can be skipped, and is reachable again from the menu and Settings |
+| 17 Dec | Online play: friends in different places play through one small relay, a Cloudflare Worker on the free plan, over the same messages as nearby play. No WebRTC or TURN, since a turn-based game gains nothing from a direct link. The relay serves no game files and keeps no game records: both devices save each game, and the relay only holds a message until the friend receives it. Players invite by a link or a 6-letter code; on iPhone and iPad also from Game Center. A game can move to online play mid-game or between games |
+| 17 Dec | Achievements and stats on every platform: the game keeps its own achievements and win rates on the device, with an unlock toast and an Achievements screen. On Apple devices unlocks and scores also go to Game Center, on Android to Google Play Games. Leaderboards: online wins, online win rate, win rate against each computer level and Mirrow (each after 10 games), and fewest moves to beat Expert, each also weekly. A hidden joke achievement is earned by losing to Beginner |
 
 ## Open questions
 
@@ -117,6 +119,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 - Platform order for the first release: web first, then the phone apps (default), or phones first.
 - Domain: xoria.game or xoria.gg, to check at a registrar.
 - Whether lands stay looks-only, or later change play.
+- The achievement list: the draft in Feature specs, feature 13b, waits for review.
 - Kaggle's and Lightning AI's terms for a game that will be sold, and how Modal bills past its free $30: to check before relying on them.
 
 ## Handing it over
