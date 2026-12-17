@@ -1,7 +1,8 @@
 class_name XoriaRulesScreen
 extends Control
 ## How to play: the rules in five short illustrated steps (UX spec, Words on
-## screen). No rule is ever explained in a pop-up during play.
+## screen). Each step's picture plays as a short loop, still under Reduced
+## motion. No rule is ever explained in a pop-up during play.
 
 signal back_pressed
 
@@ -75,6 +76,16 @@ func _init() -> void:
 	row.add_child(_next)
 	col.add_child(row)
 	show_step(0)
+
+
+## Reduced motion: each step shows its finished picture, with no loop.
+func set_still(on: bool) -> void:
+	_diagram.still = on
+
+
+## The diagram for the step shown.
+func diagram() -> XoriaRulesDiagram:
+	return _diagram
 
 
 func show_step(i: int) -> void:
