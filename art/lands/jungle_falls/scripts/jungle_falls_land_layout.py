@@ -9,10 +9,12 @@ import math
 # The platforms (fields): east, north, height of the top's middle, tilt east-west, tilt north-south,
 # turn, in degrees. North-west of the grid, to leave the east strip for the river and the south-east
 # corner for the mountain; each stays nearer its own grid spot than any other (docs/import-format.md).
+# Down each north-south column the platforms step down toward the south, where the play view looks
+# from, so no platform stands in front of a lower one and hides it.
 HALF = 1.35
-PLATFORMS = [(-4.5, 4.5, 0.9, 3, -2, 3), (-1.1, 4.5, 1.4, -2, 4, -3), (2.3, 4.5, 0.8, 4, 2, 4),
-             (-4.5, 1.1, 0.6, -3, -4, -2), (-1.1, 1.1, 1.1, 2, 3, 3), (2.3, 1.1, 1.6, -4, -2, -4),
-             (-4.5, -2.3, 0.4, 2, 5, 3), (-1.1, -2.3, 0.9, -5, -2, -3), (2.3, -2.3, 1.3, 3, -4, 2)]
+PLATFORMS = [(-4.5, 4.5, 0.9, 3, -2, 3), (-1.1, 4.5, 1.4, -2, 4, -3), (2.3, 4.5, 1.6, 4, 2, 4),
+             (-4.5, 1.1, 0.6, -3, -4, -2), (-1.1, 1.1, 1.1, 2, 3, 3), (2.3, 1.1, 1.3, -4, -2, -4),
+             (-4.5, -2.3, 0.4, 2, 5, 3), (-1.1, -2.3, 0.9, -5, -2, -3), (2.3, -2.3, 0.8, 3, -4, 2)]
 LANES_X, LANES_Y = (-2.8, 0.6), (2.8, -0.6)
 SOUTH_LANE = -4.6
 
