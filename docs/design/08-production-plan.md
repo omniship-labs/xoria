@@ -53,7 +53,7 @@ Save and resume (12), settings and themes (13), villagers (14) and the pirate co
 3. **Alpha: proves the whole game works.** Every first-release feature in, with placeholder art where needed: play modes 1 to 4, including Explore, all five computer opponents including Mirrow, undo, save and resume, settings and themes from design-beacon, nearby play and the phone builds.
 4. **Beta: proves the content.** All nine lands and their borders, marks, villagers, the logo and sound. After this, only fixes, speed and polish.
 5. **Release.** Every acceptance check in the Handoff tab passes, the web build is live and listed on the org homepage, the store apps are submitted, and desktop builds ship from release tags.
-6. **Later.** Headsets (play mode 5), puzzles, replay analysis, the Master computer level and online play.
+6. **Later.** Headsets (play mode 5), puzzles, replay analysis, and the Master computer level. Online play and achievements come before them, as milestone M6 (Decision, 17 Dec).
 
 Game starts at once on grey meshes; Graphics starts at once on the key art and the Land art epic, which nothing in play mode 1 waits for; Computer players starts as soon as the rules core merges; Audio starts at alpha.
 
