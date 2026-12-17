@@ -145,6 +145,11 @@ func _fit_to_window() -> void:
 	_fit_to_safe_area(win, base, folded)
 	if tall == portrait and is_node_ready():
 		return
+	set_portrait(tall)
+
+
+## Lays every screen out for phone portrait or not.
+func set_portrait(tall: bool) -> void:
 	portrait = tall
 	for s in all_screens() + [hud, invite]:
 		s.set_portrait(tall)

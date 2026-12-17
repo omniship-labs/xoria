@@ -144,3 +144,73 @@ func test_wide_settings_shows_every_card() -> void:
 	for heading in scr._cards:
 		assert_true(scr._cards[heading].visible, heading)
 	assert_eq(scr._title.text, "Settings")
+
+
+## Every button, switch, slider and text field on every screen is at least
+## 44 px tall and wide (or as wide as its words), on a small phone.
+func test_every_control_is_big_enough_to_tap() -> void:
+	var main: Node = preload("res://game/main.tscn").instantiate()
+	main.ask_name = false
+	main.ask_rules = false
+	add_child_autofree(main)
+	var sc: XoriaScreens = main.screens
+	sc.set_portrait(true)
+	var small: Array[String] = []
+	for s in sc.all_screens() + [sc.hud]:
+		sc.show_screen(s if s != sc.hud else null)
+		s.visible = true
+		await wait_process_frames(2)
+		_small_targets(s, small)
+		if s == sc.settings:
+			for h in sc.settings.section_buttons:
+				sc.settings.open(h)
+				await wait_process_frames(2)
+				_small_targets(s, small)
+			sc.settings.open("")
+		if s == sc.new_game:
+			sc.new_game.set_vs_computer(true)
+			sc.new_game.open_rules_sheet()
+			await wait_process_frames(2)
+			_small_targets(s, small)
+			sc.new_game.close_rules_sheet()
+		s.visible = false
+	assert_eq(small, [] as Array[String], "every target is at least 44 px")
+
+
+func _small_targets(c: Node, out: Array[String]) -> void:
+	if c is CanvasItem and not (c as CanvasItem).is_visible_in_tree():
+		return
+	var tappable := c is BaseButton or c is XoriaSwitch or c is Slider or c is LineEdit
+	if tappable and (c as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+		var sz := (c as Control).size
+		if sz.y < XoriaUI.MIN_TOUCH - 0.5 or sz.x < XoriaUI.MIN_TOUCH - 0.5:
+			out.append("%s %s (%s)" % [c.get_class(), sz, c.get_path()])
+		return
+	for ch in c.get_children():
+		_small_targets(ch, out)
+
+
+func test_nearby_looking_tag_stays_on_one_line() -> void:
+	var scr := XoriaNearbyScreen.new()
+	_host(scr)
+	scr.set_portrait(true)
+	await wait_process_frames(3)
+	var tag := scr.looking_label
+	assert_gt(tag.size.x, tag.size.y, "wider than tall: one line")
+	assert_lt(tag.size.y, 30.0)
+
+
+func test_a_switch_flips_from_the_keyboard() -> void:
+	var sw := XoriaSwitch.new()
+	_host(sw)
+	watch_signals(sw)
+	var ev := InputEventAction.new()
+	ev.action = "ui_accept"
+	ev.pressed = true
+	sw._gui_input(ev)
+	assert_true(sw.on)
+	assert_signal_emitted_with_parameters(sw, "toggled", [true])
+	assert_eq(sw.focus_mode, Control.FOCUS_ALL)
+	sw.disabled = true
+	sw._gui_input(ev)
+	assert_true(sw.on, "a disabled switch stays put")

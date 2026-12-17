@@ -549,7 +549,7 @@ func _on_forget() -> void:
 
 func _slider_row(rows: VBoxContainer, title_text: String) -> HSlider:
 	var row := _row(rows)
-	row.custom_minimum_size = Vector2(0, 30)
+	row.custom_minimum_size = Vector2(0, XoriaUI.MIN_TOUCH)
 	var l := XoriaUI.label(title_text, 16, XoriaPalette.CREAM, 600)
 	l.custom_minimum_size = Vector2(120, 0)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -560,7 +560,7 @@ func _slider_row(rows: VBoxContainer, title_text: String) -> HSlider:
 	s.step = 1
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size = Vector2(0, 30)
+	s.custom_minimum_size = Vector2(0, XoriaUI.MIN_TOUCH)
 	s.focus_mode = Control.FOCUS_ALL
 	s.tooltip_text = title_text
 	_style_slider(s)

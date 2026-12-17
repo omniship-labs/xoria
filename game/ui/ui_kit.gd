@@ -8,6 +8,9 @@ extends RefCounted
 const PAL = preload("res://game/ui/palette.gd")
 
 static var _theme: Theme
+## The smallest size anything tappable is given, in UI pixels (Apple's and
+## WCAG's 44 point target).
+const MIN_TOUCH := 44
 ## Whether _theme was last coloured for Dark.
 static var _theme_dark := true
 
@@ -261,7 +264,8 @@ static func segmented(labels: Array, chosen: int = 0) -> PanelContainer:
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = i == chosen
-		b.custom_minimum_size = Vector2(0, 40)
+		# 44 px tall: the smallest comfortable touch target.
+		b.custom_minimum_size = Vector2(0, MIN_TOUCH)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.focus_mode = Control.FOCUS_ALL
 		row.add_child(b)
