@@ -55,3 +55,15 @@ func test_still_shows_the_finished_picture() -> void:
 	d._process(1.0)
 	assert_eq(d.elapsed, 0.0, "no loop")
 
+
+func test_reduced_motion_setting_stills_how_to_play() -> void:
+	var main: Node = preload("res://game/main.tscn").instantiate()
+	main.ask_name = false # first-open name screen has its own tests
+	main.ask_rules = false # How to play before a first game has its own tests
+	main.settings_path = "user://test_rules_motion.cfg"
+	add_child_autofree(main)
+	main.settings.set_value("reduced_motion", true)
+	assert_true(main.screens.rules.diagram().still)
+	main.settings.set_value("reduced_motion", false)
+	assert_false(main.screens.rules.diagram().still)
+	DirAccess.remove_absolute("user://test_rules_motion.cfg")

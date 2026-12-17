@@ -71,7 +71,7 @@ Every screen, what it holds, how players move between them, and the states each 
 
 ## Words on screen
 
-Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The How to play screen shows the rules in five short illustrated steps. It shows on its own once, the first time a player starts a game from New game, where Skip or Play at the end starts the game; after that it opens from Rules in the menu and from Settings. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
+Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The How to play screen shows the rules in five short illustrated steps, each picture a short loop that builds up the idea (still under Reduced motion). It shows on its own once, the first time a player starts a game from New game, where Skip or Play at the end starts the game; after that it opens from Rules in the menu and from Settings. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
 
 ## Accessibility
 
