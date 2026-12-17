@@ -160,26 +160,68 @@ func _fit_pose(center: Vector3, side: float, margin: float, pitch_deg: float = N
 	return {"target": center + Vector3(0, 0, fit.y), "distance": fit.x, "pitch": pitch_deg}
 
 
-## The play view of one land. When its fields stand at different heights
-## (cliff falls' pillars), the view frames the field tops where they are, so
-## the tall ones near the top of the screen don't slide under the controls.
+## The play view of one land: the land's own slant (land_pitch), framed on
+## its field tops where they really are (cliff falls' pillars stand high), and
+## centred between the top bar and the controls.
 func land_pose(l: int) -> Dictionary:
-	var tops := field_tops(l)
-	var highest := 0.0
-	for p in tops:
-		highest = maxf(highest, p.y)
-	if highest < RAISED_FIELDS:
-		return _fit_pose(G.land_center(l), G.LAND_SIZE, 1.06)
+	var corners := land_corners(l)
+	var pitch_deg := land_pitch(l)
+	var pose := M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), pitch_deg)
+	# On a tall screen (phone portrait) a land seen at a low slant is a thin
+	# strip, with the land in front of it filling the screen. Look further
+	# down until the land fills a good share of the space between the controls.
+	while aspect() < 1.0 and pitch_deg > STEEPEST_PLAY_PITCH \
+			and land_fill(corners, pose) < MIN_LAND_FILL:
+		pitch_deg = maxf(pitch_deg - 2.5, STEEPEST_PLAY_PITCH)
+		pose = M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), pitch_deg)
+	pose["land"] = l
+	return pose
+
+
+## Extra degrees down for each land's play view, on top of play_pitch.
+## Index = land (0 pine wood, 1 snowy ridge, 2 cliff falls, 3 rust wastes,
+## 4 village green, 5 pirate cove, 6 blossom hills, 7 jungle falls,
+## 8 standing stones).
+@export var land_tilt: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+## The share of the space between the top bar and the controls a land should
+## fill at least, top to bottom, before its view looks further down. A square
+## land on a phone held upright fills this at about 50 degrees down.
+const MIN_LAND_FILL := 0.6
+## The steepest a play view may look, however tall the screen.
+const STEEPEST_PLAY_PITCH := -70.0
+
+
+## The slant of a land's play view, before any steepening for a tall screen.
+func land_pitch(l: int) -> float:
+	var tilt := land_tilt[l] if l >= 0 and l < land_tilt.size() else 0.0
+	return clampf(play_pitch - tilt, -90.0, -5.0)
+
+
+## The corners of a land's field tops, in board space.
+func land_corners(l: int) -> PackedVector3Array:
 	var corners := PackedVector3Array()
 	var half := G.FIELD_SIZE * 0.5
-	for p in tops:
+	for p in field_tops(l):
 		for dx in [-half, half]:
 			for dz in [-half, half]:
 				corners.append(p + Vector3(dx, 0.0, dz))
-	return M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), play_pitch)
+	return corners
 
 
-## Fields whose tops stand higher than this (metres) are framed where they are.
+## How much of the space between the bands the points fill, top to bottom.
+func land_fill(points: PackedVector3Array, pose: Dictionary) -> float:
+	var eye := M.pose_position(pose["target"], pose["distance"], pose["pitch"])
+	var lo := INF
+	var hi := -INF
+	for p in points:
+		var s := M.screen_point(p, eye, pose["pitch"], vfov, aspect())
+		lo = minf(lo, s.y)
+		hi = maxf(hi, s.y)
+	var band := (1.0 - 2.0 * top_share()) + (1.0 - 2.0 * bottom_share())
+	return (hi - lo) * 1.06 / maxf(band, 0.01)
+
+
+## Fields whose tops stand higher than this (metres) count as raised (cliff falls).
 const RAISED_FIELDS := 0.5
 
 
@@ -251,13 +293,21 @@ func view_world(instant: bool = false) -> void:
 
 
 func current_pose() -> Dictionary:
-	return {"target": target, "distance": distance, "pitch": pitch}
+	var pose := {"target": target, "distance": distance, "pitch": pitch}
+	if _pose_land >= 0:
+		pose["land"] = _pose_land
+	return pose
+
+
+## The land whose play view the camera last settled on, or -1.
+var _pose_land := -1
 
 
 func set_pose(pose: Dictionary) -> void:
 	target = pose["target"]
 	distance = pose["distance"]
 	pitch = pose["pitch"]
+	_pose_land = pose.get("land", -1)
 	_apply()
 
 
@@ -304,9 +354,10 @@ func _is_level(from: Dictionary, to: Dictionary) -> bool:
 	var travel: float = (from["target"] as Vector3).distance_to(to["target"])
 	var d0: float = from["distance"]
 	var d1: float = to["distance"]
-	# Both ends are play views: the same slant, and about the same distance
-	# (a land with raised fields sits a little further off).
-	return travel >= 0.5 and absf(float(from["pitch"]) - float(to["pitch"])) < 1.0 \
+	# Both ends are play views (each land has its own slant, and the flight
+	# eases from one to the next), about the same distance off (a land with
+	# raised fields sits a little further off).
+	return travel >= 0.5 and from.has("land") and to.has("land") \
 		and maxf(d0, d1) / maxf(minf(d0, d1), 0.01) < 2.0
 
 
@@ -555,6 +606,7 @@ func _apply_free() -> void:
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
 		board_xf * free.position)
 	# Keep the pose in step, so a flight from here starts where the drone is.
+	_pose_land = -1
 	target = free.position - basis.z * 10.0
 	distance = 10.0
 	pitch = rad_to_deg(free.pitch)

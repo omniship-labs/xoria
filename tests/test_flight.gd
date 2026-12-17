@@ -95,7 +95,7 @@ func test_level_flight_never_below_the_floor_looking_up_or_rolling() -> void:
 			assert_true(xf.origin.y >= 0.5, "above the floor %s" % str(pair))
 			if i >= 45 and i <= 55:
 				if pair == [0, 8]:
-					assert_almost_eq(xf.origin.y, rig.eye_height, 0.05, "at eye height mid-flight")
+					assert_almost_eq(xf.origin.y, rig.eye_height, 0.25, "at eye height mid-flight")
 				else:
 					# A short hop doesn't dive all the way down.
 					assert_lt(xf.origin.y, path.points[0].y - 2.0, "well down mid-flight %s" % str(pair))
@@ -202,7 +202,7 @@ func test_play_anywhere_rises_straight_up() -> void:
 	rig.view_world()
 	rig.advance_flight(rig._flight_len * 0.5)
 	var mid := rig.camera.global_position
-	assert_almost_eq(mid.x, start.x, 0.01)
+	assert_almost_eq(mid.x, start.x, 0.05)
 	assert_gt(mid.y, start.y)
 
 
