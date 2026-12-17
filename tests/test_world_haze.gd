@@ -34,3 +34,29 @@ func test_the_whole_board_is_nearer_than_the_haze() -> void:
 		for corner in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
 			far = maxf(far, eye.distance_to(corner * G.HALF_BOARD))
 		assert_lt(far, env.fog_depth_begin, "board clear at aspect %.2f (farthest corner %.1f m)" % [aspect, far])
+
+
+func test_scene_haze_matches_the_world_constants() -> void:
+	assert_eq(env.fog_depth_begin, XoriaWorld.HAZE_BEGIN)
+	assert_eq(env.fog_depth_end, XoriaWorld.HAZE_END)
+
+
+func test_a_far_camera_pushes_the_haze_out() -> void:
+	# The play view stands nearer than this, so its haze is as set.
+	assert_eq(XoriaWorld.haze_push(60.0), 0.0)
+	assert_eq(XoriaWorld.haze_push(XoriaWorld.HAZE_FREE_DISTANCE), 0.0)
+	# The title stands far back on a tall phone to fit the board's width: the
+	# haze keeps the same clear space in front of the island as on a wide screen.
+	var wide := _title_eye_distance(16.0 / 9.0)
+	var tall := _title_eye_distance(9.0 / 19.5)
+	assert_lt(wide, XoriaWorld.HAZE_FREE_DISTANCE + 1.0, "wide title keeps the haze as set")
+	var clear_wide := XoriaWorld.HAZE_BEGIN + XoriaWorld.haze_push(wide) - wide
+	var clear_tall := XoriaWorld.HAZE_BEGIN + XoriaWorld.haze_push(tall) - tall
+	assert_almost_eq(clear_tall, clear_wide, 3.0, "tall title %.0f m back" % tall)
+
+
+func _title_eye_distance(aspect: float) -> float:
+	var widen := maxf(1.0, (16.0 / 9.0) / aspect)
+	var eye := M.pose_position(XoriaCameraRig.TITLE_TARGET,
+		XoriaCameraRig.TITLE_DISTANCE * widen, XoriaCameraRig.TITLE_PITCH)
+	return eye.length()
