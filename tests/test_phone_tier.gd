@@ -24,3 +24,10 @@ func test_scale_never_below_the_floor() -> void:
 
 func test_clouds_take_fewer_steps_on_a_phone() -> void:
 	assert_lt(T.CLOUD_STEPS, 48)
+
+
+func test_the_cloud_sea_stays_on_a_desktop() -> void:
+	var clouds := XoriaSkyClouds.new()
+	assert_true(clouds.mat.get_shader_parameter("sea"), "only phones drop the sea")
+	assert_false(clouds.mat.get_shader_parameter("lite"))
+	clouds.free()

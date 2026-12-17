@@ -11,6 +11,8 @@ uniform float density_scale = 1.2;
 uniform int steps = 64;
 // Phones: light each step from its own thickness, no samples toward the sun.
 uniform bool lite = false;
+// The cloud sea under the island. Off on phones, which leaves the banks and the opening blanket.
+uniform bool sea = true;
 uniform vec3 white : source_color = vec3(0.98, 0.97, 0.95);
 uniform vec3 shade : source_color = vec3(0.5, 0.55, 0.68);
 uniform vec3 sun_dir = vec3(0.85, 0.45, -0.25);
@@ -83,7 +85,7 @@ float density(vec3 p) {
 	n = n * 0.6 + b * 0.4;
 	// The cloud sea: a soft billowing layer below the island.
 	float sea_d = abs(p.y - sea_level - (n - 0.5) * sea_depth * 1.4) - sea_depth * 0.5;
-	float d = clamp(0.5 - sea_d / 3.0, 0.0, 1.0) * smoothstep(0.45, 0.7, n);
+	float d = sea ? clamp(0.5 - sea_d / 3.0, 0.0, 1.0) * smoothstep(0.45, 0.7, n) : 0.0;
 	// The banks: billows round the island's edge, low by the board so they
 	// never cover a land, piling higher further out. They roll and drift.
 	// Next to the rim they lie below the rock's point, so each land's own
