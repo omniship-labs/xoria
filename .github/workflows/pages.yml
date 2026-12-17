@@ -9,8 +9,13 @@
 # xoria.omniship.dev to omniship-labs.github.io.
 #
 # An Actions deploy replaces the whole site, so every run rebuilds all of it.
-# Runs after build.yml on each push to main (with that run's web build), or by
-# hand from the Actions tab (with the latest successful main build).
+# Runs after build.yml on each push to main (with that run's web build), after
+# each nightly, or by hand from the Actions tab (with the latest successful
+# main build). After publishing a stable Release by hand, run it by hand too so
+# the install banner links to the new files.
+#
+# The install banner (site/install, issue #290) goes on the game page here, and
+# its download links are filled with the newest files from GitHub Releases.
 name: Deploy Pages
 
 on:
@@ -61,6 +66,8 @@ jobs:
           fi
 
       - name: Put the site together
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p _site/about
           unzip -q dl/xoria-*-web.zip -d _site
@@ -68,6 +75,7 @@ jobs:
           cp -r site/. _site/about/
           rm -f _site/about/.gdignore
           python3 tools/web/write_manifest.py _site
+          node tools/web/install_links.mjs _site
           touch _site/.nojekyll
           find _site -maxdepth 2 | sort
 
