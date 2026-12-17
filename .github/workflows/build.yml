@@ -9,6 +9,9 @@ name: build
 
 on:
   pull_request:
+  # The merge queue builds each PR on top of main plus the PRs ahead of it
+  # and merges only if this passes, so PRs need not be rebased by hand.
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
