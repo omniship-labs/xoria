@@ -100,6 +100,26 @@ func is_near(friend_id: String) -> bool:
 	return friends.has(friend_id)
 
 
+## Friends far away: ones this device can still reach through the relay but
+## who are not close by (online or away) as [id, name] pairs, by name.
+func far_friend_list() -> Array:
+	var out := []
+	var known := transport.known_peers()
+	for id in known:
+		if not friends.has(id):
+			var n: String = known[id]
+			out.append([id, n if not n.is_empty() else "Friend"])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[1].naturalnocasecmp_to(b[1]) < 0)
+	return out
+
+
+## True when an invite to the friend can go out now: they are close by, or far
+## away with a game code between us (the relay holds the invite until they
+## are back).
+func can_reach(friend_id: String) -> bool:
+	return is_near(friend_id) or transport.known_peers().has(friend_id)
+
+
 ## Whether a friend's game speaks the same version as this one.
 func same_version(friend_id: String) -> bool:
 	return int(versions.get(friend_id, M.PROTOCOL)) == M.PROTOCOL
@@ -111,13 +131,15 @@ func version_gap(friend_id: String) -> int:
 
 
 func name_of(friend_id: String) -> String:
-	return friends.get(friend_id, "")
+	if friends.has(friend_id):
+		return friends[friend_id]
+	return str(transport.known_peers().get(friend_id, ""))
 
 
 ## Play next to a friend's name: a new game, with a coin toss for who plays
-## cross and moves first. Returns false when the friend isn't close by.
+## cross and moves first. Returns false when the friend can't be reached.
 func play_with(friend_id: String) -> bool:
-	if not is_near(friend_id) or not same_version(friend_id):
+	if not can_reach(friend_id) or not same_version(friend_id):
 		return false
 	var t := toggles.duplicate()
 	t["swap_rule"] = false
@@ -153,10 +175,10 @@ func my_code() -> String:
 
 
 ## Continue on a saved game: asks its friend to pick it up. Returns false when
-## the friend isn't close by.
+## the friend can't be reached (not close by and no game code with them).
 func continue_game(game_id: String) -> bool:
 	var friend_id := games.friend_of(game_id)
-	if not is_near(friend_id) or not same_version(friend_id):
+	if not can_reach(friend_id) or not same_version(friend_id):
 		return false
 	_send_invite(XoriaNearbyMatch.resume(transport, games, game_id), friend_id)
 	return true

@@ -157,6 +157,15 @@ func peers() -> PackedStringArray:
 	return out
 
 
+## Friends in a game code, online or not: their messages wait for them.
+func known_peers() -> Dictionary:
+	var out := {}
+	for room: Room in rooms.values():
+		if not room.friend_id.is_empty() and not room.dead:
+			out[room.friend_id] = room.friend_name
+	return out
+
+
 ## The room a friend is in, or null.
 func room_of(friend_id: String) -> Room:
 	for room: Room in rooms.values():
