@@ -1,0 +1,64 @@
+# Deploys the online play relay (server/relay, issue #322) to Cloudflare
+# Workers: relay.xoria.omniship.dev. The Worker only passes messages between
+# two friends, so this is not game hosting (Decision, 17 Dec).
+#
+# Runs when server/relay changes on main, or by hand. The Cloudflare API token
+# and account id live in the `relay` environment, added by the maintainer in
+# GitHub's settings. Without them the job says so and stops, so the first run
+# after merging this file is harmless.
+#
+# The token needs: Workers Scripts (edit), Workers Routes (edit) and DNS (edit)
+# on the omniship.dev zone, since wrangler adds the custom domain record.
+name: Deploy relay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - server/relay/**
+      - .github/workflows/relay.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relay
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: relay
+    defaults:
+      run:
+        working-directory: server/relay
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the Cloudflare secrets exist
+        id: secrets
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::notice::No CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID in the relay environment yet; nothing deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Tests
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm test
+
+      - name: Deploy
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
