@@ -216,6 +216,14 @@ func test_the_view_shows_only_the_lands_on_the_way() -> void:
 				assert_lt(absf(hit.z), half + 0.5, "top of the view on the lands, %s" % pair)
 
 
+## The lean can be set on the rig in the Inspector.
+func test_the_lean_is_an_inspector_setting() -> void:
+	rig.flight_lean = 0.0
+	var path := rig.flight_path(rig.land_pose(3), rig.land_pose(5))
+	var ahead := -path.frame(0.5).basis.z
+	assert_almost_eq(ahead.x, 0.0, 0.001, "no lean: facing straight up the board")
+
+
 func test_the_level_route_is_one_interface() -> void:
 	var from := rig.land_pose(3)
 	var to := rig.land_pose(5)

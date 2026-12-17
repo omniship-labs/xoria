@@ -83,6 +83,11 @@ var _end_dir := Vector3.FORWARD
 ## (metres), for keeping the view on the lands.
 var vfov := 50.0
 var board_half := 18.0
+## The furthest the view leans toward the way ahead (degrees), and how far in
+## from the board's edge the top of the picture stays (metres). Default to
+## YAW_LIMIT and LANDS_MARGIN; the rig sets them from its Inspector settings.
+var lean := YAW_LIMIT
+var lands_margin := LANDS_MARGIN
 
 
 ## Builds the path between two rig poses (target, distance, pitch). route is a
@@ -92,10 +97,13 @@ var board_half := 18.0
 static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		terrain: XoriaTerrainHeights = null, eye: float = 2.4, clearance: float = 1.2,
 		radius: float = 1.0, climb: float = 0.3, vfov: float = 50.0,
-		board_half: float = 18.0) -> XoriaFlightPath:
+		board_half: float = 18.0, lean: float = YAW_LIMIT,
+		lands_margin: float = LANDS_MARGIN) -> XoriaFlightPath:
 	var path := XoriaFlightPath.new()
 	path.vfov = vfov
 	path.board_half = board_half
+	path.lean = lean
+	path.lands_margin = lands_margin
 	var a := M.pose_position(from["target"], from["distance"], from["pitch"])
 	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
 	path._pitch_from = deg_to_rad(from["pitch"])
@@ -206,7 +214,7 @@ func frame(t: float) -> Transform3D:
 ## ground inside the board, LANDS_MARGIN in from its edge.
 func lands_pitch(pos: Vector3, yaw: float) -> float:
 	var dir := Vector2(-sin(yaw), -cos(yaw))
-	var half := board_half - LANDS_MARGIN
+	var half := board_half - lands_margin
 	# How far ahead the board's far edge is (where the look leaves the board).
 	var reach := INF
 	for axis in 2:
@@ -288,7 +296,7 @@ func _measure() -> void:
 func _headings(track: PackedVector2Array) -> void:
 	var n := track.size()
 	var reach := maxi(1, roundi(HEADING_REACH / SPACING))
-	var limit := deg_to_rad(YAW_LIMIT)
+	var limit := deg_to_rad(lean)
 	_yaw = PackedFloat32Array()
 	_yaw.resize(n)
 	for i in n:
