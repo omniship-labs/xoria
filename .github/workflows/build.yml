@@ -33,6 +33,9 @@ jobs:
       - name: Theme tokens match design-beacon
         run: node tools/theme/export_theme.mjs --check
 
+      - name: Website tests (install banner)
+        run: node --test tests/web/*.test.mjs
+
       - uses: ./.github/actions/setup-godot
         with:
           version: ${{ env.GODOT_VERSION }}
