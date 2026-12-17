@@ -1,8 +1,9 @@
 extends GutTest
-## The land in play sits in the middle of the space between the top bar and
-## the controls, and on a tall phone screen the view looks further down until
-## the land fills a good share of that space, instead of showing the land in
-## play as a thin strip under the top bar behind the land in front of it.
+## Each land has its own play view slant (land_tilt). The land in play sits
+## in the middle of the space between the top bar and the controls, and on a
+## tall phone screen the view looks further down until the land fills a good
+## share of that space, instead of showing the land in play as a thin strip
+## under the top bar behind the land in front of it.
 
 const M = preload("res://game/camera/camera_math.gd")
 const RIG := preload("res://game/camera/camera_rig.tscn")
@@ -72,3 +73,12 @@ func test_flights_between_lands_at_different_slants_stay_low_flights() -> void:
 	assert_ne(float(a["pitch"]), float(b["pitch"]), "cliff falls' raised fields need less steepening")
 	assert_true(rig._is_level(a, b), "land to land flies low")
 	assert_false(rig._is_level(a, rig.world_pose()), "land to the whole world rises")
+
+
+func test_each_land_has_its_own_slant_on_a_wide_screen() -> void:
+	var rig := rig_on(Vector2i(1280, 720))
+	for l in 9:
+		assert_almost_eq(float(rig.land_pose(l)["pitch"]), rig.play_pitch - rig.land_tilt[l], 0.001,
+			"land %d" % l)
+	assert_ne(rig.land_tilt[0], rig.land_tilt[1], "not every land looks the same way")
+	assert_true(rig._is_level(rig.land_pose(1), rig.land_pose(7)), "land to land still flies low")

@@ -178,11 +178,12 @@ func land_pose(l: int) -> Dictionary:
 	return pose
 
 
-## Extra degrees down for each land's play view, on top of play_pitch.
-## Index = land (0 pine wood, 1 snowy ridge, 2 cliff falls, 3 rust wastes,
-## 4 village green, 5 pirate cove, 6 blossom hills, 7 jungle falls,
-## 8 standing stones).
-@export var land_tilt: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+## Extra degrees down for each land's play view, on top of play_pitch: lands
+## crowded with tall trees or raised fields look a little further down, so
+## what stands in front hides less of the fields. Index = land (0 pine wood,
+## 1 snowy ridge, 2 cliff falls, 3 rust wastes, 4 village green, 5 pirate
+## cove, 6 blossom hills, 7 jungle falls, 8 standing stones).
+@export var land_tilt: PackedFloat32Array = [8.0, 0.0, 10.0, 0.0, 4.0, 0.0, 8.0, 12.0, 4.0]
 ## The share of the space between the top bar and the controls a land should
 ## fill at least, top to bottom, before its view looks further down. A square
 ## land on a phone held upright fills this at about 50 degrees down.
