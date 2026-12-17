@@ -776,7 +776,39 @@ func _find_rafts(land: int, node: Node3D) -> void:
 			"to_board": to_board})
 
 
+## The haze starts this far from the camera (world.tscn), so the board is
+## clear from every play and world view (tests/test_world_haze.gd).
+const HAZE_BEGIN := 115.0
+const HAZE_END := 300.0
+## A camera farther than this from the board's centre pushes the haze out by
+## the extra distance: about where the wide-screen title stands. The title on
+## a tall phone stands about 340 m back to fit the board's width, and there
+## the haze turned the whole island white.
+const HAZE_FREE_DISTANCE := 80.0
+var _haze_push := 0.0
+
+
+## How far the haze moves out for a camera this far from the board's centre.
+static func haze_push(camera_distance: float) -> float:
+	return maxf(0.0, camera_distance - HAZE_FREE_DISTANCE)
+
+
+func _keep_haze_behind_board() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var push := haze_push(cam.global_position.distance_to(global_position))
+	if absf(push - _haze_push) < 0.5:
+		return
+	_haze_push = push
+	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if env_node and env_node.environment:
+		env_node.environment.fog_depth_begin = HAZE_BEGIN + push
+		env_node.environment.fog_depth_end = HAZE_END + push
+
+
 func _process(delta: float) -> void:
+	_keep_haze_behind_board()
 	if not fields.has_swell():
 		return
 	if not _reduced_motion:
