@@ -1,0 +1,22 @@
+# Xoria's online play relay (Technical design, Online play). Deployed by
+# .github/workflows/relay.yml from main. Free plan: SQLite-backed Durable
+# Objects with WebSocket hibernation.
+name = "xoria-relay"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "relay.xoria.omniship.dev", custom_domain = true }]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomObject"]
+
+# A few new codes a minute per address.
+[[ratelimits]]
+name = "NEW_CODES"
+namespace_id = "3201"
+simple = { limit = 6, period = 60 }

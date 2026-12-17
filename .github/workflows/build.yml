@@ -36,6 +36,13 @@ jobs:
       - name: Website tests (install banner)
         run: node --test tests/web/*.test.mjs
 
+      - name: Relay tests (online play)
+        working-directory: server/relay
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm test
+
       - uses: ./.github/actions/setup-godot
         with:
           version: ${{ env.GODOT_VERSION }}
