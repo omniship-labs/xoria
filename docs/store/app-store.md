@@ -49,7 +49,7 @@ ultimate,tic tac toe,tictactoe,strategy,board game,puzzle,noughts,crosses,two pl
 
 ## Still to fill in App Store Connect
 
-- Content rights, age rating, App Privacy (needs a privacy policy URL), price and availability, App Review contact.
+- Content rights, age rating, App Privacy (privacy policy: https://xoria.omniship.dev/about/privacy/), price and availability, App Review contact.
 - Screenshots, once a TestFlight build exists.
 
 ## Writing rules for store text
