@@ -67,6 +67,13 @@ var fold_bottom_px := 0.0
 ## How steeply the drone climbs to get over them (metres up per metre on), so
 ## it starts rising well before it gets there and comes back down after.
 @export var terrain_climb := 0.3
+## How far the view leans toward the next land on the way, in degrees (0
+## keeps it facing straight up the board).
+@export_range(0.0, 60.0, 1.0) var flight_lean := XoriaFlightPath.YAW_LIMIT
+## How far in from the board's edge the top of the picture stays on the way,
+## in metres: more keeps the view further onto the lands (and looking
+## further down).
+@export_range(0.0, 8.0, 0.5) var flight_lands_margin := XoriaFlightPath.LANDS_MARGIN
 ## A tap, click or key eases the flight into its stop over this long.
 @export var skip_seconds := 0.3
 @export var fade_seconds := 0.22
@@ -664,7 +671,7 @@ static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform
 func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
 		world.terrain if world else null, eye_height, terrain_clearance, terrain_radius,
-		terrain_climb, vfov, G.BOARD_SIZE * 0.5)
+		terrain_climb, vfov, G.BOARD_SIZE * 0.5, flight_lean, flight_lands_margin)
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing
