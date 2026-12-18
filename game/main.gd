@@ -325,6 +325,7 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
+	_show_link_invite()
 
 
 ## Explore (play mode 3): from the title, the camera glides down to the
@@ -661,8 +662,14 @@ func _setup_nearby() -> void:
 			_reconnect_left = RECONNECT_SECONDS
 			screens.reconnecting.visible = true)
 	lobby.friend_back.connect(func(_game_id: String) -> void: _stop_reconnecting())
-	screens.invite.play_pressed.connect(func(game_id: String) -> void: lobby.accept(game_id))
-	screens.invite.later_pressed.connect(func(game_id: String) -> void: lobby.later(game_id))
+	screens.invite.play_pressed.connect(func(game_id: String) -> void:
+		if game_id.begins_with(LINK_INVITE):
+			_join_from_link(game_id.trim_prefix(LINK_INVITE))
+		else:
+			lobby.accept(game_id))
+	screens.invite.later_pressed.connect(func(game_id: String) -> void:
+		if not game_id.begins_with(LINK_INVITE):
+			lobby.later(game_id))
 	_setup_far()
 	screens.friend_away.play_else_pressed.connect(show_title)
 	screens.friend_away.wait_pressed.connect(func() -> void: screens.hide_all())
@@ -843,14 +850,14 @@ func _show_far_sent(code: String) -> void:
 ## Sends the waiting invite's link with the share sheet (Copy link where there
 ## is none).
 func _share_invite() -> void:
-	var link := XoriaTransport.link_for_code(far_waiting)
+	var link := XoriaInviteLink.make(far_waiting, settings.player_name)
 	if share.send(XoriaShare.invite_text(settings.player_name, far_waiting), link) == XoriaShare.Way.COPIED:
 		screens.far_sent.show_note("Link copied. Paste it to your friend.")
 
 
 ## The link to send for the waiting invite, onto the clipboard.
 func _copy_invite() -> void:
-	var link := XoriaTransport.link_for_code(far_waiting)
+	var link := XoriaInviteLink.make(far_waiting, settings.player_name)
 	if link.is_empty():
 		return
 	DisplayServer.clipboard_set(link)
@@ -922,3 +929,34 @@ func send_game_far() -> void:
 	far_waiting = code
 	_show_far_sent(code)
 	_share_invite()
+
+
+## Banner ids for an invite that came in a link rather than from the relay.
+const LINK_INVITE := "link:"
+## The invite link this copy was opened with, read once: {"code", "from"}.
+var opened_link := {}
+var _link_read := false
+
+
+## Opened from a friend's invite link: once the player has a name, the title
+## shows the friend's banner, and Play joins their game.
+func _show_link_invite() -> void:
+	if not _link_read:
+		_link_read = true
+		if opened_link.is_empty():
+			opened_link = XoriaInviteLink.parse(XoriaInviteLink.opened_with())
+	var code: String = opened_link.get("code", "")
+	if code.is_empty() or far_transport == null:
+		return
+	var who: String = opened_link.get("from", "")
+	opened_link = {}
+	screens.invite.show_invite(LINK_INVITE + code, who if not who.is_empty() else "A friend far away",
+		false, true)
+
+
+func _join_from_link(code: String) -> void:
+	_set_visible_nearby(true)
+	lobby.toggles = settings.rule_toggles()
+	if not lobby.join_far(code):
+		open_far()
+		screens.far.show_note("That invite didn't work. Ask your friend for a new one.")
