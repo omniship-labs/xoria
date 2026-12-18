@@ -13,14 +13,16 @@
  * software at a few seconds a frame, and starting it takes one to two
  * minutes, so loading it afresh for every shot ran the job past its limit.
  * Put a new shot where its screen is easy to reach, and leave the screen
- * the next shot expects (Escape goes back from Settings and Explore).
+ * the next shot expects (Escape goes back from Settings, Achievements and
+ * Explore).
  *
  * A fresh browser opens on First open (the player's name); Enter presses its
  * Play, which has focus, and goes on to the title.
  */
 const PLAY = { desktop: [0.415, 0.89], phone: [0.256, 0.905] };
 const EXPLORE = { desktop: [0.535, 0.89], phone: [0.6, 0.905] };
-const GEAR = { desktop: [0.63, 0.89], phone: [0.867, 0.905] };
+const TROPHY = { desktop: [0.604, 0.89], phone: [0.74, 0.905] };
+const GEAR = { desktop: [0.654, 0.89], phone: [0.867, 0.905] };
 const NEARBY = { desktop: [0.694, 0.362], phone: [0.488, 0.379] };
 
 export const SHOTS = [
@@ -38,6 +40,11 @@ export const SHOTS = [
     name: 'settings',
     about: 'Settings after pressing the gear on the title',
     steps: [{ click: GEAR }, { wait: 1000 }],
+  },
+  {
+    name: 'achievements',
+    about: 'Achievements after pressing the trophy on the title',
+    steps: [{ key: 'Escape' }, { wait: 1000 }, { click: TROPHY }, { wait: 1000 }],
   },
   {
     name: 'explore',
