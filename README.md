@@ -3,39 +3,43 @@
 [![build](https://github.com/omniship-labs/xoria/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/omniship-labs/xoria/actions/workflows/build.yml)
 [![nightly](https://github.com/omniship-labs/xoria/actions/workflows/nightly.yml/badge.svg)](https://github.com/omniship-labs/xoria/releases)
 [![Code licence: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0-blue)](LICENSE)
-[![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
+[![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 
 Ultimate tic-tac-toe played across nine lands of one living, painted 3D world. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
 
 ![Xoria title screen](site/screens/title-desktop.png)
 
-> **Status: early development.** Nothing is released yet. Play the latest build of main in your browser at https://xoria.omniship.dev/. Nightly test builds for web, macOS, Windows, Linux, Android and iPhone (as an Xcode project) are on the [Releases page](https://github.com/omniship-labs/xoria/releases).
+> **Status: early access, not released yet.** You can play the latest build of main in your browser at https://xoria.omniship.dev/. Nightly builds for web, macOS, Windows, Linux, Android and iPhone are on the [Releases page](https://github.com/omniship-labs/xoria/releases), and iPhone builds also go to TestFlight. Nothing is in an app store yet.
 
 ## The game
 
 Nine small tic-tac-toe boards sit inside one big board. The cell you play in a small board decides which small board your opponent must play in next. Win three small boards in a row to win the game. The full rules are in [`docs/design/01-game-design.md`](docs/design/01-game-design.md).
 
-- **One painted world:** nine lands, each with its own flavour, its own marks and its own way of showing a win.
-- **Computer opponents** with their own personalities, including Mirrow, which learns from your games.
-- **Plays anywhere, offline:** web, desktop and phone first; headsets later.
+- **One painted world:** nine lands, each with its own flavour, its own marks and its own way of showing a win. A drone camera flies you from land to land between turns, and a mini map shows the last move.
+- **Play your way:** two people on one device, against the computer, with a friend nearby, or with a friend far away.
+- **Computer opponents** from easy to expert, with their own personalities, including Mirrow, which learns from your games.
+- **Explore and photo mode:** fly the world freely and take pictures.
+- **Achievements and win rates,** a Light and a Dark theme, and settings for sound, text size, high contrast and motion.
+- **Phones first-class:** safe areas, foldables, compact menus on small screens, a battery saver, and Game Center sign-in on iPhone.
 
 ## Roadmap
 
-Work is planned as five play modes, each a [milestone](https://github.com/omniship-labs/xoria/milestones):
+Work is planned as play modes, each a [milestone](https://github.com/omniship-labs/xoria/milestones):
 
-| Play mode | What it adds |
+| Play mode | State |
 | --- | --- |
-| 1. Local play | Two players on one device |
-| 2. Against the computer | Computer opponents, from easy to expert, and Mirrow |
-| 3. Explore and photo mode | Wander the world and take pictures |
-| 4. Nearby play | Host or join a game on another device close by |
-| 5. Headsets | Meta Quest, then Apple Vision Pro |
+| 1. Local play | Built: two players on one device |
+| 2. Against the computer | Built: computer opponents and Mirrow |
+| 3. Explore and photo mode | Built, still being polished |
+| 4. Nearby play | Built; to be tested on more real devices |
+| Online play | Friends far away through a relay server; screens and invite links are in, still being finished |
+| 5. Headsets | Later: Meta Quest, then Apple Vision Pro |
 
 The work is split into four tracks (game, computer players, graphics, audio), each with an epic and a label. See the [project board](https://github.com/orgs/omniship-labs/projects/2) and [`docs/design/08-production-plan.md`](docs/design/08-production-plan.md).
 
 ## Build and run from source
 
-1. Install [Godot 4.7](https://godotengine.org/download) (standard build, GDScript only).
+1. Install [Godot 4.8](https://godotengine.org/download) (standard build, GDScript only).
 2. Clone this repository and open `project.godot` in Godot, or run it from a terminal:
 
    ```sh
@@ -50,7 +54,7 @@ The work is split into four tracks (game, computer players, graphics, audio), ea
    godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
    ```
 
-Export settings for web, macOS, Windows and Linux are in `export_presets.cfg`.
+Export settings for web, macOS, Windows, Linux, Android and iOS are in `export_presets.cfg`.
 
 ## Repository layout
 
@@ -58,12 +62,14 @@ Export settings for web, macOS, Windows and Linux are in `export_presets.cfg`.
 | --- | --- |
 | `core/` | Rules, board, scoreboard, settings and computer players (`core/ai/`), with no scene code |
 | `game/` | Scenes and scripts: camera, world, marks, screens, input, audio |
-| `net/` | Nearby play: transports, lobby, join codes |
+| `net/` | Nearby and online play: transports, lobby, join codes, invite links, relay client |
+| `server/` | The relay server for online play |
+| `tools/` | Scripts for builds, brand art and checks |
 | `assets/` | Game content used at run time: models, textures, fonts, sound |
 | `art/` | Source art: prompts, paintings, Blender files and the scripts that build them |
 | `tests/` | GUT tests and visual screenshot tests (`tests/visual/`) |
 | `docs/design/` | Design documents: rules, art bible, story, technical design, UX and audio |
-| `site/` | The info site |
+| `site/` | The info site, privacy page and install banner |
 | `.github/` | CI workflows and templates |
 
 ## Builds and releases

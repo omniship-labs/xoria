@@ -1,6 +1,6 @@
 # Working on Xoria
 
-For people and coding agents working in this repo. Xoria: Ultimate Tic Tac Toe is ultimate tic-tac-toe played across nine lands of one living, painted 3D world, built in Godot 4.7 with GDScript. The design is in `docs/design/`, starting with "At a glance" at the top of `01-game-design.md`.
+For people and coding agents working in this repo. Xoria: Ultimate Tic Tac Toe is ultimate tic-tac-toe played across nine lands of one living, painted 3D world, built in Godot 4.8 with GDScript. The design is in `docs/design/`, starting with "At a glance" at the top of `01-game-design.md`.
 
 ## Where things live
 
@@ -48,7 +48,7 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 
 ## Decisions already made (don't reopen without MJ)
 
-- Godot 4.7, GDScript (not C#). Rust through godot-rust only if a measurement says the computer players are too slow on the web.
+- Godot 4.8, GDScript (not C#). Rust through godot-rust only if a measurement says the computer players are too slow on the web.
 - Three layers: `core/` (rules and computer players), `game/` (scenes), `net/` (nearby play behind one transport). Each calls only the layer below.
 - Play camera looks down on one land at a slant (60 degrees off straight down; the whole-world view 30); a drone flight carries it to the next land between turns. Explore mode is drone flight only, no walking, with a photo mode.
 - One shared painterly style with a light flavour per land. No full-screen effects (desktop Ultra is the one exception). The look must work in the Compatibility renderer first, since the web build is seen first.
