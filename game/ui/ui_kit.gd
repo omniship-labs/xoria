@@ -8,8 +8,31 @@ extends RefCounted
 const PAL = preload("res://game/ui/palette.gd")
 
 static var _theme: Theme
+## The smallest size anything tappable is given, in UI pixels (Apple's and
+## WCAG's 44 point target).
+const MIN_TOUCH := 44
 ## Whether _theme was last coloured for Dark.
 static var _theme_dark := true
+
+
+## How much bigger the interface draws for the player's text size
+## (XoriaScreens sets it; screens read it to lay themselves out).
+static var text_scale := 1.0
+
+
+## Turns High contrast on or off for the palette, the shared theme and
+## everything under `root`, in the current theme.
+static func apply_contrast(on: bool, root: Node = null) -> void:
+	if PAL.high_contrast == on:
+		return
+	var from := PAL.tokens(PAL.dark)
+	var to := PAL.tokens(PAL.dark, on)
+	if _theme:
+		XoriaThemeSwitch.swap_theme(_theme, PAL.tokens(_theme_dark), PAL.tokens(_theme_dark, on))
+	PAL.high_contrast = on
+	PAL.set_dark(PAL.dark)
+	if root:
+		XoriaThemeSwitch.swap_tree(root, from, to)
 
 
 ## Moves the palette, the shared theme and everything under `root` to Light
@@ -183,6 +206,7 @@ static func set_icon_pill(b: Button, kind: int, text: String, primary: bool) -> 
 	icon.kind = kind
 	word.text = text
 	b.tooltip_text = text
+	b.accessibility_name = text
 	b.theme_type_variation = "PrimaryButton" if primary else ""
 	var ink := PAL.INK if primary else PAL.CREAM
 	icon.colour = ink
@@ -192,8 +216,10 @@ static func set_icon_pill(b: Button, kind: int, text: String, primary: bool) -> 
 ## A round 44 by 44 button with a drawn icon, and a tooltip saying what it does.
 static func icon_button(kind: int, tip: String, enabled: bool = true) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(44, 44)
+	b.custom_minimum_size = Vector2(MIN_TOUCH, MIN_TOUCH)
 	b.tooltip_text = tip
+	# The icon has no words: screen readers read the tooltip's.
+	b.accessibility_name = tip
 	b.disabled = not enabled
 	b.focus_mode = Control.FOCUS_NONE
 	var round := pill(PAL.BUTTON, PAL.BUTTON_EDGE, 0)
@@ -261,7 +287,8 @@ static func segmented(labels: Array, chosen: int = 0) -> PanelContainer:
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = i == chosen
-		b.custom_minimum_size = Vector2(0, 40)
+		# 44 px tall: the smallest comfortable touch target.
+		b.custom_minimum_size = Vector2(0, MIN_TOUCH)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.focus_mode = Control.FOCUS_ALL
 		row.add_child(b)

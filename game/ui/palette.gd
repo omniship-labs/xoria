@@ -6,6 +6,9 @@ extends RefCounted
 ## The theme in use: Light (morning) or Dark (night). XoriaUI.apply_theme()
 ## changes it; set_dark() alone only swaps the colours below.
 static var dark := true
+## High contrast (Settings, Accessibility): solid panels, stronger edges and
+## lines, brighter small text. XoriaUI.apply_contrast() changes it.
+static var high_contrast := false
 
 ## Every colour comes from game/ui/theme_tokens.gd (made from design-beacon's
 ## tokens by tools/theme/export_theme.mjs), never a raw value here. The names
@@ -69,14 +72,41 @@ static func _static_init() -> void:
 ## Fills every colour from the Light or Dark tokens.
 static func set_dark(on: bool) -> void:
 	dark = on
-	var tokens: Dictionary = XoriaThemeTokens.DARK if on else XoriaThemeTokens.LIGHT
+	var tokens: Dictionary = XoriaPalette.tokens(on)
 	for key in tokens:
 		(XoriaPalette as Script).set(key, tokens[key])
 
 
-## The tokens of one theme, by palette name.
-static func tokens(is_dark: bool) -> Dictionary:
-	return XoriaThemeTokens.DARK if is_dark else XoriaThemeTokens.LIGHT
+## The tokens of one theme, by palette name, with High contrast's changes
+## when it is on (or `hc` says so).
+static func tokens(is_dark: bool, hc: Variant = null) -> Dictionary:
+	var base: Dictionary = XoriaThemeTokens.DARK if is_dark else XoriaThemeTokens.LIGHT
+	if not (high_contrast if hc == null else bool(hc)):
+		return base
+	return contrasted(base)
+
+
+## High contrast from a theme's tokens. Every token keeps a colour no other
+## token has, so switching back and forth finds each one again.
+static func contrasted(base: Dictionary) -> Dictionary:
+	var t := base.duplicate()
+	var alpha := {
+		"GLASS": 0.96, "PANEL_SOFT": 0.85, "BUTTON": 0.93, "GLASS_EDGE": 0.55, "BUTTON_EDGE": 0.62,
+		"TRACK": 0.16, "TRACK_EDGE": 0.46, "DIVIDER": 0.36, "ROW": 0.1, "ROW_EDGE": 0.42,
+		"SWITCH_OFF": 0.38, "DANGER_EDGE": 0.85,
+	}
+	for key in alpha:
+		var c: Color = t[key]
+		t[key] = Color(c.r, c.g, c.b, alpha[key])
+	# In Light the glass edge is white on cream: give it the dark edge colour.
+	var edge: Color = t["BUTTON_EDGE"]
+	if (t["GLASS_EDGE"] as Color).r > 0.9 and edge.r < 0.5:
+		t["GLASS_EDGE"] = Color(edge.r, edge.g, edge.b, 0.5)
+	# Small text moves most of the way to the strong text colour.
+	t["MUTED"] = (t["MUTED"] as Color).lerp(t["CREAM"], 0.6)
+	t["SOFT"] = (t["SOFT"] as Color).lerp(t["CREAM"], 0.5)
+	t["FOCUS"] = Color(t["CROSS"], 0.95)
+	return t
 
 
 const DISPLAY_FONT := preload("res://assets/ui/fonts/Almendra-Regular.ttf")

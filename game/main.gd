@@ -184,6 +184,8 @@ func apply_settings() -> void:
 	world.set_reduced_motion(settings.reduced_motion)
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
 	XoriaAudioLevels.apply(settings)
+	screens.text_scale = settings.text_scale()
+	XoriaUI.apply_contrast(settings.high_contrast, screens)
 	apply_theme()
 	if lobby.player_name != settings.player_name:
 		lobby.player_name = settings.player_name

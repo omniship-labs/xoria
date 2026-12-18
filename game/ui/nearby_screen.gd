@@ -60,6 +60,9 @@ func _init() -> void:
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(h)
 	looking_label = XoriaUI.label("Looking…", 13, PAL.MUTED, 500)
+	# One line: a wrapping label in a row shrinks to a letter a line.
+	looking_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	looking_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(looking_label)
 	friends_card.get_child(0).add_child(head)
 	note_label = XoriaUI.label("", 14, PAL.MUTED)

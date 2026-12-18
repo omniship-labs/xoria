@@ -64,7 +64,8 @@ func _init() -> void:
 	photo_button.pressed.connect(func() -> void: photo_pressed.emit())
 	_bottom.add_child(photo_button)
 
-	_touch = DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
+	_touch = DisplayServer.is_touchscreen_available() and (OS.has_feature("mobile")
+		or OS.has_feature("web_ios") or OS.has_feature("web_android"))
 	_fill_hints()
 
 
