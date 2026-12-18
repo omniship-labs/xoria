@@ -1,0 +1,390 @@
+class_name XoriaAchievementsScreen
+extends Control
+## Achievements and win rates (issue #331; canvas boards "Achievements and win
+## rates"), opened from the title. Back and the title at the top. On wide
+## screens two glass cards side by side: the achievements as a grid of badges
+## with the tapped one described under it, and the win rates. In phone
+## portrait the two are tabs, so nothing scrolls on a small phone. A hidden
+## achievement shows as Secret until it is earned.
+
+signal back_pressed
+
+## How win rate rows are named, in order: friends, then each computer level.
+const RATE_ROWS := [
+	["friends", "Friends", "Close by and far away"],
+	["beginner", "Beginner", ""],
+	["casual", "Casual", ""],
+	["strong", "Strong", ""],
+	["expert", "Expert", ""],
+	["mirrow", "Mirrow", ""],
+]
+const SECRET := "secret"
+
+var achievements: XoriaAchievements
+
+var back_button: Button
+## Phone portrait only: Achievements or Win rates.
+var tabs: Array[Button] = []
+var count_label: Label
+## One button per achievement, in list order, by id.
+var tiles := {}
+var detail_badge: XoriaAchievementBadge
+var detail_title: Label
+var detail_text: Label
+## One row per kind of opponent: {pct, of, bar} by kind.
+var rate_rows := {}
+## The achievement described under the grid.
+var selected := ""
+
+var _title: Label
+var _tabs_track: Control
+var _margin: MarginContainer
+var _body: BoxContainer
+var _ach_panel: PanelContainer
+var _rate_panel: PanelContainer
+var _grid: GridContainer
+var _ach_heading: Control
+var _portrait := false
+
+
+func _init() -> void:
+	name = "Achievements"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	XoriaUI.overlay(self, 0.6)
+
+	_title = XoriaUI.title("Achievements", 44)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_title.offset_top = 22
+	add_child(_title)
+	back_button = XoriaUI.icon_button(XoriaIcon.BACK, "Back")
+	back_button.accessibility_name = "Back"
+	back_button.position = Vector2(28, 24)
+	back_button.pressed.connect(func() -> void: back_pressed.emit())
+	add_child(back_button)
+
+	_tabs_track = XoriaUI.segmented(["Achievements", "Win rates"])
+	_tabs_track.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	add_child(_tabs_track)
+	for b: Button in _tabs_track.get_meta("segments"):
+		b.custom_minimum_size.y = 44
+		tabs.append(b)
+		b.pressed.connect(_show_tab)
+
+	_margin = MarginContainer.new()
+	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_margin)
+	_body = BoxContainer.new()
+	_body.add_theme_constant_override("separation", 24)
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_margin.add_child(_body)
+	_build_achievements()
+	_build_rates()
+	set_portrait(false)
+
+
+func _build_achievements() -> void:
+	_ach_panel = XoriaUI.glass_panel(24, 22, 26)
+	_ach_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_panel.size_flags_stretch_ratio = 1.35
+	_ach_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_body.add_child(_ach_panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	_ach_panel.add_child(col)
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	var heading := XoriaUI.section("Achievements")
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(heading)
+	_ach_heading = heading
+	count_label = XoriaUI.label("", 14, XoriaPalette.MUTED, 500)
+	count_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(count_label)
+	_grid = GridContainer.new()
+	_grid.add_theme_constant_override("h_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 8)
+	col.add_child(_grid)
+	var group := ButtonGroup.new()
+	for a in XoriaAchievements.LIST:
+		var t := _tile(a.id, group)
+		tiles[a.id] = t
+		_grid.add_child(t)
+	var line := ColorRect.new()
+	line.color = XoriaPalette.DIVIDER
+	line.custom_minimum_size = Vector2(0, 1)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(line)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	col.add_child(row)
+	detail_badge = XoriaAchievementBadge.new()
+	detail_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(detail_badge)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 2)
+	row.add_child(words)
+	detail_title = XoriaUI.label("", 16, XoriaPalette.CREAM, 600)
+	words.add_child(detail_title)
+	detail_text = XoriaUI.label("", 14, XoriaPalette.MUTED)
+	# Polite: a screen reader reads the new description after what it is saying.
+	detail_text.accessibility_live = 1
+	words.add_child(detail_text)
+
+
+## One badge in the grid: the badge, its title and, for one with a goal, how
+## far along it is.
+func _tile(id: String, group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = group
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(0, 96)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(col)
+	var badge := XoriaAchievementBadge.new(id)
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(badge)
+	var t := XoriaUI.label("", 13, XoriaPalette.CREAM, 600)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(t)
+	var p := XoriaUI.label("", 12, XoriaPalette.MUTED, 500)
+	p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(p)
+	b.set_meta("badge", badge)
+	b.set_meta("title", t)
+	b.set_meta("progress", p)
+	b.toggled.connect(func(on: bool) -> void:
+		if on:
+			_select(id))
+	return b
+
+
+func _build_rates() -> void:
+	_rate_panel = XoriaUI.glass_panel(24, 22, 26)
+	_rate_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rate_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_body.add_child(_rate_panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	_rate_panel.add_child(col)
+	var heading := XoriaUI.section("Win rates")
+	heading.custom_minimum_size = Vector2(0, 26)
+	col.add_child(heading)
+	for r in RATE_ROWS:
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_top", 10)
+		pad.add_theme_constant_override("margin_bottom", 10)
+		col.add_child(pad)
+		var rows := VBoxContainer.new()
+		rows.add_theme_constant_override("separation", 6)
+		pad.add_child(rows)
+		var top := HBoxContainer.new()
+		top.add_theme_constant_override("separation", 10)
+		rows.add_child(top)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_theme_constant_override("separation", 1)
+		words.add_child(XoriaUI.label(r[1], 16, XoriaPalette.CREAM, 600))
+		if not str(r[2]).is_empty():
+			words.add_child(XoriaUI.label(r[2], 13, XoriaPalette.MUTED, 500))
+		top.add_child(words)
+		var pct := XoriaUI.label("", 17, XoriaPalette.CREAM, 700)
+		pct.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pct.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		top.add_child(pct)
+		var of := XoriaUI.label("", 13, XoriaPalette.MUTED, 500)
+		of.autowrap_mode = TextServer.AUTOWRAP_OFF
+		of.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		of.custom_minimum_size.y = 24
+		of.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		top.add_child(of)
+		var bar := RateBar.new()
+		rows.add_child(bar)
+		rate_rows[r[0]] = {"pct": pct, "of": of, "bar": bar, "name": r[1]}
+	var note := XoriaUI.label("A tie counts as a game not won.", 13, XoriaPalette.MUTED)
+	note.custom_minimum_size = Vector2(0, 30)
+	note.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	col.add_child(note)
+
+
+## Phone portrait: Back and a smaller title, the two tabs under them, one card
+## at a time, three badges a row.
+func set_portrait(on: bool) -> void:
+	_portrait = on
+	_title.add_theme_font_size_override("font_size", 32 if on else 44)
+	_title.offset_top = 26 if on else 22
+	back_button.position = Vector2(12, 22) if on else Vector2(28, 24)
+	_tabs_track.visible = on
+	_tabs_track.offset_left = 16
+	_tabs_track.offset_right = -16
+	_tabs_track.offset_top = 80
+	_margin.add_theme_constant_override("margin_left", 12 if on else 120)
+	_margin.add_theme_constant_override("margin_right", 12 if on else 120)
+	_margin.add_theme_constant_override("margin_top", 146 if on else 108)
+	_margin.add_theme_constant_override("margin_bottom", 12 if on else 24)
+	_grid.columns = 3 if on else 4
+	_ach_heading.visible = not on
+	for id in tiles:
+		(tiles[id] as Button).custom_minimum_size.y = 92 if on else 118
+	for p in [_ach_panel, _rate_panel]:
+		var box := p.get_theme_stylebox("panel") as StyleBoxFlat
+		box.content_margin_left = 14 if on else 26
+		box.content_margin_right = 14 if on else 26
+		box.content_margin_top = 14 if on else 22
+		box.content_margin_bottom = 14 if on else 22
+	_show_tab()
+
+
+func _show_tab() -> void:
+	var rates := _portrait and tabs[1].button_pressed
+	_ach_panel.visible = not _portrait or not rates
+	_rate_panel.visible = not _portrait or rates
+
+
+## Phone portrait: shows the Achievements tab (0) or Win rates (1).
+func show_tab(i: int) -> void:
+	tabs[clampi(i, 0, 1)].button_pressed = true
+	_show_tab()
+
+
+## Fills the screen from the player's achievements and stats.
+func show_achievements(a: XoriaAchievements) -> void:
+	achievements = a
+	var earned := 0
+	var shown := 0
+	for info in XoriaAchievements.LIST:
+		var id: String = info.id
+		var got := a != null and a.is_earned(id)
+		var secret: bool = info.hidden and not got
+		if got:
+			earned += 1
+		if not info.hidden or got:
+			shown += 1
+		var b: Button = tiles[id]
+		var badge: XoriaAchievementBadge = b.get_meta("badge")
+		badge.id = SECRET if secret else id
+		badge.earned = got
+		var title_text: String = "Secret" if secret else info.title
+		(b.get_meta("title") as Label).text = title_text
+		(b.get_meta("title") as Label).add_theme_color_override("font_color",
+			XoriaPalette.CREAM if got else XoriaPalette.SOFT)
+		var prog := ""
+		if not got and int(info.goal) > 0 and a != null:
+			prog = "%d of %d" % [a.progress(id), int(info.goal)]
+		(b.get_meta("progress") as Label).text = prog
+		(b.get_meta("progress") as Label).visible = not prog.is_empty()
+		_style_tile(b, got)
+		var state := "earned" if got else ("not yet, " + prog if not prog.is_empty() else "not yet")
+		b.accessibility_name = "%s, %s" % [title_text, state]
+		b.tooltip_text = title_text
+	count_label.text = "%d of %d earned" % [earned, shown]
+	for kind in rate_rows:
+		var r: Dictionary = rate_rows[kind]
+		var n := a.games_against(kind) if a else 0
+		if n == 0:
+			r.pct.text = ""
+			r.of.text = "No games yet"
+			r.bar.share = 0.0
+		else:
+			var s := a.stat(kind)
+			var share := float(s.wins) / n
+			r.pct.text = "%d%%" % roundi(share * 100.0)
+			r.of.text = "%d of %d won" % [s.wins, n]
+			r.bar.share = share
+		r.bar.accessibility_name = "%s: %s" % [r.name, r.of.text if n == 0 else r.pct.text + " won"]
+	if selected.is_empty() or not tiles.has(selected):
+		selected = XoriaAchievements.LIST[0].id
+	(tiles[selected] as Button).set_pressed_no_signal(true)
+	_select(selected)
+
+
+func _style_tile(b: Button, got: bool) -> void:
+	var fill := Color(XoriaPalette.PRIMARY, 0.14) if got else XoriaPalette.ROW
+	var edge := Color(XoriaPalette.PRIMARY, 0.55) if got else XoriaPalette.ROW_EDGE
+	for state in ["normal", "hover", "disabled"]:
+		var box := XoriaUI.pill(fill if state != "hover" else Color(fill, fill.a + 0.06), edge, 6)
+		box.set_corner_radius_all(18)
+		b.add_theme_stylebox_override(state, box)
+	for state in ["pressed", "hover_pressed"]:
+		var box := XoriaUI.pill(fill, XoriaPalette.FOCUS, 6)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(18)
+		b.add_theme_stylebox_override(state, box)
+	var focus := XoriaUI.pill(Color(0, 0, 0, 0), XoriaPalette.FOCUS, 6)
+	focus.set_border_width_all(2)
+	focus.set_corner_radius_all(18)
+	focus.draw_center = false
+	b.add_theme_stylebox_override("focus", focus)
+
+
+## Describes an achievement under the grid: what earns it and how far along
+## the player is. A secret one says only that it is a secret.
+func _select(id: String) -> void:
+	selected = id
+	var info := XoriaAchievements.info(id)
+	var got := achievements != null and achievements.is_earned(id)
+	var secret: bool = info.hidden and not got
+	detail_badge.id = SECRET if secret else id
+	detail_badge.earned = got
+	if secret:
+		detail_title.text = "Secret"
+		detail_text.text = "A hidden one. You'll know it when you earn it."
+		return
+	detail_title.text = info.title
+	var text: String = info.text
+	if got:
+		text += " Earned."
+	elif int(info.goal) > 0 and achievements != null:
+		text += " %d of %d so far." % [achievements.progress(id), int(info.goal)]
+	detail_text.text = text
+
+
+func on_shown() -> void:
+	if _portrait:
+		show_tab(0)
+	if tiles.has(selected):
+		(tiles[selected] as Button).grab_focus()
+	else:
+		back_button.grab_focus()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if visible and event.pressed and event.keycode == KEY_ESCAPE:
+		back_pressed.emit()
+		get_viewport().set_input_as_handled()
+
+
+## A win rate bar: a soft track, filled by the share of games won.
+class RateBar:
+	extends Control
+
+	var share := 0.0:
+		set(v):
+			share = clampf(v, 0.0, 1.0)
+			queue_redraw()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 8)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := size.y * 0.5
+		var track := StyleBoxFlat.new()
+		track.bg_color = XoriaPalette.TRACK
+		track.set_corner_radius_all(int(r))
+		track.anti_aliasing = true
+		draw_style_box(track, Rect2(Vector2.ZERO, size))
+		if share > 0.0:
+			var fill := track.duplicate() as StyleBoxFlat
+			fill.bg_color = XoriaPalette.PRIMARY
+			draw_style_box(fill, Rect2(Vector2.ZERO, Vector2(maxf(size.y, size.x * share), size.y)))

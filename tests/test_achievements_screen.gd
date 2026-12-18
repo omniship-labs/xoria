@@ -1,0 +1,163 @@
+extends GutTest
+## The Achievements screen (issue #331): opened from the title, a badge per
+## achievement with the hidden one kept secret, win rates, and on a phone two
+## tabs that fit a small screen with no scrolling.
+
+const R = preload("res://core/rules.gd")
+const MAIN := preload("res://game/main.tscn")
+const PATH := "user://test_achievements_screen.json"
+const BOARD := "user://test_achievements_screen_scores.json"
+const SETTINGS := "user://test_achievements_screen.cfg"
+
+
+func before_each() -> void:
+	_clean()
+
+
+func after_all() -> void:
+	_clean()
+
+
+func _clean() -> void:
+	for p in [PATH, BOARD, SETTINGS]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+
+
+func _over(winner: int, cross_lands: Array = [], ring_lands: Array = []) -> XoriaBoard:
+	var b := XoriaBoard.new_game()
+	for land in cross_lands:
+		b.land_owner[land] = R.CROSS
+	for land in ring_lands:
+		b.land_owner[land] = R.RING
+	b.winner = winner
+	b.moves.resize(40)
+	return b
+
+
+## Some achievements earned: First win, Beat Casual, three lands, two friends.
+func _some() -> XoriaAchievements:
+	var a := XoriaAchievements.load_from(PATH)
+	a.record_game(XoriaScoreboard.computer_key(XoriaComputerLevels.Level.CASUAL), _over(R.CROSS, [0, 1, 2], [3]), R.CROSS)
+	a.record_game(XoriaScoreboard.friend_key("aaaa0000aaaa0000"), _over(R.RING, [], [0]), R.CROSS, true)
+	a.record_game(XoriaScoreboard.friend_key("bbbb1111bbbb1111"), _over(R.TIED), R.CROSS)
+	return a
+
+
+func _screen(size: Vector2, portrait: bool) -> XoriaAchievementsScreen:
+	var host := Control.new()
+	host.size = size
+	host.theme = XoriaUI.theme()
+	add_child_autofree(host)
+	var s := XoriaAchievementsScreen.new()
+	host.add_child(s)
+	s.set_portrait(portrait)
+	return s
+
+
+func test_the_title_opens_it_and_back_returns() -> void:
+	var main: Node = MAIN.instantiate()
+	main.ask_name = false # first-open name screen has its own tests
+	main.ask_rules = false # How to play before a first game has its own tests
+	main.settings_path = SETTINGS
+	main.scoreboard_path = BOARD
+	main.achievements_path = PATH
+	add_child_autofree(main)
+	main.rig.flights_enabled = false
+	main.screens.title.achievements_button.pressed.emit()
+	assert_eq(main.screens.current, main.screens.achievements)
+	assert_eq(main.screens.achievements.achievements, main.achievements)
+	main.screens.achievements.back_button.pressed.emit()
+	assert_eq(main.screens.current, main.screens.title)
+
+
+func test_a_badge_per_achievement_with_earned_ones_marked() -> void:
+	var s := _screen(Vector2(1280, 720), false)
+	s.show_achievements(_some())
+	assert_eq(s.tiles.size(), XoriaAchievements.LIST.size())
+	var first: XoriaAchievementBadge = s.tiles["first_win"].get_meta("badge")
+	assert_true(first.earned)
+	assert_false((s.tiles["beat_expert"].get_meta("badge") as XoriaAchievementBadge).earned)
+	assert_eq(s.count_label.text, "3 of 11 earned", "First win, Beat Casual, Nobody's land")
+	assert_eq(s.tiles["every_land"].get_meta("progress").text, "3 of 9")
+	assert_eq(s.tiles["ten_friends"].get_meta("progress").text, "2 of 10")
+	assert_eq(s.tiles["first_win"].accessibility_name, "First win, earned")
+	assert_eq(s.tiles["every_land"].accessibility_name, "All nine lands, not yet, 3 of 9")
+
+
+func test_humble_pie_is_a_secret_until_earned() -> void:
+	var s := _screen(Vector2(1280, 720), false)
+	var a := _some()
+	s.show_achievements(a)
+	var tile: Button = s.tiles["humble_pie"]
+	assert_eq(tile.get_meta("title").text, "Secret")
+	assert_eq((tile.get_meta("badge") as XoriaAchievementBadge).id, XoriaAchievementsScreen.SECRET)
+	tile.button_pressed = true
+	assert_eq(s.detail_title.text, "Secret")
+	assert_false("Beginner" in s.detail_text.text, "the description gives nothing away")
+	a.record_game(XoriaScoreboard.computer_key(XoriaComputerLevels.Level.BEGINNER), _over(R.RING), R.CROSS)
+	s.show_achievements(a)
+	assert_eq(tile.get_meta("title").text, "Humble pie")
+	assert_eq(s.detail_title.text, "Humble pie")
+	assert_eq(s.count_label.text, "4 of 12 earned", "once found it counts")
+
+
+func test_tapping_a_badge_describes_it() -> void:
+	var s := _screen(Vector2(1280, 720), false)
+	s.show_achievements(_some())
+	assert_eq(s.detail_title.text, "First win", "the first one is described to start")
+	s.tiles["every_land"].button_pressed = true
+	assert_eq(s.detail_title.text, "All nine lands")
+	assert_eq(s.detail_text.text, "Win each of the nine lands at least once. 3 of 9 so far.")
+	s.tiles["beat_casual"].button_pressed = true
+	assert_true(s.detail_text.text.ends_with("Earned."))
+
+
+func test_win_rates_for_friends_and_each_level() -> void:
+	var s := _screen(Vector2(1280, 720), false)
+	s.show_achievements(_some())
+	assert_eq(s.rate_rows["friends"].of.text, "0 of 2 won")
+	assert_eq(s.rate_rows["friends"].pct.text, "0%")
+	assert_eq(s.rate_rows["casual"].pct.text, "100%")
+	assert_eq(s.rate_rows["casual"].of.text, "1 of 1 won")
+	assert_eq(s.rate_rows["expert"].of.text, "No games yet")
+	assert_eq(s.rate_rows["expert"].pct.text, "")
+	s.show_achievements(null)
+	assert_eq(s.count_label.text, "0 of 11 earned", "a fresh device")
+
+
+func test_wide_screens_show_both_cards_phones_show_tabs() -> void:
+	var wide := _screen(Vector2(1280, 720), false)
+	wide.show_achievements(_some())
+	assert_false(wide.tabs[0].get_parent().get_parent().visible, "no tabs on a wide screen")
+	assert_true(wide.tiles["first_win"].is_visible_in_tree())
+	assert_true(wide.rate_rows["casual"].bar.is_visible_in_tree())
+	var phone := _screen(Vector2(390, 700), true)
+	phone.show_achievements(_some())
+	phone.on_shown()
+	assert_true(phone.tiles["first_win"].is_visible_in_tree())
+	assert_false(phone.rate_rows["casual"].bar.is_visible_in_tree())
+	phone.tabs[1].pressed.emit()
+	phone.tabs[1].button_pressed = true
+	phone.show_tab(1)
+	assert_false(phone.tiles["first_win"].is_visible_in_tree())
+	assert_true(phone.rate_rows["casual"].bar.is_visible_in_tree())
+
+
+func test_each_phone_tab_fits_a_small_phone_without_scrolling() -> void:
+	var phone := _screen(Vector2(390, 694), true)
+	phone.show_achievements(_some())
+	for tab in [0, 1]:
+		phone.show_tab(tab)
+		await wait_process_frames(3)
+		var lowest := 0.0
+		for c in [phone.detail_text, phone.rate_rows["mirrow"].bar]:
+			if c.is_visible_in_tree():
+				lowest = maxf(lowest, c.get_global_rect().end.y)
+		assert_gt(lowest, 0.0)
+		assert_lte(lowest, 694.0, "tab %d ends inside the screen" % tab)
+		for id in phone.tiles:
+			var t: Control = phone.tiles[id]
+			if t.is_visible_in_tree():
+				assert_gte(t.size.y, 44.0, "touch targets stay 44 px")
+				assert_gte(t.size.x, 44.0)
