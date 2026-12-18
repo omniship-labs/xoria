@@ -126,7 +126,7 @@ Online play is one more transport behind the nearby play interface, so the lobby
 - **Why not WebRTC:** a move every few seconds gains nothing from a direct link, WebRTC still needs a relay for signalling and a TURN relay for blocked networks, and Godot builds it in only on the web. It stays an option for live voice or a real-time mode later.
 - **Free plan headroom:** roughly 10,000 games a day. Past it, Workers Paid is 5 US dollars a month with a spending limit.
 
-**Game Center and Google Play Games** sit on top and never carry a game. Game Center through GodotApplePlugins (MIT, GDExtension, iOS 17 and up): quiet sign-in, the player's name as a suggestion, Invite from Game Center (the devices swap a relay code over Game Center, then play over the relay), achievements and leaderboards. Google Play Games through the Google Play Games Services plugin for Godot (MIT, Play Games v2): sign-in, achievements and leaderboards; it has no multiplayer, so Android invites go through the share sheet. Store ids stay on the device and are never sent to the relay.
+**Game Center and Google Play Games** sit on top and never carry a game. Game Center through the GameCenterKit add-on (MIT, iOS 14 and up, fetched by CI with a pinned checksum): quiet sign-in, the player's name as a suggestion, achievements and leaderboards. It has no friends or invites, so invites go through relay codes and share links. Google Play Games through the Google Play Games Services plugin for Godot (MIT, Play Games v2): sign-in, achievements and leaderboards; it has no multiplayer, so Android invites go through the share sheet. Store ids stay on the device and are never sent to the relay.
 
 ## Saves and settings
 
