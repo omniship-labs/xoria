@@ -115,6 +115,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 17 Dec | Small screens and accessibility: every menu fits a small phone (390 by 700 points) without scrolling, with a compact layout of its own where the wide one would not fit (New game's rules on a sheet, Settings as a list of sections that open one at a time). Settings gains an Accessibility section with Text size and High contrast; every control has a screen reader name and touch targets are at least 44 points |
 | 18 Dec | Phones held sideways get a layout of their own instead of the desktop one at half size: the wide layouts on a short base about 480 points tall, so text keeps about its upright size, with New game, Settings, How to play and Paused pulled in so nothing scrolls. The website on a phone follows the same rules, using the browser's pixel ratio |
 | 17 Dec | The achievement list in Feature specs 13b and the Achievements screen and toast boards on the canvas are approved as drawn. Achievements open from a button on the title; on phones the screen is two tabs so nothing scrolls |
+| 18 Dec | Casual is easier for new players: it looks one or two moves ahead and plays about three moves in ten hastily. The computer levels get cloud names: Wisp (Beginner), Mist (Casual), Nimbus (Strong) and Thunderhead (Expert, shown as Impossible); names only, looks later |
 
 ## Open questions
 
