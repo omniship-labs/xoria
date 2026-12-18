@@ -226,3 +226,73 @@ func test_a_switch_flips_from_the_keyboard() -> void:
 	sw.disabled = true
 	sw._gui_input(ev)
 	assert_true(sw.on, "a disabled switch stays put")
+
+
+## Every level's name (Thunderhead is the longest) sits inside its own card,
+## so no name runs into the next card, at normal and at the largest text.
+func _assert_level_names_fit(ng: XoriaNewGameScreen) -> void:
+	var cards: Array[Rect2] = []
+	for card in ng.level_cards:
+		var head: Label = card.get_meta("head")
+		var r := card.get_global_rect()
+		var text_w := head.get_minimum_size().x
+		assert_lte(text_w, r.size.x - 4.0, "%s fits its card" % head.text)
+		cards.append(r)
+	for i in cards.size():
+		for j in range(i + 1, cards.size()):
+			assert_false(cards[i].grow(-0.5).intersects(cards[j].grow(-0.5)),
+				"cards %d and %d do not overlap" % [i, j])
+
+
+func test_long_level_names_fit_a_small_phone() -> void:
+	var ng := XoriaNewGameScreen.new()
+	_host(ng)
+	ng.set_portrait(true)
+	ng.set_vs_computer(true)
+	await wait_process_frames(3)
+	_assert_level_names_fit(ng)
+	var y := ng.level_cards[0].get_global_rect().position.y
+	for card in ng.level_cards:
+		assert_almost_eq(card.get_global_rect().position.y, y, 0.5, "all five in one row")
+	assert_true(_fits_across(ng), "nothing pokes out at the side")
+
+
+func test_long_level_names_fit_with_larger_text() -> void:
+	# Larger text draws the whole UI bigger by shrinking its base size.
+	XoriaUI.text_scale = 1.3
+	var ng := XoriaNewGameScreen.new()
+	var host := _host(ng)
+	host.size = (SMALL / 1.3).round()
+	ng.set_portrait(true)
+	ng.set_vs_computer(true)
+	ng.fit_text()
+	await wait_process_frames(3)
+	_assert_level_names_fit(ng)
+	assert_lte(_widest(ng), host.size.x + 1.0, "nothing pokes out at the side")
+	XoriaUI.text_scale = 1.0
+
+
+
+## Achievements on a small phone with the largest text: the title clears the
+## Back button, the two tabs fit across, and no tile breaks a long name such
+## as Stormbreaker in the middle of the word.
+func test_achievements_fit_a_small_phone_with_larger_text() -> void:
+	XoriaUI.text_scale = 1.3
+	var screen := XoriaAchievementsScreen.new()
+	var host := _host(screen)
+	host.size = (SMALL / 1.3).round()
+	screen.set_portrait(true)
+	screen.show_achievements(XoriaAchievements.new())
+	await wait_process_frames(3)
+	var title := screen._title
+	var text_w := title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, title.get_theme_font_size("font_size")).x
+	var title_left := title.get_global_rect().get_center().x - text_w * 0.5
+	assert_gt(title_left, screen.back_button.get_global_rect().end.x, "the title clears Back")
+	assert_gte(title.get_theme_font_size("font_size"), 24, "display type stays 24 or above")
+	assert_lte(_widest(screen), host.size.x + 1.0, "nothing pokes out at the side")
+	for id in screen.tiles:
+		var t: Label = screen.tiles[id].get_meta("title")
+		var words := t.text.split(" ", false).size()
+		assert_lte(t.get_line_count(), words, "%s keeps its words whole" % t.text)
+	XoriaUI.text_scale = 1.0

@@ -304,4 +304,4 @@ class _Dot:
 	var colour := Color.WHITE
 
 	func _draw() -> void:
-		draw_circle(size * 0.5, minf(size.x, size.y) * 0.5, colour)
+		XoriaCrisp.circle(self, size * 0.5, minf(size.x, size.y) * 0.5, colour)

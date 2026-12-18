@@ -37,7 +37,7 @@ func _draw() -> void:
 			# Not yet known which mark: a dotted ring, as before a coin toss.
 			for i in 8:
 				var a := TAU * i / 8.0
-				draw_circle(c + Vector2(cos(a), sin(a)) * s * 0.34, maxf(1.0, s * 0.07), colour)
+				XoriaCrisp.circle(self, c + Vector2(cos(a), sin(a)) * s * 0.34, maxf(1.0, s * 0.07), colour)
 		_:
 			_draw_glyph(c, s * 0.42 if s > 30 else s * 0.5)
 
@@ -47,11 +47,9 @@ static func draw_mark(ci: CanvasItem, c: Vector2, r: float, cross: bool, col: Co
 	if cross:
 		var d := r * 0.78
 		for pair in [[c - Vector2(d, d), c + Vector2(d, d)], [c + Vector2(-d, d), c + Vector2(d, -d)]]:
-			ci.draw_line(pair[0], pair[1], col, w, true)
-			ci.draw_circle(pair[0], w * 0.5, col)
-			ci.draw_circle(pair[1], w * 0.5, col)
+			XoriaCrisp.cap_line(ci, pair[0], pair[1], col, w)
 	else:
-		ci.draw_arc(c, r * 0.8, 0.0, TAU, 40, col, w, true)
+		XoriaCrisp.arc(ci, c, r * 0.8, 0.0, TAU, 40, col, w)
 
 
 func _draw_glyph(c: Vector2, r: float) -> void:
@@ -60,12 +58,12 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 	r *= 0.55
 	match kind:
 		GEAR:
-			draw_arc(c, r * 0.62, 0.0, TAU, 32, col, w, true)
+			XoriaCrisp.arc(self, c, r * 0.62, 0.0, TAU, 32, col, w)
 			for i in 8:
 				var a := TAU * i / 8.0
 				var dir := Vector2(cos(a), sin(a))
-				draw_line(c + dir * r * 0.75, c + dir * r * 1.12, col, w * 1.2, true)
-			draw_circle(c, r * 0.22, col)
+				XoriaCrisp.line(self, c + dir * r * 0.75, c + dir * r * 1.12, col, w * 1.2)
+			XoriaCrisp.circle(self, c, r * 0.22, col)
 		MENU:
 			for y in [-0.6, 0.0, 0.6]:
 				_cap_line(c + Vector2(-r, y * r), c + Vector2(r, y * r), col, w)
@@ -75,16 +73,16 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			_cap_line(c + Vector2(-r * 0.9, 0), c + Vector2(-r * 0.2, r * 0.7), col, w)
 		ZOOM_OUT:
 			var lens := c + Vector2(-r * 0.2, -r * 0.2)
-			draw_arc(lens, r * 0.7, 0.0, TAU, 32, col, w, true)
+			XoriaCrisp.arc(self, lens, r * 0.7, 0.0, TAU, 32, col, w)
 			_cap_line(lens + Vector2(r * 0.5, r * 0.5), c + Vector2(r, r), col, w * 1.2)
 			_cap_line(lens - Vector2(r * 0.35, 0), lens + Vector2(r * 0.35, 0), col, w)
 		TARGET:
-			draw_arc(c, r * 0.62, 0.0, TAU, 32, col, w, true)
-			draw_circle(c, r * 0.16, col)
+			XoriaCrisp.arc(self, c, r * 0.62, 0.0, TAU, 32, col, w)
+			XoriaCrisp.circle(self, c, r * 0.16, col)
 			for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				_cap_line(c + dir * r * 0.75, c + dir * r * 1.1, col, w)
 		UNDO:
-			draw_arc(c + Vector2(0, r * 0.1), r * 0.75, PI * 1.05, PI * 2.25, 24, col, w, true)
+			XoriaCrisp.arc(self, c + Vector2(0, r * 0.1), r * 0.75, PI * 1.05, PI * 2.25, 24, col, w)
 			var tip := c + Vector2(-r * 0.74, -r * 0.05)
 			_cap_line(tip, tip + Vector2(-r * 0.05, -r * 0.6), col, w)
 			_cap_line(tip, tip + Vector2(r * 0.55, -r * 0.2), col, w)
@@ -101,7 +99,7 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				draw_style_box(tile, Rect2(c + q * r * 0.6 - Vector2.ONE * side * 0.5, Vector2.ONE * side))
 		LIST:
 			for y in [-0.6, 0.0, 0.6]:
-				draw_circle(c + Vector2(-r * 0.85, y * r), w * 0.6, col)
+				XoriaCrisp.circle(self, c + Vector2(-r * 0.85, y * r), w * 0.6, col)
 				_cap_line(c + Vector2(-r * 0.4, y * r), c + Vector2(r, y * r), col, w)
 		CAMERA:
 			# A camera body with a raised top and a round lens.
@@ -109,21 +107,21 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				c + Vector2(-r * 0.25, -r * 0.75), c + Vector2(r * 0.25, -r * 0.75),
 				c + Vector2(r * 0.42, -r * 0.45), c + Vector2(r, -r * 0.45),
 				c + Vector2(r, r * 0.75), c + Vector2(-r, r * 0.75), c + Vector2(-r, -r * 0.45)]
-			draw_polyline(PackedVector2Array(body), col, w, true)
-			draw_arc(c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w, true)
+			XoriaCrisp.polyline(self, PackedVector2Array(body), col, w)
+			XoriaCrisp.arc(self, c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w)
 		GLOBE:
 			# A globe: playing online.
-			draw_arc(c, r, 0.0, TAU, 40, col, w * 0.8, true)
+			XoriaCrisp.arc(self, c, r, 0.0, TAU, 40, col, w * 0.8)
 			_cap_line(c + Vector2(-r, 0), c + Vector2(r, 0), col, w * 0.7)
 			var lon := PackedVector2Array()
 			for i in 25:
 				var a := -PI * 0.5 + PI * i / 24.0
 				lon.append(c + Vector2(cos(a) * r * 0.45, sin(a) * r))
-			draw_polyline(lon, col, w * 0.7, true)
+			XoriaCrisp.polyline(self, lon, col, w * 0.7)
 			var lon2 := PackedVector2Array()
 			for p in lon:
 				lon2.append(Vector2(2.0 * c.x - p.x, p.y))
-			draw_polyline(lon2, col, w * 0.7, true)
+			XoriaCrisp.polyline(self, lon2, col, w * 0.7)
 		DEVICE:
 			# A phone standing up: one device, taking turns (Offline).
 			var box := StyleBoxFlat.new()
@@ -139,9 +137,9 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			_cap_line(c + Vector2(0, r * 0.35), c + Vector2(0, -r), col, w)
 			_cap_line(c + Vector2(0, -r), c + Vector2(-r * 0.45, -r * 0.55), col, w)
 			_cap_line(c + Vector2(0, -r), c + Vector2(r * 0.45, -r * 0.55), col, w)
-			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.4, -r * 0.1), c + Vector2(-r * 0.85, -r * 0.1),
+			XoriaCrisp.polyline(self, PackedVector2Array([c + Vector2(-r * 0.4, -r * 0.1), c + Vector2(-r * 0.85, -r * 0.1),
 				c + Vector2(-r * 0.85, r), c + Vector2(r * 0.85, r), c + Vector2(r * 0.85, -r * 0.1),
-				c + Vector2(r * 0.4, -r * 0.1)]), col, w, true)
+				c + Vector2(r * 0.4, -r * 0.1)]), col, w)
 		COPY:
 			# Two overlapping sheets.
 			var back := StyleBoxFlat.new()
@@ -154,9 +152,9 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			draw_style_box(back, Rect2(c + Vector2(-r * 0.3, -r * 0.3), Vector2.ONE * r * 1.3))
 		TROPHY:
 			# A cup on a stem: Achievements.
-			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, -r * 0.85), c + Vector2(r * 0.7, -r * 0.85),
+			XoriaCrisp.polyline(self, PackedVector2Array([c + Vector2(-r * 0.7, -r * 0.85), c + Vector2(r * 0.7, -r * 0.85),
 				c + Vector2(r * 0.55, -r * 0.1), c + Vector2(0, r * 0.2), c + Vector2(-r * 0.55, -r * 0.1),
-				c + Vector2(-r * 0.7, -r * 0.85)]), col, w, true)
+				c + Vector2(-r * 0.7, -r * 0.85)]), col, w)
 			_cap_line(c + Vector2(0, r * 0.2), c + Vector2(0, r * 0.7), col, w)
 			_cap_line(c + Vector2(-r * 0.45, r * 0.85), c + Vector2(r * 0.45, r * 0.85), col, w)
 		SHUFFLE:
@@ -169,6 +167,4 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 
 
 func _cap_line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
-	draw_line(a, b, col, w, true)
-	draw_circle(a, w * 0.5, col)
-	draw_circle(b, w * 0.5, col)
+	XoriaCrisp.cap_line(self, a, b, col, w)
