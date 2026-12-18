@@ -20,7 +20,26 @@ func test_desktop_and_web_keep_the_old_rule() -> void:
 
 func test_phones_keep_the_phone_layouts() -> void:
 	assert_eq(F.pick(Vector2(1179, 2556), PHONE), {"portrait": true, "base": Vector2i(390, 700)})
-	assert_eq(F.pick(Vector2(2556, 1179), PHONE), {"portrait": false, "base": Vector2i(1280, 720)})
+	var side := F.pick(Vector2(2556, 1179), PHONE)
+	assert_false(side.portrait, "held sideways: the wide layouts")
+	assert_true(side.get("short", false), "on a short base, so text keeps its size")
+
+
+func test_a_phone_held_sideways_keeps_its_text_size() -> void:
+	# iPhone 15 sideways: 852 x 393 points.
+	var side := F.pick(Vector2(2556, 1179), PHONE)
+	var dp_per_base: float = 1179.0 * PHONE / side.base.y
+	assert_between(dp_per_base, 0.75, 0.85, "about the upright size (0.56 on the desktop base)")
+	assert_almost_eq(float(side.base.x) / side.base.y, 2556.0 / 1179.0, 0.01, "the screen's own shape")
+	# iPhone SE sideways, 667 x 375 points: the shortest, still 480 tall.
+	var se := F.pick(Vector2(1334, 750), 0.5)
+	assert_eq(se.base.y, 480)
+	assert_eq(se.base.x, 854)
+
+
+func test_desktop_windows_never_go_short() -> void:
+	assert_false(F.pick(Vector2(852, 393), 0.0).get("short", false), "no density: the old rule")
+	assert_false(F.pick(Vector2(2360, 1640), IPAD).get("short", false), "tablets keep the wide layout")
 
 
 func test_tablet_portrait_is_not_blown_up() -> void:

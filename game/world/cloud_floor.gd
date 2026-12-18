@@ -2,12 +2,12 @@ class_name XoriaCloudFloor
 extends MeshInstance3D
 ## A flat, mottled sheet of cloud under the island, where the volumetric cloud
 ## sea used to be: one quad with one small noise texture, so it costs almost
-## nothing. It hides the feet of the mountains and gives the island something
-## to float over. The cloud sea can come back later in its place.
+## nothing. It gives the island something to float over. The cloud sea can
+## come back later in its place.
 
-## Where the sheet lies: under the island's point, over the mountains' feet.
+## Where the sheet lies: under the island's point.
 const HEIGHT := -30.0
-## How far it reaches, past the farthest mountain.
+## How far it reaches, out to the horizon.
 const REACH := 700.0
 
 var mat := StandardMaterial3D.new()

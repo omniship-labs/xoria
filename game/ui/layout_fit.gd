@@ -5,12 +5,15 @@ extends RefCounted
 ## window, so phones, foldables and tablets each get readable text and the
 ## layout that suits their shape.
 ##
-## Web and desktop keep one rule: portrait when the window is clearly taller
-## than wide, on a 390 by 700 base; otherwise wide on 1280 by 720.
+## Desktop browsers and desktop apps keep one rule: portrait when the window
+## is clearly taller than wide, on a 390 by 700 base; otherwise wide on 1280
+## by 720.
 ##
-## Phone and tablet apps also know the screen's density, so they can tell a
-## big screen (tablet, opened foldable: shortest side 600 dp or more) from a
-## phone. A big screen goes portrait as soon as it is taller than wide, and its
+## Phone and tablet apps, and the website on a phone or tablet, also know the
+## screen's density. A phone held sideways gets the short layout: the wide
+## layouts on a base about 480 pixels tall, so text keeps its upright size.
+## Density also tells a big screen (tablet, opened foldable: shortest side
+## 600 dp or more) from a phone. A big screen goes portrait as soon as it is taller than wide, and its
 ## base grows with the screen so the UI is not blown up to phone size: about
 ## 1.2 dp per base pixel in portrait, and 1 dp in wide, with the wide base
 ## between 960 and 1280 pixels across. Folding or unfolding a phone changes
@@ -33,13 +36,29 @@ static func pick(win: Vector2, dp_per_px: float) -> Dictionary:
 	var big := dp_per_px > 0.0 and minf(win_dp.x, win_dp.y) >= BIG_SCREEN_DP
 	if not big:
 		var tall := win.x < win.y * 0.8
-		return {"portrait": tall, "base": PHONE_PORTRAIT if tall else WIDE}
+		if tall or dp_per_px <= 0.0:
+			return {"portrait": tall, "base": PHONE_PORTRAIT if tall else WIDE}
+		return {"portrait": false, "short": true, "base": short_base(win_dp)}
 	if win.x < win.y:
 		var w := clampf(win_dp.x / 1.2, float(PHONE_PORTRAIT.x), 720.0)
 		var h := w * float(PHONE_PORTRAIT.y) / float(PHONE_PORTRAIT.x)
 		return {"portrait": true, "base": Vector2i(roundi(w), roundi(h))}
 	var wide_w := clampf(win_dp.x, 960.0, float(WIDE.x))
 	return {"portrait": false, "base": Vector2i(roundi(wide_w), WIDE.y)}
+
+
+## Base for a phone held sideways: the wide layouts on a short base, so text
+## and buttons keep about their upright size instead of shrinking to half.
+## SHORT_DP_PER_BASE dp per base pixel, height clamped to SHORT_HEIGHT: at
+## least 480, so every menu fits the shortest phones (an iPhone SE sideways is
+## 375 dp tall), where the UI draws a little smaller.
+const SHORT_DP_PER_BASE := 0.82
+const SHORT_HEIGHT := Vector2(480.0, 540.0)
+
+
+static func short_base(win_dp: Vector2) -> Vector2i:
+	var h := clampf(win_dp.y / SHORT_DP_PER_BASE, SHORT_HEIGHT.x, SHORT_HEIGHT.y)
+	return Vector2i(roundi(h * win_dp.x / win_dp.y), roundi(h))
 
 
 ## dp per pixel for this device: known in the phone and tablet apps, 0
@@ -49,6 +68,11 @@ static func device_dp_per_px() -> float:
 		if arg.begins_with("--density="):
 			var dpi := arg.trim_prefix("--density=").to_float()
 			return 160.0 / dpi if dpi > 0.0 else 0.0
+	# The website on a phone or tablet: the browser's pixel ratio gives CSS
+	# pixels, which are the phone's dp. Desktop browsers keep the old rule.
+	if OS.has_feature("web_ios") or OS.has_feature("web_android"):
+		var ratio := DisplayServer.screen_get_scale()
+		return 1.0 / ratio if ratio > 0.0 else 0.0
 	if not OS.has_feature("mobile"):
 		return 0.0
 	# iOS: Apple's points are its dp, and the screen scale is always right,
