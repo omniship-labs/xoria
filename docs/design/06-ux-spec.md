@@ -17,7 +17,7 @@ Every screen, what it holds, how players move between them, and the states each 
 | A friend nearby | Friends nearby by name with Play; Your games with Continue or Away; Can't find them? | Phone: a friend nearby; A friend nearby: tap, play |
 | A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
 | Can't find them? | Your code and QR code; their code and Scan | Phone: can't find them? |
-| A friend far away | Send an invite (the share sheet), Invite from Game Center on iPhone and iPad, Have a code?, Your games (with a row for an invite still waiting) | Phone: a friend far away |
+| A friend far away | Send an invite (the share sheet), Have a code?, Your games (with a row for an invite still waiting) | Phone: a friend far away |
 | Invite sent | The 6-letter code to read out, Send again, Copy link, Wait here; the game starts by itself when the friend joins | Phone: invite sent, waiting |
 | Have a code? | Six letter boxes for a far-away friend's code, Join; kept above the phone's keyboard | Phone: have a code? |
 | Achievements | Each achievement, earned or still to earn (hidden ones stay hidden), and win rates against friends and each computer level | To draw: Achievements |
