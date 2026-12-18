@@ -161,6 +161,22 @@ func join_code(code: String) -> bool:
 	return true
 
 
+## A far-away friend's code (Have a code?, or their invite link): opens it
+## through the relay and asks the friend to play once they answer. Returns
+## false for a code that can't be used.
+func join_far(code: String) -> bool:
+	if not transport.join_far(code):
+		return false
+	_ask_on_code = true
+	return true
+
+
+## This device's code for friends far away, or "" with no far link. The same
+## code until a friend arrives in it.
+func far_code() -> String:
+	return transport.far_code()
+
+
 ## Sends a game played on this device to a friend far away (Send to a friend
 ## far away): returns the code to share (or "" when this device has no far
 ## link). The first friend who joins by that code gets the game as an invite
@@ -379,6 +395,23 @@ func _on_message(id: String, msg: Dictionary) -> void:
 		m.accept()
 		_set_current(m)
 		friend_back.emit(game_id)
+		return
+	# Both sides asked each other for a new game at once (one opened the
+	# other's code while the other was sending a game over): play one game.
+	# The invite that carries moves wins, so a game sent far away goes on;
+	# otherwise the lower player id's.
+	if not _send.is_empty() and not games.has(game_id) and transport.known_peers().has(id) \
+			and (msg["record"] as Dictionary).is_empty():
+		return # a game is waiting to be sent: it goes to them as soon as they are found
+	if outgoing and outgoing.friend_id == id and not games.has(game_id):
+		var theirs := ((msg["record"] as Dictionary).get("moves", []) as Array).size()
+		var mine := outgoing.record.move_count()
+		if mine > theirs or (mine == theirs and player_id < id):
+			return # they take this side's invite
+		outgoing.close()
+		outgoing = null
+		pending[game_id] = [id, msg]
+		accept(game_id)
 		return
 	pending[game_id] = [id, msg]
 	invited.emit(game_id, name_of(id) if is_near(id) else games.friend_name(game_id))

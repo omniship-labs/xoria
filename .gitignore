@@ -9,3 +9,6 @@ xoria-web.zip
 # OS
 .DS_Store
 .mcp/
+
+# Python caches
+__pycache__/

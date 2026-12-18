@@ -15,6 +15,10 @@ signal photo_taken(path: String, ok: bool)
 ## UI pixels.
 const GAME_OVER_PANEL_PX := 272.0
 const GAME_OVER_HEADLINE_PX := 230.0
+## Where an achievement toast sits on Game over: just under the headline, wide
+## screens and phone portrait.
+const GAME_OVER_TOAST_PX := 214.0
+const GAME_OVER_TOAST_PORTRAIT_PX := 190.0
 
 const R = preload("res://core/rules.gd")
 
@@ -46,6 +50,9 @@ var ask_rules := true
 ## How this device reaches friends close by (play mode 4): the same Wi-Fi in
 ## the apps, nothing yet in a browser. Tests put a fake link here before _ready.
 var transport: XoriaTransport
+## How this device reaches friends far away: the relay. Tests put a relay with
+## a fake socket here before _ready (with a fake near link in transport).
+var far_transport: XoriaTransport
 ## Where nearby games in progress are kept (tests point it elsewhere).
 var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 ## Friends close by, invites and saved nearby games.
@@ -85,6 +92,7 @@ func _ready() -> void:
 			apply_theme())
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
 	achievements = XoriaAchievements.load_from(achievements_path)
+	achievements.unlocked.connect(screens.toast.push)
 	_setup_nearby()
 	settings.changed.connect(apply_settings)
 	apply_settings()
@@ -111,6 +119,7 @@ func _ready() -> void:
 	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.nearby_pressed.connect(open_nearby)
+	screens.new_game.far_pressed.connect(open_far)
 	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(start_from_new_game)
 	screens.menu.resume_pressed.connect(close_menu)
@@ -123,6 +132,11 @@ func _ready() -> void:
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
 	screens.game_over.menu_pressed.connect(show_title)
+	screens.game_over.play_far_pressed.connect(func() -> void:
+		show_title()
+		open_far()
+		send_far_invite())
+	screens.menu.send_far_pressed.connect(send_game_far)
 	screens.hud.undo_pressed.connect(undo)
 	screens.hud.swap_pressed.connect(func() -> void:
 		if not play_view.locked:
@@ -162,6 +176,7 @@ func _process(delta: float) -> void:
 			apply_theme()
 	lobby.poll()
 	_update_reconnect(delta)
+	_update_far_turn()
 	# Another screen opened over Explore (an invite, say): the drone lets go.
 	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
 		explore_controls.active = false
@@ -180,6 +195,7 @@ func apply_settings() -> void:
 	villagers.reduced_motion = settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
+	screens.toast.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
 	XoriaAudioLevels.apply(settings)
@@ -326,6 +342,7 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
+	_show_link_invite()
 
 
 ## Explore (play mode 3): from the title, the camera glides down to the
@@ -434,6 +451,8 @@ func start_from_new_game(first_seat: int) -> void:
 
 
 func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
+	# The chips take the top of the screen in play.
+	screens.toast.clear()
 	in_game = true
 	screens.in_game = true
 	screens.hide_all()
@@ -485,12 +504,15 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	var seat := -1 if winner == XoriaRules.TIED else session.seat_of(winner)
 	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
+	screens.toast.top_px = GAME_OVER_TOAST_PORTRAIT_PX if screens.portrait else GAME_OVER_TOAST_PX
 	var key := count_game(winner)
 	if key.is_empty():
 		screens.game_over.show_tally({})
 	else:
 		screens.game_over.show_tally(scoreboard.tally(key), screens.game_over.seat_names[0],
 			opponent_name())
+	screens.game_over.play_far_button.visible = far_transport != null \
+		and not session.is_nearby() and not session.is_vs_computer()
 	if session.is_nearby():
 		# A rematch asks the friend again, with a new coin toss.
 		screens.game_over.note_label.text = ""
@@ -565,6 +587,7 @@ func rematch() -> void:
 			ask_friend(friend_id)
 		return
 	screens.hide_all()
+	screens.toast.clear()
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	computer.new_game()
@@ -618,6 +641,11 @@ func _setup_nearby() -> void:
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
 		else:
 			transport = XoriaEnetTransport.new()
+		if far_transport == null:
+			far_transport = XoriaRelayTransport.new()
+	if far_transport != null and not transport is XoriaMultiTransport:
+		# Friends far away come through the relay; close by first when both work.
+		transport = XoriaMultiTransport.new(transport, far_transport)
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
 	game_center = XoriaGameCenter.create()
@@ -653,7 +681,8 @@ func _setup_nearby() -> void:
 		_refresh_nearby())
 	lobby.games_changed.connect(_refresh_nearby)
 	lobby.invited.connect(func(game_id: String, friend_name: String) -> void:
-		screens.invite.show_invite(game_id, friend_name, lobby.games.has(game_id)))
+		var from: String = lobby.pending.get(game_id, [""])[0]
+		screens.invite.show_invite(game_id, friend_name, lobby.games.has(game_id), is_far(from)))
 	lobby.invite_withdrawn.connect(func(game_id: String) -> void:
 		if screens.invite.game_id == game_id:
 			screens.invite.hide_invite())
@@ -671,8 +700,15 @@ func _setup_nearby() -> void:
 			_reconnect_left = RECONNECT_SECONDS
 			screens.reconnecting.visible = true)
 	lobby.friend_back.connect(func(_game_id: String) -> void: _stop_reconnecting())
-	screens.invite.play_pressed.connect(func(game_id: String) -> void: lobby.accept(game_id))
-	screens.invite.later_pressed.connect(func(game_id: String) -> void: lobby.later(game_id))
+	screens.invite.play_pressed.connect(func(game_id: String) -> void:
+		if game_id.begins_with(LINK_INVITE):
+			_join_from_link(game_id.trim_prefix(LINK_INVITE))
+		else:
+			lobby.accept(game_id))
+	screens.invite.later_pressed.connect(func(game_id: String) -> void:
+		if not game_id.begins_with(LINK_INVITE):
+			lobby.later(game_id))
+	_setup_far()
 	screens.friend_away.play_else_pressed.connect(show_title)
 	screens.friend_away.wait_pressed.connect(func() -> void: screens.hide_all())
 
@@ -725,6 +761,8 @@ func ask_friend(friend_id: String) -> void:
 
 
 func _refresh_nearby() -> void:
+	if screens.current in [screens.far, screens.far_sent, screens.far_code]:
+		_refresh_far()
 	if screens.current == screens.nearby:
 		screens.nearby.show_lobby(lobby)
 
@@ -776,3 +814,187 @@ func _leave_nearby() -> void:
 		session.set_local()
 	_stop_reconnecting()
 	_set_visible_nearby(false)
+
+
+# --- A friend far away (online play) --------------------------------------------
+
+## The code of the invite this player sent and is still waiting on, or "".
+var far_waiting := ""
+## Sends invite links: the share sheet, the browser's share, or a copy.
+var share := XoriaShare.new()
+
+
+func _setup_far() -> void:
+	var far := screens.far
+	far.back_pressed.connect(func() -> void:
+		_set_visible_nearby(false)
+		screens.show_screen(screens.new_game))
+	far.send_pressed.connect(send_far_invite)
+	far.waiting_pressed.connect(func() -> void: _show_far_sent(far_waiting))
+	far.have_code_pressed.connect(func() -> void: screens.show_screen(screens.far_code))
+	far.continue_pressed.connect(func(game_id: String) -> void:
+		if lobby.continue_game(game_id):
+			far.show_note("Asking %s…" % lobby.games.friend_name(game_id)))
+	screens.far_sent.back_pressed.connect(open_far)
+	screens.far_sent.wait_pressed.connect(func() -> void: pass)
+	screens.far_sent.send_again_pressed.connect(_share_invite)
+	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
+	screens.far_code.back_pressed.connect(open_far)
+	screens.far_code.join_pressed.connect(join_far)
+	lobby.invited.connect(_on_far_invited)
+	if far_transport is XoriaRelayTransport:
+		var relay := far_transport as XoriaRelayTransport
+		relay.code_failed.connect(func(_code: String) -> void:
+			screens.far_code.show_note("That code didn't work. Check the letters with your friend."))
+		relay.busy.connect(func() -> void:
+			far_waiting = ""
+			var line := "Try again in a little while. Your games are safe."
+			screens.far.show_note(line)
+			if screens.current == screens.far_sent:
+				open_far()
+				screens.far.show_note(line))
+
+
+## Opens A friend far away.
+func open_far() -> void:
+	_set_visible_nearby(true)
+	screens.far.show_note("" if far_transport else "Playing far away needs the app.")
+	screens.far.send_button.disabled = far_transport == null
+	screens.far.have_code_button.disabled = far_transport == null
+	screens.show_screen(screens.far)
+	_refresh_far()
+
+
+## Send an invite: makes (or keeps) this device's far code and shows it, and
+## the friend who opens it is asked to play by their own device.
+func send_far_invite() -> void:
+	lobby.toggles = settings.rule_toggles()
+	var code := lobby.far_code()
+	if code.is_empty():
+		screens.far.show_note("No internet right now. Try again in a little while.")
+		return
+	far_waiting = code
+	_show_far_sent(code)
+	_share_invite()
+
+
+func _show_far_sent(code: String) -> void:
+	if code.is_empty():
+		return
+	screens.far_sent.show_code(code)
+	screens.show_screen(screens.far_sent)
+
+
+## Sends the waiting invite's link with the share sheet (Copy link where there
+## is none).
+func _share_invite() -> void:
+	var link := XoriaInviteLink.make(far_waiting, settings.player_name)
+	if share.send(XoriaShare.invite_text(settings.player_name, far_waiting), link) == XoriaShare.Way.COPIED:
+		screens.far_sent.show_note("Link copied. Paste it to your friend.")
+
+
+## The link to send for the waiting invite, onto the clipboard.
+func _copy_invite() -> void:
+	var link := XoriaInviteLink.make(far_waiting, settings.player_name)
+	if link.is_empty():
+		return
+	DisplayServer.clipboard_set(link)
+	screens.far_sent.show_note("Link copied. Paste it to your friend.")
+
+
+## Have a code?, then Join: opens the friend's code and asks them to play.
+func join_far(code: String) -> void:
+	lobby.toggles = settings.rule_toggles()
+	if lobby.join_far(code):
+		screens.far_code.show_note("Joining…")
+	else:
+		screens.far_code.show_note("That code didn't work. Check the letters with your friend.")
+
+
+## The friend who opened this player's invite asks to play: that is the game
+## the invite was for, so it starts without a second tap while this player is
+## waiting for it. Anywhere else the usual banner asks.
+func _on_far_invited(game_id: String, _friend_name: String) -> void:
+	if far_waiting.is_empty() or lobby.games.has(game_id):
+		return
+	var friend_id: String = lobby.pending.get(game_id, [""])[0]
+	var relay := far_transport as XoriaRelayTransport
+	var room: XoriaRelayTransport.Room = relay.room_of(friend_id) if relay else null
+	if room == null or room.code != far_waiting:
+		return
+	far_waiting = ""
+	if screens.current in [screens.far, screens.far_sent]:
+		screens.invite.hide_invite()
+		lobby.accept(game_id)
+
+
+func _refresh_far() -> void:
+	screens.far.waiting_code = far_waiting
+	if screens.current == screens.far:
+		screens.far.show_lobby(lobby)
+
+
+## True when a friend is reached only through the relay (far away), not close by.
+func is_far(friend_id: String) -> bool:
+	if friend_id.is_empty() or not transport is XoriaMultiTransport:
+		return false
+	var multi := transport as XoriaMultiTransport
+	return not multi.on_link("near", friend_id) and lobby.transport.known_peers().has(friend_id)
+
+
+## Your friend's turn: one quiet line while a friend far away thinks, saying
+## the player can leave and come back.
+func _update_far_turn() -> void:
+	var text := ""
+	if in_game and screens.current == null and session.is_nearby() and session.is_friend_turn() \
+			and nearby_match and not lobby.away and not screens.reconnecting.visible \
+			and is_far(nearby_match.friend_id):
+		text = "%s's turn. Leave any time, the game waits." % session.friend_name
+	if (screens.far_turn.get_meta("label") as Label).text != text or screens.far_turn.visible != not text.is_empty():
+		screens.show_far_turn(text)
+
+
+## Send to a friend far away (Menu): the game on this device goes to the first
+## friend who opens the code, moves and all. This device keeps the mark that
+## just moved, so it is the friend's turn when they arrive.
+func send_game_far() -> void:
+	_set_visible_nearby(true)
+	var mine := XoriaRules.RING if session.board().to_move == XoriaRules.CROSS else XoriaRules.CROSS
+	var code := lobby.send_game_far(session.record, mine)
+	if code.is_empty():
+		screens.menu.subtitle.text = "No internet right now. Try again in a little while."
+		return
+	far_waiting = code
+	_show_far_sent(code)
+	_share_invite()
+
+
+## Banner ids for an invite that came in a link rather than from the relay.
+const LINK_INVITE := "link:"
+## The invite link this copy was opened with, read once: {"code", "from"}.
+var opened_link := {}
+var _link_read := false
+
+
+## Opened from a friend's invite link: once the player has a name, the title
+## shows the friend's banner, and Play joins their game.
+func _show_link_invite() -> void:
+	if not _link_read:
+		_link_read = true
+		if opened_link.is_empty():
+			opened_link = XoriaInviteLink.parse(XoriaInviteLink.opened_with())
+	var code: String = opened_link.get("code", "")
+	if code.is_empty() or far_transport == null:
+		return
+	var who: String = opened_link.get("from", "")
+	opened_link = {}
+	screens.invite.show_invite(LINK_INVITE + code, who if not who.is_empty() else "A friend far away",
+		false, true)
+
+
+func _join_from_link(code: String) -> void:
+	_set_visible_nearby(true)
+	lobby.toggles = settings.rule_toggles()
+	if not lobby.join_far(code):
+		open_far()
+		screens.far.show_note("That invite didn't work. Ask your friend for a new one.")

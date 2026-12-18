@@ -20,6 +20,10 @@ var play_button: Button
 var note_label: Label
 var _cards: Array[PanelContainer] = []
 var _col: VBoxContainer
+var _title: Label
+## The keyboard is up: only the code and the box stay, so nothing scrolls.
+var keyboard_open := false
+var _link := ""
 
 
 func _init() -> void:
@@ -38,9 +42,9 @@ func _init() -> void:
 	_col = VBoxContainer.new()
 	_col.add_theme_constant_override("separation", 14)
 	centre.add_child(_col)
-	var t := XoriaUI.title("Can't find them?", 36)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_col.add_child(t)
+	_title = XoriaUI.title("Can't find them?", 36)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_col.add_child(_title)
 
 	var mine := _card()
 	mine.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -98,7 +102,8 @@ func _card() -> VBoxContainer:
 ## the QR code for its link when there is one.
 func show_code(code: String, link: String = "") -> void:
 	qr.text = link
-	qr.visible = not link.is_empty()
+	_link = link
+	qr.visible = not link.is_empty() and not keyboard_open
 	code_label.text = " ".join(code.split("")) if not code.is_empty() else "–"
 	code_note.text = "Your code" if not code.is_empty() else "No code right now. Use theirs."
 
@@ -116,6 +121,16 @@ func _play() -> void:
 	if play_button.disabled:
 		return
 	play_pressed.emit(XoriaCodes.clean(their_code.text))
+
+
+## Keyboard up: hide the QR code, the title and the small note; the code and
+## the friend's box with Play remain, above the keyboard.
+func set_keyboard_open(on: bool) -> void:
+	keyboard_open = on
+	qr.visible = not _link.is_empty() and not on
+	_title.visible = not on
+	code_note.visible = not on
+	_col.add_theme_constant_override("separation", 8 if on else 14)
 
 
 func set_portrait(on: bool) -> void:

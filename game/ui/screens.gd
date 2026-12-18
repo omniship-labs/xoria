@@ -18,6 +18,12 @@ var first_open: XoriaNameScreen
 var nearby: XoriaNearbyScreen
 ## Can't find them?: codes.
 var cant_find: XoriaCantFindScreen
+## A friend far away: Send an invite, Have a code?, games with far friends.
+var far: XoriaFarScreen
+## Invite sent: the code to read out while waiting for the friend.
+var far_sent: XoriaFarSentScreen
+## Have a code?: a far-away friend's code.
+var far_code: XoriaFarCodeScreen
 ## The friend in the open game walked out of reach.
 var friend_away: XoriaFriendAwayScreen
 ## Explore: free flight with Back and the photo button.
@@ -26,8 +32,12 @@ var explore: XoriaExploreScreen
 var photo: XoriaPhotoScreen
 ## A friend wants to play: shown over any screen, and over the game.
 var invite: XoriaInviteBanner
+## An achievement just earned (issue #331): a toast at the top.
+var toast: XoriaAchievementToast
 ## A quiet line at the top while a friend's link drops for a moment.
 var reconnecting: Control
+## A quiet line above the play buttons while a friend far away takes their turn.
+var far_turn: Control
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
@@ -62,6 +72,9 @@ func _init() -> void:
 	nearby = XoriaNearbyScreen.new()
 	friend_away = XoriaFriendAwayScreen.new()
 	cant_find = XoriaCantFindScreen.new()
+	far = XoriaFarScreen.new()
+	far_sent = XoriaFarSentScreen.new()
+	far_code = XoriaFarCodeScreen.new()
 	explore = XoriaExploreScreen.new()
 	photo = XoriaPhotoScreen.new()
 	hud = XoriaHud.new()
@@ -72,8 +85,16 @@ func _init() -> void:
 		add_child(s)
 	invite = XoriaInviteBanner.new()
 	add_child(invite)
+	toast = XoriaAchievementToast.new()
+	add_child(toast)
 	reconnecting = _quiet_banner("Reconnecting…")
 	add_child(reconnecting)
+	far_turn = _quiet_banner("")
+	far_turn.add_theme_constant_override("margin_top", 0)
+	far_turn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	far_turn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	far_turn.add_theme_constant_override("margin_bottom", 84)
+	add_child(far_turn)
 	frame_meter = XoriaFrameMeter.new()
 	add_child(frame_meter)
 	rules.back_pressed.connect(_close_rules)
@@ -90,14 +111,22 @@ func _quiet_banner(text: String) -> Control:
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dock.add_child(pill)
-	pill.add_child(XoriaUI.label(text, 14, XoriaPalette.MUTED, 500))
+	var words := XoriaUI.label(text, 14, XoriaPalette.MUTED, 500)
+	pill.add_child(words)
+	dock.set_meta("label", words)
 	return dock
+
+
+## Shows the quiet far-away turn line with this text, or hides it ("").
+func show_far_turn(text: String) -> void:
+	(far_turn.get_meta("label") as Label).text = text
+	far_turn.visible = not text.is_empty()
 
 
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
 	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find,
-		explore, photo, achievements]
+		far, far_sent, far_code, explore, photo, achievements]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
@@ -115,6 +144,14 @@ var _dp_per_px := 0.0
 var safe_insets := Vector4.ZERO
 ## UI pixels kept free under the world, above a half-open fold (tabletop).
 var fold_world_bottom := 0.0
+## UI pixels the on-screen keyboard covers at the bottom (0 when it is down).
+## Screens end above it, and screens with text boxes get set_keyboard_open().
+var keyboard_inset := 0.0
+var _ui_scale := 1.0
+var _keyboard_px := -1
+var _has_virtual_keyboard := (
+	DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD)
+	and OS.has_feature("mobile"))
 ## How much bigger the interface draws (Settings, Text size): 1, 1.15 or 1.3.
 var text_scale := 1.0:
 	set(v):
@@ -136,6 +173,27 @@ func _ready() -> void:
 	_dp_per_px = XoriaLayoutFit.device_dp_per_px()
 	get_tree().root.size_changed.connect(_fit_to_window)
 	_fit_to_window()
+
+
+func _process(_delta: float) -> void:
+	# Desktop and web have no on-screen keyboard (asking logs an error).
+	if not _has_virtual_keyboard:
+		return
+	var px := DisplayServer.virtual_keyboard_get_height()
+	if px != _keyboard_px:
+		set_keyboard_height_px(px)
+
+
+## The keyboard is now px screen pixels tall (0 = hidden). The screens' room
+## ends above it and each screen that has a text box compacts itself, so the
+## box and its buttons stay in view without scrolling.
+func set_keyboard_height_px(px: int) -> void:
+	_keyboard_px = px
+	keyboard_inset = maxf(px / _ui_scale - safe_insets.w, 0.0) if px > 0 else 0.0
+	offset_bottom = -safe_insets.w - keyboard_inset
+	for s in all_screens():
+		if s.has_method("set_keyboard_open"):
+			s.set_keyboard_open(keyboard_inset > 0.0)
 
 
 func _fit_to_window() -> void:
@@ -175,7 +233,7 @@ func _fit_to_window() -> void:
 func set_portrait(tall: bool, is_short := false) -> void:
 	portrait = tall
 	short = is_short and not tall
-	for s in all_screens() + [hud, invite]:
+	for s in all_screens() + [hud, invite, toast]:
 		s.set_portrait(tall)
 		if s.has_method("set_short"):
 			s.set_short(short)
@@ -197,6 +255,7 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	px = Vector4(maxf(px.x, f.x), maxf(px.y, f.y), maxf(px.z, f.z), maxf(px.w, f.w))
 	var scale := XoriaLayoutFit.ui_scale(win, base)
 	safe_insets = px / scale
+	_ui_scale = scale
 	var bottom: float = folded.world_bottom / scale
 	if not is_equal_approx(bottom, fold_world_bottom):
 		fold_world_bottom = bottom
@@ -204,7 +263,7 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	offset_left = safe_insets.x
 	offset_top = safe_insets.y
 	offset_right = -safe_insets.z
-	offset_bottom = -safe_insets.w
+	offset_bottom = -safe_insets.w - keyboard_inset
 	# The wash reaches back out to the screen's edges.
 	_vignette.offset_left = -safe_insets.x
 	_vignette.offset_top = -safe_insets.y
