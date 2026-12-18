@@ -120,6 +120,9 @@ var fold_world_bottom := 0.0
 var keyboard_inset := 0.0
 var _ui_scale := 1.0
 var _keyboard_px := -1
+var _has_virtual_keyboard := (
+	DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD)
+	and OS.has_feature("mobile"))
 ## How much bigger the interface draws (Settings, Text size): 1, 1.15 or 1.3.
 var text_scale := 1.0:
 	set(v):
@@ -144,6 +147,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	# Desktop and web have no on-screen keyboard (asking logs an error).
+	if not _has_virtual_keyboard:
+		return
 	var px := DisplayServer.virtual_keyboard_get_height()
 	if px != _keyboard_px:
 		set_keyboard_height_px(px)
