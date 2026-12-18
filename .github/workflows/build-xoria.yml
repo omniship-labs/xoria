@@ -239,6 +239,7 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         env:
           TARGETS: ${{ inputs.targets }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # build/ sits inside the project, so keep Godot from importing what
           # it writes there.
@@ -262,6 +263,11 @@ jobs:
           fi
           if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "phones" ]; then
             export_one Android build/android/Xoria.apk
+            # The Game Center add-on goes in only for the iPhone export (pinned
+            # by tag and checksum, see tools/ci/fetch_game_center.sh).
+            echo "::group::Game Center add-on"
+            bash tools/ci/fetch_game_center.sh
+            echo "::endgroup::"
             # Project only: Godot writes the Xcode project, Xcode on a Mac builds it.
             echo "::group::Export iOS"
             godot --headless --path . --export-release iOS build/ios/Xoria.ipa
