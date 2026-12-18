@@ -60,12 +60,11 @@ func _init() -> void:
 	result_label.add_theme_font_size_override("normal_font_size", 104)
 	result_label.add_theme_color_override("default_color", PAL.CREAM)
 	result_label.add_theme_constant_override("shadow_outline_size", 24)
-	result_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
 	head.add_child(result_label)
 	detail_label = XoriaUI.label("", 19, PAL.CREAM, 500)
 	detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail_label.add_theme_constant_override("shadow_outline_size", 10)
-	detail_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	_apply_halo()
 	head.add_child(detail_label)
 
 	var dock := MarginContainer.new()
@@ -143,6 +142,7 @@ var seat_names: Array = ["Player 1", "Player 2"]
 ## next_seat the seat (0 or 1) that starts the rematch.
 func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoard = null,
 		next_seat: int = 1) -> void:
+	_apply_halo()
 	map.board = board
 	if winner == R.TIED:
 		result_label.text = "[center]A draw[/center]"
@@ -159,6 +159,17 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 		detail_label.text = "Three lands in a row%s, joined by light" % (", " + where if where != "" else "")
 	var first: String = seat_names[next_seat]
 	note_label.text = "%s %s first next time" % [first, "go" if first == "You" else "goes"]
+
+
+## The soft halo round the headline and its line takes the theme's backdrop
+## colour, so the words stand out from the sky: dark round cream letters at
+## night, light round dark letters in the morning (a dark halo round dark
+## letters left the Light headline unreadable on a bright sky).
+func _apply_halo() -> void:
+	result_label.add_theme_color_override("default_color", PAL.CREAM)
+	result_label.add_theme_color_override("font_shadow_color", Color(PAL.BACKDROP, 0.7 if PAL.dark else 0.85))
+	detail_label.add_theme_color_override("font_color", PAL.CREAM)
+	detail_label.add_theme_color_override("font_shadow_color", Color(PAL.BACKDROP, 0.75 if PAL.dark else 0.9))
 
 
 ## Shows the scoreboard against this opponent: me is seat 0's name (You or

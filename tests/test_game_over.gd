@@ -77,3 +77,21 @@ func test_no_replay_button_yet() -> void:
 	assert_false(names.has("Replay"))
 	assert_true(names.has("Rematch"))
 	assert_true(names.has("Menu"))
+
+
+## The headline's halo stands out from its letters in both looks: a light
+## halo round dark letters in the morning, a dark one round cream at night.
+func test_headline_halo_contrasts_with_its_letters_in_both_themes() -> void:
+	var was_dark := XoriaPalette.dark
+	for dark in [false, true]:
+		XoriaUI.apply_theme(dark)
+		var go := XoriaGameOverScreen.new()
+		add_child_autofree(go)
+		go.show_result(XoriaRules.CROSS, 0, [3, 0] as Array[int])
+		var text: Color = go.result_label.get_theme_color("default_color")
+		var halo: Color = go.result_label.get_theme_color("font_shadow_color")
+		assert_gt(absf(text.get_luminance() - halo.get_luminance()), 0.5, "dark=%s" % dark)
+		var dtext: Color = go.detail_label.get_theme_color("font_color")
+		var dhalo: Color = go.detail_label.get_theme_color("font_shadow_color")
+		assert_gt(absf(dtext.get_luminance() - dhalo.get_luminance()), 0.5, "detail, dark=%s" % dark)
+	XoriaUI.apply_theme(was_dark)
