@@ -18,6 +18,12 @@ var first_open: XoriaNameScreen
 var nearby: XoriaNearbyScreen
 ## Can't find them?: codes.
 var cant_find: XoriaCantFindScreen
+## A friend far away: Send an invite, Have a code?, games with far friends.
+var far: XoriaFarScreen
+## Invite sent: the code to read out while waiting for the friend.
+var far_sent: XoriaFarSentScreen
+## Have a code?: a far-away friend's code.
+var far_code: XoriaFarCodeScreen
 ## The friend in the open game walked out of reach.
 var friend_away: XoriaFriendAwayScreen
 ## Explore: free flight with Back and the photo button.
@@ -30,6 +36,8 @@ var invite: XoriaInviteBanner
 var toast: XoriaAchievementToast
 ## A quiet line at the top while a friend's link drops for a moment.
 var reconnecting: Control
+## A quiet line above the play buttons while a friend far away takes their turn.
+var far_turn: Control
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
@@ -64,6 +72,9 @@ func _init() -> void:
 	nearby = XoriaNearbyScreen.new()
 	friend_away = XoriaFriendAwayScreen.new()
 	cant_find = XoriaCantFindScreen.new()
+	far = XoriaFarScreen.new()
+	far_sent = XoriaFarSentScreen.new()
+	far_code = XoriaFarCodeScreen.new()
 	explore = XoriaExploreScreen.new()
 	photo = XoriaPhotoScreen.new()
 	hud = XoriaHud.new()
@@ -78,6 +89,12 @@ func _init() -> void:
 	add_child(toast)
 	reconnecting = _quiet_banner("Reconnecting…")
 	add_child(reconnecting)
+	far_turn = _quiet_banner("")
+	far_turn.add_theme_constant_override("margin_top", 0)
+	far_turn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	far_turn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	far_turn.add_theme_constant_override("margin_bottom", 84)
+	add_child(far_turn)
 	frame_meter = XoriaFrameMeter.new()
 	add_child(frame_meter)
 	rules.back_pressed.connect(_close_rules)
@@ -94,14 +111,22 @@ func _quiet_banner(text: String) -> Control:
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dock.add_child(pill)
-	pill.add_child(XoriaUI.label(text, 14, XoriaPalette.MUTED, 500))
+	var words := XoriaUI.label(text, 14, XoriaPalette.MUTED, 500)
+	pill.add_child(words)
+	dock.set_meta("label", words)
 	return dock
+
+
+## Shows the quiet far-away turn line with this text, or hides it ("").
+func show_far_turn(text: String) -> void:
+	(far_turn.get_meta("label") as Label).text = text
+	far_turn.visible = not text.is_empty()
 
 
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
 	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find,
-		explore, photo, achievements]
+		far, far_sent, far_code, explore, photo, achievements]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,

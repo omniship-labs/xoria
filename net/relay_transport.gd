@@ -146,8 +146,7 @@ func join_far(code: String) -> bool:
 
 
 func invite_link() -> String:
-	var code := my_code()
-	return "" if code.is_empty() else "https://xoria.omniship.dev/?join=%s" % code
+	return XoriaTransport.link_for_code(my_code())
 
 
 func send(peer_id: String, msg: Dictionary) -> bool:

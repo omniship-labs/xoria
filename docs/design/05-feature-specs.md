@@ -86,7 +86,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 10a. Online play
 
 - **Player gets:** a game with a friend anywhere, in two taps: tap A friend far away and send the link; the friend taps it and plays, with or without the app.
-- **Rules:** same as nearby play: names only, no technical words, the inviting device checks every move, no undo. The link and a 6-letter code are the only ways in, plus Invite from Game Center on iPhone and iPad. A game waits while a friend is away and picks up from the same move.
+- **Rules:** same as nearby play: names only, no technical words, the inviting device checks every move, no undo. The link and a 6-letter code are the only ways in. A game waits while a friend is away and picks up from the same move.
 - **Taking a game with you:** a nearby game carries on online when a friend leaves Wi-Fi range, with no taps. A game on one device can be sent to a friend far away mid-game. Game over offers Play again far away.
 - **States:** waiting for the friend to open the link, your friend's turn, friend away, reconnecting, versions differ, the relay busy (Try again in a little while; saved games stay safe).
 - **Edge cases:** the link opened twice (only the first device joins), a code mistyped, both friends without internet, the friend opening the link in a browser on the same phone that has the app.

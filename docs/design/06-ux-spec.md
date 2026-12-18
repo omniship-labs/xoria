@@ -7,7 +7,7 @@ Every screen, what it holds, how players move between them, and the states each 
 | Screen | What it holds | Mockup board |
 | --- | --- | --- |
 | Title | The world from high above, the Xoria logo, Play, Explore, Achievements, Settings | Title screen; Brand tab |
-| New game | Who to play (someone on this device, the computer or a friend nearby), opponent level, who starts, rule toggles | New game |
+| New game | Who to play (someone on this device, the computer, a friend nearby or a friend far away), opponent level, who starts, rule toggles | New game |
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
 | Menu | Resume, Restart, Rules, Settings, Leave game | Menu |
@@ -17,7 +17,9 @@ Every screen, what it holds, how players move between them, and the states each 
 | A friend nearby | Friends nearby by name with Play; Your games with Continue or Away; Can't find them? | Phone: a friend nearby; A friend nearby: tap, play |
 | A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
 | Can't find them? | Your code and QR code; their code and Scan | Phone: can't find them? |
-| A friend far away | Send an invite (the share sheet), the 6-letter code to read out, Have a code?, Invite from Game Center on iPhone and iPad, Your games | To draw: A friend far away |
+| A friend far away | Send an invite (the share sheet), Have a code?, Your games (with a row for an invite still waiting) | Phone: a friend far away |
+| Invite sent | The 6-letter code to read out, Send again, Copy link, Wait here; the game starts by itself when the friend joins | Phone: invite sent, waiting |
+| Have a code? | Six letter boxes for a far-away friend's code, Join; kept above the phone's keyboard | Phone: have a code? |
 | Achievements | Each achievement as a badge, earned or still to earn (a hidden one shows as Secret until earned), the tapped one described under them, and win rates against friends and each computer level. Wide screens show both side by side; phones show them as two tabs, so neither scrolls | Achievements and win rates (desktop); Phone: achievements; Phone: win rates |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
 | Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, text size and high contrast, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
@@ -110,4 +112,4 @@ Short labels that say what a button does, like Rematch or Explore. Lands carry n
 
 ## Boards still to draw on the canvas
 
-A friend far away, the far-away invite banner, Your friend's turn, Send to a friend far away (Menu), Play again far away (Game over), Achievements and the unlock toast; the states above and Xoria on a table in a headset, so the builder has a picture for every screen.
+Achievements and the unlock toast; the states above and Xoria on a table in a headset, so the builder has a picture for every screen.
