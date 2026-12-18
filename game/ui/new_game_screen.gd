@@ -20,12 +20,14 @@ const RULES := [
 	["Swap rule", "After the first cross, the other player may swap sides", "swap_rule"],
 ]
 
-## The level cards: name, line under it, and the level.
+## The level cards: the character's name, a line about how it plays, and
+## the level. The card shows the name with the level's word under it
+## (XoriaComputerLevels.NAMES and LEVEL_WORDS); the line shows under the cards.
 const LEVELS := [
-	["Beginner", "Learning the rules", XoriaComputerLevels.Level.BEGINNER],
-	["Casual", "A relaxed game", XoriaComputerLevels.Level.CASUAL],
-	["Strong", "Plays to win", XoriaComputerLevels.Level.STRONG],
-	["Expert", "Rarely slips", XoriaComputerLevels.Level.EXPERT],
+	["Wisp", "Learning the rules", XoriaComputerLevels.Level.BEGINNER],
+	["Drift", "A relaxed game", XoriaComputerLevels.Level.CASUAL],
+	["Torrent", "Plays to win", XoriaComputerLevels.Level.STRONG],
+	["Tempest", "Rarely slips", XoriaComputerLevels.Level.EXPERT],
 	["Mirrow", "Learns from your games", XoriaComputerLevels.Level.MIRROW],
 ]
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
@@ -304,7 +306,15 @@ func _show_rules_summary() -> void:
 func _show_level_line() -> void:
 	for entry in LEVELS:
 		if entry[2] == level:
-			level_line.text = "%s: %s" % [entry[0], entry[1]]
+			level_line.text = "%s: %s" % [level_title(entry[2]), entry[1]]
+
+
+## A level as the line under the cards names it: "Drift · Casual", or just
+## "Mirrow".
+static func level_title(lv: int) -> String:
+	var word := XoriaComputerLevels.level_word(lv)
+	var name_text := XoriaComputerLevels.character_name(lv)
+	return name_text if word.is_empty() else "%s · %s" % [name_text, word]
 
 
 ## Phone portrait: a compact panel that fits without scrolling (decision,
@@ -520,7 +530,8 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 		head = XoriaUI.label(name_text, 15, XoriaPalette.CREAM, 600)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var sub := XoriaUI.label(line, 13, Color(XoriaPalette.CREAM, 0.8))
+	var word := XoriaComputerLevels.level_word(lv)
+	var sub := XoriaUI.label(line if word.is_empty() else word, 13, Color(XoriaPalette.CREAM, 0.8))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var tex := XoriaPortraits.for_level(lv)
@@ -545,7 +556,8 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	b.set_meta("head", head)
 	b.set_meta("sub", sub)
 	b.set_meta("mirrow", mirrow)
-	b.accessibility_name = "%s, %s" % [name_text, line]
+	b.accessibility_name = "%s, %s" % [name_text, line] if word.is_empty() \
+		else "%s, %s, %s" % [name_text, word, line]
 	b.toggled.connect(func(on: bool) -> void:
 		paint.call(on)
 		if on:
