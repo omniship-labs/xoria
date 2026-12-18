@@ -71,7 +71,6 @@ func test_new_game_opens_a_friend_far_away() -> void:
 	open_far()
 	assert_eq(main.screens.current, main.screens.far)
 	assert_false(main.screens.far.games_card.visible, "no games with far friends yet")
-	assert_false(main.screens.far.game_center_button.visible, "Game Center only where it is signed in")
 	assert_eq(main.screens.new_game.who_segments[0].button_pressed, true,
 		"the who choice stays on this device's players")
 

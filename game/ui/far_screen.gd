@@ -1,14 +1,12 @@
 class_name XoriaFarScreen
 extends Control
 ## A friend far away (UX spec; canvas board "Phone: a friend far away"). Send
-## an invite, Invite from Game Center (iPhone and iPad only), Have a code?,
-## and Your games with friends far away, each with Continue. An invite still
-## waiting for its friend shows as a row of its own. Fits a small phone
-## (393 by 700) with no scrolling.
+## an invite, Have a code?, and Your games with friends far away, each with
+## Continue. An invite still waiting for its friend shows as a row of its own.
+## Fits a small phone (393 by 700) with no scrolling.
 
 signal back_pressed
 signal send_pressed
-signal game_center_pressed
 signal have_code_pressed
 signal continue_pressed(game_id: String)
 ## The row of an invite still waiting for its friend was tapped.
@@ -22,7 +20,6 @@ const MAX_ROWS := 3
 
 var back_button: Button
 var send_button: Button
-var game_center_button: Button
 var have_code_button: Button
 var games_card: PanelContainer
 var games_rows: VBoxContainer
@@ -65,10 +62,6 @@ func _init() -> void:
 	send_button.accessibility_name = "Send an invite"
 	send_button.pressed.connect(func() -> void: send_pressed.emit())
 	invite.add_child(send_button)
-	game_center_button = XoriaUI.button("Invite from Game Center", true, false, 48)
-	game_center_button.visible = false
-	game_center_button.pressed.connect(func() -> void: game_center_pressed.emit())
-	invite.add_child(game_center_button)
 	have_code_button = XoriaUI.button("Have a code?", true, false, 44)
 	have_code_button.flat = true
 	have_code_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -102,11 +95,6 @@ func _card(gap: int) -> VBoxContainer:
 func set_portrait(on: bool) -> void:
 	for c in _cards:
 		c.custom_minimum_size = Vector2(366 if on else 520, 0)
-
-
-## Shows Invite from Game Center (only where Game Center is signed in).
-func show_game_center(on: bool) -> void:
-	game_center_button.visible = on
 
 
 func show_note(text: String) -> void:
