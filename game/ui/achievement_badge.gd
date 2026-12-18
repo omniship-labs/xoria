@@ -112,6 +112,16 @@ func _glyph(c: Vector2, r: float, col: Color, w: float) -> void:
 			_poly([Vector2(0, -0.9), Vector2(0.75, -0.6), Vector2(0.65, 0.2), Vector2(0, 0.9),
 				Vector2(-0.65, 0.2), Vector2(-0.75, -0.6)], c, r, col, w)
 			_poly([Vector2(-0.32, 0.0), Vector2(-0.05, 0.28), Vector2(0.38, -0.25)], c, r, col, w, false)
+		"all_lands":
+			# A globe: circle, equator and a meridian.
+			draw_arc(c, r * 0.8, 0.0, TAU, 28, col, w, true)
+			_line(c + Vector2(-0.8, 0) * r, c + Vector2(0.8, 0) * r, col, w)
+			draw_arc(c, r * 0.8, PI * 0.5, PI * 1.5, 14, col, w, true)
+			_line(c + Vector2(0, -0.8) * r, c + Vector2(0, 0.8) * r, col, w)
+		"no_land":
+			# An empty hand: a dashed circle.
+			for i in 8:
+				draw_arc(c, r * 0.75, TAU * i / 8.0, TAU * (i + 0.55) / 8.0, 6, col, w, true)
 		"ten_friends":
 			# Two heads and shoulders.
 			draw_arc(c + Vector2(-0.35, -0.35) * r, r * 0.3, 0.0, TAU, 16, col, w, true)
