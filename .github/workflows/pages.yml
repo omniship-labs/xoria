@@ -42,6 +42,9 @@ jobs:
   assemble:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Only to read APPLE_TEAM_ID, which lives in the nightly environment with
+    # the other Apple secrets (docs/phones.md). Nothing here signs or uploads.
+    environment: nightly
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -68,6 +71,11 @@ jobs:
       - name: Put the site together
         env:
           GH_TOKEN: ${{ github.token }}
+          # Release signing key fingerprint for Android app links (#328).
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          # Apple team ID for iPhone universal links (#328), the same secret
+          # the iOS builds use.
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           mkdir -p _site/about
           unzip -q dl/xoria-*-web.zip -d _site
@@ -76,6 +84,7 @@ jobs:
           rm -f _site/about/.gdignore
           python3 tools/web/write_manifest.py _site
           node tools/web/install_links.mjs _site
+          python3 tools/web/write_well_known.py _site
           touch _site/.nojekyll
           find _site -maxdepth 2 | sort
 

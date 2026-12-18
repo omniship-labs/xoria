@@ -11,6 +11,8 @@ signal start_pressed(first_seat: int)
 signal back_pressed
 ## A friend nearby: their own screen, with friends close by and saved games.
 signal nearby_pressed
+## A friend far away: their own screen, to send an invite or type a code.
+signal far_pressed
 
 const RULES := [
 	["Most boards wins", "On a draw, whoever won more lands wins", "most_boards_wins"],
@@ -29,8 +31,9 @@ const LEVELS := [
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
 const SEAT_WORDS_COMPUTER := ["You", "The computer"]
 ## Who are you playing, in full and in the short words a phone's row fits.
-const WHO_WORDS := ["Two players on this device", "The computer", "A friend nearby"]
-const WHO_SHORT := ["Two players", "Computer", "Nearby"]
+const WHO_WORDS := ["Two players on this device", "The computer", "A friend nearby",
+	"A friend far away"]
+const WHO_SHORT := ["Two players", "Computer", "Nearby", "Far away"]
 const SEAT_SHORT_COMPUTER := ["You", "Computer"]
 
 ## 0 or 1 for that player, or -1 to toss a coin.
@@ -133,6 +136,9 @@ func _init() -> void:
 		# The choice stays on this device's players; the friend list opens.
 		who_segments[1 if vs_computer else 0].button_pressed = true
 		nearby_pressed.emit())
+	who_segments[3].pressed.connect(func() -> void:
+		who_segments[1 if vs_computer else 0].button_pressed = true
+		far_pressed.emit())
 	col.add_child(who)
 	col.add_child(_gap(8))
 
@@ -410,7 +416,7 @@ func fit_text() -> void:
 		who_segments[i].text = who_words[i]
 
 
-## Segments on a phone keep only a little room beside their words, so three
+## Segments on a phone keep only a little room beside their words, so four
 ## fit across.
 func _slim_segment(b: Button, on: bool) -> void:
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
@@ -418,8 +424,8 @@ func _slim_segment(b: Button, on: bool) -> void:
 			b.remove_theme_stylebox_override(state)
 			continue
 		var box := XoriaUI.theme().get_stylebox(state, "Segment").duplicate() as StyleBoxFlat
-		box.content_margin_left = 4
-		box.content_margin_right = 4
+		box.content_margin_left = 3
+		box.content_margin_right = 3
 		b.add_theme_stylebox_override(state, box)
 
 

@@ -116,7 +116,7 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 		var waiting := asking == id
 		var gap := lobby.version_gap(id)
 		var sub := "Asking…" if waiting else update_line(gap)
-		var row := _row(XoriaIcon.UNKNOWN, PAL.MUTED, f[1], true, sub)
+		var row := make_row(XoriaIcon.UNKNOWN, PAL.MUTED, f[1], true, sub)
 		if gap == 0:
 			var play := XoriaUI.button("Play", not waiting, true, 44)
 			play.custom_minimum_size.x = 84
@@ -124,7 +124,7 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 			row.add_child(play)
 			row.set_meta("play", play)
 		row.set_meta("friend", id)
-		friend_rows.add_child(_wrap(row))
+		friend_rows.add_child(wrap_row(row))
 	if list.is_empty() and note_label.text.is_empty():
 		note_label.text = "Nobody close by yet. Ask your friend to open A friend nearby too."
 	elif not list.is_empty() and note_label.text.begins_with("Nobody"):
@@ -145,7 +145,7 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 			near = false
 		elif near:
 			sub = "Your turn" if lobby.games.is_my_turn(game_id) else "Their turn"
-		var row := _row(XoriaIcon.CROSS if theirs == R.CROSS else XoriaIcon.RING,
+		var row := make_row(XoriaIcon.CROSS if theirs == R.CROSS else XoriaIcon.RING,
 			PAL.colour_of(theirs), lobby.games.friend_name(game_id), near, sub)
 		row.set_meta("game", game_id)
 		if near:
@@ -153,7 +153,7 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 			cont.pressed.connect(func() -> void: continue_pressed.emit(game_id))
 			row.add_child(cont)
 			row.set_meta("continue", cont)
-		games_rows.add_child(_wrap(row))
+		games_rows.add_child(wrap_row(row))
 	games_card.visible = not ids.is_empty()
 
 
@@ -175,13 +175,14 @@ func show_note(text: String) -> void:
 
 ## One row: the mark (or a dotted ring), the name with a dot (green when close
 ## by), a line under it, then the button the caller adds.
-func _row(icon_kind: int, icon_colour: Color, who: String, near: bool, sub: String) -> HBoxContainer:
+static func make_row(icon_kind: int, icon_colour: Color, who: String, near: bool, sub: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var badge := PanelContainer.new()
 	var round := XoriaUI.pill(Color(0, 0, 0, 0.3), Color(0, 0, 0, 0), 0)
 	round.set_content_margin_all(9)
 	badge.add_theme_stylebox_override("panel", round)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var icon := XoriaIcon.new(icon_kind)
 	icon.colour = icon_colour
 	icon.custom_minimum_size = Vector2(22, 22)
@@ -210,7 +211,7 @@ func _row(icon_kind: int, icon_colour: Color, who: String, near: bool, sub: Stri
 
 
 ## A soft rounded box around a row, as on the board.
-func _wrap(row: HBoxContainer) -> PanelContainer:
+static func wrap_row(row: HBoxContainer) -> PanelContainer:
 	var box := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PAL.ROW

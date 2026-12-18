@@ -15,6 +15,8 @@ var name_label: Label
 var line_label: Label
 var play_button: Button
 var later_button: Button
+## Shown for a friend far away.
+var globe: XoriaIcon
 var _panel: PanelContainer
 var _dock: MarginContainer
 
@@ -37,6 +39,11 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_panel.add_child(row)
+	globe = XoriaIcon.new(XoriaIcon.GLOBE)
+	globe.custom_minimum_size = Vector2(22, 22)
+	globe.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	globe.visible = false
+	row.add_child(globe)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -63,11 +70,13 @@ func _init() -> void:
 	row.add_child(play_button)
 
 
-## Shows the banner for an invite. resume: it picks up a saved game.
-func show_invite(p_game_id: String, friend_name: String, resume: bool = false) -> void:
+## Shows the banner for an invite. resume: it picks up a saved game. far: the
+## friend is far away (a globe beside the name).
+func show_invite(p_game_id: String, friend_name: String, resume: bool = false, far: bool = false) -> void:
 	game_id = p_game_id
 	name_label.text = friend_name
-	line_label.text = "Wants to pick up your game" if resume else "Wants to play"
+	line_label.text = "Wants to pick up your game" if resume else ("Invites you to play" if far else "Wants to play")
+	globe.visible = far
 	visible = true
 
 
