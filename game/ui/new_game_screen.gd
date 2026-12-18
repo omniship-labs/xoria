@@ -1,18 +1,18 @@
 class_name XoriaNewGameScreen
 extends Control
 ## New game: who you're playing, who starts and the rule toggles (UX spec,
-## mockup "New game"). Two players on this device, or the computer (play mode
-## 2, issue #41) with its level cards, Mirrow among them; a friend nearby
-## (play mode 4) opens its own screen. The rule toggles are the same as in Settings
+## canvas boards "New game: the computer or a friend, offline or online" and
+## "Phone: new game, a friend online"). The computer (play mode 2, issue #41)
+## with its level cards, Mirrow among them; or a friend, Offline (taking turns
+## on this device) or Online (each on their own device), where Start becomes
+## Find a friend and opens Play online (issue #403). The rule toggles are the same as in Settings
 ## (Rules for new games) and change them there too, for games between two
 ## people and against the computer alike.
 
 signal start_pressed(first_seat: int)
 signal back_pressed
-## A friend nearby: their own screen, with friends close by and saved games.
-signal nearby_pressed
-## A friend far away: their own screen, to send an invite or type a code.
-signal far_pressed
+## A friend, Online, then Find a friend: Play online.
+signal online_pressed
 
 const RULES := [
 	["Most boards wins", "On a draw, whoever won more lands wins", "most_boards_wins"],
@@ -33,15 +33,29 @@ const LEVELS := [
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
 const SEAT_WORDS_COMPUTER := ["You", "The computer"]
 ## Who are you playing, in full and in the short words a phone's row fits.
-const WHO_WORDS := ["Two players on this device", "The computer", "A friend nearby",
-	"A friend far away"]
-const WHO_SHORT := ["Two players", "Computer", "Nearby", "Far away"]
+const WHO_WORDS := ["The computer", "A friend"]
+const WHO_SHORT := ["Computer", "A friend"]
+## How you play a friend: its name, its line and its icon.
+const HOW := [
+	["Offline", "Take turns on this device", XoriaIcon.DEVICE],
+	["Online", "Each on your own device", XoriaIcon.GLOBE],
+]
+## Start's words with a friend online.
+const FIND_WORDS := "Find a friend"
 const SEAT_SHORT_COMPUTER := ["You", "Computer"]
 
 ## 0 or 1 for that player, or -1 to toss a coin.
 var _first_seat := 0
 ## True when playing the computer.
 var vs_computer := false
+## With a friend: true for Online (their own device), false for Offline.
+var online := false
+## The Offline and Online cards.
+var how_cards: Array[Button] = []
+var _how_head: Control
+var _how_row: BoxContainer
+var _how_gap: Control
+var _seats_head: Control
 ## The player's settings, where the rule toggles are kept (set by main).
 var settings: XoriaSettings:
 	set(v):
@@ -132,17 +146,24 @@ func _init() -> void:
 	var who := XoriaUI.segmented(WHO_WORDS)
 	_who = who
 	who_segments = who.get_meta("segments")
-	who_segments[0].pressed.connect(func() -> void: set_vs_computer(false))
-	who_segments[1].pressed.connect(func() -> void: set_vs_computer(true))
-	who_segments[2].pressed.connect(func() -> void:
-		# The choice stays on this device's players; the friend list opens.
-		who_segments[1 if vs_computer else 0].button_pressed = true
-		nearby_pressed.emit())
-	who_segments[3].pressed.connect(func() -> void:
-		who_segments[1 if vs_computer else 0].button_pressed = true
-		far_pressed.emit())
+	who_segments[0].pressed.connect(func() -> void: set_vs_computer(true))
+	who_segments[1].pressed.connect(func() -> void: set_vs_computer(false))
 	col.add_child(who)
 	col.add_child(_gap(8))
+
+	# How you play a friend, shown only for a friend.
+	_how_head = XoriaUI.section("How")
+	col.add_child(_how_head)
+	_how_row = BoxContainer.new()
+	_how_row.add_theme_constant_override("separation", 12)
+	var how_group := ButtonGroup.new()
+	for i in HOW.size():
+		var card := _how_card(HOW[i][0], HOW[i][1], HOW[i][2], i == 1, how_group)
+		_how_row.add_child(card)
+		how_cards.append(card)
+	col.add_child(_how_row)
+	_how_gap = _gap(8)
+	col.add_child(_how_gap)
 
 	# The computer's levels, shown only when playing the computer.
 	_level_head = XoriaUI.section("Computer level")
@@ -162,7 +183,8 @@ func _init() -> void:
 	_level_gap = _gap(8)
 	col.add_child(_level_gap)
 
-	col.add_child(XoriaUI.section("Who starts"))
+	_seats_head = XoriaUI.section("Who starts")
+	col.add_child(_seats_head)
 	var seats := XoriaUI.segmented(["Player 1", "Player 2", "Toss a coin"])
 	_seats = seats
 	var seat_segments: Array = seats.get_meta("segments")
@@ -209,11 +231,16 @@ func _init() -> void:
 	back_button.pressed.connect(func() -> void: back_pressed.emit())
 	start_button = XoriaUI.button("Start", true, true, 52)
 	start_button.custom_minimum_size.x = 150
-	start_button.pressed.connect(func() -> void: start_pressed.emit(first_seat()))
+	start_button.pressed.connect(func() -> void:
+		if is_online():
+			online_pressed.emit()
+		else:
+			start_pressed.emit(first_seat()))
 	row.add_child(back_button)
 	row.add_child(start_button)
 	col.add_child(row)
 	_buttons = row
+	_show_mode()
 
 	_pin = MarginContainer.new()
 	_pin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -386,6 +413,10 @@ func _apply_compact() -> void:
 		_slim_segment(b, on)
 	_seats.get_meta("segments")[2].text = "Coin toss" if on else "Toss a coin"
 	_level_row.add_theme_constant_override("separation", 6 if compact else 10)
+	_how_row.vertical = on
+	_how_row.add_theme_constant_override("separation", 8 if compact else 12)
+	for card in how_cards:
+		card.custom_minimum_size.y = 60 if compact else 68
 	for card in level_cards:
 		_compact_card(card, compact)
 	_show_level_line()
@@ -469,16 +500,107 @@ func _compact_card(card: Button, on: bool) -> void:
 		head.add_theme_font_size_override("font_size", 13 if on else 15)
 
 
-## Two people on this device, or the computer with its level cards.
+## The computer with its level cards, or a friend with Offline and Online.
 func set_vs_computer(on: bool) -> void:
 	vs_computer = on
 	_show_rules()
-	who_segments[1 if on else 0].button_pressed = true
+	who_segments[0 if on else 1].button_pressed = true
 	_level_head.visible = on
 	_level_row.visible = on
 	_level_gap.visible = on
 	level_line.visible = on and (_portrait or _short)
+	_how_head.visible = not on
+	_how_row.visible = not on
+	_how_gap.visible = not on
 	_set_vs_words()
+	_show_mode()
+
+
+## A friend Offline (taking turns on this device) or Online (each on their
+## own device).
+func set_online(on: bool) -> void:
+	online = on
+	how_cards[1 if on else 0].button_pressed = true
+	_show_mode()
+
+
+## True when Start opens Play online: a friend, Online.
+func is_online() -> bool:
+	return online and not vs_computer
+
+
+## Online leaves who starts to a coin toss, as Play online does, and Start
+## finds a friend instead.
+func _show_mode() -> void:
+	var find := is_online()
+	if _seats:
+		_seats.visible = not find
+		_seats_head.visible = not find
+	if start_button:
+		start_button.text = FIND_WORDS if find else "Start"
+		start_button.accessibility_name = start_button.text
+		start_button.custom_minimum_size.x = 190 if find else 150
+
+
+## An Offline or Online card: an icon, the name and a line; the chosen one is
+## cream, like the level cards.
+func _how_card(name_text: String, line: String, icon_kind: int, is_online: bool,
+		group: ButtonGroup) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_group = group
+	b.focus_mode = Control.FOCUS_ALL
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 68)
+	b.button_pressed = is_online == online
+	var edge := XoriaPalette.TRACK_EDGE
+	var normal := _card_box(Color(0, 0, 0, 0.25), edge)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", _card_box(Color(0, 0, 0, 0.38), edge))
+	b.add_theme_stylebox_override("pressed", _card_box(XoriaPalette.PRIMARY, XoriaPalette.PRIMARY))
+	b.add_theme_stylebox_override("hover_pressed", _card_box(XoriaPalette.PRIMARY_HOVER, XoriaPalette.PRIMARY))
+	b.add_theme_stylebox_override("disabled", normal)
+	b.add_theme_stylebox_override("focus", _card_box(Color(0, 0, 0, 0), XoriaPalette.FOCUS))
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 14)
+	b.add_child(margin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(row)
+	var icon := XoriaIcon.new(icon_kind)
+	icon.custom_minimum_size = Vector2(26, 26)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(icon)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(words)
+	var head := XoriaUI.label(name_text, 16, XoriaPalette.CREAM, 700)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	words.add_child(head)
+	var sub := XoriaUI.label(line, 13, XoriaPalette.MUTED)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.add_child(sub)
+	b.accessibility_name = "%s, %s" % [name_text, line]
+	var paint := func(on: bool) -> void:
+		var ink := XoriaPalette.INK if on else XoriaPalette.CREAM
+		head.add_theme_color_override("font_color", ink)
+		sub.add_theme_color_override("font_color", Color(ink, 0.8))
+		icon.colour = ink
+	b.toggled.connect(func(on: bool) -> void:
+		paint.call(on)
+		if on and online != is_online:
+			online = is_online
+			_show_mode())
+	paint.call(b.button_pressed)
+	b.set_meta("paint", paint)
+	return b
 
 
 func _set_vs_words() -> void:
@@ -670,7 +792,7 @@ static func _rule_name(key: String) -> String:
 func on_shown() -> void:
 	_show_rules()
 	# The theme or High contrast may have changed since: repaint the names.
-	for card in level_cards:
+	for card in level_cards + how_cards:
 		(card.get_meta("paint") as Callable).call(card.button_pressed)
 	rules_sheet.visible = false
 	start_button.grab_focus()

@@ -347,7 +347,7 @@ func _frames(n: int) -> void:
 func test_new_game_offers_the_computer() -> void:
 	var ng := XoriaNewGameScreen.new()
 	add_child_autofree(ng)
-	assert_false(ng.who_segments[1].disabled)
+	assert_false(ng.who_segments[0].disabled)
 	assert_false(ng.level_cards[0].visible and ng._level_row.visible, "levels hide for two players")
 	ng.set_vs_computer(true)
 	assert_true(ng._level_row.visible)
@@ -529,3 +529,26 @@ func test_the_computers_picture_shows_on_its_chip_and_card() -> void:
 	assert_true(hud.chips[1].portrait.visible, "the computer shows its picture")
 	assert_false(hud.chips[0].portrait.visible, "you don't")
 	_no_pictures()
+
+
+func test_new_game_a_friend_offline_or_online() -> void:
+	var ng := XoriaNewGameScreen.new()
+	add_child_autofree(ng)
+	ng.set_vs_computer(false)
+	assert_true(ng._how_row.visible, "Offline and Online show for a friend")
+	assert_true(ng.how_cards[0].button_pressed, "Offline at first")
+	assert_eq(ng.start_button.text, "Start")
+	assert_eq(ng.how_cards[1].accessibility_name, "Online, Each on your own device")
+	ng.how_cards[1].button_pressed = true
+	assert_true(ng.is_online())
+	assert_eq(ng.start_button.text, "Find a friend")
+	assert_false(ng._seats.visible)
+	var hits := []
+	ng.online_pressed.connect(func() -> void: hits.append("online"))
+	ng.start_pressed.connect(func(_s: int) -> void: hits.append("start"))
+	ng.start_button.pressed.emit()
+	assert_eq(hits, ["online"], "Find a friend opens Play online")
+	ng.set_vs_computer(true)
+	assert_false(ng._how_row.visible, "no Offline or Online against the computer")
+	assert_eq(ng.start_button.text, "Start")
+	assert_true(ng._seats.visible)

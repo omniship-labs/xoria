@@ -48,7 +48,7 @@ func test_new_game_fits_for_two_players_and_against_the_computer() -> void:
 	assert_true(ng.rules_row.visible, "the rules fold into a row")
 	assert_true(ng.back_button.is_visible_in_tree() and ng.start_button.is_visible_in_tree())
 	assert_false(ng._back_icon.visible, "one Back, beside Start")
-	assert_eq(ng.who_segments[0].text, "Two players on this device", "room for the full words")
+	assert_eq(ng.who_segments[0].text, "The computer", "room for the full words")
 	ng.open_rules_sheet()
 	await wait_process_frames(3)
 	_fits(ng, "the rules sheet")

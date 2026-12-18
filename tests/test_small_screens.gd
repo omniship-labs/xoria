@@ -42,6 +42,18 @@ func test_new_game_fits_a_small_phone_for_two_players() -> void:
 	await wait_process_frames(3)
 	assert_false(_scrolls(ng._scroll), "nothing to scroll")
 	assert_true(_fits_across(ng), "nothing pokes out at the side")
+	assert_true(ng._how_row.vertical, "Offline and Online stack on a phone")
+
+
+func test_new_game_fits_a_small_phone_for_a_friend_online() -> void:
+	var ng := XoriaNewGameScreen.new()
+	_host(ng)
+	ng.set_portrait(true)
+	ng.set_vs_computer(false)
+	ng.set_online(true)
+	await wait_process_frames(3)
+	assert_false(_scrolls(ng._scroll), "nothing to scroll")
+	assert_true(_fits_across(ng), "nothing pokes out at the side")
 
 
 func test_new_game_fits_a_small_phone_against_the_computer() -> void:
@@ -83,10 +95,10 @@ func test_short_words_on_a_phone_keep_full_names_for_screen_readers() -> void:
 	var ng := XoriaNewGameScreen.new()
 	_host(ng)
 	ng.set_portrait(true)
-	assert_eq(ng.who_segments[0].text, "Two players")
-	assert_eq(ng.who_segments[0].accessibility_name, "Two players on this device")
+	assert_eq(ng.who_segments[0].text, "Computer")
+	assert_eq(ng.who_segments[0].accessibility_name, "The computer")
 	ng.set_portrait(false)
-	assert_eq(ng.who_segments[0].text, "Two players on this device")
+	assert_eq(ng.who_segments[0].text, "The computer")
 
 
 func _settings_screen() -> XoriaSettingsScreen:

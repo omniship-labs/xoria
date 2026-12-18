@@ -84,11 +84,11 @@ func test_a_phone_with_larger_text_stacks_new_game_choices() -> void:
 	XoriaUI.text_scale = 1.3
 	ng.fit_text()
 	assert_true((ng._who.get_meta("row") as BoxContainer).vertical)
-	assert_eq(ng.who_segments[0].text, "Two players on this device")
+	assert_eq(ng.who_segments[0].text, "The computer")
 	XoriaUI.text_scale = 1.0
 	ng.fit_text()
 	assert_false((ng._who.get_meta("row") as BoxContainer).vertical)
-	assert_eq(ng.who_segments[0].text, "Two players")
+	assert_eq(ng.who_segments[0].text, "Computer")
 
 
 func test_mirrow_stays_readable_on_light_glass() -> void:
