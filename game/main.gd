@@ -679,11 +679,7 @@ func _setup_nearby() -> void:
 				else "Asking %s…" % lobby.games.friend_name(game_id))
 		_refresh_nearby())
 	screens.cant_find.back_pressed.connect(open_nearby)
-	screens.cant_find.play_pressed.connect(func(code: String) -> void:
-		if lobby.join_code(code):
-			screens.cant_find.show_note("Looking for them…")
-		else:
-			screens.cant_find.show_note("That code doesn't work. Check it with your friend."))
+	screens.cant_find.play_pressed.connect(join_with_code)
 	lobby.friends_changed.connect(func() -> void:
 		# A code reached the friend and they were asked: wait on the list.
 		if screens.current == screens.cant_find and lobby.outgoing:
@@ -841,18 +837,16 @@ func _setup_far() -> void:
 	var online := screens.nearby
 	online.invite_pressed.connect(send_far_invite)
 	online.waiting_pressed.connect(func() -> void: _show_far_sent(far_waiting))
-	online.have_code_pressed.connect(func() -> void: screens.show_screen(screens.far_code))
+	online.have_code_pressed.connect(open_code_screen)
 	screens.far_sent.back_pressed.connect(open_nearby)
 	screens.far_sent.wait_pressed.connect(func() -> void: pass)
 	screens.far_sent.send_again_pressed.connect(_share_invite)
 	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
-	screens.far_code.back_pressed.connect(open_nearby)
-	screens.far_code.join_pressed.connect(join_far)
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
 		var relay := far_transport as XoriaRelayTransport
 		relay.code_failed.connect(func(_code: String) -> void:
-			screens.far_code.show_note("That code didn't work. Check the letters with your friend."))
+			screens.cant_find.show_note(BAD_CODE))
 		relay.busy.connect(func() -> void:
 			far_waiting = ""
 			var line := "Try again in a little while. Your games are safe."
@@ -899,13 +893,50 @@ func _copy_invite() -> void:
 	screens.far_sent.show_note("Link copied. Paste it to your friend.")
 
 
-## Have a code?, then Join: opens the friend's code and asks them to play.
+## The line under their code when it reaches nobody.
+const BAD_CODE := "That code didn't work. Check the letters with your friend."
+
+
+## Have a code?: this player's code to read out or scan, and a box for theirs.
+## A game code (which works anywhere) when there is internet, else this
+## device's code for a friend on the same network. A friend who uses it starts
+## the game with no second tap, as an invite does.
+func open_code_screen() -> void:
+	var code := ""
+	var link := ""
+	if far_transport != null:
+		lobby.toggles = settings.rule_toggles()
+		code = lobby.far_code()
+		if not code.is_empty():
+			far_waiting = code
+			link = XoriaInviteLink.make(code, settings.player_name)
+	if code.is_empty():
+		code = lobby.my_code()
+		link = lobby.browser_link()
+	screens.cant_find.show_code(code, link)
+	screens.show_screen(screens.cant_find)
+
+
+## Have a code?, then Join: a game code opens the friend's game anywhere; a
+## device code reaches a friend on the same network. Either way they are asked
+## to play.
+func join_with_code(code: String) -> void:
+	lobby.toggles = settings.rule_toggles()
+	if code.length() == XoriaRelayTransport.CODE_LENGTH:
+		join_far(code)
+	elif lobby.join_code(code):
+		screens.cant_find.show_note("Looking for them…")
+	else:
+		screens.cant_find.show_note(BAD_CODE)
+
+
+## A game code: opens the friend's game and asks them to play.
 func join_far(code: String) -> void:
 	lobby.toggles = settings.rule_toggles()
-	if lobby.join_far(code):
-		screens.far_code.show_note("Joining…")
+	if far_transport != null and lobby.join_far(code):
+		screens.cant_find.show_note("Joining…")
 	else:
-		screens.far_code.show_note("That code didn't work. Check the letters with your friend.")
+		screens.cant_find.show_note(BAD_CODE)
 
 
 ## The friend who opened this player's invite asks to play: that is the game

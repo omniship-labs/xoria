@@ -1,6 +1,6 @@
 extends GutTest
-## The on-screen keyboard (phones): screens end above it, and Can't find them?
-## keeps the friend's code box and Play in view by hiding the QR code.
+## The on-screen keyboard (phones): screens end above it, and Have a code?
+## keeps the friend's code boxes and Join in view by hiding this player's code.
 
 const MAIN := preload("res://game/main.tscn")
 
@@ -29,6 +29,7 @@ func test_keyboard_up_hides_the_qr_and_keeps_the_box() -> void:
 	assert_true(s.keyboard_inset > 0.0)
 	assert_true(s.offset_bottom < 0.0, "the screens end above the keyboard")
 	assert_false(cf.qr.visible)
+	assert_true(cf.code_boxes.is_visible_in_tree() or cf.code_boxes.visible)
 	assert_true(cf.their_code.visible and cf.play_button.visible)
 	s.set_keyboard_height_px(0)
 	assert_eq(s.keyboard_inset, 0.0)

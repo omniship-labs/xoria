@@ -110,13 +110,15 @@ func test_have_a_code_joins_a_friends_game() -> void:
 	pump()
 	open_far()
 	main.screens.nearby.have_code_pressed.emit()
-	assert_eq(main.screens.current, main.screens.far_code)
-	var scr: XoriaFarCodeScreen = main.screens.far_code
-	assert_true(scr.join_button.disabled)
+	assert_eq(main.screens.current, main.screens.cant_find)
+	var scr: XoriaCantFindScreen = main.screens.cant_find
+	assert_true(scr.play_button.disabled)
+	assert_eq(scr.code_label.text.replace(" ", "").length(), 6, "Alex's own game code to read out")
+	assert_true(scr.qr.visible, "and its link as a QR code")
 	scr.code_boxes.edit.text = code.to_lower()
 	scr.code_boxes.edit.text_changed.emit(scr.code_boxes.edit.text)
-	assert_false(scr.join_button.disabled, "six letters, in any case, are enough")
-	scr.join_button.pressed.emit()
+	assert_false(scr.play_button.disabled, "six letters, in any case, are enough")
+	scr.play_button.pressed.emit()
 	pump()
 	assert_eq(sam.pending.size(), 1, "Sam is asked to play")
 	assert_true(sam.accept(sam.pending.keys()[0]))
@@ -127,10 +129,10 @@ func test_have_a_code_joins_a_friends_game() -> void:
 func test_a_mistyped_code_says_so() -> void:
 	open_far()
 	main.screens.nearby.have_code_pressed.emit()
-	var scr: XoriaFarCodeScreen = main.screens.far_code
+	var scr: XoriaCantFindScreen = main.screens.cant_find
 	scr.code_boxes.text = "ZZZZZZ"
 	scr.code_boxes.changed.emit("ZZZZZZ")
-	scr.join_button.pressed.emit()
+	scr.play_button.pressed.emit()
 	pump()
 	assert_true(scr.note_label.visible)
 	assert_string_contains(scr.note_label.text, "didn't work")
