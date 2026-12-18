@@ -183,16 +183,15 @@ func _draw() -> void:
 		if lands.size() == 3:
 			var a := land_rect(lands[0]).get_center()
 			var b := land_rect(lands[2]).get_center()
-			draw_line(a, b, Color(1, 1, 1, 0.35), maxf(6.0, t.x * 0.3), true)
-			draw_line(a, b, Color(1, 1, 1, 0.95), maxf(2.5, t.x * 0.1), true)
+			XoriaCrisp.line(self, a, b, Color(1, 1, 1, 0.35), maxf(6.0, t.x * 0.3))
+			XoriaCrisp.line(self, a, b, Color(1, 1, 1, 0.95), maxf(2.5, t.x * 0.1))
 
 
 ## The pale disc and pulsing ring behind the last mark played.
 func _draw_last(c: Vector2, cell: float, who: int) -> void:
-	draw_circle(c, cell * 0.5, Color(PAL.PRIMARY, 0.9), true, -1.0, true)
+	XoriaCrisp.circle(self, c, cell * 0.5, Color(PAL.PRIMARY, 0.9))
 	var pulse := 1.0 if reduced_motion else 0.55 + 0.45 * cos(_clock * TAU / 1.6)
-	draw_arc(c, cell * 0.68, 0.0, TAU, 32, Color(PAL.colour_of(who), pulse),
-		maxf(1.2, cell * 0.12), true)
+	XoriaCrisp.arc(self, c, cell * 0.68, 0.0, TAU, 32, Color(PAL.colour_of(who), pulse), maxf(1.2, cell * 0.12))
 
 
 ## The arrow from the last mark to the land it sends the next player to. Bent
@@ -215,12 +214,12 @@ func _draw_route(last: Dictionary, t: Vector2, mover: int) -> void:
 		pts.append(start.lerp(bend, k).lerp(bend.lerp(end, k), k))
 	var col: Color = Color(PAL.CREAM, 0.85) if last.anywhere else PAL.colour_of(mover)
 	var w := maxf(1.5, t.x * 0.06)
-	draw_polyline(pts, PAL.GLASS_SHADOW, w * 2.0, true)
+	XoriaCrisp.polyline(self, pts, PAL.GLASS_SHADOW, w * 2.0)
 	if last.anywhere:
 		for i in range(0, pts.size() - 1, 2):
-			draw_line(pts[i], pts[i + 1], col, w, true)
+			XoriaCrisp.line(self, pts[i], pts[i + 1], col, w)
 	else:
-		draw_polyline(pts, col, w, true)
+		XoriaCrisp.polyline(self, pts, col, w)
 	var head := (end - pts[pts.size() - 2]).normalized()
 	var side := Vector2(-head.y, head.x)
 	var hs := maxf(4.0, t.x * 0.15)
