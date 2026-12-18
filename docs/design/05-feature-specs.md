@@ -85,9 +85,10 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 10a. Online play
 
-- **Player gets:** a game with a friend anywhere, in two taps: tap A friend far away and send the link; the friend taps it and plays, with or without the app.
+- **Player gets:** a game with a friend anywhere, in two taps: pick A friend and Online, then Invite a friend and send the link; the friend taps it and plays, with or without the app.
 - **Rules:** same as nearby play: names only, no technical words, the inviting device checks every move, no undo. The link and a 6-letter code are the only ways in. A game waits while a friend is away and picks up from the same move.
-- **Taking a game with you:** a nearby game carries on online when a friend leaves Wi-Fi range, with no taps. A game on one device can be sent to a friend far away mid-game. Game over offers Play again far away.
+- **Taking a game with you:** a nearby game carries on online when a friend leaves Wi-Fi range, with no taps. A game on one device can go online mid-game with Go online in the Menu. Game over offers Play again online. An online game stays online: there is no way back to one device.
+- **One mode (Decision, 18 Dec):** nearby play and online play are one mode for players, Online, on one screen, Play online. The game reaches a friend on the same network first and over the internet otherwise, and the screens never say which. One code screen, Have a code?, takes either kind of code.
 - **States:** waiting for the friend to open the link, your friend's turn, friend away, reconnecting, versions differ, the relay busy (Try again in a little while; saved games stay safe).
 - **Edge cases:** the link opened twice (only the first device joins), a code mistyped, both friends without internet, the friend opening the link in a browser on the same phone that has the app.
 - **Depends on:** 10.
@@ -122,7 +123,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 13b. Achievements and stats
 
 - **Player gets:** achievements and win rates on every platform, an unlock toast and an Achievements screen; on Apple devices the same in Game Center, on Android in Google Play Games, with leaderboards.
-- **The list:** First win (win a game); Far and away (win against a friend far away); All nine lands (win each land at least once, across games); Beat Wisp, Beat Mist, Beat Nimbus and Beat Thunderhead (the four cloud levels); Beat Mirrow; Not a single land (win without losing a land); Ten friends (play 10 different friends); Nobody's land (a tie); and Humble pie (lose to Wisp, the Beginner), hidden and shown only once earned. Each is earned once and never reset.
+- **The list:** First win (win a game); Far and away (win a game against a friend online, on the same network or not); All nine lands (win each land at least once, across games); Beat Wisp, Beat Mist, Beat Nimbus and Beat Thunderhead (the four cloud levels); Beat Mirrow; Not a single land (win without losing a land); Ten friends (play 10 different friends); Nobody's land (a tie); and Humble pie (lose to Wisp, the Beginner), hidden and shown only once earned. Each is earned once and never reset.
 - **Stats:** win rate against friends and against each computer level, built on the scoreboard (13a).
 - **Leaderboards:** online wins; online win rate; win rate against each computer level and Mirrow; fewest moves to beat Expert. A win-rate board lists a player only after 10 games against that opponent. Each board also has a weekly version.
 - **Rules:** unlocks are kept on the device first and sent to the store when signed in, so nothing is lost offline. Undo or leaving a game partway earns nothing.

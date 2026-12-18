@@ -7,19 +7,17 @@ Every screen, what it holds, how players move between them, and the states each 
 | Screen | What it holds | Mockup board |
 | --- | --- | --- |
 | Title | The world from high above, the Xoria logo, Play, Explore, Achievements, Settings | Title screen; Brand tab |
-| New game | Who to play (someone on this device, the computer, a friend nearby or a friend far away), opponent level, who starts, rule toggles | New game |
+| New game | Who to play: the computer (with its level) or a friend; for a friend, Offline (take turns on this device) or Online (each on your own device). Who starts and the rule toggles. With Online picked, Start reads Find a friend and opens Play online | New game: the computer or a friend, offline or online; Phone: new game, a friend online |
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
-| Menu | Resume, Restart, Rules, Settings, Leave game | Menu |
+| Menu | Resume, Restart, Rules, Settings, Leave game; in an offline game with a friend, Go online | Menu; Phone: Menu, go online |
 | How to play | The rules in five short illustrated steps, Back and Next. Shown on its own once, before the first game, with Skip and Play | None yet: built in the menus' glass style |
-| Game over | The winning line of lands, the scoreboard against this opponent, Rematch, Replay, Menu | Game over, with a draw and a player leaving |
+| Game over | The winning line of lands, the scoreboard against this opponent, Rematch, Replay, Menu; after an offline game with a friend, Play again online | Game over, with a draw and a player leaving |
 | First open | What should friends call you?, a playful default name, shuffle, Play | Phone: first open, your name |
-| A friend nearby | Friends nearby by name with Play; Your games with Continue or Away; Can't find them? | Phone: a friend nearby; A friend nearby: tap, play |
+| Play online | Ready to play: friends the game can reach right now, by name with Play; Your games with Continue, Their turn or Away (and a row for an invite still waiting); Invite a friend (the share sheet); Have a code? | Phone: play online |
 | A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
-| Can't find them? | Your code and QR code; their code and Scan | Phone: can't find them? |
-| A friend far away | Send an invite (the share sheet), Have a code?, Your games (with a row for an invite still waiting) | Phone: a friend far away |
+| Have a code? | Their code and Join; your code and its QR code, which a friend can read out or scan to play in the browser. Kept above the phone's keyboard | Phone: one code screen |
 | Invite sent | The 6-letter code to read out, Send again, Copy link, Wait here; the game starts by itself when the friend joins | Phone: invite sent, waiting |
-| Have a code? | Six letter boxes for a far-away friend's code, Join; kept above the phone's keyboard | Phone: have a code? |
 | Achievements | Each achievement as a badge, earned or still to earn (a hidden one shows as Secret until earned), the tapped one described under them, and win rates against friends and each computer level. Wide screens show both side by side; phones show them as two tabs, so neither scrolls | Achievements and win rates (desktop); Phone: achievements; Phone: win rates |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
 | Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, text size and high contrast, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
@@ -28,8 +26,8 @@ Every screen, what it holds, how players move between them, and the states each 
 ## How players move between screens
 
 1. Title, then Play, then New game, then the Play view.
-2. Title, then Play, then New game with A friend nearby, then tap a friend (who taps Play on their banner), then the Play view.
-3. Title, then Play, then New game with A friend far away, then Send an invite; the friend taps the link and Play on their banner, then the Play view.
+2. Title, then Play, then New game with A friend and Online, then Find a friend, then Play next to a friend in Ready to play (who taps Play on their banner), then the Play view.
+3. Title, then Play, then New game with A friend and Online, then Find a friend, then Invite a friend; the friend taps the link and Play on their banner, then the Play view.
 4. Play view, then Game over, then Rematch (back to the Play view) or Menu (back to the Title).
 5. The menu button opens Menu from the Play view at any time; closing it resumes.
 6. Opening the app with a saved game shows Continue above Play on the Title.
@@ -50,7 +48,7 @@ Every screen, what it holds, how players move between them, and the states each 
 - **Reconnecting:** a quiet banner, Reconnecting, with a count; the board stays visible.
 - **Friend away:** Your friend is away, your game is saved, with Play something else and Wait here; the game waits in Your games and picks up when they return.
 - **Versions differ:** Update to play together, on the older device.
-- **Your friend's turn:** in an online game, one quiet line while the friend thinks; the player can leave and come back.
+- **Your friend's turn:** in an online game the friend is not beside you for, one quiet line while the friend thinks; the player can leave and come back.
 - **Achievement earned:** a short toast at the top with the badge and the achievement's name, about 4 seconds, one after another when several are earned at once. Achievements are earned when a game ends, so on Game over it sits just under the headline and never covers the board during a move (board: Phone: achievement earned toast).
 - **No local network permission (iOS):** one line on what to allow, with a button that opens Settings.
 - **Play anywhere:** on the first move and whenever a send lands on a closed land, every open land glows and the camera rises to show the whole world.
@@ -87,6 +85,8 @@ Every screen, what it holds, how players move between them, and the states each 
 - Touch targets are at least 44 points (switches, sliders and segments included), and every field at the play zoom is bigger than that.
 
 ## Words on screen
+
+A game with a friend is Offline (one device) or Online (each on their own device). How an online game reaches the friend, on the same network or over the internet, is for the team only: no screen, button or line says nearby, close by or far away (Decision, 18 Dec).
 
 Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The How to play screen shows the rules in five short illustrated steps, each picture a short loop that builds up the idea (still under Reduced motion). It shows on its own once, the first time a player starts a game from New game, where Skip or Play at the end starts the game; after that it opens from Rules in the menu and from Settings. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
 
