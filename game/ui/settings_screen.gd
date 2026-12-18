@@ -39,6 +39,8 @@ var sound_slider: HSlider
 var music_slider: HSlider
 var vibration_switch: XoriaSwitch
 var battery_saver_switch: XoriaSwitch
+var text_size_segments: Array[Button] = []
+var high_contrast_switch: XoriaSwitch
 ## The rule switches by toggle name.
 var rule_switches := {}
 var how_to_play_button: Button
@@ -62,6 +64,7 @@ const SECTION_LINES := {
 	"You": "The name friends see",
 	"Look": "Theme, motion and battery",
 	"Sound": "Sound, music and vibration",
+	"Accessibility": "Text size and contrast",
 	"Rules for new games": "How to play and the rule switches",
 	"Mirrow": "What it has learned from you",
 	"Scoreboard": "Wins, losses and draws",
@@ -73,6 +76,10 @@ var section_buttons := {}
 var open_section := ""
 ## Set while controls are being filled from the settings, so they don't save.
 var _filling := false
+var _short := false
+var _head: Control
+var _list_grid: GridContainer
+var _list_lines: Array[ColorRect] = []
 
 
 func _init() -> void:
@@ -92,6 +99,7 @@ func _init() -> void:
 
 	# The title, centred, with Back at the top left.
 	var head := Control.new()
+	_head = head
 	head.custom_minimum_size = Vector2(0, 84)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(head)
@@ -128,6 +136,7 @@ func _init() -> void:
 	_build_you()
 	_build_look()
 	_build_sound()
+	_build_access()
 	_build_rules()
 	_build_mirrow()
 	_build_scoreboard()
@@ -141,18 +150,26 @@ func _init() -> void:
 func _build_section_list() -> void:
 	var panel := XoriaUI.glass_panel(24, 6, 6)
 	section_list.add_child(panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	# One column upright; two side by side on a phone held sideways.
+	var col := GridContainer.new()
+	col.columns = 1
+	col.add_theme_constant_override("h_separation", 12)
+	col.add_theme_constant_override("v_separation", 0)
 	panel.add_child(col)
+	_list_grid = col
 	for i in _card_order.size():
 		var heading: String = _card_order[i]
-		if i > 0:
-			var line := ColorRect.new()
-			line.color = XoriaPalette.DIVIDER
-			line.custom_minimum_size = Vector2(0, 1)
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			col.add_child(line)
 		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# A line over every row but the first (the first two side by side).
+		var line := ColorRect.new()
+		line.color = XoriaPalette.DIVIDER
+		line.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		line.offset_bottom = 1
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.set_meta("row", i)
+		b.add_child(line)
+		_list_lines.append(line)
 		b.custom_minimum_size = Vector2(0, 64)
 		b.focus_mode = Control.FOCUS_ALL
 		b.accessibility_name = heading
@@ -201,10 +218,10 @@ func _build_section_list() -> void:
 
 ## On a phone: shows one section on its own page ("" for the list).
 func open(heading: String) -> void:
-	open_section = heading if _portrait else ""
+	open_section = heading if _listed() else ""
 	_show_sections()
 	if open_section.is_empty():
-		if _portrait and section_buttons.has(heading):
+		if _listed() and section_buttons.has(heading):
 			section_buttons[heading].grab_focus()
 		return
 	var first := _first_focusable(_cards[heading])
@@ -224,25 +241,28 @@ func _first_focusable(c: Node) -> Control:
 
 ## Back: from a section to the list on a phone, else out of Settings.
 func go_back() -> void:
-	if _portrait and not open_section.is_empty():
+	if _listed() and not open_section.is_empty():
 		open("")
 		return
 	back_pressed.emit()
 
 
 func _show_sections() -> void:
-	var listing := _portrait and open_section.is_empty()
+	var listed := _listed()
+	var listing := listed and open_section.is_empty()
 	section_list.visible = listing
 	_margin.visible = not listing
 	for heading in _cards:
-		(_cards[heading] as Control).visible = not _portrait or heading == open_section
+		(_cards[heading] as Control).visible = not listed or heading == open_section
 		# On its own page the title already names the section.
-		((_cards[heading] as Control).get_meta("heading") as Control).visible = not _portrait
-	_title.text = open_section if _portrait and not open_section.is_empty() else "Settings"
+		((_cards[heading] as Control).get_meta("heading") as Control).visible = not listed
+	_title.text = open_section if listed and not open_section.is_empty() else "Settings"
 	# A long section name on a phone needs a smaller title to clear Back.
 	var size := 44
 	if _portrait:
 		size = 36 if _title.text.length() <= 10 else 28
+	elif _short:
+		size = 32
 	_title.add_theme_font_size_override("font_size", size)
 
 
@@ -317,6 +337,7 @@ func _build_you() -> void:
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.custom_minimum_size = Vector2(0, 44)
 	name_edit.tooltip_text = "Your name"
+	name_edit.accessibility_name = "Your name"
 	name_edit.text_submitted.connect(func(_t: String) -> void: _save_name())
 	name_edit.focus_exited.connect(_save_name)
 	row.add_child(name_edit)
@@ -372,6 +393,27 @@ func _build_sound() -> void:
 	music_slider.value_changed.connect(func(v: float) -> void: _change("music", v / 100.0))
 	vibration_switch = switch_row(rows, "Vibration", "On phones, a light tap when a mark lands")
 	vibration_switch.toggled.connect(func(on: bool) -> void: _change("vibration", on))
+
+
+## Accessibility: text size and High contrast (Reduced motion sits in Look).
+func _build_access() -> void:
+	var rows := card(_left, "Accessibility")
+	var head := XoriaUI.label("Text size", 16, XoriaPalette.CREAM, 600)
+	rows.add_child(head)
+	var seg := XoriaUI.segmented(["Normal", "Large", "Largest"])
+	for b in seg.get_meta("segments"):
+		text_size_segments.append(b)
+	for i in text_size_segments.size():
+		text_size_segments[i].accessibility_name = "Text size " + text_size_segments[i].text
+		text_size_segments[i].pressed.connect(func() -> void: _change("text_size", i))
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_child(seg)
+	rows.add_child(pad)
+	high_contrast_switch = switch_row(rows, "High contrast",
+		"Solid panels, stronger lines and brighter small text")
+	high_contrast_switch.toggled.connect(func(on: bool) -> void: _change("high_contrast", on))
 
 
 ## The rule toggles for new games (between two people; against the computer
@@ -549,7 +591,7 @@ func _on_forget() -> void:
 
 func _slider_row(rows: VBoxContainer, title_text: String) -> HSlider:
 	var row := _row(rows)
-	row.custom_minimum_size = Vector2(0, 30)
+	row.custom_minimum_size = Vector2(0, XoriaUI.MIN_TOUCH)
 	var l := XoriaUI.label(title_text, 16, XoriaPalette.CREAM, 600)
 	l.custom_minimum_size = Vector2(120, 0)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -560,9 +602,10 @@ func _slider_row(rows: VBoxContainer, title_text: String) -> HSlider:
 	s.step = 1
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size = Vector2(0, 30)
+	s.custom_minimum_size = Vector2(0, XoriaUI.MIN_TOUCH)
 	s.focus_mode = Control.FOCUS_ALL
 	s.tooltip_text = title_text
+	s.accessibility_name = title_text
 	_style_slider(s)
 	row.add_child(s)
 	return s
@@ -609,11 +652,41 @@ func set_portrait(on: bool) -> void:
 	if on == _portrait:
 		return
 	_portrait = on
-	_grid.columns = 1 if on else 2
-	var side := 12 if on else 120
+	_lay_out()
+
+
+## A phone held sideways: the list of sections, two side by side, each
+## opening on its own page, so nothing needs to scroll on a short screen.
+func set_short(on: bool) -> void:
+	if on == _short:
+		return
+	_short = on
+	_lay_out()
+
+
+## The list of sections (each opening alone) on any phone; every card at once
+## on bigger screens.
+func _listed() -> bool:
+	return _portrait or _short
+
+
+func _lay_out() -> void:
+	var on := _portrait
+	var short := _short and not on
+	_grid.columns = 1 if _listed() else 2
+	var side := 12 if on else 150 if short else 120
 	_margin.add_theme_constant_override("margin_left", side)
 	_margin.add_theme_constant_override("margin_right", side)
-	back_button.position = Vector2(12, 22) if on else Vector2(28, 24)
+	_margin.add_theme_constant_override("margin_bottom", 16 if short else 32)
+	for edge in ["left", "right"]:
+		section_list.add_theme_constant_override("margin_" + edge, 12 if on else 90)
+	section_list.add_theme_constant_override("margin_bottom", 16 if short else 24)
+	_list_grid.columns = 2 if short else 1
+	for line in _list_lines:
+		line.visible = line.get_meta("row") >= _list_grid.columns
+	_head.custom_minimum_size.y = 60 if short else 84
+	_title.offset_top = 12 if short else 22
+	back_button.position = Vector2(12, 22) if on else Vector2(28, 12) if short else Vector2(28, 24)
 	open_section = ""
 	_show_sections()
 
@@ -631,6 +704,9 @@ func show_settings(s: XoriaSettings) -> void:
 	music_slider.value = roundi(s.music * 100)
 	vibration_switch.on = s.vibration
 	battery_saver_switch.on = s.battery_saver
+	for i in text_size_segments.size():
+		text_size_segments[i].button_pressed = i == s.text_size
+	high_contrast_switch.on = s.high_contrast
 	for key in rule_switches:
 		rule_switches[key].on = bool(s.get(key))
 	_filling = false
@@ -647,9 +723,9 @@ func on_shown() -> void:
 		show_settings(settings)
 	# Coming back from How to play keeps its section open.
 	_show_sections()
-	if _portrait and open_section.is_empty():
+	if _listed() and open_section.is_empty():
 		section_buttons[_card_order[0]].grab_focus()
-	elif _portrait:
+	elif _listed():
 		open(open_section)
 	else:
 		theme_segments[settings.theme if settings else 0].grab_focus()
