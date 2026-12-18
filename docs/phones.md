@@ -68,3 +68,9 @@ With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), C
 - Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
 - iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Can't find them?) working.
 - Finding friends by broadcast on iPhone may also need Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, the code join is the way in on iPhone.
+
+## Game Center (iPhone and iPad)
+
+The iPhone build carries the GameCenterKit add-on (MIT), fetched by CI from its GitHub release v1.0.1 and checked against a pinned SHA-256 (`tools/ci/fetch_game_center.sh`), and the export preset turns on the Game Center entitlement. The game signs the player in quietly at launch; Apple shows its own sheet only if nobody is signed in on the device.
+
+Before this does anything on a device, in App Store Connect enable Game Center for the app `dev.omniship.xoria` and create each leaderboard and achievement the game uses (their ids are case sensitive). The signing profile must include the Game Center capability. Test with a sandbox account on a real iPhone.
