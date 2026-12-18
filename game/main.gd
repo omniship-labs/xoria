@@ -775,6 +775,8 @@ func _leave_nearby() -> void:
 
 ## The code of the invite this player sent and is still waiting on, or "".
 var far_waiting := ""
+## Sends invite links: the share sheet, the browser's share, or a copy.
+var share := XoriaShare.new()
 
 
 func _setup_far() -> void:
@@ -790,7 +792,7 @@ func _setup_far() -> void:
 			far.show_note("Asking %s…" % lobby.games.friend_name(game_id)))
 	screens.far_sent.back_pressed.connect(open_far)
 	screens.far_sent.wait_pressed.connect(func() -> void: pass)
-	screens.far_sent.send_again_pressed.connect(func() -> void: _copy_invite())
+	screens.far_sent.send_again_pressed.connect(_share_invite)
 	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
 	screens.far_code.back_pressed.connect(open_far)
 	screens.far_code.join_pressed.connect(join_far)
@@ -828,6 +830,7 @@ func send_far_invite() -> void:
 		return
 	far_waiting = code
 	_show_far_sent(code)
+	_share_invite()
 
 
 func _show_far_sent(code: String) -> void:
@@ -835,6 +838,14 @@ func _show_far_sent(code: String) -> void:
 		return
 	screens.far_sent.show_code(code)
 	screens.show_screen(screens.far_sent)
+
+
+## Sends the waiting invite's link with the share sheet (Copy link where there
+## is none).
+func _share_invite() -> void:
+	var link := XoriaTransport.link_for_code(far_waiting)
+	if share.send(XoriaShare.invite_text(settings.player_name, far_waiting), link) == XoriaShare.Way.COPIED:
+		screens.far_sent.show_note("Link copied. Paste it to your friend.")
 
 
 ## The link to send for the waiting invite, onto the clipboard.
@@ -910,3 +921,4 @@ func send_game_far() -> void:
 		return
 	far_waiting = code
 	_show_far_sent(code)
+	_share_invite()
