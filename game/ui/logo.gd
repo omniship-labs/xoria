@@ -13,6 +13,16 @@ const MOCKUP_SIZE := 140.0
 const SHADOW := Color(0.157, 0.078, 0.0, 0.45)
 const SHADOW_DROP := 4.0
 const SHADOW_BLUR := 30.0
+## A tight, darker halo as well, so the thin spaced line under XORIA reads
+## over bright or busy ground (the waterfall, the snowy peaks).
+const HALO := Color(0.098, 0.047, 0.0, 0.8)
+const HALO_BLUR := 6.0
+## A soft dark band behind the line under XORIA (the art's units: x 24 to 505,
+## y 192 to 236), so the thin letters stay readable over a waterfall, snow or
+## bright fields at any zoom.
+const BAND := Rect2(34, 192, 461, 44)
+const BAND_TINT := Color(0.098, 0.047, 0.0, 0.45)
+const BAND_BLUR := 20.0
 
 
 func _init(size_px: int = 140) -> void:
@@ -33,6 +43,22 @@ func _init(size_px: int = 140) -> void:
 	shadow.position = Vector2(0, SHADOW_DROP * scale)
 	shadow.size = box
 	add_child(shadow)
+	var band_img := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	band_img.fill_rect(Rect2i(BAND.position * scale, BAND.size * scale), Color.WHITE)
+	var band := TextureRect.new()
+	band.name = "Band"
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.texture = ImageTexture.create_from_image(_blurred(band_img, BAND_BLUR * scale, BAND_TINT))
+	band.size = box
+	add_child(band)
+	var halo := TextureRect.new()
+	halo.name = "Halo"
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.texture = ImageTexture.create_from_image(_blurred(img, HALO_BLUR * scale, HALO))
+	halo.position = Vector2(0, 1.5 * scale)
+	halo.size = box
+	add_child(halo)
+
 	var word := TextureRect.new()
 	word.name = "Wordmark"
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,7 +70,7 @@ func _init(size_px: int = 140) -> void:
 
 ## The wordmark's shape in the shadow colour, blurred about `radius` pixels: a
 ## box blur at a fraction of the size, three passes, then grown back.
-static func _blurred(img: Image, radius: float) -> Image:
+static func _blurred(img: Image, radius: float, tint: Color = SHADOW) -> Image:
 	var step := maxi(1, int(radius / 6.0))
 	var small := img.duplicate() as Image
 	small.resize(maxi(1, img.get_width() / step), maxi(1, img.get_height() / step),
@@ -62,7 +88,7 @@ static func _blurred(img: Image, radius: float) -> Image:
 		a = _box(a, w, h, r, false)
 	for y in h:
 		for x in w:
-			small.set_pixel(x, y, Color(SHADOW, SHADOW.a * a[y * w + x]))
+			small.set_pixel(x, y, Color(tint, tint.a * a[y * w + x]))
 	small.resize(img.get_width(), img.get_height(), Image.INTERPOLATE_BILINEAR)
 	return small
 
