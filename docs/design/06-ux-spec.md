@@ -6,7 +6,7 @@ Every screen, what it holds, how players move between them, and the states each 
 
 | Screen | What it holds | Mockup board |
 | --- | --- | --- |
-| Title | The world from high above, the Xoria logo, Play, Explore, Settings | Title screen; Brand tab |
+| Title | The world from high above, the Xoria logo, Play, Explore, Achievements, Settings | Title screen; Brand tab |
 | New game | Who to play (someone on this device, the computer, a friend nearby or a friend far away), opponent level, who starts, rule toggles | New game |
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
@@ -20,7 +20,7 @@ Every screen, what it holds, how players move between them, and the states each 
 | A friend far away | Send an invite (the share sheet), Have a code?, Your games (with a row for an invite still waiting) | Phone: a friend far away |
 | Invite sent | The 6-letter code to read out, Send again, Copy link, Wait here; the game starts by itself when the friend joins | Phone: invite sent, waiting |
 | Have a code? | Six letter boxes for a far-away friend's code, Join; kept above the phone's keyboard | Phone: have a code? |
-| Achievements | Each achievement, earned or still to earn (hidden ones stay hidden), and win rates against friends and each computer level | To draw: Achievements |
+| Achievements | Each achievement as a badge, earned or still to earn (a hidden one shows as Secret until earned), the tapped one described under them, and win rates against friends and each computer level. Wide screens show both side by side; phones show them as two tabs, so neither scrolls | Achievements and win rates (desktop); Phone: achievements; Phone: win rates |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
 | Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, text size and high contrast, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
 | Replay | Step through a finished game | Later |
@@ -51,7 +51,7 @@ Every screen, what it holds, how players move between them, and the states each 
 - **Friend away:** Your friend is away, your game is saved, with Play something else and Wait here; the game waits in Your games and picks up when they return.
 - **Versions differ:** Update to play together, on the older device.
 - **Your friend's turn:** in an online game, one quiet line while the friend thinks; the player can leave and come back.
-- **Achievement earned:** a short toast at the top with the achievement's name, gone in a few seconds, never over the board during a move.
+- **Achievement earned:** a short toast at the top with the badge and the achievement's name, about 4 seconds, one after another when several are earned at once. Achievements are earned when a game ends, so on Game over it sits just under the headline and never covers the board during a move (board: Phone: achievement earned toast).
 - **No local network permission (iOS):** one line on what to allow, with a button that opens Settings.
 - **Play anywhere:** on the first move and whenever a send lands on a closed land, every open land glows and the camera rises to show the whole world.
 

@@ -32,6 +32,8 @@ var explore: XoriaExploreScreen
 var photo: XoriaPhotoScreen
 ## A friend wants to play: shown over any screen, and over the game.
 var invite: XoriaInviteBanner
+## An achievement just earned (issue #331): a toast at the top.
+var toast: XoriaAchievementToast
 ## A quiet line at the top while a friend's link drops for a moment.
 var reconnecting: Control
 ## A quiet line above the play buttons while a friend far away takes their turn.
@@ -83,6 +85,8 @@ func _init() -> void:
 		add_child(s)
 	invite = XoriaInviteBanner.new()
 	add_child(invite)
+	toast = XoriaAchievementToast.new()
+	add_child(toast)
 	reconnecting = _quiet_banner("Reconnecting…")
 	add_child(reconnecting)
 	far_turn = _quiet_banner("")
@@ -200,7 +204,7 @@ func _fit_to_window() -> void:
 func set_portrait(tall: bool, is_short := false) -> void:
 	portrait = tall
 	short = is_short and not tall
-	for s in all_screens() + [hud, invite]:
+	for s in all_screens() + [hud, invite, toast]:
 		s.set_portrait(tall)
 		if s.has_method("set_short"):
 			s.set_short(short)

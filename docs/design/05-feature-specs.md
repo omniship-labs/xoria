@@ -122,7 +122,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 13b. Achievements and stats
 
 - **Player gets:** achievements and win rates on every platform, an unlock toast and an Achievements screen; on Apple devices the same in Game Center, on Android in Google Play Games, with leaderboards.
-- **Draft list, for review:** first win; win online; win a field on every land; beat each computer level; beat Mirrow; win without losing a field; play 10 different friends; a full-board tie; and a hidden joke achievement for losing to Beginner, shown only once earned.
+- **The list:** First win (win a game); Far and away (win against a friend far away); All nine lands (win each land at least once, across games); Beat Beginner, Beat Casual, Beat Strong and Beat Expert; Beat Mirrow; Not a single land (win without losing a land); Ten friends (play 10 different friends); Nobody's land (a tie); and Humble pie (lose to Beginner), hidden and shown only once earned. Each is earned once and never reset.
 - **Stats:** win rate against friends and against each computer level, built on the scoreboard (13a).
 - **Leaderboards:** online wins; online win rate; win rate against each computer level and Mirrow; fewest moves to beat Expert. A win-rate board lists a player only after 10 games against that opponent. Each board also has a weekly version.
 - **Rules:** unlocks are kept on the device first and sent to the store when signed in, so nothing is lost offline. Undo or leaving a game partway earns nothing.
