@@ -146,7 +146,7 @@ The game is too big to solve by brute force, so the levels mix three methods. Ev
 | Level | Method | Feel |
 | --- | --- | --- |
 | Beginner | Random legal move, but takes a small board win when it sees one | Easy, for learning the rules |
-| Casual | Minimax 2 to 3 moves deep with a simple score | Makes plain mistakes about where it sends you |
+| Casual | Minimax 1 or 2 moves deep with a simple score; about 3 moves in 10 are hasty (it takes a land it can win at once, otherwise any move) | Beatable by a new player. Often misses where it sends you, and sometimes plays without thinking |
 | Strong | Minimax with alpha-beta pruning, about 5 to 6 moves deep | Solid club player |
 | Expert | Monte Carlo tree search (MCTS) with a time budget per move | Hard to beat; also checks puzzles and analyses games |
 | Mirrow | Expert's search, playing against your own habits | Learns how you play and plays you a little better each time |
