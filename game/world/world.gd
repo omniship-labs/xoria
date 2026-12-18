@@ -158,7 +158,6 @@ func _ready() -> void:
 	_build_placeholder_lands()
 	XoriaBootLog.mark("lands built")
 	_build_island()
-	_build_mountains()
 	clouds = XoriaSkyClouds.new()
 	add_child(clouds)
 	cloud_floor = XoriaCloudFloor.new()
@@ -407,92 +406,6 @@ func _build_island() -> void:
 	mat.roughness = 1.0
 	rock.material_override = mat
 	add_child(rock)
-
-
-## A range of jagged snowy mountains behind the board and round its sides,
-## rising out of the cloud sea far below (storyboard, board 03): grey-blue
-## rock, snow from about halfway up, flat faces like the lands. Taller at the
-## back, lower towards the sides; none in front, so the view stays open.
-func _build_mountains() -> void:
-	var range_node := Node3D.new()
-	range_node.name = "Mountains"
-	add_child(range_node)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 31
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	# The play haze would wash them to white; they get their own light haze.
-	mat.vertex_color_is_srgb = true
-	mat.disable_fog = true
-	var count := 40
-	for i in count:
-		# From the left side round the back to the right side.
-		var t := float(i) / (count - 1)
-		var a := lerpf(-PI * 0.62, PI * 0.62, t) + rng.randf_range(-0.04, 0.04)
-		var back := cos(a)  # 1 straight behind, lower to the sides
-		var dist := rng.randf_range(72.0, 98.0) + (1.0 - back) * 8.0
-		var pos := Vector3(sin(a) * dist, MOUNTAIN_FOOT, -12.0 - cos(a) * dist)
-		var height := rng.randf_range(30.0, 46.0) * lerpf(0.7, 1.0, maxf(back, 0.0))
-		var radius := height * rng.randf_range(0.8, 1.15)
-		var m := MeshInstance3D.new()
-		m.mesh = _peak_mesh(rng, radius, height)
-		m.material_override = mat
-		m.position = pos
-		m.rotation.y = rng.randf_range(0.0, TAU)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		range_node.add_child(m)
-
-
-## Where the mountains stand: well under the cloud sheet, so their feet are lost
-## in it.
-const MOUNTAIN_FOOT := -34.0
-
-
-## One jagged peak: rings of rock pulled in and out at random, a leaning tip,
-## and a snow line with a ragged edge. Flat shaded.
-func _peak_mesh(rng: RandomNumberGenerator, radius: float, height: float) -> ArrayMesh:
-	var sides := rng.randi_range(6, 8)
-	var levels := [0.0, 0.22, 0.42, 0.6, 0.76, 0.9]
-	var lean := Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12)) * height
-	var rings: Array = []
-	for li in levels.size():
-		var h: float = levels[li]
-		var ring := PackedVector3Array()
-		var shrink := pow(1.0 - h, 1.5)
-		for k in sides:
-			var a := TAU * k / sides + rng.randf_range(-0.25, 0.25)
-			var r := radius * shrink * rng.randf_range(0.6, 1.3)
-			var off := lean * h
-			ring.append(Vector3(cos(a) * r + off.x, h * height * rng.randf_range(0.94, 1.06),
-				sin(a) * r + off.y))
-		rings.append(ring)
-	var tip := Vector3(lean.x, height, lean.y)
-	var snow_line := height * rng.randf_range(0.5, 0.62)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tri := func(p: Vector3, q: Vector3, r: Vector3) -> void:
-		var mid := (p + q + r) / 3.0
-		var n := (q - p).cross(r - p).normalized()
-		# Snow on gentle, high faces; bare rock on the steep ones.
-		var snowy := mid.y > snow_line + rng.randf_range(-4.0, 4.0) and n.y > 0.22
-		var rock := Color(0.36, 0.37, 0.41).lerp(Color(0.5, 0.5, 0.54), clampf(mid.y / height, 0.0, 1.0))
-		var c := Color(0.88, 0.9, 0.94) if snowy else rock * rng.randf_range(0.9, 1.08)
-		for v in [p, q, r]:
-			st.set_color(c)
-			st.set_normal(n)
-			st.add_vertex(v)
-	for li in rings.size() - 1:
-		var lo: PackedVector3Array = rings[li]
-		var hi: PackedVector3Array = rings[li + 1]
-		for k in sides:
-			var k2 := (k + 1) % sides
-			tri.call(lo[k], hi[k], lo[k2])
-			tri.call(lo[k2], hi[k], hi[k2])
-	var top: PackedVector3Array = rings[rings.size() - 1]
-	for k in sides:
-		tri.call(top[k], tip, top[(k + 1) % sides])
-	return st.commit()
 
 
 # --- Land signals ------------------------------------------------------------

@@ -109,6 +109,9 @@ func all_screens() -> Array:
 ## Layout); tablets and opened foldables get a base that grows with the screen
 ## (XoriaLayoutFit). Each screen lays itself out for portrait or not.
 var portrait := false
+## A phone held sideways: the wide layouts on a short base (XoriaLayoutFit),
+## and screens that need it pull in to fit its height.
+var short := false
 var _dp_per_px := 0.0
 ## Space kept clear of notches, camera holes and the home bar, in UI pixels
 ## (left, top, right, bottom). The world and the dark wash still fill the
@@ -116,6 +119,18 @@ var _dp_per_px := 0.0
 var safe_insets := Vector4.ZERO
 ## UI pixels kept free under the world, above a half-open fold (tabletop).
 var fold_world_bottom := 0.0
+## How much bigger the interface draws (Settings, Text size): 1, 1.15 or 1.3.
+var text_scale := 1.0:
+	set(v):
+		if is_equal_approx(v, text_scale):
+			return
+		text_scale = v
+		XoriaUI.text_scale = v
+		if is_node_ready():
+			_fit_to_window()
+		for s in all_screens():
+			if s.has_method("fit_text"):
+				s.fit_text()
 ## The fold moved, opened or closed: the camera reframes the world.
 signal fold_changed
 var _vignette: Control
@@ -144,17 +159,30 @@ func _fit_to_window() -> void:
 	var pane := Vector2(win.x - f.x - f.z, win.y)
 	var fit := XoriaLayoutFit.pick(pane, _dp_per_px)
 	var base: Vector2i = fit.base
+	# Larger text: a smaller base, so the whole interface draws bigger.
+	if text_scale > 1.0:
+		base = Vector2i(roundi(base.x / text_scale), roundi(base.y / text_scale))
 	if f.x > 0.0 or f.z > 0.0:
 		var pane_scale := XoriaLayoutFit.ui_scale(pane, base)
 		base = Vector2i(roundi(win.x / pane_scale), roundi(win.y / pane_scale))
 	var tall: bool = fit.portrait
+	var is_short: bool = fit.get("short", false)
 	root.content_scale_size = base
 	_fit_to_safe_area(win, base, folded)
-	if tall == portrait and is_node_ready():
+	if tall == portrait and is_short == short and is_node_ready():
 		return
+	set_portrait(tall, is_short)
+
+
+## Lays every screen out for phone portrait, a phone held sideways (short)
+## or neither.
+func set_portrait(tall: bool, is_short := false) -> void:
 	portrait = tall
+	short = is_short and not tall
 	for s in all_screens() + [hud, invite, toast]:
 		s.set_portrait(tall)
+		if s.has_method("set_short"):
+			s.set_short(short)
 
 
 ## Pulls the screens in from notches, the home bar and a fold. The phone
@@ -230,6 +258,8 @@ func _close_rules() -> void:
 
 func show_settings(return_to: Control) -> void:
 	_settings_return = return_to
+	# A phone opens Settings on its list of sections.
+	settings.open_section = ""
 	show_screen(settings)
 
 

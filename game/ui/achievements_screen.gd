@@ -81,6 +81,7 @@ func _init() -> void:
 	_margin.add_child(_body)
 	_build_achievements()
 	_build_rates()
+	show_achievements(null) # names every tile for screen readers before the first fill
 	set_portrait(false)
 
 
