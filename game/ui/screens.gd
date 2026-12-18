@@ -32,6 +32,8 @@ var photo: XoriaPhotoScreen
 var invite: XoriaInviteBanner
 ## A quiet line at the top while a friend's link drops for a moment.
 var reconnecting: Control
+## A quiet line above the play buttons while a friend far away takes their turn.
+var far_turn: Control
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
@@ -80,6 +82,12 @@ func _init() -> void:
 	add_child(invite)
 	reconnecting = _quiet_banner("Reconnecting…")
 	add_child(reconnecting)
+	far_turn = _quiet_banner("")
+	far_turn.add_theme_constant_override("margin_top", 0)
+	far_turn.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	far_turn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	far_turn.add_theme_constant_override("margin_bottom", 84)
+	add_child(far_turn)
 	frame_meter = XoriaFrameMeter.new()
 	add_child(frame_meter)
 	rules.back_pressed.connect(_close_rules)
@@ -96,8 +104,16 @@ func _quiet_banner(text: String) -> Control:
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dock.add_child(pill)
-	pill.add_child(XoriaUI.label(text, 14, XoriaPalette.MUTED, 500))
+	var words := XoriaUI.label(text, 14, XoriaPalette.MUTED, 500)
+	pill.add_child(words)
+	dock.set_meta("label", words)
 	return dock
+
+
+## Shows the quiet far-away turn line with this text, or hides it ("").
+func show_far_turn(text: String) -> void:
+	(far_turn.get_meta("label") as Label).text = text
+	far_turn.visible = not text.is_empty()
 
 
 ## Every screen that shows one at a time.
