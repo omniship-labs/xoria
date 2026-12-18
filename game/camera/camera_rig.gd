@@ -253,27 +253,28 @@ func world_pose() -> Dictionary:
 
 ## The title view, framed like the key art: a long lens from far off and low,
 ## so the board sits flat under the title with the clouds and the
-## mountains behind it. Fits the board's width on a narrow screen.
+## sky behind it. Fits the board's width on a narrow screen.
 const TITLE_FOV := 30.0
-const TITLE_PITCH := -22.0
 const TITLE_DISTANCE := 90.0
 const TITLE_TARGET := Vector3(0, 0, -12)
 
 
-## On a phone held upright the title view comes closer and looks further
-## down (decision, 17 Dec), so the land fills the screen behind the menus and
-## the sky above the cloud sea stays out of the picture. The island's sides
-## may then run off the screen's edges.
-@export var title_phone_zoom := 0.7
+## The title view comes closer to the land and looks further down
+## (decision, 17 Dec), so the land fills the screen behind the menus and the
+## sky stays out of the picture, on wide screens (the website) and phones
+## alike. On a phone held upright the island's sides may run off the edges.
+@export var title_zoom := 0.78
+@export var title_pitch := -30.0
+@export var title_phone_zoom := 0.55
 @export var title_phone_pitch := -30.0
 
 
 func title_pose() -> Dictionary:
 	var widen := maxf(1.0, (16.0 / 9.0) / maxf(aspect(), 0.1))
-	if aspect() < 0.8:
-		return {"target": TITLE_TARGET, "distance": TITLE_DISTANCE * widen * title_phone_zoom,
-			"pitch": title_phone_pitch}
-	return {"target": TITLE_TARGET, "distance": TITLE_DISTANCE * widen, "pitch": TITLE_PITCH}
+	var phone := aspect() < 0.8
+	var zoom := title_phone_zoom if phone else title_zoom
+	return {"target": TITLE_TARGET, "distance": TITLE_DISTANCE * widen * zoom,
+		"pitch": title_phone_pitch if phone else title_pitch}
 
 
 func view_title() -> void:
