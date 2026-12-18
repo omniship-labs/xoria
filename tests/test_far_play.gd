@@ -173,10 +173,11 @@ func _play_some_moves(n: int) -> void:
 		main.session.play(main.session.board().legal_moves()[0])
 
 
-func test_menu_sends_a_game_on_this_device_to_a_friend_far_away() -> void:
+func test_go_online_sends_a_game_on_this_device_to_a_friend() -> void:
 	_play_some_moves(3)
 	main.screens.show_screen(main.screens.menu)
 	assert_true(main.screens.menu.send_far_button.visible)
+	assert_eq(main.screens.menu.send_far_button.accessibility_name, "Go online")
 	main.screens.menu.send_far_button.pressed.emit()
 	assert_eq(main.screens.current, main.screens.far_sent)
 	var code: String = main.screens.far_sent.code_boxes.text
@@ -217,17 +218,18 @@ func test_a_far_friends_turn_shows_one_quiet_line_and_their_invite_a_globe() -> 
 	assert_true(main.is_far(SAM))
 
 
-func test_the_far_banner_has_a_globe() -> void:
+func test_the_banner_looks_the_same_however_the_friend_is_reached() -> void:
 	var b := XoriaInviteBanner.new()
 	add_child_autofree(b)
 	b.show_invite("g1", "Sam", false, true)
-	assert_true(b.globe.visible)
-	assert_eq(b.line_label.text, "Invites you to play")
+	assert_false(b.globe.visible)
+	assert_eq(b.line_label.text, "Wants to play")
 	b.show_invite("g2", "Sam")
 	assert_false(b.globe.visible)
+	assert_eq(b.line_label.text, "Wants to play")
 
 
-func test_game_over_offers_play_again_far_away_after_a_game_on_this_device() -> void:
+func test_game_over_offers_play_again_online_after_a_game_on_this_device() -> void:
 	_play_some_moves(2)
 	main.show_game_over(XoriaRules.TIED, 0)
 	assert_true(main.screens.game_over.play_far_button.visible)

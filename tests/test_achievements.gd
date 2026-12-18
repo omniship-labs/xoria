@@ -97,11 +97,12 @@ func test_losing_a_level_earns_nothing_but_humble_pie_on_beginner() -> void:
 	assert_false(a.is_earned("beat_beginner"))
 
 
-func test_win_online_needs_a_friend_far_away() -> void:
+func test_win_online_counts_any_online_friend_game() -> void:
 	var a := _fresh()
 	var k := XoriaScoreboard.friend_key(FRIEND_1)
-	assert_false("win_online" in a.record_game(k, _win(), R.CROSS, false), "close by")
-	assert_true("win_online" in a.record_game(k, _win(), R.CROSS, true))
+	assert_true("win_online" in a.record_game(k, _win(), R.CROSS, false), "on the same network counts")
+	DirAccess.remove_absolute(PATH)
+	assert_true("win_online" in _fresh().record_game(k, _win(), R.CROSS, true), "and over the internet")
 	assert_false("win_online" in _fresh().record_game(_cpu(L.CASUAL), _win(), R.CROSS, true),
 		"online only means something for friends")
 

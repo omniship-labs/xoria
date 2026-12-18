@@ -57,7 +57,7 @@ func test_opening_from_a_link_shows_the_friends_banner_and_play_joins() -> void:
 	var banner: XoriaInviteBanner = main.screens.invite
 	assert_true(banner.visible, "the friend's banner shows on the title")
 	assert_eq(banner.name_label.text, "Sam")
-	assert_true(banner.globe.visible)
+	assert_false(banner.globe.visible, "how the friend is reached is never shown")
 	banner.play_button.pressed.emit()
 	for i in 8:
 		main.lobby.poll()

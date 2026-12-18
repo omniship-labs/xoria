@@ -55,7 +55,7 @@ func _lay_out() -> void:
 		b.custom_minimum_size.y = 48 if short else 52
 
 
-## Send to a friend far away: shown for two players on this device.
+## Go online: shown for two players on this device.
 var send_far_button: Button
 
 
@@ -103,9 +103,9 @@ func _init() -> void:
 	rules.pressed.connect(func() -> void: rules_pressed.emit())
 	var settings := XoriaUI.button("Settings", true, false, 52)
 	settings.pressed.connect(func() -> void: settings_pressed.emit())
-	send_far_button = XoriaUI.icon_pill(XoriaIcon.GLOBE, "Send to a friend far away", false, 52)
+	send_far_button = XoriaUI.icon_pill(XoriaIcon.GLOBE, "Go online", false, 52)
 	send_far_button.focus_mode = Control.FOCUS_ALL
-	send_far_button.accessibility_name = "Send to a friend far away"
+	send_far_button.accessibility_name = "Go online"
 	send_far_button.pressed.connect(func() -> void: send_far_pressed.emit())
 	var leave := XoriaUI.button("Leave game", true, false, 52)
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
