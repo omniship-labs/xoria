@@ -9,6 +9,8 @@ extends Control
 
 signal rematch_pressed
 signal menu_pressed
+## The next game with a friend far away.
+signal play_far_pressed
 
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
@@ -29,6 +31,8 @@ var tally_label: Label
 var tally_note: Label
 var map: XoriaMiniMap
 var rematch_button: Button
+## Play again far away: after a game between two players on this device.
+var play_far_button: Button
 var _top: MarginContainer
 var _dock: MarginContainer
 var _panel: PanelContainer
@@ -107,6 +111,12 @@ func _init() -> void:
 	note_label = XoriaUI.label("", 13, PAL.MUTED)
 	note_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(note_label)
+	play_far_button = XoriaUI.icon_pill(XoriaIcon.GLOBE, "Play again far away", false, 48)
+	play_far_button.focus_mode = Control.FOCUS_ALL
+	play_far_button.accessibility_name = "Play again far away"
+	play_far_button.visible = false
+	play_far_button.pressed.connect(func() -> void: play_far_pressed.emit())
+	col.add_child(play_far_button)
 	var menu := XoriaUI.button("Menu", true, false, 48)
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
 	col.add_child(menu)

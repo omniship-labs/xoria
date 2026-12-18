@@ -118,6 +118,11 @@ func _ready() -> void:
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
 	screens.game_over.menu_pressed.connect(show_title)
+	screens.game_over.play_far_pressed.connect(func() -> void:
+		show_title()
+		open_far()
+		send_far_invite())
+	screens.menu.send_far_pressed.connect(send_game_far)
 	screens.hud.undo_pressed.connect(undo)
 	screens.hud.swap_pressed.connect(func() -> void:
 		if not play_view.locked:
@@ -157,6 +162,7 @@ func _process(delta: float) -> void:
 			apply_theme()
 	lobby.poll()
 	_update_reconnect(delta)
+	_update_far_turn()
 	# Another screen opened over Explore (an invite, say): the drone lets go.
 	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
 		explore_controls.active = false
@@ -484,6 +490,8 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	else:
 		screens.game_over.show_tally(scoreboard.tally(key), screens.game_over.seat_names[0],
 			opponent_name())
+	screens.game_over.play_far_button.visible = far_transport != null \
+		and not session.is_nearby() and not session.is_vs_computer()
 	if session.is_nearby():
 		# A rematch asks the friend again, with a new coin toss.
 		screens.game_over.note_label.text = ""
@@ -634,7 +642,8 @@ func _setup_nearby() -> void:
 		_refresh_nearby())
 	lobby.games_changed.connect(_refresh_nearby)
 	lobby.invited.connect(func(game_id: String, friend_name: String) -> void:
-		screens.invite.show_invite(game_id, friend_name, lobby.games.has(game_id)))
+		var from: String = lobby.pending.get(game_id, [""])[0]
+		screens.invite.show_invite(game_id, friend_name, lobby.games.has(game_id), is_far(from)))
 	lobby.invite_withdrawn.connect(func(game_id: String) -> void:
 		if screens.invite.game_id == game_id:
 			screens.invite.hide_invite())
@@ -867,3 +876,37 @@ func _refresh_far() -> void:
 	screens.far.waiting_code = far_waiting
 	if screens.current == screens.far:
 		screens.far.show_lobby(lobby)
+
+
+## True when a friend is reached only through the relay (far away), not close by.
+func is_far(friend_id: String) -> bool:
+	if friend_id.is_empty() or not transport is XoriaMultiTransport:
+		return false
+	var multi := transport as XoriaMultiTransport
+	return not multi.on_link("near", friend_id) and lobby.transport.known_peers().has(friend_id)
+
+
+## Your friend's turn: one quiet line while a friend far away thinks, saying
+## the player can leave and come back.
+func _update_far_turn() -> void:
+	var text := ""
+	if in_game and screens.current == null and session.is_nearby() and session.is_friend_turn() \
+			and nearby_match and not lobby.away and not screens.reconnecting.visible \
+			and is_far(nearby_match.friend_id):
+		text = "%s's turn. Leave any time, the game waits." % session.friend_name
+	if (screens.far_turn.get_meta("label") as Label).text != text or screens.far_turn.visible != not text.is_empty():
+		screens.show_far_turn(text)
+
+
+## Send to a friend far away (Menu): the game on this device goes to the first
+## friend who opens the code, moves and all. This device keeps the mark that
+## just moved, so it is the friend's turn when they arrive.
+func send_game_far() -> void:
+	_set_visible_nearby(true)
+	var mine := XoriaRules.RING if session.board().to_move == XoriaRules.CROSS else XoriaRules.CROSS
+	var code := lobby.send_game_far(session.record, mine)
+	if code.is_empty():
+		screens.menu.subtitle.text = "No internet right now. Try again in a little while."
+		return
+	far_waiting = code
+	_show_far_sent(code)

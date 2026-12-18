@@ -396,5 +396,22 @@ func _on_message(id: String, msg: Dictionary) -> void:
 		_set_current(m)
 		friend_back.emit(game_id)
 		return
+	# Both sides asked each other for a new game at once (one opened the
+	# other's code while the other was sending a game over): play one game.
+	# The invite that carries moves wins, so a game sent far away goes on;
+	# otherwise the lower player id's.
+	if not _send.is_empty() and not games.has(game_id) and transport.known_peers().has(id) \
+			and (msg["record"] as Dictionary).is_empty():
+		return # a game is waiting to be sent: it goes to them as soon as they are found
+	if outgoing and outgoing.friend_id == id and not games.has(game_id):
+		var theirs := ((msg["record"] as Dictionary).get("moves", []) as Array).size()
+		var mine := outgoing.record.move_count()
+		if mine > theirs or (mine == theirs and player_id < id):
+			return # they take this side's invite
+		outgoing.close()
+		outgoing = null
+		pending[game_id] = [id, msg]
+		accept(game_id)
+		return
 	pending[game_id] = [id, msg]
 	invited.emit(game_id, name_of(id) if is_near(id) else games.friend_name(game_id))

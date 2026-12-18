@@ -9,6 +9,8 @@ signal restart_pressed
 signal rules_pressed
 signal settings_pressed
 signal leave_pressed
+## A game on this device goes on with a friend far away.
+signal send_far_pressed
 
 var resume_button: Button
 ## Hidden in a nearby game: one side can't start it over alone.
@@ -29,6 +31,10 @@ func set_portrait(on: bool) -> void:
 	if box:
 		box.content_margin_left = 22 if on else 32
 		box.content_margin_right = 22 if on else 32
+
+
+## Send to a friend far away: shown for two players on this device.
+var send_far_button: Button
 
 
 func _init() -> void:
@@ -74,9 +80,13 @@ func _init() -> void:
 	rules.pressed.connect(func() -> void: rules_pressed.emit())
 	var settings := XoriaUI.button("Settings", true, false, 52)
 	settings.pressed.connect(func() -> void: settings_pressed.emit())
+	send_far_button = XoriaUI.icon_pill(XoriaIcon.GLOBE, "Send to a friend far away", false, 52)
+	send_far_button.focus_mode = Control.FOCUS_ALL
+	send_far_button.accessibility_name = "Send to a friend far away"
+	send_far_button.pressed.connect(func() -> void: send_far_pressed.emit())
 	var leave := XoriaUI.button("Leave game", true, false, 52)
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
-	for b in [resume_button, restart, rules, settings, leave]:
+	for b in [resume_button, send_far_button, restart, rules, settings, leave]:
 		col.add_child(b)
 
 
@@ -86,6 +96,8 @@ func show_game(session: XoriaGameSession) -> void:
 	map.board = b
 	var mover := XoriaHud.seat_name(session, session.seat_of(b.to_move))
 	restart_button.visible = not session.is_nearby()
+	# Only a game between two players on this device can go far away.
+	send_far_button.visible = not session.is_nearby() and not session.is_vs_computer()
 	if session.is_nearby():
 		subtitle.text = "You against %s. %s to move. Leaving keeps the game saved." % [
 			session.friend_name, mover]

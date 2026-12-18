@@ -160,3 +160,72 @@ func test_code_boxes_tidy_what_is_typed() -> void:
 	assert_eq(XoriaCodeBoxes.clean_typing("k7 rm-oi"), "K7RM01")
 	assert_eq(XoriaCodeBoxes.clean_typing("K7RM2QXYZ"), "K7RM2Q")
 	assert_eq(XoriaCodeBoxes.clean_typing("u!"), "", "letters a code never has are left out")
+
+
+func _play_some_moves(n: int) -> void:
+	main.session.set_local()
+	main.start_game(0, {})
+	for i in n:
+		main.session.play(main.session.board().legal_moves()[0])
+
+
+func test_menu_sends_a_game_on_this_device_to_a_friend_far_away() -> void:
+	_play_some_moves(3)
+	main.screens.show_screen(main.screens.menu)
+	assert_true(main.screens.menu.send_far_button.visible)
+	main.screens.menu.send_far_button.pressed.emit()
+	assert_eq(main.screens.current, main.screens.far_sent)
+	var code: String = main.screens.far_sent.code_boxes.text
+	pump()
+	assert_true(sam.join_far(code), "Sam types the code")
+	pump(12)
+	assert_not_null(sam.current, "Sam gets the game")
+	assert_eq(sam.current.record.move_count(), 3, "moves and all")
+	assert_true(main.in_game)
+	assert_true(main.session.is_nearby())
+	assert_eq(main.session.record.move_count(), 3)
+	assert_true(main.session.is_friend_turn(), "Alex just moved, so it is Sam's turn")
+
+
+func test_menu_hides_send_far_against_the_computer() -> void:
+	main.session.set_computer(0)
+	main.start_game(0, {})
+	main.screens.show_screen(main.screens.menu)
+	main.screens.menu.show_game(main.session)
+	assert_false(main.screens.menu.send_far_button.visible)
+
+
+func test_a_far_friends_turn_shows_one_quiet_line_and_their_invite_a_globe() -> void:
+	open_far()
+	main.screens.far.send_button.pressed.emit()
+	var code: String = main.screens.far_sent.code_boxes.text
+	pump()
+	sam.join_far(code)
+	pump()
+	assert_true(main.in_game)
+	main.screens.hide_all()
+	if not main.session.is_friend_turn():
+		main.session.play(main.session.board().legal_moves()[0])
+		pump()
+	main._update_far_turn()
+	assert_true(main.screens.far_turn.visible)
+	assert_string_contains((main.screens.far_turn.get_meta("label") as Label).text, "Sam's turn")
+	assert_true(main.is_far(SAM))
+
+
+func test_the_far_banner_has_a_globe() -> void:
+	var b := XoriaInviteBanner.new()
+	add_child_autofree(b)
+	b.show_invite("g1", "Sam", false, true)
+	assert_true(b.globe.visible)
+	assert_eq(b.line_label.text, "Invites you to play")
+	b.show_invite("g2", "Sam")
+	assert_false(b.globe.visible)
+
+
+func test_game_over_offers_play_again_far_away_after_a_game_on_this_device() -> void:
+	_play_some_moves(2)
+	main.show_game_over(XoriaRules.TIED, 0)
+	assert_true(main.screens.game_over.play_far_button.visible)
+	main.screens.game_over.play_far_button.pressed.emit()
+	assert_eq(main.screens.current, main.screens.far_sent, "straight to the code to send")
