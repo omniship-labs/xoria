@@ -87,4 +87,4 @@ func _draw() -> void:
 		ring.anti_aliasing = true
 		draw_style_box(ring, r.grow(3))
 	var x := 37.0 if on else 15.0
-	draw_circle(r.position + Vector2(x, 15), 11, Color(knob, a), true, -1.0, true)
+	XoriaCrisp.circle(self, r.position + Vector2(x, 15), 11, Color(knob, a))
