@@ -975,7 +975,7 @@ func _update_far_turn() -> void:
 		screens.show_far_turn(text)
 
 
-## Send to a friend far away (Menu): the game on this device goes to the first
+## Go online (Menu): the game on this device goes to the first
 ## friend who opens the code, moves and all. This device keeps the mark that
 ## just moved, so it is the friend's turn when they arrive.
 func send_game_far() -> void:
@@ -1009,7 +1009,7 @@ func _show_link_invite() -> void:
 		return
 	var who: String = opened_link.get("from", "")
 	opened_link = {}
-	screens.invite.show_invite(LINK_INVITE + code, who if not who.is_empty() else "A friend far away",
+	screens.invite.show_invite(LINK_INVITE + code, who if not who.is_empty() else "A friend",
 		false, true)
 
 

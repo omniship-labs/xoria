@@ -71,12 +71,14 @@ func _init() -> void:
 
 
 ## Shows the banner for an invite. resume: it picks up a saved game. far: the
-## friend is far away (a globe beside the name).
+## friend is reached over the internet, which the banner does not show.
 func show_invite(p_game_id: String, friend_name: String, resume: bool = false, far: bool = false) -> void:
 	game_id = p_game_id
 	name_label.text = friend_name
-	line_label.text = "Wants to pick up your game" if resume else ("Invites you to play" if far else "Wants to play")
-	globe.visible = far
+	# How the friend is reached is never shown (Decision, 18 Dec): no globe,
+	# one line for every new game.
+	line_label.text = "Wants to pick up your game" if resume else "Wants to play"
+	globe.visible = false
 	visible = true
 
 

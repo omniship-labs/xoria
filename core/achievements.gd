@@ -49,7 +49,7 @@ const FRIENDS_GOAL := 10
 ## hidden until earned, and a goal when it shows progress (n of goal).
 const LIST: Array[Dictionary] = [
 	{"id": "first_win", "title": "First win", "text": "Win a game.", "hidden": false, "goal": 0},
-	{"id": "win_online", "title": "Far and away", "text": "Win against a friend far away.",
+	{"id": "win_online", "title": "Far and away", "text": "Win a game against a friend online.",
 		"hidden": false, "goal": 0},
 	{"id": "every_land", "title": "All nine lands", "text": "Win each of the nine lands at least once.",
 		"hidden": false, "goal": 9},
@@ -152,7 +152,8 @@ func record_game(key: String, board: XoriaBoard, my_mark: int, online: bool = fa
 	var new := PackedStringArray()
 	var checks := {
 		"first_win": won,
-		"win_online": won and kind == ONLINE,
+		# Any online game counts, however the friend was reached (Decision, 18 Dec).
+		"win_online": won and (kind == ONLINE or kind == NEARBY),
 		"every_land": lands_won == 0x1FF,
 		"beat_beginner": won and kind == "beginner",
 		"beat_casual": won and kind == "casual",
