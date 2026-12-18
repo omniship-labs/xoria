@@ -45,12 +45,27 @@ var player_id := ""
 ## once on its own. It can still be opened from Settings and the menu.
 var rules_seen := false
 
+## Text size: 0 Normal, 1 Large, 2 Largest. The whole interface grows with
+## it (Accessibility, decision 17 Dec).
+var text_size := 0
+## Solid panels, stronger edges and lines, and brighter small text.
+var high_contrast := false
+
+## How much bigger each text size draws the interface.
+const TEXT_SCALES := [1.0, 1.15, 1.3]
+
 ## Where save() writes; tests point it elsewhere.
 var path := DEFAULT_PATH
 
 const KEYS := ["theme", "camera_flight", "reduced_motion", "sound", "music", "vibration", "battery_saver",
-	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id", "rules_seen"]
+	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id", "rules_seen",
+	"text_size", "high_contrast"]
 const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule"]
+
+
+## How much bigger the interface draws for the chosen text size.
+func text_scale() -> float:
+	return TEXT_SCALES[text_size]
 
 
 ## The rule toggles for a new game, as XoriaRecord.new_game() takes them.
@@ -127,6 +142,8 @@ static func _clean(key: String, v: Variant) -> Variant:
 	match key:
 		"theme":
 			return clampi(int(v), ThemeChoice.SYSTEM, ThemeChoice.SKY)
+		"text_size":
+			return clampi(int(v), 0, TEXT_SCALES.size() - 1)
 		"sound", "music":
 			return clampf(float(v), 0.0, 1.0)
 		"player_name":

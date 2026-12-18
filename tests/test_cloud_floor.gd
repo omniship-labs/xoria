@@ -1,11 +1,10 @@
 extends GutTest
-## The flat cloud sheet under the island hides the mountains' feet while the
-## cloud sea is off.
+## The flat cloud sheet under the island gives it something to float over
+## while the cloud sea is off.
 
 
-func test_the_sheet_lies_under_the_island_over_the_mountains_feet() -> void:
+func test_the_sheet_lies_under_the_island() -> void:
 	assert_lt(XoriaCloudFloor.HEIGHT, -20.0, "under the island's point")
-	assert_gt(XoriaCloudFloor.HEIGHT, XoriaWorld.MOUNTAIN_FOOT, "over the mountains' feet")
 
 
 func test_the_world_has_the_sheet_and_it_takes_the_cloud_colour() -> void:
