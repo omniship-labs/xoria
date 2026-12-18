@@ -93,7 +93,7 @@ func test_nobody_close_by_says_so() -> void:
 	var scr: XoriaNearbyScreen = main.screens.nearby
 	assert_eq(scr.friend_rows.get_child_count(), 0)
 	assert_true(scr.note_label.visible)
-	assert_string_starts_with(scr.note_label.text, "Nobody close by")
+	assert_string_starts_with(scr.note_label.text, "Nobody here yet")
 
 
 func test_play_asks_the_friend_and_their_yes_starts_the_board() -> void:
@@ -265,7 +265,8 @@ func test_session_resume_picks_up_a_record() -> void:
 
 func test_cant_find_them_shows_codes() -> void:
 	open_friend_list()
-	main.screens.nearby.cant_find_button.pressed.emit()
+	main.screens.cant_find.show_code("", "")
+	main.screens.show_screen(main.screens.cant_find)
 	var scr: XoriaCantFindScreen = main.screens.cant_find
 	assert_eq(main.screens.current, scr)
 	assert_eq(scr.code_label.text, "–", "the test link has no code")

@@ -119,7 +119,7 @@ func _ready() -> void:
 	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.nearby_pressed.connect(open_nearby)
-	screens.new_game.far_pressed.connect(open_far)
+	screens.new_game.far_pressed.connect(open_nearby)
 	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(start_from_new_game)
 	screens.menu.resume_pressed.connect(close_menu)
@@ -134,7 +134,7 @@ func _ready() -> void:
 	screens.game_over.menu_pressed.connect(show_title)
 	screens.game_over.play_far_pressed.connect(func() -> void:
 		show_title()
-		open_far()
+		open_nearby()
 		send_far_invite())
 	screens.menu.send_far_pressed.connect(send_game_far)
 	screens.hud.undo_pressed.connect(undo)
@@ -661,12 +661,12 @@ func _setup_nearby() -> void:
 	scr.play_pressed.connect(ask_friend)
 	scr.continue_pressed.connect(func(game_id: String) -> void:
 		if lobby.continue_game(game_id):
-			scr.asking = lobby.games.friend_of(game_id)
-			scr.show_note("")
+			var friend_id := lobby.games.friend_of(game_id)
+			scr.asking = friend_id
+			# A friend not in Ready to play has no row to say Asking on.
+			scr.show_note("" if lobby.is_near(friend_id) \
+				else "Asking %s…" % lobby.games.friend_name(game_id))
 		_refresh_nearby())
-	scr.cant_find_pressed.connect(func() -> void:
-		screens.cant_find.show_code(lobby.my_code(), lobby.browser_link())
-		screens.show_screen(screens.cant_find))
 	screens.cant_find.back_pressed.connect(open_nearby)
 	screens.cant_find.play_pressed.connect(func(code: String) -> void:
 		if lobby.join_code(code):
@@ -742,11 +742,14 @@ func _stop_reconnecting() -> void:
 	screens.reconnecting.visible = false
 
 
-## Opens A friend nearby.
+## Opens Play online: friends ready to play, your games, Invite a friend and
+## Have a code?.
 func open_nearby() -> void:
 	_set_visible_nearby(true)
 	screens.nearby.asking = ""
 	screens.nearby.show_note("")
+	screens.nearby.show_invite_note("" if far_transport else "Invites need the app.")
+	screens.nearby.invite_button.disabled = far_transport == null
 	screens.show_screen(screens.nearby)
 	_refresh_nearby()
 
@@ -761,8 +764,7 @@ func ask_friend(friend_id: String) -> void:
 
 
 func _refresh_nearby() -> void:
-	if screens.current in [screens.far, screens.far_sent, screens.far_code]:
-		_refresh_far()
+	screens.nearby.waiting_code = far_waiting
 	if screens.current == screens.nearby:
 		screens.nearby.show_lobby(lobby)
 
@@ -825,21 +827,15 @@ var share := XoriaShare.new()
 
 
 func _setup_far() -> void:
-	var far := screens.far
-	far.back_pressed.connect(func() -> void:
-		_set_visible_nearby(false)
-		screens.show_screen(screens.new_game))
-	far.send_pressed.connect(send_far_invite)
-	far.waiting_pressed.connect(func() -> void: _show_far_sent(far_waiting))
-	far.have_code_pressed.connect(func() -> void: screens.show_screen(screens.far_code))
-	far.continue_pressed.connect(func(game_id: String) -> void:
-		if lobby.continue_game(game_id):
-			far.show_note("Asking %s…" % lobby.games.friend_name(game_id)))
-	screens.far_sent.back_pressed.connect(open_far)
+	var online := screens.nearby
+	online.invite_pressed.connect(send_far_invite)
+	online.waiting_pressed.connect(func() -> void: _show_far_sent(far_waiting))
+	online.have_code_pressed.connect(func() -> void: screens.show_screen(screens.far_code))
+	screens.far_sent.back_pressed.connect(open_nearby)
 	screens.far_sent.wait_pressed.connect(func() -> void: pass)
 	screens.far_sent.send_again_pressed.connect(_share_invite)
 	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
-	screens.far_code.back_pressed.connect(open_far)
+	screens.far_code.back_pressed.connect(open_nearby)
 	screens.far_code.join_pressed.connect(join_far)
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
@@ -849,20 +845,10 @@ func _setup_far() -> void:
 		relay.busy.connect(func() -> void:
 			far_waiting = ""
 			var line := "Try again in a little while. Your games are safe."
-			screens.far.show_note(line)
+			screens.nearby.show_invite_note(line)
 			if screens.current == screens.far_sent:
-				open_far()
-				screens.far.show_note(line))
-
-
-## Opens A friend far away.
-func open_far() -> void:
-	_set_visible_nearby(true)
-	screens.far.show_note("" if far_transport else "Playing far away needs the app.")
-	screens.far.send_button.disabled = far_transport == null
-	screens.far.have_code_button.disabled = far_transport == null
-	screens.show_screen(screens.far)
-	_refresh_far()
+				open_nearby()
+				screens.nearby.show_invite_note(line))
 
 
 ## Send an invite: makes (or keeps) this device's far code and shows it, and
@@ -871,7 +857,7 @@ func send_far_invite() -> void:
 	lobby.toggles = settings.rule_toggles()
 	var code := lobby.far_code()
 	if code.is_empty():
-		screens.far.show_note("No internet right now. Try again in a little while.")
+		screens.nearby.show_invite_note("No internet right now. Try again in a little while.")
 		return
 	far_waiting = code
 	_show_far_sent(code)
@@ -923,15 +909,9 @@ func _on_far_invited(game_id: String, _friend_name: String) -> void:
 	if room == null or room.code != far_waiting:
 		return
 	far_waiting = ""
-	if screens.current in [screens.far, screens.far_sent]:
+	if screens.current in [screens.nearby, screens.far_sent]:
 		screens.invite.hide_invite()
 		lobby.accept(game_id)
-
-
-func _refresh_far() -> void:
-	screens.far.waiting_code = far_waiting
-	if screens.current == screens.far:
-		screens.far.show_lobby(lobby)
 
 
 ## True when a friend is reached only through the relay (far away), not close by.
@@ -996,5 +976,5 @@ func _join_from_link(code: String) -> void:
 	_set_visible_nearby(true)
 	lobby.toggles = settings.rule_toggles()
 	if not lobby.join_far(code):
-		open_far()
-		screens.far.show_note("That invite didn't work. Ask your friend for a new one.")
+		open_nearby()
+		screens.nearby.show_invite_note("That invite didn't work. Ask your friend for a new one.")
