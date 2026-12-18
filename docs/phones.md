@@ -74,3 +74,13 @@ With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), C
 The iPhone build carries the GameCenterKit add-on (MIT), fetched by CI from its GitHub release v1.0.1 and checked against a pinned SHA-256 (`tools/ci/fetch_game_center.sh`), and the export preset turns on the Game Center entitlement. The game signs the player in quietly at launch; Apple shows its own sheet only if nobody is signed in on the device.
 
 Before this does anything on a device, in App Store Connect enable Game Center for the app `dev.omniship.xoria` and create each leaderboard and achievement the game uses (their ids are case sensitive). The signing profile must include the Game Center capability. Test with a sandbox account on a real iPhone.
+
+### What Game Center gets (and what to create in App Store Connect)
+
+The game copies the player's own achievements and scores to Game Center once signed in (`net/game_center_reports.gd`). Create these in App Store Connect with exactly these ids.
+
+Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden). Titles and texts are in `core/achievements.gd`.
+
+Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_expert` (lowest first).
+
+Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approved by Apple): `online_wins`, `wins_expert` and `fewest_moves_expert` make good ones. The Achievements screen shows Apple's Game Center badge, which opens the dashboard with achievements, leaderboards and challenges.
