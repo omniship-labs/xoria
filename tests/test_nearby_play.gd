@@ -263,19 +263,21 @@ func test_session_resume_picks_up_a_record() -> void:
 	assert_eq(s.record.move_count(), 1, "the session keeps its own copy")
 
 
-func test_cant_find_them_shows_codes() -> void:
+func test_have_a_code_shows_this_devices_code_without_internet() -> void:
 	open_friend_list()
-	main.screens.cant_find.show_code("", "")
-	main.screens.show_screen(main.screens.cant_find)
+	main.screens.nearby.have_code_pressed.emit()
 	var scr: XoriaCantFindScreen = main.screens.cant_find
 	assert_eq(main.screens.current, scr)
 	assert_eq(scr.code_label.text, "–", "the test link has no code")
-	assert_true(scr.play_button.disabled, "Play waits for four characters")
+	assert_true(scr.play_button.disabled, "Join waits for a whole code")
 	scr.their_code.text = "k7rm"
 	scr.their_code.text_changed.emit("k7rm")
-	assert_false(scr.play_button.disabled)
+	assert_false(scr.play_button.disabled, "four characters reach a device")
 	scr.play_button.pressed.emit()
-	assert_string_contains(scr.note_label.text, "doesn't work")
+	assert_string_contains(scr.note_label.text, "didn't work")
+	scr.their_code.text = "k7rm2"
+	scr.their_code.text_changed.emit("k7rm2")
+	assert_true(scr.play_button.disabled, "five is neither kind")
 	scr.back_pressed.emit()
 	assert_eq(main.screens.current, main.screens.nearby)
 
@@ -316,6 +318,7 @@ func test_cant_find_them_shows_a_qr_code_when_there_is_a_link() -> void:
 	var scr: XoriaCantFindScreen = main.screens.cant_find
 	scr.show_code("K7RM", "http://192.168.1.23:47865/#K7RM")
 	assert_true(scr.qr.visible)
+	assert_string_contains(scr.code_note.text, "scan")
 	assert_eq(scr.code_label.text, "K 7 R M")
 	scr.show_code("K7RM", "")
 	assert_false(scr.qr.visible, "no web build to serve: the code alone")

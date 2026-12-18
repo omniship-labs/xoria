@@ -20,8 +20,6 @@ var nearby: XoriaNearbyScreen
 var cant_find: XoriaCantFindScreen
 ## Invite sent: the code to read out while waiting for the friend.
 var far_sent: XoriaFarSentScreen
-## Have a code?: a far-away friend's code.
-var far_code: XoriaFarCodeScreen
 ## The friend in the open game walked out of reach.
 var friend_away: XoriaFriendAwayScreen
 ## Explore: free flight with Back and the photo button.
@@ -71,7 +69,6 @@ func _init() -> void:
 	friend_away = XoriaFriendAwayScreen.new()
 	cant_find = XoriaCantFindScreen.new()
 	far_sent = XoriaFarSentScreen.new()
-	far_code = XoriaFarCodeScreen.new()
 	explore = XoriaExploreScreen.new()
 	photo = XoriaPhotoScreen.new()
 	hud = XoriaHud.new()
@@ -123,7 +120,7 @@ func show_far_turn(text: String) -> void:
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
 	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find,
-		far_sent, far_code, explore, photo, achievements]
+		far_sent, explore, photo, achievements]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
