@@ -94,7 +94,8 @@ func test_humble_pie_is_a_secret_until_earned() -> void:
 	assert_eq((tile.get_meta("badge") as XoriaAchievementBadge).id, XoriaAchievementsScreen.SECRET)
 	tile.button_pressed = true
 	assert_eq(s.detail_title.text, "Secret")
-	assert_false("Beginner" in s.detail_text.text, "the description gives nothing away")
+	assert_false("Beginner" in s.detail_text.text or "Wisp" in s.detail_text.text,
+		"the description gives nothing away")
 	a.record_game(XoriaScoreboard.computer_key(XoriaComputerLevels.Level.BEGINNER), _over(R.RING), R.CROSS)
 	s.show_achievements(a)
 	assert_eq(tile.get_meta("title").text, "Humble pie")

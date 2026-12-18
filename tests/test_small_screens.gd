@@ -54,7 +54,7 @@ func test_new_game_fits_a_small_phone_against_the_computer() -> void:
 	assert_true(_fits_across(ng), "five level cards fit across")
 	assert_true(ng.level_line.visible, "the chosen level's line shows under the cards")
 	ng.level_cards[0].button_pressed = true
-	assert_eq(ng.level_line.text, "Beginner: Learning the rules")
+	assert_eq(ng.level_line.text, "Wisp · Beginner: Learning the rules")
 
 
 func test_on_a_phone_the_rules_fold_into_a_row_and_a_sheet() -> void:

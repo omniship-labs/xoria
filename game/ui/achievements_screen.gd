@@ -12,10 +12,10 @@ signal back_pressed
 ## How win rate rows are named, in order: friends, then each computer level.
 const RATE_ROWS := [
 	["friends", "Friends", "Close by and far away"],
-	["beginner", "Beginner", ""],
-	["casual", "Casual", ""],
-	["strong", "Strong", ""],
-	["expert", "Expert", ""],
+	["beginner", "Wisp", "Beginner"],
+	["casual", "Mist", "Casual"],
+	["strong", "Nimbus", "Strong"],
+	["expert", "Thunderhead", "Impossible"],
 	["mirrow", "Mirrow", ""],
 ]
 const SECRET := "secret"

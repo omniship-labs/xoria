@@ -1,5 +1,6 @@
 extends GutTest
-## Casual (issue #36): minimax 2 to 3 moves deep with a simple score.
+## Casual (issue #36): minimax 1 or 2 moves deep with a simple score, and
+## now and then a hasty move.
 
 const R = preload("res://core/rules.gd")
 const Match = preload("res://tests/ai/match.gd")
@@ -28,16 +29,39 @@ func test_wins_the_game_when_it_can() -> void:
 	for s in 5:
 		var mv := XoriaCasual.new(s).think(board, 1000)
 		assert_eq(board.play(mv).winner, R.CROSS, "seed %d wins at once" % s)
+		var hasty := XoriaCasual.new(s)
+		hasty.slip_chance = 1.0
+		mv = hasty.think(board, 1000)
+		assert_eq(board.play(mv).winner, R.CROSS, "seed %d wins at once when hasty" % s)
 
 
-func test_searches_2_or_3_deep() -> void:
+func test_searches_1_or_2_deep() -> void:
 	var depths := {}
 	for s in 20:
 		var p := XoriaCasual.new(s)
+		p.slip_chance = 0.0
 		p.think(XoriaBoard.new_game().play(40), 5000)
 		depths[p.depth_reached] = true
 	assert_eq(depths.keys().size(), 2)
-	assert_true(depths.has(2) and depths.has(3))
+	assert_true(depths.has(1) and depths.has(2))
+
+
+func test_some_moves_are_hasty() -> void:
+	var hasty := 0
+	for s in 100:
+		var p := XoriaCasual.new(s)
+		p.think(XoriaBoard.new_game().play(40), 5000)
+		if p.depth_reached == 0:
+			hasty += 1
+	assert_between(hasty, 15, 45, "about 3 in 10 moves are hasty")
+
+
+func test_a_hasty_move_still_takes_a_free_land() -> void:
+	var board := board_with_a_land_to_take()
+	for s in 10:
+		var p := XoriaCasual.new(s)
+		p.slip_chance = 1.0
+		assert_eq(p.think(board, 1000), 38)
 
 
 func test_fits_its_budget() -> void:

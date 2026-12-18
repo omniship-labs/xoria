@@ -17,6 +17,25 @@ const BUDGET_MS := {
 }
 
 
+## The character each level is shown as: a name, and the level's word under
+## it on the New game cards ("Nimbus · Strong"). Expert is shown as
+## Impossible. Names only for now; looks come later.
+const NAMES := {
+	Level.BEGINNER: "Wisp",
+	Level.CASUAL: "Mist",
+	Level.STRONG: "Nimbus",
+	Level.EXPERT: "Thunderhead",
+	Level.MIRROW: "Mirrow",
+}
+const LEVEL_WORDS := {
+	Level.BEGINNER: "Beginner",
+	Level.CASUAL: "Casual",
+	Level.STRONG: "Strong",
+	Level.EXPERT: "Impossible",
+	Level.MIRROW: "",
+}
+
+
 ## Expert's and Mirrow's budget on a phone.
 const PHONE_SEARCH_MS := 1000
 
@@ -48,3 +67,14 @@ static func budget_ms(level: Level, on_phone: bool = false,
 	if on_phone and level in [Level.EXPERT, Level.MIRROW]:
 		return PHONE_SEARCH_MS
 	return BUDGET_MS.get(level, 0)
+
+
+## The character's name for a level, such as "Mist" for Casual.
+static func character_name(level: Level) -> String:
+	return NAMES.get(level, "Computer")
+
+
+## The level's word shown with the name, such as "Casual" (Impossible for
+## Expert). Empty for Mirrow, whose name says it all.
+static func level_word(level: Level) -> String:
+	return LEVEL_WORDS.get(level, "")
