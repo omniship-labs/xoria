@@ -36,7 +36,7 @@ func test_one_toast_shows_then_goes() -> void:
 	assert_false(t.visible)
 	t.push("beat_casual")
 	assert_true(t.visible)
-	assert_eq(t.title_label.text, "Beat Casual")
+	assert_eq(t.title_label.text, "Beat Mist")
 	assert_eq(t.badge.id, "beat_casual")
 	assert_true(t.badge.earned)
 	t._process(T.HOLD * 0.5)
