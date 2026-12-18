@@ -13,6 +13,7 @@ Working files for Xoria's art. Godot ignores this folder. What the game loads is
 | `lands/<land>/prompts/` | Image prompts and batch files |
 | `key_art/` | Key art pictures, prompts and layout script |
 | `players/` | Cloud player pictures, prompts and scene script |
+| `game_center/` | Game Center achievement, leaderboard and challenge pictures and the scripts that draw them |
 | `tools/` | Scripts that every land uses |
 | `audio/` | Audio track's sources |
 | `raw/` | Scratch output, not in git |
