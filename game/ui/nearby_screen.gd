@@ -1,27 +1,46 @@
 class_name XoriaNearbyScreen
 extends Control
-## A friend nearby (UX spec, Play with a friend nearby; canvas board "Phone: a
-## friend nearby"). Friends close by, each with Play, and your saved games,
-## each with Continue while its friend is close by. Everyone on this screen is
-## visible to friends nearby: there is no Host or Join.
+## Play online (UX spec; canvas board "Phone: play online"). One screen for
+## every game with a friend on their own device: Ready to play lists the
+## friends the game can reach right now, each with Play; Your games lists the
+## games with friends, each with Continue while its friend can be reached (and
+## a row for an invite still waiting); Invite a friend sends a link, and Have a
+## code? opens the code screen. Whether a friend is on the same network or
+## reached over the internet is never shown (Decision, 18 Dec). Everyone on
+## this screen is visible to friends close by: there is no Host or Join. Fits
+## a small phone (393 by 700) with no scrolling.
 
 signal back_pressed
 signal play_pressed(friend_id: String)
 signal continue_pressed(game_id: String)
-signal cant_find_pressed
+## Invite a friend: send a link with the share sheet.
+signal invite_pressed
+## Have a code?: the code screen.
+signal have_code_pressed
+## The row of an invite still waiting for its friend was tapped.
+signal waiting_pressed
 
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
+## How many rows Your games lists, so the screen never scrolls on a small
+## phone; the rest wait for later visits.
+const MAX_GAMES := 3
 
 var back_button: Button
-## Friends nearby: one row per friend, with its Play button in meta "play".
+## Ready to play: one row per friend, with its Play button in meta "play".
 var friend_rows: VBoxContainer
 var games_rows: VBoxContainer
 var looking_label: Label
 ## A short line on the friends card: nobody yet, or an answer to an invite.
 var note_label: Label
+var friends_card: PanelContainer
 var games_card: PanelContainer
-var cant_find_button: Button
+var invite_button: Button
+var have_code_button: Button
+## A short line under Invite a friend: no internet, or the relay is busy.
+var invite_note: Label
+## The code of an invite still waiting for its friend, or "".
+var waiting_code := ""
 var _col: VBoxContainer
 var _panel_width := 560.0
 var _cards: Array[PanelContainer] = []
@@ -35,28 +54,30 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	XoriaUI.overlay(self, 0.6)
 	back_button = XoriaUI.icon_button(XoriaIcon.BACK, "Back")
+	back_button.accessibility_name = "Back"
 	back_button.position = Vector2(28, 24)
 	back_button.pressed.connect(func() -> void: back_pressed.emit())
 	add_child(back_button)
 
+	# Larger text may make it taller than a small phone: then it scrolls.
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_top = 80
+	scroll.offset_top = 72
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var centre := CenterContainer.new()
 	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(centre)
 	_col = VBoxContainer.new()
-	_col.add_theme_constant_override("separation", 14)
+	_col.add_theme_constant_override("separation", 12)
 	centre.add_child(_col)
-	var t := XoriaUI.title("A friend nearby", 36)
+	var t := XoriaUI.title("Play online", 32)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_col.add_child(t)
 
-	var friends_card := _card()
+	friends_card = _card()
 	var head := HBoxContainer.new()
-	var h := XoriaUI.label("Friends nearby", 16, PAL.CREAM, 600)
+	var h := XoriaUI.label("Ready to play", 16, PAL.CREAM, 600)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(h)
 	looking_label = XoriaUI.label("Looking…", 13, PAL.MUTED, 500)
@@ -66,6 +87,7 @@ func _init() -> void:
 	head.add_child(looking_label)
 	friends_card.get_child(0).add_child(head)
 	note_label = XoriaUI.label("", 14, PAL.MUTED)
+	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	friends_card.get_child(0).add_child(note_label)
 	friend_rows = VBoxContainer.new()
 	friend_rows.add_theme_constant_override("separation", 8)
@@ -76,11 +98,26 @@ func _init() -> void:
 	games_rows = VBoxContainer.new()
 	games_rows.add_theme_constant_override("separation", 8)
 	games_card.get_child(0).add_child(games_rows)
-	cant_find_button = XoriaUI.button("Can't find them?", true, false, 44)
-	cant_find_button.flat = true
-	cant_find_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	cant_find_button.pressed.connect(func() -> void: cant_find_pressed.emit())
-	_col.add_child(cant_find_button)
+
+	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation", 2)
+	_col.add_child(actions)
+	invite_button = XoriaUI.icon_pill(XoriaIcon.SHARE, "Invite a friend", true, 52)
+	invite_button.focus_mode = Control.FOCUS_ALL
+	invite_button.accessibility_name = "Invite a friend"
+	invite_button.pressed.connect(func() -> void: invite_pressed.emit())
+	actions.add_child(invite_button)
+	invite_note = XoriaUI.label("", 14, PAL.MUTED)
+	invite_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	invite_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	invite_note.visible = false
+	actions.add_child(invite_note)
+	have_code_button = XoriaUI.button("Have a code?", true, false, 44)
+	have_code_button.flat = true
+	have_code_button.accessibility_name = "Have a code?"
+	have_code_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	have_code_button.pressed.connect(func() -> void: have_code_pressed.emit())
+	actions.add_child(have_code_button)
 	_size_cards()
 
 
@@ -93,6 +130,7 @@ func set_portrait(on: bool) -> void:
 func _size_cards() -> void:
 	for c in _cards:
 		c.custom_minimum_size = Vector2(_panel_width, 0)
+	invite_button.custom_minimum_size = Vector2(_panel_width, 52)
 
 
 func _card() -> PanelContainer:
@@ -120,41 +158,62 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 		if gap == 0:
 			var play := XoriaUI.button("Play", not waiting, true, 44)
 			play.custom_minimum_size.x = 84
+			play.accessibility_name = "Play with %s" % f[1]
 			play.pressed.connect(func() -> void: play_pressed.emit(id))
 			row.add_child(play)
 			row.set_meta("play", play)
 		row.set_meta("friend", id)
 		friend_rows.add_child(wrap_row(row))
 	if list.is_empty() and note_label.text.is_empty():
-		note_label.text = "Nobody close by yet. Ask your friend to open A friend nearby too."
-	elif not list.is_empty() and note_label.text.begins_with("Nobody"):
+		note_label.text = NOBODY
+	elif not list.is_empty() and note_label.text == NOBODY:
 		note_label.text = ""
 	note_label.visible = not note_label.text.is_empty()
 
 	for row in games_rows.get_children():
 		games_rows.remove_child(row)
 		row.queue_free()
-	var ids := lobby.games.ids()
-	for game_id in ids:
+	var rows := 0
+	if not waiting_code.is_empty():
+		var w := make_row(XoriaIcon.SHARE, PAL.MUTED, "Invite sent", false, "Waiting for your friend")
+		w.get_child(1).get_child(0).get_child(1).visible = false # no dot: nobody yet
+		var show := XoriaUI.button("Show", true, false, 44)
+		show.accessibility_name = "Show the invite"
+		show.pressed.connect(func() -> void: waiting_pressed.emit())
+		w.add_child(show)
+		w.set_meta("waiting", show)
+		games_rows.add_child(wrap_row(w))
+		rows += 1
+	var online := lobby.transport.peers()
+	for game_id in lobby.games.ids():
+		if rows >= MAX_GAMES:
+			break
 		var friend_id := lobby.games.friend_of(game_id)
-		var near := lobby.is_near(friend_id)
+		var here := lobby.is_near(friend_id) or online.has(friend_id)
 		var theirs := R.RING if lobby.games.my_mark(game_id) == R.CROSS else R.CROSS
+		var gap := lobby.version_gap(friend_id) if here else 0
+		var reach := lobby.can_reach(friend_id) and gap == 0
 		var sub := "Away"
-		if near and lobby.version_gap(friend_id) != 0:
-			sub = update_line(lobby.version_gap(friend_id))
-			near = false
-		elif near:
+		if gap != 0:
+			sub = update_line(gap)
+		elif reach:
 			sub = "Your turn" if lobby.games.is_my_turn(game_id) else "Their turn"
 		var row := make_row(XoriaIcon.CROSS if theirs == R.CROSS else XoriaIcon.RING,
-			PAL.colour_of(theirs), lobby.games.friend_name(game_id), near, sub)
+			PAL.colour_of(theirs), lobby.games.friend_name(game_id), here and gap == 0, sub)
 		row.set_meta("game", game_id)
-		if near:
+		if reach:
 			var cont := XoriaUI.button("Continue", true, true, 44)
+			cont.accessibility_name = "Continue with %s" % lobby.games.friend_name(game_id)
 			cont.pressed.connect(func() -> void: continue_pressed.emit(game_id))
 			row.add_child(cont)
 			row.set_meta("continue", cont)
 		games_rows.add_child(wrap_row(row))
-	games_card.visible = not ids.is_empty()
+		rows += 1
+	games_card.visible = rows > 0
+
+
+## The line on Ready to play while nobody can be reached yet.
+const NOBODY := "Nobody here yet. Invite a friend, or ask them to open Play online too."
 
 
 ## The line under a friend whose game is another version: the older side
@@ -173,8 +232,18 @@ func show_note(text: String) -> void:
 	note_label.visible = not text.is_empty()
 
 
-## One row: the mark (or a dotted ring), the name with a dot (green when close
-## by), a line under it, then the button the caller adds.
+## Shows a line under Invite a friend (no internet, the relay busy), or clears it.
+func show_invite_note(text: String) -> void:
+	invite_note.text = text
+	invite_note.visible = not text.is_empty()
+
+
+func on_shown() -> void:
+	invite_button.grab_focus()
+
+
+## One row: the mark (or a dotted ring), the name with a dot (green when the
+## friend can be reached now), a line under it, then the button the caller adds.
 static func make_row(icon_kind: int, icon_colour: Color, who: String, near: bool, sub: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)

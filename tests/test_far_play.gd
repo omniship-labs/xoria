@@ -1,6 +1,5 @@
 extends GutTest
-## A friend far away in the game (issue #325): New game opens A friend far
-## away, Send an invite shows the code, the friend types it in Have a code?
+## Online play in the game (issues #325, #403): New game opens Play online, Send an invite shows the code, the friend types it in Have a code?
 ## and Join, and the game starts on both sides with no second tap. Your games
 ## lists games with friends far away, and a mistyped code says so.
 
@@ -67,24 +66,24 @@ func open_far() -> void:
 	main.screens.new_game.who_segments[3].pressed.emit()
 
 
-func test_new_game_opens_a_friend_far_away() -> void:
+func test_new_game_opens_play_online() -> void:
 	open_far()
-	assert_eq(main.screens.current, main.screens.far)
-	assert_false(main.screens.far.games_card.visible, "no games with far friends yet")
+	assert_eq(main.screens.current, main.screens.nearby)
+	assert_false(main.screens.nearby.games_card.visible, "no games with friends yet")
 	assert_eq(main.screens.new_game.who_segments[0].button_pressed, true,
 		"the who choice stays on this device's players")
 
 
 func test_send_an_invite_shows_a_six_letter_code_and_a_waiting_row() -> void:
 	open_far()
-	main.screens.far.send_button.pressed.emit()
+	main.screens.nearby.invite_button.pressed.emit()
 	assert_eq(main.screens.current, main.screens.far_sent)
 	var code: String = main.screens.far_sent.code_boxes.text
 	assert_eq(code.length(), 6)
 	assert_eq(XoriaRelayTransport.clean_code(code), code)
 	main.screens.far_sent.back_pressed.emit()
-	assert_eq(main.screens.current, main.screens.far)
-	var row: HBoxContainer = main.screens.far.games_rows.get_child(0).get_meta("row")
+	assert_eq(main.screens.current, main.screens.nearby)
+	var row: HBoxContainer = main.screens.nearby.games_rows.get_child(0).get_meta("row")
 	assert_true(row.has_meta("waiting"), "the invite waits in Your games")
 	(row.get_meta("waiting") as Button).pressed.emit()
 	assert_eq(main.screens.current, main.screens.far_sent)
@@ -93,7 +92,7 @@ func test_send_an_invite_shows_a_six_letter_code_and_a_waiting_row() -> void:
 
 func test_the_friend_types_the_code_and_the_game_starts_on_both_sides() -> void:
 	open_far()
-	main.screens.far.send_button.pressed.emit()
+	main.screens.nearby.invite_button.pressed.emit()
 	var code: String = main.screens.far_sent.code_boxes.text
 	pump()
 	assert_true(sam.join_far(code), "Sam types Alex's code and taps Join")
@@ -110,7 +109,7 @@ func test_have_a_code_joins_a_friends_game() -> void:
 	var code := sam.far_code()
 	pump()
 	open_far()
-	main.screens.far.have_code_pressed.emit()
+	main.screens.nearby.have_code_pressed.emit()
 	assert_eq(main.screens.current, main.screens.far_code)
 	var scr: XoriaFarCodeScreen = main.screens.far_code
 	assert_true(scr.join_button.disabled)
@@ -127,7 +126,7 @@ func test_have_a_code_joins_a_friends_game() -> void:
 
 func test_a_mistyped_code_says_so() -> void:
 	open_far()
-	main.screens.far.have_code_pressed.emit()
+	main.screens.nearby.have_code_pressed.emit()
 	var scr: XoriaFarCodeScreen = main.screens.far_code
 	scr.code_boxes.text = "ZZZZZZ"
 	scr.code_boxes.changed.emit("ZZZZZZ")
@@ -139,7 +138,7 @@ func test_a_mistyped_code_says_so() -> void:
 
 func test_your_games_lists_games_with_far_friends() -> void:
 	open_far()
-	main.screens.far.send_button.pressed.emit()
+	main.screens.nearby.invite_button.pressed.emit()
 	var code: String = main.screens.far_sent.code_boxes.text
 	pump()
 	sam.join_far(code)
@@ -148,7 +147,7 @@ func test_your_games_lists_games_with_far_friends() -> void:
 	main.show_title()
 	pump()
 	open_far()
-	var scr: XoriaFarScreen = main.screens.far
+	var scr: XoriaNearbyScreen = main.screens.nearby
 	assert_true(scr.games_card.visible)
 	var row: HBoxContainer = scr.games_rows.get_child(0).get_meta("row")
 	assert_eq((row.get_meta("name") as Label).text, "Sam")
@@ -196,7 +195,7 @@ func test_menu_hides_send_far_against_the_computer() -> void:
 
 func test_a_far_friends_turn_shows_one_quiet_line_and_their_invite_a_globe() -> void:
 	open_far()
-	main.screens.far.send_button.pressed.emit()
+	main.screens.nearby.invite_button.pressed.emit()
 	var code: String = main.screens.far_sent.code_boxes.text
 	pump()
 	sam.join_far(code)

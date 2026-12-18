@@ -56,8 +56,8 @@ func test_send_again_and_the_main_flow_copy_the_link_on_a_desktop() -> void:
 	main.far_transport = relay
 	add_child_autofree(main)
 	main.share = _share(false, false)
-	main.open_far()
-	main.screens.far.send_button.pressed.emit()
+	main.open_nearby()
+	main.screens.nearby.invite_button.pressed.emit()
 	assert_string_contains(copied, "?join=" + main.far_waiting)
 	assert_string_contains(main.screens.far_sent.note_label.text, "Link copied")
 	if FileAccess.file_exists("user://test_share.cfg"):
