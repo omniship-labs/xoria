@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE }
 
 var kind := CROSS:
 	set(v):
@@ -112,7 +112,7 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			draw_polyline(PackedVector2Array(body), col, w, true)
 			draw_arc(c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w, true)
 		GLOBE:
-			# A globe: friends far away.
+			# A globe: playing online.
 			draw_arc(c, r, 0.0, TAU, 40, col, w * 0.8, true)
 			_cap_line(c + Vector2(-r, 0), c + Vector2(r, 0), col, w * 0.7)
 			var lon := PackedVector2Array()
@@ -124,6 +124,16 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			for p in lon:
 				lon2.append(Vector2(2.0 * c.x - p.x, p.y))
 			draw_polyline(lon2, col, w * 0.7, true)
+		DEVICE:
+			# A phone standing up: one device, taking turns (Offline).
+			var box := StyleBoxFlat.new()
+			box.draw_center = false
+			box.border_color = col
+			box.set_border_width_all(maxi(1, roundi(w * 0.8)))
+			box.set_corner_radius_all(maxi(2, roundi(r * 0.3)))
+			box.anti_aliasing = true
+			draw_style_box(box, Rect2(c - Vector2(r * 0.6, r), Vector2(r * 1.2, r * 2.0)))
+			_cap_line(c + Vector2(-r * 0.18, r * 0.66), c + Vector2(r * 0.18, r * 0.66), col, w * 0.8)
 		SHARE:
 			# An arrow up out of an open box: send to another app.
 			_cap_line(c + Vector2(0, r * 0.35), c + Vector2(0, -r), col, w)

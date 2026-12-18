@@ -121,8 +121,7 @@ func _ready() -> void:
 	screens.photo.done_pressed.connect(close_photo_mode)
 	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
-	screens.new_game.nearby_pressed.connect(open_nearby)
-	screens.new_game.far_pressed.connect(open_nearby)
+	screens.new_game.online_pressed.connect(open_nearby)
 	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(start_from_new_game)
 	screens.menu.resume_pressed.connect(close_menu)

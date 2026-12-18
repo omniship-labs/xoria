@@ -51,8 +51,12 @@ func pump() -> void:
 
 
 func open_friend_list() -> void:
-	main.screens.show_screen(main.screens.new_game)
-	main.screens.new_game.who_segments[2].pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	main.screens.show_screen(ng)
+	ng.who_segments[1].pressed.emit()
+	ng.how_cards[1].pressed.emit()
+	ng.how_cards[1].button_pressed = true
+	ng.start_button.pressed.emit()
 
 
 func friend_row(scr: XoriaNearbyScreen, index: int) -> HBoxContainer:

@@ -62,16 +62,20 @@ func pump(rounds := 8) -> void:
 
 
 func open_far() -> void:
-	main.screens.show_screen(main.screens.new_game)
-	main.screens.new_game.who_segments[3].pressed.emit()
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	main.screens.show_screen(ng)
+	ng.who_segments[1].pressed.emit()
+	ng.set_online(true)
+	ng.start_button.pressed.emit()
 
 
 func test_new_game_opens_play_online() -> void:
 	open_far()
 	assert_eq(main.screens.current, main.screens.nearby)
 	assert_false(main.screens.nearby.games_card.visible, "no games with friends yet")
-	assert_eq(main.screens.new_game.who_segments[0].button_pressed, true,
-		"the who choice stays on this device's players")
+	assert_true(main.screens.new_game.who_segments[1].button_pressed, "A friend stays chosen")
+	assert_eq(main.screens.new_game.start_button.text, "Find a friend")
+	assert_false(main.screens.new_game._seats.visible, "who starts waits for the coin toss")
 
 
 func test_send_an_invite_shows_a_six_letter_code_and_a_waiting_row() -> void:
