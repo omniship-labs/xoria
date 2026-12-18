@@ -108,7 +108,7 @@ func test_settings_on_a_phone_is_a_list_that_fits() -> void:
 	var scr := _settings_screen()
 	await wait_process_frames(3)
 	assert_true(scr.section_list.visible)
-	assert_eq(scr.section_buttons.size(), 6)
+	assert_eq(scr.section_buttons.size(), 7)
 	assert_false(_scrolls(_page_scroll(scr)), "the list fits without scrolling")
 	assert_true(_fits_across(scr))
 

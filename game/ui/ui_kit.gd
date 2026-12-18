@@ -15,6 +15,26 @@ const MIN_TOUCH := 44
 static var _theme_dark := true
 
 
+## How much bigger the interface draws for the player's text size
+## (XoriaScreens sets it; screens read it to lay themselves out).
+static var text_scale := 1.0
+
+
+## Turns High contrast on or off for the palette, the shared theme and
+## everything under `root`, in the current theme.
+static func apply_contrast(on: bool, root: Node = null) -> void:
+	if PAL.high_contrast == on:
+		return
+	var from := PAL.tokens(PAL.dark)
+	var to := PAL.tokens(PAL.dark, on)
+	if _theme:
+		XoriaThemeSwitch.swap_theme(_theme, PAL.tokens(_theme_dark), PAL.tokens(_theme_dark, on))
+	PAL.high_contrast = on
+	PAL.set_dark(PAL.dark)
+	if root:
+		XoriaThemeSwitch.swap_tree(root, from, to)
+
+
 ## Moves the palette, the shared theme and everything under `root` to Light
 ## (morning) or Dark (night). Does nothing if the theme is already that one.
 static func apply_theme(dark: bool, root: Node = null) -> void:
