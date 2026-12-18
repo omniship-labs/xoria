@@ -451,7 +451,19 @@ func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT
 			and OS.has_feature("mobile")):
+		_set_background_quiet(true)
 		on_left_app()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or (what == NOTIFICATION_APPLICATION_FOCUS_IN
+			and OS.has_feature("mobile")):
+		_set_background_quiet(false)
+
+
+## Away from the app, nothing plays: the Master bus is muted so the audio
+## output has nothing to do while the phone may be closing the app.
+func _set_background_quiet(quiet: bool) -> void:
+	if not OS.has_feature("mobile"):
+		return
+	AudioServer.set_bus_mute(0, quiet)
 
 
 func on_left_app() -> void:
