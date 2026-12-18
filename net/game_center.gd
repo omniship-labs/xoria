@@ -97,6 +97,14 @@ func show_achievements() -> void:
 		_kit.show_achievements()
 
 
+## Shows or hides Apple's Game Center badge in the corner. Tapping it opens
+## the Game Center dashboard: achievements, leaderboards and challenges. Does
+## nothing when not signed in.
+func set_access_point(on: bool) -> void:
+	if _signed_in:
+		_kit.set_access_point_visible(on)
+
+
 func _on_authenticated(ok: bool, error: String) -> void:
 	if not ok or not bool(_kit.is_authenticated()):
 		_signed_in = false

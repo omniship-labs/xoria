@@ -59,6 +59,7 @@ var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 var lobby: XoriaNearbyLobby
 ## Game Center, when this build has it (iPhone and iPad): signed in quietly.
 var game_center: XoriaGameCenter
+var game_center_reports: XoriaGameCenterReports
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
 ## The villagers of every land (issue #50), on stand-in figures for now.
@@ -108,7 +109,9 @@ func _ready() -> void:
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.title.explore_pressed.connect(open_explore)
 	screens.title.achievements_pressed.connect(open_achievements)
-	screens.achievements.back_pressed.connect(func() -> void: screens.show_screen(screens.title))
+	screens.achievements.back_pressed.connect(func() -> void:
+		_game_center_corner(false)
+		screens.show_screen(screens.title))
 	screens.explore.back_pressed.connect(show_title)
 	explore_controls.name = "ExploreControls"
 	explore_controls.rig = rig
@@ -524,8 +527,15 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	rig.view_world()
 
 
+## Apple's Game Center badge shows only on the Achievements screen.
+func _game_center_corner(on: bool) -> void:
+	if game_center != null:
+		game_center.set_access_point(on)
+
+
 ## Achievements and win rates, from the title (issue #331).
 func open_achievements() -> void:
+	_game_center_corner(true)
 	screens.achievements.show_achievements(achievements)
 	screens.show_screen(screens.achievements)
 
@@ -650,6 +660,7 @@ func _setup_nearby() -> void:
 		settings.player_id, settings.player_name)
 	game_center = XoriaGameCenter.create()
 	game_center.start()
+	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
 	if not from_app.is_empty():
 		# Opened from a friend's QR code: straight to them after the name.
 		lobby.ask_first_found()

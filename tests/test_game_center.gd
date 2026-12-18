@@ -36,6 +36,9 @@ class FakeKit:
 	func show_achievements() -> void:
 		panels.append("achievements")
 
+	func set_access_point_visible(on: bool) -> void:
+		panels.append("badge:" + str(on))
+
 
 func _signed_in_kit() -> FakeKit:
 	var k := FakeKit.new()
@@ -124,3 +127,15 @@ func test_reports_and_panel_failures_are_passed_on() -> void:
 	assert_signal_emitted_with_parameters(g, "reported", [false, "wins", "offline"])
 	k.panel_failed.emit("achievements", "no metadata")
 	assert_signal_emitted_with_parameters(g, "panel_failed", ["achievements", "no metadata"])
+
+
+func test_the_corner_badge_follows_sign_in() -> void:
+	var k := _signed_in_kit()
+	var g := XoriaGameCenter.create(k)
+	g.set_access_point(true)
+	assert_eq(k.panels, [], "not signed in yet")
+	g.start()
+	k.authenticated.emit(true, "")
+	g.set_access_point(true)
+	g.set_access_point(false)
+	assert_eq(k.panels, ["badge:true", "badge:false"])
