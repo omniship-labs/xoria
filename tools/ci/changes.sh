@@ -11,6 +11,10 @@
 #   ai_changed  something the computer players depend on changed (the shared
 #               rules in core/, their tests, the CI test setup), so the slow
 #               AI ladder test must run.
+#   ios_changed something the iPhone build depends on changed (export
+#               presets, project settings, plugins, the build workflows), so
+#               the Mac-only iOS check must run. macOS runners are scarce, so
+#               a pull request that doesn't touch these skips it.
 set -euo pipefail
 
 out="${GITHUB_OUTPUT:-/dev/stdout}"
@@ -18,6 +22,7 @@ out="${GITHUB_OUTPUT:-/dev/stdout}"
 if [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ]; then
   echo "docs_only=false" >> "$out"
   echo "ai_changed=true" >> "$out"
+  echo "ios_changed=true" >> "$out"
   exit 0
 fi
 
@@ -26,6 +31,7 @@ echo "Changed files:"; echo "$files"
 
 docs_only=true
 ai_changed=false
+ios_changed=false
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
@@ -35,7 +41,12 @@ while IFS= read -r f; do
   case "$f" in
     core/*|tests/ai/*|tools/ci/*|.github/workflows/build.yml|project.godot) ai_changed=true ;;
   esac
+  case "$f" in
+    export_presets.cfg|project.godot|addons/*|*.gdextension|ios/*|tools/ios/*|assets/ui/logo/icon-ios*|\
+    .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/testflight.yml|docs/phones.md) ios_changed=true ;;
+  esac
 done <<< "$files"
 
 echo "docs_only=$docs_only" >> "$out"
 echo "ai_changed=$ai_changed" >> "$out"
+echo "ios_changed=$ios_changed" >> "$out"

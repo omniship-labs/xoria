@@ -53,6 +53,11 @@ on:
         required: false
         type: boolean
         default: true
+      ios-check:
+        description: Compile the exported Xcode project on a Mac (scarce runners; pull requests skip it unless iPhone files changed).
+        required: false
+        type: boolean
+        default: true
       retention-days:
         description: How long to keep the artifact.
         required: false
@@ -313,7 +318,7 @@ jobs:
     # export shows up here and not first in Xcode on a Mac. (Godot's simulator
     # library is Intel only, so the check builds for real devices.)
     needs: export
-    if: ${{ !cancelled() && needs.export.result == 'success' && needs.export.outputs.built == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones') }}
+    if: ${{ !cancelled() && needs.export.result == 'success' && needs.export.outputs.built == 'true' && inputs.ios-check && (inputs.targets == 'all' || inputs.targets == 'phones') }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
