@@ -135,6 +135,24 @@ func test_full_tie() -> void:
 	assert_eq(a.stat(A.LOCAL).ties, 1)
 
 
+func test_tie_with_expert() -> void:
+	var a := _fresh()
+	assert_eq(a.record_game("computer:casual", _over(R.TIED), R.CROSS), PackedStringArray(["no_land", "full_tie"]))
+	assert_eq(a.record_game("computer:expert", _over(R.TIED), R.CROSS), PackedStringArray(["tie_expert"]))
+
+
+func test_all_lands_and_no_land() -> void:
+	var a := _fresh()
+	var all := range(9)
+	assert_true("all_lands" in a.record_game(XoriaScoreboard.LOCAL, _over(R.CROSS, all), R.CROSS))
+	var b := _fresh()
+	b.path = "user://test_achievements_b.json"
+	var got := b.record_game(XoriaScoreboard.LOCAL, _over(R.RING, [], [0, 1, 2]), R.CROSS)
+	assert_true("no_land" in got)
+	assert_false("all_lands" in got)
+	DirAccess.remove_absolute(b.path)
+
+
 func test_ten_different_friends_close_by_or_far() -> void:
 	var a := _fresh()
 	for i in 9:

@@ -236,7 +236,7 @@ func set_portrait(on: bool) -> void:
 	_grid.columns = 3 if on else 4
 	_ach_heading.visible = not on
 	for id in tiles:
-		(tiles[id] as Button).custom_minimum_size.y = 92 if on else 118
+		(tiles[id] as Button).custom_minimum_size.y = 78 if on else 118
 	for p in [_ach_panel, _rate_panel]:
 		var box := p.get_theme_stylebox("panel") as StyleBoxFlat
 		box.content_margin_left = 14 if on else 26

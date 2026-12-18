@@ -112,6 +112,16 @@ func _glyph(c: Vector2, r: float, col: Color, w: float) -> void:
 			_poly([Vector2(0, -0.9), Vector2(0.75, -0.6), Vector2(0.65, 0.2), Vector2(0, 0.9),
 				Vector2(-0.65, 0.2), Vector2(-0.75, -0.6)], c, r, col, w)
 			_poly([Vector2(-0.32, 0.0), Vector2(-0.05, 0.28), Vector2(0.38, -0.25)], c, r, col, w, false)
+		"all_lands":
+			# A globe: circle, equator and a meridian.
+			draw_arc(c, r * 0.8, 0.0, TAU, 28, col, w, true)
+			_line(c + Vector2(-0.8, 0) * r, c + Vector2(0.8, 0) * r, col, w)
+			draw_arc(c, r * 0.8, PI * 0.5, PI * 1.5, 14, col, w, true)
+			_line(c + Vector2(0, -0.8) * r, c + Vector2(0, 0.8) * r, col, w)
+		"no_land":
+			# An empty hand: a dashed circle.
+			for i in 8:
+				draw_arc(c, r * 0.75, TAU * i / 8.0, TAU * (i + 0.55) / 8.0, 6, col, w, true)
 		"ten_friends":
 			# Two heads and shoulders.
 			draw_arc(c + Vector2(-0.35, -0.35) * r, r * 0.3, 0.0, TAU, 16, col, w, true)
@@ -122,6 +132,13 @@ func _glyph(c: Vector2, r: float, col: Color, w: float) -> void:
 			# Equals.
 			_line(c + Vector2(-0.7, -0.3) * r, c + Vector2(0.7, -0.3) * r, col, w * 1.2)
 			_line(c + Vector2(-0.7, 0.3) * r, c + Vector2(0.7, 0.3) * r, col, w * 1.2)
+		"tie_expert":
+			# Equals under a storm cloud.
+			_line(c + Vector2(-0.7, 0.2) * r, c + Vector2(0.7, 0.2) * r, col, w * 1.2)
+			_line(c + Vector2(-0.7, 0.7) * r, c + Vector2(0.7, 0.7) * r, col, w * 1.2)
+			draw_arc(c + Vector2(-0.3, -0.35) * r, r * 0.35, PI * 0.5, PI * 1.6, 12, col, w, true)
+			draw_arc(c + Vector2(0.2, -0.55) * r, r * 0.42, PI * 1.05, PI * 1.95, 14, col, w, true)
+			draw_arc(c + Vector2(0.55, -0.3) * r, r * 0.3, -PI * 0.55, PI * 0.5, 12, col, w, true)
 		"humble_pie":
 			# A pie.
 			_poly([Vector2(-0.9, 0.15), Vector2(0.9, 0.15), Vector2(0.7, 0.7), Vector2(-0.7, 0.7)], c, r, col, w)

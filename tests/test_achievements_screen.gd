@@ -78,7 +78,7 @@ func test_a_badge_per_achievement_with_earned_ones_marked() -> void:
 	var first: XoriaAchievementBadge = s.tiles["first_win"].get_meta("badge")
 	assert_true(first.earned)
 	assert_false((s.tiles["beat_expert"].get_meta("badge") as XoriaAchievementBadge).earned)
-	assert_eq(s.count_label.text, "3 of 11 earned", "First win, Beat Casual, Nobody's land")
+	assert_eq(s.count_label.text, "4 of 14 earned", "First win, Through the mist, Empty-handed, Nobody's land")
 	assert_eq(s.tiles["every_land"].get_meta("progress").text, "3 of 9")
 	assert_eq(s.tiles["ten_friends"].get_meta("progress").text, "2 of 10")
 	assert_eq(s.tiles["first_win"].accessibility_name, "First win, earned")
@@ -100,7 +100,7 @@ func test_humble_pie_is_a_secret_until_earned() -> void:
 	s.show_achievements(a)
 	assert_eq(tile.get_meta("title").text, "Humble pie")
 	assert_eq(s.detail_title.text, "Humble pie")
-	assert_eq(s.count_label.text, "4 of 12 earned", "once found it counts")
+	assert_eq(s.count_label.text, "5 of 15 earned", "once found it counts")
 
 
 func test_tapping_a_badge_describes_it() -> void:
@@ -124,7 +124,7 @@ func test_win_rates_for_friends_and_each_level() -> void:
 	assert_eq(s.rate_rows["expert"].of.text, "No games yet")
 	assert_eq(s.rate_rows["expert"].pct.text, "")
 	s.show_achievements(null)
-	assert_eq(s.count_label.text, "0 of 11 earned", "a fresh device")
+	assert_eq(s.count_label.text, "0 of 14 earned", "a fresh device")
 
 
 func test_wide_screens_show_both_cards_phones_show_tabs() -> void:
