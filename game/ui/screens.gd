@@ -9,6 +9,8 @@ var new_game: XoriaNewGameScreen
 var menu: XoriaMenuScreen
 var rules: XoriaRulesScreen
 var settings: XoriaSettingsScreen
+## Achievements and win rates, from the title (issue #331).
+var achievements: XoriaAchievementsScreen
 var game_over: XoriaGameOverScreen
 ## First open: the name friends see.
 var first_open: XoriaNameScreen
@@ -54,6 +56,7 @@ func _init() -> void:
 	menu = XoriaMenuScreen.new()
 	rules = XoriaRulesScreen.new()
 	settings = XoriaSettingsScreen.new()
+	achievements = XoriaAchievementsScreen.new()
 	game_over = XoriaGameOverScreen.new()
 	first_open = XoriaNameScreen.new()
 	nearby = XoriaNearbyScreen.new()
@@ -94,7 +97,7 @@ func _quiet_banner(text: String) -> Control:
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
 	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find,
-		explore, photo]
+		explore, photo, achievements]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,

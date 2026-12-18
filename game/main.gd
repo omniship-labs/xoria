@@ -97,6 +97,8 @@ func _ready() -> void:
 		show_title())
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.title.explore_pressed.connect(open_explore)
+	screens.title.achievements_pressed.connect(open_achievements)
+	screens.achievements.back_pressed.connect(func() -> void: screens.show_screen(screens.title))
 	screens.explore.back_pressed.connect(show_title)
 	explore_controls.name = "ExploreControls"
 	explore_controls.rig = rig
@@ -494,6 +496,12 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	rig.extra_bottom_px = GAME_OVER_PANEL_PX
 	rig.extra_top_px = GAME_OVER_HEADLINE_PX
 	rig.view_world()
+
+
+## Achievements and win rates, from the title (issue #331).
+func open_achievements() -> void:
+	screens.achievements.show_achievements(achievements)
+	screens.show_screen(screens.achievements)
 
 
 ## Counts the game that just ended on the scoreboard, once, from seat 0's
