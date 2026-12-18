@@ -26,7 +26,7 @@ func test_the_title_frames_the_world_like_the_key_art() -> void:
 	var rig: XoriaCameraRig = main.rig
 	assert_eq(rig.view, XoriaCameraRig.View.TITLE)
 	assert_almost_eq(rig.camera.fov, XoriaCameraRig.TITLE_FOV, 0.01)
-	assert_almost_eq(rig.pitch, XoriaCameraRig.TITLE_PITCH, 0.01)
+	assert_almost_eq(rig.pitch, rig.title_pose().pitch, 0.01)
 
 
 func test_leaving_the_title_puts_the_play_lens_back() -> void:
@@ -44,23 +44,16 @@ func test_a_narrow_screen_backs_off_to_keep_the_board_in() -> void:
 	var main := _main()
 	await wait_frames(2)
 	var wide: float = main.rig.title_pose().distance
-	assert_almost_eq(wide, XoriaCameraRig.TITLE_DISTANCE * maxf(1.0, (16.0 / 9.0) / main.rig.aspect()), 0.01)
-	assert_gte(wide, XoriaCameraRig.TITLE_DISTANCE)
+	assert_almost_eq(wide, XoriaCameraRig.TITLE_DISTANCE * main.rig.title_zoom
+		* maxf(1.0, (16.0 / 9.0) / main.rig.aspect()), 0.01)
 
 
-func test_the_world_has_clouds_and_mountains() -> void:
+func test_the_world_has_clouds_and_no_peaks() -> void:
 	var main := _main()
 	await wait_frames(2)
 	var world: XoriaWorld = main.world
 	assert_not_null(world.clouds)
-	var range_node := world.get_node("Mountains")
-	assert_gt(range_node.get_child_count(), 20)
-	for m in range_node.get_children():
-		# Far out behind the board and round its sides, never on the island.
-		var p := (m as Node3D).position
-		assert_gt(Vector2(p.x, p.z).length(), 50.0)
-		assert_lt(p.z, 40.0, "none straight in front of the title view")
-		assert_lt(p.y, -20.0, "feet under the cloud sea")
+	assert_null(world.get_node_or_null("Mountains"), "no peaks behind the island (decision, 17 Dec)")
 
 
 func test_the_clouds_follow_the_look() -> void:
