@@ -45,5 +45,6 @@ The world has no giants. Earlier drafts had two cloud giants as the players; the
 - **The Nine Hands:** the nine lands' flavours, as the villagers see them.
 - **The Weave:** the blended borders.
 - **Mirrow, the Watcher:** the computer that learns from your games.
+- **The cloud players:** the computer levels, each named after a cloud and stronger as the cloud grows: **Wisp** (Beginner), **Mist** (Casual), **Nimbus** (Strong) and **Thunderhead** (Expert, shown to players as Impossible). Names only for now; their looks come later.
 
 These names are for the team, the title screen and the store pages. During play the screen never labels a land.
