@@ -102,6 +102,9 @@ func all_screens() -> Array:
 ## Layout); tablets and opened foldables get a base that grows with the screen
 ## (XoriaLayoutFit). Each screen lays itself out for portrait or not.
 var portrait := false
+## A phone held sideways: the wide layouts on a short base (XoriaLayoutFit),
+## and screens that need it pull in to fit its height.
+var short := false
 var _dp_per_px := 0.0
 ## Space kept clear of notches, camera holes and the home bar, in UI pixels
 ## (left, top, right, bottom). The world and the dark wash still fill the
@@ -156,18 +159,23 @@ func _fit_to_window() -> void:
 		var pane_scale := XoriaLayoutFit.ui_scale(pane, base)
 		base = Vector2i(roundi(win.x / pane_scale), roundi(win.y / pane_scale))
 	var tall: bool = fit.portrait
+	var is_short: bool = fit.get("short", false)
 	root.content_scale_size = base
 	_fit_to_safe_area(win, base, folded)
-	if tall == portrait and is_node_ready():
+	if tall == portrait and is_short == short and is_node_ready():
 		return
-	set_portrait(tall)
+	set_portrait(tall, is_short)
 
 
-## Lays every screen out for phone portrait or not.
-func set_portrait(tall: bool) -> void:
+## Lays every screen out for phone portrait, a phone held sideways (short)
+## or neither.
+func set_portrait(tall: bool, is_short := false) -> void:
 	portrait = tall
+	short = is_short and not tall
 	for s in all_screens() + [hud, invite]:
 		s.set_portrait(tall)
+		if s.has_method("set_short"):
+			s.set_short(short)
 
 
 ## Pulls the screens in from notches, the home bar and a fold. The phone

@@ -75,6 +75,12 @@ Every screen, what it holds, how players move between them, and the states each 
   - New game keeps its choices side by side with short words (Two players, Computer, Nearby; Coin toss), the computer's level cards shrink to a picture and a name with the chosen level's line under the row, and the rules fold into one row (which rules are on, and Change) that opens a sheet with the switches. Back and Start stay pinned at the bottom, and the top Back arrow goes.
   - Settings is a short list of its sections, each with a line under its name; a section opens alone on its own page, titled with its name, and Back returns to the list.
   - Only larger text, a long scoreboard or a long list of friends may still make a screen scroll.
+- **Phones held sideways** (the apps, and the website on a phone) use the wide layouts on a short base about 480 points tall, so text and buttons keep about their upright size instead of shrinking to the desktop's. Every menu fits without scrolling, down to an iPhone SE sideways (854 by 480 base):
+  - New game keeps its full words, uses the phone's small level cards and rules row with sheet, and puts Back and Start on the rules row.
+  - Settings is the phone's list of sections, two side by side; each section opens alone.
+  - How to play shows the picture beside the words and buttons.
+  - Paused tightens its spacing.
+  - Desktop windows and tablets keep the regular wide layout.
 - Controls stay inside the safe areas around notches and rounded corners.
 - Touch targets are at least 44 points (switches, sliders and segments included), and every field at the play zoom is bigger than that.
 
