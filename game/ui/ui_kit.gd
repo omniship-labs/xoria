@@ -256,6 +256,34 @@ static func label(text: String, size: int = 16, colour: Color = PAL.CREAM, weigh
 	return l
 
 
+## The largest font size, from size down to at least min_size, at which the
+## longest word of a label fits width, so a long name (Stormbreaker,
+## Thunderhead) is never broken in the middle of the word.
+static func fit_words_size(l: Label, width: float, size: int, min_size: int) -> int:
+	var font := l.get_theme_font("font")
+	if font == null or width <= 0.0:
+		return size
+	var widest := 0.0
+	for word in l.text.split(" ", false):
+		widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	if widest <= width:
+		return size
+	return clampi(floori(size * width / widest), min_size, size)
+
+
+## A segment with only a little room beside its words, so a two-way choice
+## with long words fits a narrow screen (on) or the theme's roomy pill (off).
+static func slim_segment(b: Button, on: bool, pad: int = 8) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		if not on:
+			b.remove_theme_stylebox_override(state)
+			continue
+		var box := theme().get_stylebox(state, "Segment").duplicate() as StyleBoxFlat
+		box.content_margin_left = pad
+		box.content_margin_right = pad
+		b.add_theme_stylebox_override(state, box)
+
+
 ## A section label: small, semibold, uppercase and spaced out.
 static func section(text: String) -> Label:
 	var l := Label.new()

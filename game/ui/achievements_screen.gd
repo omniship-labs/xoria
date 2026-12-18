@@ -19,6 +19,13 @@ const RATE_ROWS := [
 	["mirrow", "Mirrow", ""],
 ]
 const SECRET := "secret"
+## A tile title's size, and the room kept beside it inside the tile.
+const TILE_TITLE_SIZE := 13
+const TILE_TITLE_ROOM := 10.0
+## The title's size on a phone, and the smallest it shrinks to so it clears
+## the Back button with larger text (display type stays at 24 or above).
+const PHONE_TITLE_SIZE := 32
+const PHONE_TITLE_MIN := 24
 
 var achievements: XoriaAchievements
 
@@ -153,7 +160,7 @@ func _tile(id: String, group: ButtonGroup) -> Button:
 	var badge := XoriaAchievementBadge.new(id)
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(badge)
-	var t := XoriaUI.label("", 13, XoriaPalette.CREAM, 600)
+	var t := XoriaUI.label("", TILE_TITLE_SIZE, XoriaPalette.CREAM, 600)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(t)
@@ -163,11 +170,20 @@ func _tile(id: String, group: ButtonGroup) -> Button:
 	col.add_child(p)
 	b.set_meta("badge", badge)
 	b.set_meta("title", t)
+	b.resized.connect(func() -> void: _fit_tile_title(b))
 	b.set_meta("progress", p)
 	b.toggled.connect(func(on: bool) -> void:
 		if on:
 			_select(id))
 	return b
+
+
+## A tile's title shrinks a little when its longest word would not fit the
+## tile (larger text on a phone), instead of breaking the word in two.
+func _fit_tile_title(b: Button) -> void:
+	var t: Label = b.get_meta("title")
+	var room := b.size.x - TILE_TITLE_ROOM
+	t.add_theme_font_size_override("font_size", XoriaUI.fit_words_size(t, room, TILE_TITLE_SIZE, 10))
 
 
 func _build_rates() -> void:
@@ -222,10 +238,12 @@ func _build_rates() -> void:
 ## at a time, three badges a row.
 func set_portrait(on: bool) -> void:
 	_portrait = on
-	_title.add_theme_font_size_override("font_size", 32 if on else 44)
 	_title.offset_top = 26 if on else 22
+	_fit_title()
 	back_button.position = Vector2(12, 22) if on else Vector2(28, 24)
 	_tabs_track.visible = on
+	for b in tabs:
+		XoriaUI.slim_segment(b, on)
 	_tabs_track.offset_left = 16
 	_tabs_track.offset_right = -16
 	_tabs_track.offset_top = 80
@@ -244,6 +262,26 @@ func set_portrait(on: bool) -> void:
 		box.content_margin_top = 14 if on else 22
 		box.content_margin_bottom = 14 if on else 22
 	_show_tab()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _title != null:
+		_fit_title()
+
+
+## On a phone the title sits between the Back button and the same space on
+## the right; with larger text it shrinks to fit there.
+func _fit_title() -> void:
+	if not _portrait:
+		_title.offset_left = 0
+		_title.offset_right = 0
+		_title.add_theme_font_size_override("font_size", 44)
+		return
+	var side := back_button.position.x + back_button.get_combined_minimum_size().x + 4.0
+	_title.offset_left = side
+	_title.offset_right = -side
+	_title.add_theme_font_size_override("font_size",
+		XoriaUI.fit_words_size(_title, size.x - side * 2.0, PHONE_TITLE_SIZE, PHONE_TITLE_MIN))
 
 
 func _show_tab() -> void:
@@ -277,6 +315,7 @@ func show_achievements(a: XoriaAchievements) -> void:
 		badge.earned = got
 		var title_text: String = "Secret" if secret else info.title
 		(b.get_meta("title") as Label).text = title_text
+		_fit_tile_title(b)
 		(b.get_meta("title") as Label).add_theme_color_override("font_color",
 			XoriaPalette.CREAM if got else XoriaPalette.SOFT)
 		var prog := ""
