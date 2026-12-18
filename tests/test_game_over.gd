@@ -94,4 +94,21 @@ func test_headline_halo_contrasts_with_its_letters_in_both_themes() -> void:
 		var dtext: Color = go.detail_label.get_theme_color("font_color")
 		var dhalo: Color = go.detail_label.get_theme_color("font_shadow_color")
 		assert_gt(absf(dtext.get_luminance() - dhalo.get_luminance()), 0.5, "detail, dark=%s" % dark)
+		var pill := go.detail_label.get_theme_stylebox("normal") as StyleBoxFlat
+		assert_not_null(pill, "detail sits on a pill, dark=%s" % dark)
+		if pill:
+			assert_gt(absf(dtext.get_luminance() - pill.bg_color.get_luminance()), 0.5, "pill, dark=%s" % dark)
 	XoriaUI.apply_theme(was_dark)
+
+
+## The line under a win names the row in a few words and fits one line on
+## a phone; a draw gives the lands on a second line.
+func test_detail_lines_are_short() -> void:
+	var go := XoriaGameOverScreen.new()
+	add_child_autofree(go)
+	var board := XoriaBoard.new()
+	board.winning_lands = 0b111000000
+	go.show_result(XoriaRules.CROSS, 0, [3, 0] as Array[int], board)
+	assert_eq(go.detail_label.text, "Three lands in a row, across the bottom")
+	go.show_result(XoriaRules.TIED, -1, [4, 4] as Array[int])
+	assert_eq(go.detail_label.text, "Every land is full, no three in a row\nLands won: 4 to 4")

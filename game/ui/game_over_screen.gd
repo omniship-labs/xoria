@@ -63,7 +63,9 @@ func _init() -> void:
 	head.add_child(result_label)
 	detail_label = XoriaUI.label("", 19, PAL.CREAM, 500)
 	detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detail_label.add_theme_constant_override("shadow_outline_size", 10)
+	detail_label.add_theme_constant_override("shadow_outline_size", 6)
+	detail_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_apply_halo()
 	head.add_child(detail_label)
 
@@ -111,12 +113,11 @@ func _init() -> void:
 	col.add_child(menu)
 
 
-## Phone portrait: a smaller headline whose detail wraps, and the panel full
+## Phone portrait: a smaller headline and detail, and the panel full
 ## width along the bottom, 12 px from each side.
 func set_portrait(on: bool) -> void:
 	result_label.add_theme_font_size_override("normal_font_size", 54 if on else 104)
 	detail_label.add_theme_font_size_override("font_size", 15 if on else 19)
-	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if on else TextServer.AUTOWRAP_OFF
 	for side in ["left", "right"]:
 		_top.add_theme_constant_override("margin_" + side, 16 if on else 0)
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
@@ -146,9 +147,9 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 	map.board = board
 	if winner == R.TIED:
 		result_label.text = "[center]A draw[/center]"
-		detail_label.text = "Every land is full and nobody has three in a row."
+		detail_label.text = "Every land is full, no three in a row"
 		if lands_won.size() == 2 and (lands_won[0] > 0 or lands_won[1] > 0):
-			detail_label.text += " Lands won: %d to %d." % [lands_won[0], lands_won[1]]
+			detail_label.text += "\nLands won: %d to %d" % [lands_won[0], lands_won[1]]
 	else:
 		var who: String = seat_names[seat]
 		result_label.text = "[center][color=#%s]%s[/color] %s[/center]" % [
@@ -156,7 +157,7 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 		var where := ""
 		if board != null:
 			where = LINES.get(board.winning_lands, "")
-		detail_label.text = "Three lands in a row%s, joined by light" % (", " + where if where != "" else "")
+		detail_label.text = "Three lands in a row%s" % (", " + where if where != "" else "")
 	var first: String = seat_names[next_seat]
 	note_label.text = "%s %s first next time" % [first, "go" if first == "You" else "goes"]
 
@@ -164,12 +165,22 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 ## The soft halo round the headline and its line takes the theme's backdrop
 ## colour, so the words stand out from the sky: dark round cream letters at
 ## night, light round dark letters in the morning (a dark halo round dark
-## letters left the Light headline unreadable on a bright sky).
+## letters left the Light headline unreadable on a bright sky). The line
+## under it sits on a soft pill of the same colour, since its small letters
+## crossed the island's busy middle.
 func _apply_halo() -> void:
 	result_label.add_theme_color_override("default_color", PAL.CREAM)
 	result_label.add_theme_color_override("font_shadow_color", Color(PAL.BACKDROP, 0.7 if PAL.dark else 0.85))
 	detail_label.add_theme_color_override("font_color", PAL.CREAM)
 	detail_label.add_theme_color_override("font_shadow_color", Color(PAL.BACKDROP, 0.75 if PAL.dark else 0.9))
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color(PAL.BACKDROP, 0.72 if PAL.dark else 0.8)
+	pill.set_corner_radius_all(999)
+	pill.content_margin_left = 16
+	pill.content_margin_right = 16
+	pill.content_margin_top = 5
+	pill.content_margin_bottom = 6
+	detail_label.add_theme_stylebox_override("normal", pill)
 
 
 ## Shows the scoreboard against this opponent: me is seat 0's name (You or
