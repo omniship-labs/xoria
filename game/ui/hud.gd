@@ -42,6 +42,9 @@ var map_box: PanelContainer
 var _dock: MarginContainer
 var _portrait := false
 var _turn_text := ""
+## Read out by screen readers when it changes: whose move it is and the last
+## move, or how the game ended. Drawn nowhere.
+var announcer: Label
 
 
 func _init() -> void:
@@ -64,6 +67,7 @@ func _init() -> void:
 	map = XoriaMiniMap.new(116)
 	map.tappable = true
 	map.tooltip_text = "Tap a land to fly there"
+	map.accessibility_name = "Map of the nine lands"
 	map.land_tapped.connect(func(land: int) -> void: land_pressed.emit(land))
 	map_box.add_child(map)
 	add_child(map_box)
@@ -132,6 +136,14 @@ func _init() -> void:
 	move_list.add_theme_color_override("font_color", PAL.CREAM)
 	move_list.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	col.add_child(move_list)
+
+	announcer = Label.new()
+	announcer.accessibility_live = AccessibilityServer.LIVE_POLITE
+	announcer.self_modulate = Color(1, 1, 1, 0)
+	announcer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	announcer.size = Vector2(1, 1)
+	announcer.clip_text = true
+	add_child(announcer)
 
 
 func _notification(what: int) -> void:
@@ -222,6 +234,28 @@ static func seat_name(session: XoriaGameSession, seat: int, capital: bool = true
 	return "You" if capital else "you"
 
 
+## What a screen reader says after each move: the move just played, by
+## position, then whose move it is and where, or how the game ended.
+func announcement(session: XoriaGameSession) -> String:
+	var b := session.board()
+	var bits: Array[String] = []
+	if not b.moves.is_empty():
+		var last := b.moves[b.moves.size() - 1]
+		var who := R.CROSS if (b.moves.size() - 1) % 2 == 0 else R.RING
+		bits.append("%s played %s." % [seat_name(session, session.seat_of(who)), describe(last)])
+	if b.is_over():
+		bits.append(_turn_text + ".")
+	else:
+		var to := seat_name(session, session.seat_of(b.to_move))
+		var where := ", anywhere"
+		if not b.may_play_anywhere():
+			var lands := b.playable_lands()
+			if lands.size() == 1:
+				where = ", in the %s land" % PLACES[lands[0]]
+		bits.append("%s to move%s." % [to, where])
+	return " ".join(bits)
+
+
 ## Whose turn it is, or once the game is over, who won: "Player 1",
 ## "Player 2 wins" or "Draw".
 func turn_text() -> String:
@@ -263,6 +297,7 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 			_turn_text = "Player %d wins" % (session.seat_of(b.winner) + 1)
 	else:
 		_turn_text = seat_name(session, session.seat_of(b.to_move))
+	announcer.text = announcement(session)
 	undo_button.disabled = locked or not session.can_undo() or over
 	_can_swap = session.can_swap() and not locked and not thinking
 	swap_button.visible = _can_swap

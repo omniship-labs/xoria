@@ -20,15 +20,37 @@ var subtitle: Label
 ## Scrolls the panel where the screen is too short for it.
 var scroll: ScrollContainer
 var _panel: PanelContainer
+var _col: VBoxContainer
+var _buttons: Array[Button] = []
+var _portrait := false
+var _short := false
 
 
 ## Phone portrait: the panel fits the width, 12 px from each side.
 func set_portrait(on: bool) -> void:
+	_portrait = on
+	_lay_out()
+
+
+## A phone held sideways: a tighter panel, so it fits without scrolling.
+func set_short(on: bool) -> void:
+	_short = on
+	_lay_out()
+
+
+func _lay_out() -> void:
+	var on := _portrait
+	var short := _short and not on
 	_panel.custom_minimum_size = Vector2(366 if on else 420, 0)
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 22 if on else 32
 		box.content_margin_right = 22 if on else 32
+		box.content_margin_top = 16 if short else 30
+		box.content_margin_bottom = 16 if short else 30
+	_col.add_theme_constant_override("separation", 8 if short else 12)
+	for b in _buttons:
+		b.custom_minimum_size.y = 48 if short else 52
 
 
 func _init() -> void:
@@ -55,6 +77,7 @@ func _init() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	panel.add_child(col)
+	_col = col
 	var head := HBoxContainer.new()
 	var t := XoriaUI.title("Paused", 40)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -78,6 +101,7 @@ func _init() -> void:
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
 	for b in [resume_button, restart, rules, settings, leave]:
 		col.add_child(b)
+		_buttons.append(b)
 
 
 ## Shows the game being paused: its map and whose move it is.

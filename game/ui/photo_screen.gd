@@ -98,6 +98,7 @@ func _shutter_button() -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(78, 78)
 	b.tooltip_text = "Take the photo"
+	b.accessibility_name = "Take the photo"
 	b.focus_mode = Control.FOCUS_ALL
 	var ring := StyleBoxFlat.new()
 	ring.bg_color = Color(PAL.CREAM, 0.25)
