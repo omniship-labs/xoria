@@ -30,6 +30,8 @@ const LEVELS := [
 	["Thunderhead", "Rarely slips", XoriaComputerLevels.Level.EXPERT],
 	["Mirrow", "Learns from your games", XoriaComputerLevels.Level.MIRROW],
 ]
+## Room kept on each side of a level's name inside its card, in UI pixels.
+const LEVEL_NAME_ROOM := 4.0
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
 const SEAT_WORDS_COMPUTER := ["You", "The computer"]
 ## Who are you playing, in full and in the short words a phone's row fits.
@@ -68,7 +70,10 @@ var level: int = XoriaComputerLevels.Level.STRONG
 var level_cards: Array[Button] = []
 var who_segments: Array = []
 var _level_head: Control
-var _level_row: BoxContainer
+## The level cards. A flow, so on a narrow screen (or with larger text) the
+## cards that do not fit move to a second row instead of squeezing a long
+## name such as Thunderhead into its neighbour.
+var _level_row: HFlowContainer
 var _level_gap: Control
 var _seat_buttons: Array[Button] = []
 var start_button: Button
@@ -168,8 +173,9 @@ func _init() -> void:
 	# The computer's levels, shown only when playing the computer.
 	_level_head = XoriaUI.section("Computer level")
 	col.add_child(_level_head)
-	_level_row = BoxContainer.new()
-	_level_row.add_theme_constant_override("separation", 10)
+	_level_row = HFlowContainer.new()
+	_level_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	_set_level_gaps(10)
 	var group := ButtonGroup.new()
 	for entry in LEVELS:
 		var card := _level_card(entry[0], entry[1], entry[2], group)
@@ -368,11 +374,17 @@ func set_portrait(on: bool) -> void:
 		_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 		back_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# They share the width evenly; fixed widths would push Start off a
+		# narrow screen with larger text.
+		back_button.custom_minimum_size.x = 0
+		start_button.custom_minimum_size.x = 0
 	else:
 		_col.add_child(_buttons)
 		_buttons.alignment = BoxContainer.ALIGNMENT_END
 		back_button.size_flags_horizontal = Control.SIZE_FILL
 		start_button.size_flags_horizontal = Control.SIZE_FILL
+		back_button.custom_minimum_size.x = 120
+		start_button.custom_minimum_size.x = 150
 	_pin.visible = on
 	_scroll.offset_top = 12 if on else 80.0
 	_scroll.offset_bottom = -(12 + 12 + 52 + 12 + 10) if on else 0.0
@@ -412,7 +424,7 @@ func _apply_compact() -> void:
 	for b in who_segments + _seats.get_meta("segments"):
 		_slim_segment(b, on)
 	_seats.get_meta("segments")[2].text = "Coin toss" if on else "Toss a coin"
-	_level_row.add_theme_constant_override("separation", 6 if compact else 10)
+	_set_level_gaps(6 if compact else 10)
 	_how_row.vertical = on
 	_how_row.add_theme_constant_override("separation", 8 if compact else 12)
 	for card in how_cards:
@@ -451,7 +463,6 @@ func fit_text() -> void:
 	var stack := _portrait and XoriaUI.text_scale > 1.05
 	(_who.get_meta("row") as BoxContainer).vertical = stack
 	(_seats.get_meta("row") as BoxContainer).vertical = stack
-	_level_row.vertical = stack
 	var who_words: Array = WHO_SHORT if _portrait and not stack else WHO_WORDS
 	for i in who_segments.size():
 		who_segments[i].text = who_words[i]
@@ -498,6 +509,28 @@ func _compact_card(card: Button, on: bool) -> void:
 			head.add_theme_font_size_override("font_size", 24)
 	else:
 		head.add_theme_font_size_override("font_size", 13 if on else 15)
+	_fit_card_width(card, on)
+
+
+## A compact card is at least as wide as its name, so the longest name
+## (Thunderhead) never runs into the next card; the row shares what is left
+## evenly, and wraps to a second row when even that does not fit. The wide
+## layout keeps its even cards, which have room for every name.
+func _fit_card_width(card: Button, compact: bool) -> void:
+	if not compact:
+		card.custom_minimum_size.x = 0.0
+		return
+	var head: Label = card.get_meta("head")
+	var box := card.get_theme_stylebox("normal")
+	var pad := (box.content_margin_left + box.content_margin_right) if box else 0.0
+	var pic: TextureRect = card.get_meta("pic") if card.has_meta("pic") else null
+	var inner := maxf(head.get_minimum_size().x, pic.custom_minimum_size.x if pic else 0.0)
+	card.custom_minimum_size.x = ceilf(inner + pad + LEVEL_NAME_ROOM * 2.0)
+
+
+func _set_level_gaps(gap: int) -> void:
+	_level_row.add_theme_constant_override("h_separation", gap)
+	_level_row.add_theme_constant_override("v_separation", gap)
 
 
 ## The computer with its level cards, or a friend with Offline and Online.
