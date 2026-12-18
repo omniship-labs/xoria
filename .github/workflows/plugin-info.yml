@@ -5,6 +5,9 @@ name: Look at the Game Center plugin releases
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/plugin-info.yml
 
 permissions:
   contents: read
