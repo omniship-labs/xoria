@@ -229,6 +229,53 @@ func leaderboard_scores() -> Dictionary:
 	return out
 
 
+## One-time start for a device that played before achievements existed: the
+## scoreboard's tallies become the stats, and what they prove is earned
+## quietly (no toast). Games are not replayed, so the lands won, "Not a
+## single land" and fewest moves stay empty; a friend's games count as nearby
+## (the scoreboard does not say how far). Does nothing once any game or
+## achievement is recorded. Returns how many achievements it earned.
+func backfill_from(sb: XoriaScoreboard) -> int:
+	if sb == null or not earned.is_empty() or not stats.is_empty():
+		return 0
+	var total_wins := 0
+	var any_tie := false
+	for key in sb.tallies:
+		var t: Dictionary = sb.tallies[key]
+		var kind := kind_of(key)
+		if kind.is_empty():
+			continue
+		var s := stat(kind)
+		s.wins += int(t.get("wins", 0))
+		s.losses += int(t.get("losses", 0))
+		s.ties += int(t.get("ties", 0))
+		stats[kind] = s
+		total_wins += int(t.get("wins", 0))
+		any_tie = any_tie or int(t.get("ties", 0)) > 0
+		if kind == NEARBY and int(t.get("wins", 0)) + int(t.get("losses", 0)) + int(t.get("ties", 0)) > 0:
+			friends[key.trim_prefix(XoriaScoreboard.FRIEND_PREFIX)] = true
+	var proven := {
+		"first_win": total_wins > 0,
+		"beat_beginner": stat("beginner").wins > 0,
+		"beat_casual": stat("casual").wins > 0,
+		"beat_strong": stat("strong").wins > 0,
+		"beat_expert": stat("expert").wins > 0,
+		"beat_mirrow": stat("mirrow").wins > 0,
+		"ten_friends": friends.size() >= FRIENDS_GOAL,
+		"full_tie": any_tie,
+		"humble_pie": stat("beginner").losses > 0,
+	}
+	var now := int(Time.get_unix_time_from_system())
+	var n := 0
+	for id in proven:
+		if proven[id]:
+			earned[id] = now
+			n += 1
+	save()
+	changed.emit()
+	return n
+
+
 func to_dict() -> Dictionary:
 	return {
 		"format": FORMAT, "version": VERSION, "earned": earned.duplicate(),

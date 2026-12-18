@@ -91,7 +91,10 @@ func _ready() -> void:
 		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
 			apply_theme())
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
+	var first_achievements := not FileAccess.file_exists(achievements_path)
 	achievements = XoriaAchievements.load_from(achievements_path)
+	if first_achievements:
+		achievements.backfill_from(scoreboard)
 	achievements.unlocked.connect(screens.toast.push)
 	_setup_nearby()
 	settings.changed.connect(apply_settings)
