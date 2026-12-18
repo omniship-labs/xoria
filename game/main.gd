@@ -46,6 +46,8 @@ var transport: XoriaTransport
 var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 ## Friends close by, invites and saved nearby games.
 var lobby: XoriaNearbyLobby
+## Game Center, when this build has it (iPhone and iPad): signed in quietly.
+var game_center: XoriaGameCenter
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
 ## The villagers of every land (issue #50), on stand-in figures for now.
@@ -596,6 +598,8 @@ func _setup_nearby() -> void:
 			transport = XoriaEnetTransport.new()
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
+	game_center = XoriaGameCenter.create()
+	game_center.start()
 	if not from_app.is_empty():
 		# Opened from a friend's QR code: straight to them after the name.
 		lobby.ask_first_found()
