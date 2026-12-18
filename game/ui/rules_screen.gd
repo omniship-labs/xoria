@@ -29,16 +29,52 @@ var _next: Button
 
 
 var _panel: PanelContainer
+var _col: VBoxContainer
+var _title: Label
+var _row: HBoxContainer
+## Sideways on a phone: the picture on the left, the words and buttons beside it.
+var _body: HBoxContainer
+var _side: VBoxContainer
+var _portrait := false
+var _short := false
 
 
 ## Phone portrait: the panel fits the width, 12 px from each side.
 func set_portrait(on: bool) -> void:
-	_panel.custom_minimum_size = Vector2(366 if on else 460, 0)
-	_text.custom_minimum_size = Vector2(300 if on else 380, 80)
+	_portrait = on
+	_lay_out()
+
+
+## A phone held sideways: the picture beside the words, so the panel fits a
+## short screen.
+func set_short(on: bool) -> void:
+	_short = on
+	_lay_out()
+
+
+func _lay_out() -> void:
+	var on := _portrait
+	var short := _short and not on
+	_panel.custom_minimum_size = Vector2(366 if on else 720 if short else 460, 0)
+	_text.custom_minimum_size = Vector2(300 if on else 320 if short else 380, 80)
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 22 if on else 36
 		box.content_margin_right = 22 if on else 36
+		box.content_margin_top = 18 if short else 30
+		box.content_margin_bottom = 18 if short else 30
+	_title.add_theme_font_size_override("font_size", 32 if short else 40)
+	for c in [_diagram, _text, _count, _row]:
+		c.get_parent().remove_child(c)
+	if short:
+		_body.add_child(_diagram)
+		_body.move_child(_diagram, 0)
+		for c in [_text, _count, _row]:
+			_side.add_child(c)
+	else:
+		for c in [_diagram, _text, _count, _row]:
+			_col.add_child(c)
+	_body.visible = short
 
 
 func _init() -> void:
@@ -48,7 +84,19 @@ func _init() -> void:
 	XoriaUI.overlay(self, 0.55)
 	var col := XoriaUI.centred_panel(self, 460)
 	_panel = col.get_parent() as PanelContainer
-	col.add_child(XoriaUI.title("How to play", 40))
+	_col = col
+	_title = XoriaUI.title("How to play", 40)
+	col.add_child(_title)
+	_body = HBoxContainer.new()
+	_body.add_theme_constant_override("separation", 28)
+	_body.alignment = BoxContainer.ALIGNMENT_CENTER
+	_body.visible = false
+	col.add_child(_body)
+	_side = VBoxContainer.new()
+	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side.alignment = BoxContainer.ALIGNMENT_CENTER
+	_side.add_theme_constant_override("separation", 14)
+	_body.add_child(_side)
 	_diagram = XoriaRulesDiagram.new()
 	_diagram.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(_diagram)
@@ -75,6 +123,7 @@ func _init() -> void:
 	row.add_child(_prev)
 	row.add_child(_next)
 	col.add_child(row)
+	_row = row
 	show_step(0)
 
 

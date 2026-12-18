@@ -29,6 +29,7 @@ func _init() -> void:
 	row.add_theme_constant_override("separation", 10)
 	col.add_child(row)
 	name_edit = LineEdit.new()
+	name_edit.accessibility_name = "The name friends see"
 	name_edit.max_length = XoriaPlayerNames.MAX_LENGTH
 	name_edit.custom_minimum_size = Vector2(0, 52)
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL

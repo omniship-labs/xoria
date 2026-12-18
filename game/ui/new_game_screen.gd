@@ -62,6 +62,7 @@ var _who: PanelContainer
 var _grid: GridContainer
 var _title: Label
 var _portrait := false
+var _short := false
 var _seats: PanelContainer
 var _buttons: HBoxContainer
 var _col: VBoxContainer
@@ -333,13 +334,33 @@ func set_portrait(on: bool) -> void:
 	_scroll.offset_top = 12 if on else 80.0
 	_scroll.offset_bottom = -(12 + 12 + 52 + 12 + 10) if on else 0.0
 	_panel.custom_minimum_size = Vector2(0, 0) if on else Vector2(820, 0)
+	_apply_compact()
+
+
+## A phone held sideways: the wide layout, with the phone's compact pieces
+## (rules row and sheet, small level cards) so it fits a short screen.
+func set_short(on: bool) -> void:
+	if on == _short:
+		return
+	_short = on
+	_apply_compact()
+
+
+## The pieces a phone shares in both ways of holding it. Short words and slim
+## segments are for upright phones only; sideways there is room for the words.
+func _apply_compact() -> void:
+	var on := _portrait
+	var compact := _portrait or _short
+	# Back sits beside Start on any phone, so the corner arrow goes.
+	_back_icon.visible = not compact
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 16 if on else 36
 		box.content_margin_right = 16 if on else 36
-		box.content_margin_top = 18 if on else 30
-		box.content_margin_bottom = 18 if on else 30
-	_title.add_theme_font_size_override("font_size", 32 if on else 44)
+		box.content_margin_top = 18 if on else 12 if compact else 30
+		box.content_margin_bottom = 18 if on else 12 if compact else 30
+	_col.add_theme_constant_override("separation", 6 if _short and not on else 10)
+	_title.add_theme_font_size_override("font_size", 32 if compact else 44)
 	var who_words: Array = WHO_SHORT if on else WHO_WORDS
 	for i in who_segments.size():
 		var b: Button = who_segments[i]
@@ -348,25 +369,45 @@ func set_portrait(on: bool) -> void:
 	for b in who_segments + _seats.get_meta("segments"):
 		_slim_segment(b, on)
 	_seats.get_meta("segments")[2].text = "Coin toss" if on else "Toss a coin"
-	_level_row.add_theme_constant_override("separation", 6 if on else 10)
+	_level_row.add_theme_constant_override("separation", 6 if compact else 10)
 	for card in level_cards:
-		_compact_card(card, on)
+		_compact_card(card, compact)
 	_show_level_line()
+	level_line.visible = vs_computer and compact
 	_set_vs_words()
+	fit_text()
 	# The rules: one row and a sheet on a phone, the grid of three otherwise.
 	_grid.get_parent().remove_child(_grid)
-	if on:
+	if compact:
 		_rules_sheet_box.add_child(_grid)
 		_rules_sheet_box.move_child(_grid, _rules_sheet_box.get_child_count() - 1 - 1)
 	else:
 		_col.add_child(_grid)
 		_col.move_child(_grid, rules_row.get_index() + 1)
 		rules_sheet.visible = false
-	_rules_head.visible = not on
-	rules_row.visible = on
+	_rules_head.visible = not compact
+	rules_row.visible = compact
 	_show_rules_summary()
 	_grid.columns = 1 if on else 3
 	_grid.add_theme_constant_override("v_separation", 8 if on else 0)
+	# Sideways, Back and Start share the rules row, which saves a row.
+	if not on:
+		var home: Control = rules_row if _short else _col
+		if _buttons.get_parent() != home:
+			_buttons.get_parent().remove_child(_buttons)
+			home.add_child(_buttons)
+
+
+## With larger text on a phone the choices no longer fit side by side: they
+## stack, with their full words, and the panel may then scroll.
+func fit_text() -> void:
+	var stack := _portrait and XoriaUI.text_scale > 1.05
+	(_who.get_meta("row") as BoxContainer).vertical = stack
+	(_seats.get_meta("row") as BoxContainer).vertical = stack
+	_level_row.vertical = stack
+	var who_words: Array = WHO_SHORT if _portrait and not stack else WHO_WORDS
+	for i in who_segments.size():
+		who_segments[i].text = who_words[i]
 
 
 ## Segments on a phone keep only a little room beside their words, so three
@@ -420,7 +461,7 @@ func set_vs_computer(on: bool) -> void:
 	_level_head.visible = on
 	_level_row.visible = on
 	_level_gap.visible = on
-	level_line.visible = on and _portrait
+	level_line.visible = on and (_portrait or _short)
 	_set_vs_words()
 
 
@@ -490,9 +531,9 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	words.add_child(head)
 	words.add_child(sub)
 	b.add_child(words)
-	var head_off := Color("ffc58f") if mirrow else XoriaPalette.CREAM
 	var paint := func(on: bool) -> void:
-		head.add_theme_color_override("font_color", XoriaPalette.INK if on else head_off)
+		head.add_theme_color_override("font_color", XoriaPalette.INK if on else _mirrow_colour() if mirrow \
+			else XoriaPalette.CREAM)
 		sub.add_theme_color_override("font_color",
 			Color(XoriaPalette.INK if on else XoriaPalette.CREAM, 0.8))
 	b.set_meta("head", head)
@@ -505,7 +546,17 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 			level = lv
 			_show_level_line())
 	paint.call(b.button_pressed)
+	b.set_meta("paint", paint)
 	return b
+
+
+## Mirrow's name when not chosen: a soft amber on the dark glass; on the
+## light glass, and in High contrast, the strong text colour, since amber on
+## cream is too faint to read.
+static func _mirrow_colour() -> Color:
+	if XoriaPalette.dark and not XoriaPalette.high_contrast:
+		return Color("ffc58f")
+	return XoriaPalette.CREAM
 
 
 func _card_box(fill: Color, edge: Color) -> StyleBoxFlat:
@@ -600,6 +651,9 @@ static func _rule_name(key: String) -> String:
 
 func on_shown() -> void:
 	_show_rules()
+	# The theme or High contrast may have changed since: repaint the names.
+	for card in level_cards:
+		(card.get_meta("paint") as Callable).call(card.button_pressed)
 	rules_sheet.visible = false
 	start_button.grab_focus()
 
