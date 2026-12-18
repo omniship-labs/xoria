@@ -161,6 +161,22 @@ func join_code(code: String) -> bool:
 	return true
 
 
+## A far-away friend's code (Have a code?, or their invite link): opens it
+## through the relay and asks the friend to play once they answer. Returns
+## false for a code that can't be used.
+func join_far(code: String) -> bool:
+	if not transport.join_far(code):
+		return false
+	_ask_on_code = true
+	return true
+
+
+## This device's code for friends far away, or "" with no far link. The same
+## code until a friend arrives in it.
+func far_code() -> String:
+	return transport.far_code()
+
+
 ## Sends a game played on this device to a friend far away (Send to a friend
 ## far away): returns the code to share (or "" when this device has no far
 ## link). The first friend who joins by that code gets the game as an invite

@@ -42,6 +42,9 @@ var ask_rules := true
 ## How this device reaches friends close by (play mode 4): the same Wi-Fi in
 ## the apps, nothing yet in a browser. Tests put a fake link here before _ready.
 var transport: XoriaTransport
+## How this device reaches friends far away: the relay. Tests put a relay with
+## a fake socket here before _ready (with a fake near link in transport).
+var far_transport: XoriaTransport
 ## Where nearby games in progress are kept (tests point it elsewhere).
 var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 ## Friends close by, invites and saved nearby games.
@@ -102,6 +105,7 @@ func _ready() -> void:
 	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
 	screens.new_game.nearby_pressed.connect(open_nearby)
+	screens.new_game.far_pressed.connect(open_far)
 	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(start_from_new_game)
 	screens.menu.resume_pressed.connect(close_menu)
@@ -592,6 +596,11 @@ func _setup_nearby() -> void:
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
 		else:
 			transport = XoriaEnetTransport.new()
+		if far_transport == null:
+			far_transport = XoriaRelayTransport.new()
+	if far_transport != null and not transport is XoriaMultiTransport:
+		# Friends far away come through the relay; close by first when both work.
+		transport = XoriaMultiTransport.new(transport, far_transport)
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
 	if not from_app.is_empty():
@@ -645,6 +654,7 @@ func _setup_nearby() -> void:
 	lobby.friend_back.connect(func(_game_id: String) -> void: _stop_reconnecting())
 	screens.invite.play_pressed.connect(func(game_id: String) -> void: lobby.accept(game_id))
 	screens.invite.later_pressed.connect(func(game_id: String) -> void: lobby.later(game_id))
+	_setup_far()
 	screens.friend_away.play_else_pressed.connect(show_title)
 	screens.friend_away.wait_pressed.connect(func() -> void: screens.hide_all())
 
@@ -697,6 +707,8 @@ func ask_friend(friend_id: String) -> void:
 
 
 func _refresh_nearby() -> void:
+	if screens.current in [screens.far, screens.far_sent, screens.far_code]:
+		_refresh_far()
 	if screens.current == screens.nearby:
 		screens.nearby.show_lobby(lobby)
 
@@ -748,3 +760,110 @@ func _leave_nearby() -> void:
 		session.set_local()
 	_stop_reconnecting()
 	_set_visible_nearby(false)
+
+
+# --- A friend far away (online play) --------------------------------------------
+
+## The code of the invite this player sent and is still waiting on, or "".
+var far_waiting := ""
+
+
+func _setup_far() -> void:
+	var far := screens.far
+	far.back_pressed.connect(func() -> void:
+		_set_visible_nearby(false)
+		screens.show_screen(screens.new_game))
+	far.send_pressed.connect(send_far_invite)
+	far.waiting_pressed.connect(func() -> void: _show_far_sent(far_waiting))
+	far.have_code_pressed.connect(func() -> void: screens.show_screen(screens.far_code))
+	far.continue_pressed.connect(func(game_id: String) -> void:
+		if lobby.continue_game(game_id):
+			far.show_note("Asking %s…" % lobby.games.friend_name(game_id)))
+	screens.far_sent.back_pressed.connect(open_far)
+	screens.far_sent.wait_pressed.connect(func() -> void: pass)
+	screens.far_sent.send_again_pressed.connect(func() -> void: _copy_invite())
+	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
+	screens.far_code.back_pressed.connect(open_far)
+	screens.far_code.join_pressed.connect(join_far)
+	lobby.invited.connect(_on_far_invited)
+	if far_transport is XoriaRelayTransport:
+		var relay := far_transport as XoriaRelayTransport
+		relay.code_failed.connect(func(_code: String) -> void:
+			screens.far_code.show_note("That code didn't work. Check the letters with your friend."))
+		relay.busy.connect(func() -> void:
+			far_waiting = ""
+			var line := "Try again in a little while. Your games are safe."
+			screens.far.show_note(line)
+			if screens.current == screens.far_sent:
+				open_far()
+				screens.far.show_note(line))
+
+
+## Opens A friend far away.
+func open_far() -> void:
+	_set_visible_nearby(true)
+	screens.far.show_note("" if far_transport else "Playing far away needs the app.")
+	screens.far.send_button.disabled = far_transport == null
+	screens.far.have_code_button.disabled = far_transport == null
+	screens.show_screen(screens.far)
+	_refresh_far()
+
+
+## Send an invite: makes (or keeps) this device's far code and shows it, and
+## the friend who opens it is asked to play by their own device.
+func send_far_invite() -> void:
+	lobby.toggles = settings.rule_toggles()
+	var code := lobby.far_code()
+	if code.is_empty():
+		screens.far.show_note("No internet right now. Try again in a little while.")
+		return
+	far_waiting = code
+	_show_far_sent(code)
+
+
+func _show_far_sent(code: String) -> void:
+	if code.is_empty():
+		return
+	screens.far_sent.show_code(code)
+	screens.show_screen(screens.far_sent)
+
+
+## The link to send for the waiting invite, onto the clipboard.
+func _copy_invite() -> void:
+	var link := XoriaTransport.link_for_code(far_waiting)
+	if link.is_empty():
+		return
+	DisplayServer.clipboard_set(link)
+	screens.far_sent.show_note("Link copied. Paste it to your friend.")
+
+
+## Have a code?, then Join: opens the friend's code and asks them to play.
+func join_far(code: String) -> void:
+	lobby.toggles = settings.rule_toggles()
+	if lobby.join_far(code):
+		screens.far_code.show_note("Joining…")
+	else:
+		screens.far_code.show_note("That code didn't work. Check the letters with your friend.")
+
+
+## The friend who opened this player's invite asks to play: that is the game
+## the invite was for, so it starts without a second tap while this player is
+## waiting for it. Anywhere else the usual banner asks.
+func _on_far_invited(game_id: String, _friend_name: String) -> void:
+	if far_waiting.is_empty() or lobby.games.has(game_id):
+		return
+	var friend_id: String = lobby.pending.get(game_id, [""])[0]
+	var relay := far_transport as XoriaRelayTransport
+	var room: XoriaRelayTransport.Room = relay.room_of(friend_id) if relay else null
+	if room == null or room.code != far_waiting:
+		return
+	far_waiting = ""
+	if screens.current in [screens.far, screens.far_sent]:
+		screens.invite.hide_invite()
+		lobby.accept(game_id)
+
+
+func _refresh_far() -> void:
+	screens.far.waiting_code = far_waiting
+	if screens.current == screens.far:
+		screens.far.show_lobby(lobby)

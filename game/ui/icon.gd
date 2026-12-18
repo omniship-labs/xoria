@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY }
 
 var kind := CROSS:
 	set(v):
@@ -111,6 +111,37 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				c + Vector2(r, r * 0.75), c + Vector2(-r, r * 0.75), c + Vector2(-r, -r * 0.45)]
 			draw_polyline(PackedVector2Array(body), col, w, true)
 			draw_arc(c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w, true)
+		GLOBE:
+			# A globe: friends far away.
+			draw_arc(c, r, 0.0, TAU, 40, col, w * 0.8, true)
+			_cap_line(c + Vector2(-r, 0), c + Vector2(r, 0), col, w * 0.7)
+			var lon := PackedVector2Array()
+			for i in 25:
+				var a := -PI * 0.5 + PI * i / 24.0
+				lon.append(c + Vector2(cos(a) * r * 0.45, sin(a) * r))
+			draw_polyline(lon, col, w * 0.7, true)
+			var lon2 := PackedVector2Array()
+			for p in lon:
+				lon2.append(Vector2(2.0 * c.x - p.x, p.y))
+			draw_polyline(lon2, col, w * 0.7, true)
+		SHARE:
+			# An arrow up out of an open box: send to another app.
+			_cap_line(c + Vector2(0, r * 0.35), c + Vector2(0, -r), col, w)
+			_cap_line(c + Vector2(0, -r), c + Vector2(-r * 0.45, -r * 0.55), col, w)
+			_cap_line(c + Vector2(0, -r), c + Vector2(r * 0.45, -r * 0.55), col, w)
+			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.4, -r * 0.1), c + Vector2(-r * 0.85, -r * 0.1),
+				c + Vector2(-r * 0.85, r), c + Vector2(r * 0.85, r), c + Vector2(r * 0.85, -r * 0.1),
+				c + Vector2(r * 0.4, -r * 0.1)]), col, w, true)
+		COPY:
+			# Two overlapping sheets.
+			var back := StyleBoxFlat.new()
+			back.draw_center = false
+			back.border_color = col
+			back.set_border_width_all(maxi(1, roundi(w * 0.8)))
+			back.set_corner_radius_all(maxi(1, roundi(r * 0.2)))
+			back.anti_aliasing = true
+			draw_style_box(back, Rect2(c + Vector2(-r, -r), Vector2.ONE * r * 1.3))
+			draw_style_box(back, Rect2(c + Vector2(-r * 0.3, -r * 0.3), Vector2.ONE * r * 1.3))
 		SHUFFLE:
 			# Two arrows passing each other: another name.
 			for sgn in [-1.0, 1.0]:

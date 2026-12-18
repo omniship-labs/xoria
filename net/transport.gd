@@ -62,6 +62,11 @@ func far_code() -> String:
 	return ""
 
 
+## The invite link for a far code: opens the game (or the app) and joins it.
+static func link_for_code(code: String) -> String:
+	return "" if code.is_empty() else "https://xoria.omniship.dev/?join=%s" % code
+
+
 ## Joins a far link's code a friend made. Returns false when it can't be used.
 func join_far(_code: String) -> bool:
 	return false

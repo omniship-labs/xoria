@@ -11,6 +11,8 @@ signal start_pressed(first_seat: int)
 signal back_pressed
 ## A friend nearby: their own screen, with friends close by and saved games.
 signal nearby_pressed
+## A friend far away: their own screen, to send an invite or type a code.
+signal far_pressed
 
 const RULES := [
 	["Most boards wins", "On a draw, whoever won more lands wins", "most_boards_wins"],
@@ -106,7 +108,8 @@ func _init() -> void:
 	col.add_child(_gap(6))
 
 	col.add_child(XoriaUI.section("Who are you playing"))
-	var who := XoriaUI.segmented(["Two players on this device", "The computer", "A friend nearby"])
+	var who := XoriaUI.segmented(["Two players on this device", "The computer", "A friend nearby",
+		"A friend far away"])
 	_who = who
 	who_segments = who.get_meta("segments")
 	who_segments[0].pressed.connect(func() -> void: set_vs_computer(false))
@@ -115,6 +118,9 @@ func _init() -> void:
 		# The choice stays on this device's players; the friend list opens.
 		who_segments[1 if vs_computer else 0].button_pressed = true
 		nearby_pressed.emit())
+	who_segments[3].pressed.connect(func() -> void:
+		who_segments[1 if vs_computer else 0].button_pressed = true
+		far_pressed.emit())
 	col.add_child(who)
 	col.add_child(_gap(8))
 
