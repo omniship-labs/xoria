@@ -28,6 +28,7 @@ func test_scoreboard_becomes_stats_and_earned() -> void:
 	sb.record("computer:beginner", "Beginner", Outcome.WIN)
 	sb.record("computer:beginner", "Beginner", Outcome.LOSS)
 	sb.record("computer:strong", "Strong", Outcome.TIE)
+	sb.record("computer:expert", "Expert", Outcome.TIE)
 	var a := XoriaAchievements.load_from(PATH)
 	var n := a.backfill_from(sb)
 	assert_eq(a.stat("beginner").wins, 1)
@@ -38,7 +39,8 @@ func test_scoreboard_becomes_stats_and_earned() -> void:
 	assert_true(a.is_earned("full_tie"))
 	assert_false(a.is_earned("beat_strong"))
 	assert_false(a.is_earned("every_land"))
-	assert_eq(n, 4)
+	assert_true(a.is_earned("tie_expert"))
+	assert_eq(n, 5)
 
 
 func test_friends_count_toward_ten_friends() -> void:

@@ -135,6 +135,12 @@ func test_full_tie() -> void:
 	assert_eq(a.stat(A.LOCAL).ties, 1)
 
 
+func test_tie_with_expert() -> void:
+	var a := _fresh()
+	assert_eq(a.record_game("computer:casual", _over(R.TIED), R.CROSS), PackedStringArray(["full_tie"]))
+	assert_eq(a.record_game("computer:expert", _over(R.TIED), R.CROSS), PackedStringArray(["tie_expert"]))
+
+
 func test_ten_different_friends_close_by_or_far() -> void:
 	var a := _fresh()
 	for i in 9:

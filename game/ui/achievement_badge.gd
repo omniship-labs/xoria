@@ -122,6 +122,13 @@ func _glyph(c: Vector2, r: float, col: Color, w: float) -> void:
 			# Equals.
 			_line(c + Vector2(-0.7, -0.3) * r, c + Vector2(0.7, -0.3) * r, col, w * 1.2)
 			_line(c + Vector2(-0.7, 0.3) * r, c + Vector2(0.7, 0.3) * r, col, w * 1.2)
+		"tie_expert":
+			# Equals under a storm cloud.
+			_line(c + Vector2(-0.7, 0.2) * r, c + Vector2(0.7, 0.2) * r, col, w * 1.2)
+			_line(c + Vector2(-0.7, 0.7) * r, c + Vector2(0.7, 0.7) * r, col, w * 1.2)
+			draw_arc(c + Vector2(-0.3, -0.35) * r, r * 0.35, PI * 0.5, PI * 1.6, 12, col, w, true)
+			draw_arc(c + Vector2(0.2, -0.55) * r, r * 0.42, PI * 1.05, PI * 1.95, 14, col, w, true)
+			draw_arc(c + Vector2(0.55, -0.3) * r, r * 0.3, -PI * 0.55, PI * 0.5, 12, col, w, true)
 		"humble_pie":
 			# A pie.
 			_poly([Vector2(-0.9, 0.15), Vector2(0.9, 0.15), Vector2(0.7, 0.7), Vector2(-0.7, 0.7)], c, r, col, w)

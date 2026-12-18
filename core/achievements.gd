@@ -67,6 +67,8 @@ const LIST: Array[Dictionary] = [
 	{"id": "ten_friends", "title": "Ten friends", "text": "Play 10 different friends.",
 		"hidden": false, "goal": FRIENDS_GOAL},
 	{"id": "full_tie", "title": "Nobody's land", "text": "End a game in a tie.", "hidden": false, "goal": 0},
+	{"id": "tie_expert", "title": "Weathering the storm", "text": "End a game in a tie with the Expert computer.",
+		"hidden": false, "goal": 0},
 	{"id": "humble_pie", "title": "Humble pie", "text": "Lose to the Beginner computer.",
 		"hidden": true, "goal": 0},
 ]
@@ -156,6 +158,7 @@ func record_game(key: String, board: XoriaBoard, my_mark: int, online: bool = fa
 		"clean_sweep": won and board.lands_won_by(other) == 0,
 		"ten_friends": friends.size() >= FRIENDS_GOAL,
 		"full_tie": outcome == Outcome.TIE,
+		"tie_expert": outcome == Outcome.TIE and kind == "expert",
 		"humble_pie": outcome == Outcome.LOSS and kind == "beginner",
 	}
 	var now := int(Time.get_unix_time_from_system())
@@ -263,6 +266,7 @@ func backfill_from(sb: XoriaScoreboard) -> int:
 		"beat_mirrow": stat("mirrow").wins > 0,
 		"ten_friends": friends.size() >= FRIENDS_GOAL,
 		"full_tie": any_tie,
+		"tie_expert": stat("expert").ties > 0,
 		"humble_pie": stat("beginner").losses > 0,
 	}
 	var now := int(Time.get_unix_time_from_system())
