@@ -42,7 +42,7 @@ while IFS= read -r f; do
     core/*|tests/ai/*|tools/ci/*|.github/workflows/build.yml|project.godot) ai_changed=true ;;
   esac
   case "$f" in
-    export_presets.cfg|project.godot|addons/*|*.gdextension|ios/*|tools/ios/*|assets/ui/logo/icon-ios*|\
+    export_presets.cfg|project.godot|addons/*|*.gdextension|ios/*|tools/ios/*|tools/ci/fetch_game_center.sh|assets/ui/logo/icon-ios*|\
     .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/testflight.yml|docs/phones.md) ios_changed=true ;;
   esac
 done <<< "$files"
