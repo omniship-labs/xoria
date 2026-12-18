@@ -1,0 +1,42 @@
+# Looks at the GodotApplePlugins releases (the Game Center plugin) and prints
+# the tags, files, sizes and SHA-256 sums to the run summary, so the iPhone
+# build can pin one release by tag and checksum. Run by hand; changes nothing.
+name: Look at the Game Center plugin releases
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: List the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "## GodotApplePlugins releases"
+            gh release list --repo migueldeicaza/GodotApplePlugins --limit 8 || true
+            tag=$(gh release list --repo migueldeicaza/GodotApplePlugins --limit 1 --json tagName --jq '.[0].tagName')
+            echo
+            echo "### Newest: $tag"
+            gh release view "$tag" --repo migueldeicaza/GodotApplePlugins --json assets,publishedAt \
+              --jq '"published " + .publishedAt, (.assets[] | "- \(.name) (\(.size) bytes) \(.digest // "")")'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Look inside the newest zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/plugin && cd /tmp/plugin
+          tag=$(gh release list --repo migueldeicaza/GodotApplePlugins --limit 1 --json tagName --jq '.[0].tagName')
+          gh release download "$tag" --repo migueldeicaza/GodotApplePlugins --pattern '*.zip' --dir .
+          for z in *.zip; do
+            echo "### $z"
+            sha256sum "$z"
+            unzip -l "$z" | awk '{print $4}' | grep -E '^[^/]+/[^/]+/?$|GameCenter|gdextension' | head -40
+          done | tee -a "$GITHUB_STEP_SUMMARY"
