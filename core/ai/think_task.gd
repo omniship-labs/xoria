@@ -80,6 +80,22 @@ func wait() -> int:
 	return move
 
 
+## A search thread must never outlive its task. If the app is closed from the
+## app switcher mid-search, the tree is torn down while the thread still runs;
+## stop the search and join it first so teardown cannot touch freed objects.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		shutdown()
+
+
+## Stops the search and joins the thread, if it is still running. Safe to call
+## more than once.
+func shutdown() -> void:
+	if _thread != null and _thread.is_started():
+		_player.cancel()
+		_thread.wait_to_finish()
+
+
 func _run_thread() -> void:
 	while not _player.step(50):
 		pass

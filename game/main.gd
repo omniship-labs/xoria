@@ -678,6 +678,9 @@ func _setup_nearby() -> void:
 
 
 func _exit_tree() -> void:
+	# Closing the app mid-search must not leave the computer's thread running.
+	if computer != null and computer.task != null:
+		computer.task.shutdown()
 	if transport:
 		transport.close()
 
