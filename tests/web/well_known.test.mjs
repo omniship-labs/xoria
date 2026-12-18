@@ -9,13 +9,13 @@ import { join } from 'node:path';
 
 const SCRIPT = new URL('../../tools/web/write_well_known.py', import.meta.url).pathname;
 
-function run(team, fingerprint) {
+function run(team, fingerprint, envTeam = '') {
   const dir = mkdtempSync(join(tmpdir(), 'wk-'));
   const presets = join(dir, 'export_presets.cfg');
   writeFileSync(presets, `[preset.5.options]\napplication/app_store_team_id="${team}"\n`);
   const code = `import sys; sys.path.insert(0, ${JSON.stringify(join(SCRIPT, '..'))}); ` +
     `import write_well_known as w; w.main(${JSON.stringify(join(dir, 'site'))}, ${JSON.stringify(presets)})`;
-  execFileSync('python3', ['-I', '-c', code], { env: { ...process.env, ANDROID_CERT_SHA256: fingerprint } });
+  execFileSync('python3', ['-I', '-c', code], { env: { ...process.env, ANDROID_CERT_SHA256: fingerprint, APPLE_TEAM_ID: envTeam } });
   return join(dir, 'site', '.well-known');
 }
 
@@ -37,4 +37,10 @@ test('a signing key fingerprint writes the Android file', () => {
   const links = JSON.parse(readFileSync(join(out, 'assetlinks.json'), 'utf8'));
   assert.equal(links[0].target.package_name, 'dev.omniship.xoria');
   assert.equal(links[0].target.sha256_cert_fingerprints[0], Array(32).fill('AB').join(':'));
+});
+
+test('the Team ID from CI wins over the placeholder in the presets', () => {
+  const out = run('XORIATEAM0', '', ' fghij67890 ');
+  const aasa = JSON.parse(readFileSync(join(out, 'apple-app-site-association'), 'utf8'));
+  assert.deepEqual(aasa.applinks.details[0].appIDs, ['FGHIJ67890.dev.omniship.xoria']);
 });
