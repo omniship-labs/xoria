@@ -84,8 +84,12 @@ func wait() -> int:
 ## app switcher mid-search, the tree is torn down while the thread still runs;
 ## stop the search and join it first so teardown cannot touch freed objects.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		shutdown()
+	# Inline, not shutdown(): the object is already going away here, so calling
+	# its own methods fails with a null instance.
+	if what == NOTIFICATION_PREDELETE and _thread != null and _thread.is_started():
+		if _player != null:
+			_player.cancel()
+		_thread.wait_to_finish()
 
 
 ## Stops the search and joins the thread, if it is still running. Safe to call
