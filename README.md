@@ -3,7 +3,7 @@
 [![build](https://github.com/omniship-labs/xoria/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/omniship-labs/xoria/actions/workflows/build.yml)
 [![nightly](https://github.com/omniship-labs/xoria/actions/workflows/nightly.yml/badge.svg)](https://github.com/omniship-labs/xoria/releases)
 [![Code licence: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0-blue)](LICENSE)
-[![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
+[![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 
 Ultimate tic-tac-toe played across nine lands of one living, painted 3D world. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
 
@@ -35,7 +35,7 @@ The work is split into four tracks (game, computer players, graphics, audio), ea
 
 ## Build and run from source
 
-1. Install [Godot 4.7](https://godotengine.org/download) (standard build, GDScript only).
+1. Install [Godot 4.8](https://godotengine.org/download) (standard build, GDScript only).
 2. Clone this repository and open `project.godot` in Godot, or run it from a terminal:
 
    ```sh
