@@ -15,6 +15,10 @@ signal photo_taken(path: String, ok: bool)
 ## UI pixels.
 const GAME_OVER_PANEL_PX := 272.0
 const GAME_OVER_HEADLINE_PX := 230.0
+## Where an achievement toast sits on Game over: just under the headline, wide
+## screens and phone portrait.
+const GAME_OVER_TOAST_PX := 214.0
+const GAME_OVER_TOAST_PORTRAIT_PX := 190.0
 
 const R = preload("res://core/rules.gd")
 
@@ -85,6 +89,7 @@ func _ready() -> void:
 			apply_theme())
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
 	achievements = XoriaAchievements.load_from(achievements_path)
+	achievements.unlocked.connect(screens.toast.push)
 	_setup_nearby()
 	settings.changed.connect(apply_settings)
 	apply_settings()
@@ -180,6 +185,7 @@ func apply_settings() -> void:
 	villagers.reduced_motion = settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
+	screens.toast.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
 	XoriaAudioLevels.apply(settings)
@@ -434,6 +440,8 @@ func start_from_new_game(first_seat: int) -> void:
 
 
 func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
+	# The chips take the top of the screen in play.
+	screens.toast.clear()
 	in_game = true
 	screens.in_game = true
 	screens.hide_all()
@@ -485,6 +493,7 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	var seat := -1 if winner == XoriaRules.TIED else session.seat_of(winner)
 	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
+	screens.toast.top_px = GAME_OVER_TOAST_PORTRAIT_PX if screens.portrait else GAME_OVER_TOAST_PX
 	var key := count_game(winner)
 	if key.is_empty():
 		screens.game_over.show_tally({})
@@ -565,6 +574,7 @@ func rematch() -> void:
 			ask_friend(friend_id)
 		return
 	screens.hide_all()
+	screens.toast.clear()
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	computer.new_game()
