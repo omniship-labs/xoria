@@ -22,7 +22,7 @@ Every screen, what it holds, how players move between them, and the states each 
 | Have a code? | Six letter boxes for a far-away friend's code, Join; kept above the phone's keyboard | Phone: have a code? |
 | Achievements | Each achievement, earned or still to earn (hidden ones stay hidden), and win rates against friends and each computer level | To draw: Achievements |
 | Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
-| Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
+| Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, text size and high contrast, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset | Settings (Scoreboard card not drawn yet) |
 | Replay | Step through a finished game | Later |
 
 ## How players move between screens
@@ -73,8 +73,18 @@ Every screen, what it holds, how players move between them, and the states each 
 
 - **Phone portrait** is the main layout: the land fills the width, the giants sit above it, and controls sit in the bottom third within thumb reach.
 - **Phone landscape and desktop:** the land sits in the middle, the giants at the sides, and controls along one edge.
+- **Small phones:** every menu fits a 390 by 700 point screen (iPhone SE, a 360 by 640 dp Android phone) without scrolling, using a compact layout of its own where the wide one would not fit:
+  - New game keeps its choices side by side with short words (Two players, Computer, Nearby; Coin toss), the computer's level cards shrink to a picture and a name with the chosen level's line under the row, and the rules fold into one row (which rules are on, and Change) that opens a sheet with the switches. Back and Start stay pinned at the bottom, and the top Back arrow goes.
+  - Settings is a short list of its sections, each with a line under its name; a section opens alone on its own page, titled with its name, and Back returns to the list.
+  - Only larger text, a long scoreboard or a long list of friends may still make a screen scroll.
+- **Phones held sideways** (the apps, and the website on a phone) use the wide layouts on a short base about 480 points tall, so text and buttons keep about their upright size instead of shrinking to the desktop's. Every menu fits without scrolling, down to an iPhone SE sideways (854 by 480 base):
+  - New game keeps its full words, uses the phone's small level cards and rules row with sheet, and puts Back and Start on the rules row.
+  - Settings is the phone's list of sections, two side by side; each section opens alone.
+  - How to play shows the picture beside the words and buttons.
+  - Paused tightens its spacing.
+  - Desktop windows and tablets keep the regular wide layout.
 - Controls stay inside the safe areas around notches and rounded corners.
-- Touch targets are at least 44 points, and every field at the play zoom is bigger than that.
+- Touch targets are at least 44 points (switches, sliders and segments included), and every field at the play zoom is bigger than that.
 
 ## Words on screen
 
@@ -82,10 +92,13 @@ Short labels that say what a button does, like Rematch or Explore. Lands carry n
 
 ## Accessibility
 
-- Cross and ring differ in shape as well as colour, so the game works for colour-blind players; a high-contrast option thickens the colour seams.
-- Reduced motion turns flights into fades, stills the pirate cove waves and calms the villagers.
-- Text follows the device's text size, within limits that keep the layout.
-- Every action works from the keyboard on desktop.
+- Cross and ring differ in shape as well as colour, so the game works for colour-blind players.
+- Settings has an Accessibility section:
+  - **Text size:** Normal, Large (15% bigger) or Largest (30% bigger). The whole interface grows with it. On a phone with larger text the New game choices stack with their full words, and a menu may then scroll.
+  - **High contrast:** solid panels and buttons, stronger edges, lines and switch tracks, small text close to the strong text colour, and a blue focus ring.
+- Reduced motion (in Look) turns flights into fades, stills the pirate cove waves, calms the villagers and holds the How to play pictures still.
+- Screen readers: every button, switch, slider and text field has a name (icon buttons use their tooltip's words, and short phone labels keep their full names), and switches say whether they are on. During play a quiet line reads out each move by position and whose move it is next, or how the game ended. Godot 4.7 reaches screen readers on Windows, macOS and Linux; phones follow when Godot adds mobile support.
+- Every action works from the keyboard on desktop; switches flip with Enter or Space.
 - Vibration can be turned off.
 
 ## In a headset

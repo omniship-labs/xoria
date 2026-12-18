@@ -3,7 +3,7 @@ extends MeshInstance3D
 ## The clouds round the floating board (see sky_clouds.gdshader): the cloud
 ## sea below the island and the banks round the play area. One flat box,
 ## drawn last over everything, that the scene's depth cuts so the island,
-## lands and mountains stay in front. At the start a white blanket covers the
+## lands stay in front. At the start a white blanket covers the
 ## world and parts to show the board (set_part). The clouds drift with the clock; with
 ## reduced motion they hold still.
 

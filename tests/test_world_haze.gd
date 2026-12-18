@@ -49,17 +49,22 @@ func test_a_far_camera_pushes_the_haze_out() -> void:
 	assert_eq(XoriaWorld.haze_push(60.0), 0.0)
 	assert_eq(XoriaWorld.haze_push(XoriaWorld.HAZE_FREE_DISTANCE), 0.0)
 	# The title stands far back on a tall phone to fit the board's width: the
-	# haze keeps the same clear space in front of the island as on a wide screen.
+	# haze still begins past the island's far edge (29 m from the centre), on
+	# a phone as on a wide screen.
 	var wide := _title_eye_distance(16.0 / 9.0)
 	var tall := _title_eye_distance(9.0 / 19.5)
 	assert_lt(wide, XoriaWorld.HAZE_FREE_DISTANCE + 1.0, "wide title keeps the haze as set")
 	var clear_wide := XoriaWorld.HAZE_BEGIN + XoriaWorld.haze_push(wide) - wide
 	var clear_tall := XoriaWorld.HAZE_BEGIN + XoriaWorld.haze_push(tall) - tall
-	assert_almost_eq(clear_tall, clear_wide, 3.0, "tall title %.0f m back" % tall)
+	assert_gt(clear_wide, 30.0, "wide title %.0f m back" % wide)
+	assert_gt(clear_tall, 30.0, "tall title %.0f m back" % tall)
 
 
 func _title_eye_distance(aspect: float) -> float:
 	var widen := maxf(1.0, (16.0 / 9.0) / aspect)
+	var rig: XoriaCameraRig = autofree(XoriaCameraRig.new())
+	var phone := aspect < 0.8
+	var zoom: float = rig.title_phone_zoom if phone else rig.title_zoom
 	var eye := M.pose_position(XoriaCameraRig.TITLE_TARGET,
-		XoriaCameraRig.TITLE_DISTANCE * widen, XoriaCameraRig.TITLE_PITCH)
+		XoriaCameraRig.TITLE_DISTANCE * widen * zoom, rig.title_phone_pitch if phone else rig.title_pitch)
 	return eye.length()

@@ -65,6 +65,7 @@ func _init() -> void:
 	their_code = LineEdit.new()
 	their_code.max_length = XoriaCodes.LENGTH
 	their_code.placeholder_text = "K7RM"
+	their_code.accessibility_name = "Their code"
 	their_code.custom_minimum_size = Vector2(0, 52)
 	their_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	their_code.add_theme_font_size_override("font_size", 20)
