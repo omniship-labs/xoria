@@ -25,9 +25,9 @@ const RULES := [
 ## (XoriaComputerLevels.NAMES and LEVEL_WORDS); the line shows under the cards.
 const LEVELS := [
 	["Wisp", "Learning the rules", XoriaComputerLevels.Level.BEGINNER],
-	["Drift", "A relaxed game", XoriaComputerLevels.Level.CASUAL],
-	["Torrent", "Plays to win", XoriaComputerLevels.Level.STRONG],
-	["Tempest", "Rarely slips", XoriaComputerLevels.Level.EXPERT],
+	["Mist", "A relaxed game", XoriaComputerLevels.Level.CASUAL],
+	["Nimbus", "Plays to win", XoriaComputerLevels.Level.STRONG],
+	["Thunderhead", "Rarely slips", XoriaComputerLevels.Level.EXPERT],
 	["Mirrow", "Learns from your games", XoriaComputerLevels.Level.MIRROW],
 ]
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
@@ -309,7 +309,7 @@ func _show_level_line() -> void:
 			level_line.text = "%s: %s" % [level_title(entry[2]), entry[1]]
 
 
-## A level as the line under the cards names it: "Drift · Casual", or just
+## A level as the line under the cards names it: "Mist · Casual", or just
 ## "Mirrow".
 static func level_title(lv: int) -> String:
 	var word := XoriaComputerLevels.level_word(lv)
