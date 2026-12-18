@@ -115,6 +115,11 @@ var _dp_per_px := 0.0
 var safe_insets := Vector4.ZERO
 ## UI pixels kept free under the world, above a half-open fold (tabletop).
 var fold_world_bottom := 0.0
+## UI pixels the on-screen keyboard covers at the bottom (0 when it is down).
+## Screens end above it, and screens with text boxes get set_keyboard_open().
+var keyboard_inset := 0.0
+var _ui_scale := 1.0
+var _keyboard_px := -1
 ## How much bigger the interface draws (Settings, Text size): 1, 1.15 or 1.3.
 var text_scale := 1.0:
 	set(v):
@@ -136,6 +141,24 @@ func _ready() -> void:
 	_dp_per_px = XoriaLayoutFit.device_dp_per_px()
 	get_tree().root.size_changed.connect(_fit_to_window)
 	_fit_to_window()
+
+
+func _process(_delta: float) -> void:
+	var px := DisplayServer.virtual_keyboard_get_height()
+	if px != _keyboard_px:
+		set_keyboard_height_px(px)
+
+
+## The keyboard is now px screen pixels tall (0 = hidden). The screens' room
+## ends above it and each screen that has a text box compacts itself, so the
+## box and its buttons stay in view without scrolling.
+func set_keyboard_height_px(px: int) -> void:
+	_keyboard_px = px
+	keyboard_inset = maxf(px / _ui_scale - safe_insets.w, 0.0) if px > 0 else 0.0
+	offset_bottom = -safe_insets.w - keyboard_inset
+	for s in all_screens():
+		if s.has_method("set_keyboard_open"):
+			s.set_keyboard_open(keyboard_inset > 0.0)
 
 
 func _fit_to_window() -> void:
@@ -197,6 +220,7 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	px = Vector4(maxf(px.x, f.x), maxf(px.y, f.y), maxf(px.z, f.z), maxf(px.w, f.w))
 	var scale := XoriaLayoutFit.ui_scale(win, base)
 	safe_insets = px / scale
+	_ui_scale = scale
 	var bottom: float = folded.world_bottom / scale
 	if not is_equal_approx(bottom, fold_world_bottom):
 		fold_world_bottom = bottom
@@ -204,7 +228,7 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	offset_left = safe_insets.x
 	offset_top = safe_insets.y
 	offset_right = -safe_insets.z
-	offset_bottom = -safe_insets.w
+	offset_bottom = -safe_insets.w - keyboard_inset
 	# The wash reaches back out to the screen's edges.
 	_vignette.offset_left = -safe_insets.x
 	_vignette.offset_top = -safe_insets.y
