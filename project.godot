@@ -34,7 +34,7 @@ window/dpi/allow_hidpi=true
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+enabled=PackedStringArray("res://addons/gut/plugin.cfg", "res://addons/xoria_native/plugin.cfg")
 
 [rendering]
 

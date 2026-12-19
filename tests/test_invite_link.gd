@@ -70,3 +70,30 @@ func test_opening_from_a_link_shows_the_friends_banner_and_play_joins() -> void:
 	assert_true(main.in_game)
 	main.show_title()
 	assert_false(banner.visible, "the link is used once")
+
+
+func test_a_link_that_opens_the_app_shows_the_friends_banner() -> void:
+	# iPhone and iPad: the native code hands over the link that opened the app
+	# (net/native_bridge.gd), before or after the title is up.
+	var s := XoriaSettings.load_from(SETTINGS)
+	s.player_id = "aaaa0001aaaa0001"
+	s.set_value("player_name", "Alex")
+	var main: Node = MAIN.instantiate()
+	main.settings_path = SETTINGS
+	main.nearby_games_path = SAVES[0]
+	main.ask_rules = false
+	main.transport = XoriaFakeTransport.new(XoriaFakeTransport.Air.new())
+	relay = XoriaFakeRelay.new()
+	var far := XoriaRelayTransport.new("")
+	far.make_socket = relay.socket
+	main.far_transport = far
+	add_child_autofree(main)
+	main.show_title()
+	var banner: XoriaInviteBanner = main.screens.invite
+	assert_false(banner.visible)
+	main.native.link_opened.emit("https://xoria.omniship.dev/?join=KQ7RMP&from=Sam")
+	assert_true(banner.visible, "a link while the app is open shows the banner at once")
+	assert_eq(banner.name_label.text, "Sam")
+	banner.hide_invite()
+	main.native.link_opened.emit("https://xoria.omniship.dev/about/")
+	assert_false(banner.visible, "a link with no code shows nothing")

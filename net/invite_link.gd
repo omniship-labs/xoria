@@ -3,9 +3,10 @@ extends RefCounted
 ## Invite links for friends far away (issue #328):
 ## https://xoria.omniship.dev/?join=KQ7RMP&from=Sunny%20Cloud. The code is
 ## the relay code; from is the inviter's name, shown on the friend's banner
-## before anything connects. The web game reads its own address; the apps get
-## the link from a XoriaLinks plugin once universal links and app links are
-## set up.
+## before anything connects. The web game reads its own address; the iPhone
+## and iPad app gets the link from its native code (XoriaNativeBridge's
+## link_opened) once iOS opens it with the link (universal links). Android app
+## links still need the release key and a native plugin.
 
 const BASE := "https://xoria.omniship.dev/"
 
@@ -55,8 +56,6 @@ static func opened_with() -> String:
 			JavaScriptBridge.eval("history.replaceState(null, '', window.location.pathname)", true)
 			return href
 		return ""
-	if Engine.has_singleton("XoriaLinks"):
-		return str(Engine.get_singleton("XoriaLinks").call("launch_url"))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--join="):
 			return BASE + "?join=" + arg.trim_prefix("--join=")

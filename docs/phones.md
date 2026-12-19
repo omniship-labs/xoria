@@ -57,6 +57,8 @@ Each build:
 
 With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), CI writes the team into the project, so step 2 is only needed when that team is not yours.
 
+A Personal Team can't sign the Associated Domains capability, which lets invite links open the app. With one, remove Associated Domains under Signing & Capabilities before pressing Run: invite links then open the web game instead.
+
 ## What CI checks
 
 - The Android APK and the Xcode project are exported on Linux for every pull request.
@@ -67,7 +69,9 @@ With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), C
 
 - Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
 - iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Can't find them?) working.
-- Finding friends by broadcast on iPhone may also need Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, the code join is the way in on iPhone.
+- Finding friends by broadcast on iPhone also needs Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, iPhones find each other over Bluetooth, or join by code.
+- Bluetooth (iPhone and iPad): the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
+- Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
 
 ## Game Center (iPhone and iPad)
 
