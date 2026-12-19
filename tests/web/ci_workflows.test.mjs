@@ -121,3 +121,22 @@ test('the visual tests run only for changes that can alter the picture', () => {
   }
   assert.ok(!on.includes('paths-ignore'), 'one list of paths, not two');
 });
+
+test('pull requests reuse main\'s screenshots of their base when they exist', () => {
+  const text = read('visual.yml');
+  const on = text.slice(text.indexOf('\non:'), text.indexOf('\nconcurrency:'));
+  assert.ok(/\n {2}push:\n {4}branches: \[main\]/.test(on), 'main pushes run to fill the cache');
+  const plan = job(text, 'plan');
+  assert.ok(plan.includes("hashFiles('tests/visual/**')"), 'key changes with the visual tests');
+  assert.ok(plan.includes('github.event.pull_request.base.sha || github.sha'));
+  assert.ok(plan.includes('lookup-only: true'));
+  assert.ok(job(text, 'build-base').includes("needs.plan.outputs.reuse != 'true'"));
+  assert.ok(job(text, 'capture').includes('variant: ${{ fromJSON(needs.plan.outputs.variants) }}'));
+  const save = job(text, 'save-base');
+  assert.ok(save.includes("github.event_name == 'push'") && save.includes('actions/cache/save@'));
+  const compare = job(text, 'compare');
+  assert.ok(compare.includes('actions/cache/restore@') && compare.includes("github.event_name == 'pull_request'"));
+  for (const body of [save, compare]) {
+    assert.ok(body.includes('path: visual-base') && body.includes('key: ${{ needs.plan.outputs.key }}'), 'save and restore use the same path and key');
+  }
+});

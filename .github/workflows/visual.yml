@@ -1,10 +1,17 @@
-# Visual tests: screenshots of the web build on every pull request.
+# Visual tests: screenshots of the web build on pull requests.
 #
-# Builds the PR's base and head as web builds, screenshots the screens in
-# tests/visual/shots.mjs at desktop and phone sizes in Chromium, diffs them
+# Screenshots the screens in tests/visual/shots.mjs at desktop and phone sizes
+# in Chromium, for the PR's head and its base commit, diffs them
 # (tests/visual/compare.mjs) and posts one sticky PR comment with base, head
-# and diff images. Same capture-both-then-compare pattern as eyeread.in's
-# site-e2e.yml: no committed baselines, both sides rendered in the same run.
+# and diff images. No committed baselines.
+#
+# Base screenshots are reused: every push to main runs this workflow for that
+# commit and caches its screenshots (key: the commit and a hash of
+# tests/visual/), and a pull request whose base commit has them restores them
+# instead of building and screenshotting the base again, which halves its
+# runner time. When they aren't there (main's run hasn't finished or was
+# skipped, or the PR changes tests/visual/), the PR builds and screenshots
+# its base in the same run, as before.
 #
 # Report-only: a changed picture doesn't fail the check (the UI is still
 # moving fast). A crash or an error in the browser console does.
@@ -32,6 +39,21 @@ on:
       - '.github/workflows/visual.yml'
       - '.github/workflows/build-xoria.yml'
       - '.github/actions/setup-godot/**'
+  # Main's screenshots, for pull requests to reuse as their base.
+  push:
+    branches: [main]
+    paths:
+      - 'game/**'
+      - 'assets/**'
+      - 'core/**'
+      - '!core/ai/**'
+      - 'net/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'tests/visual/**'
+      - '.github/workflows/visual.yml'
+      - '.github/workflows/build-xoria.yml'
+      - '.github/actions/setup-godot/**'
 
 concurrency:
   group: visual-${{ github.head_ref || github.ref }}
@@ -41,11 +63,58 @@ permissions:
   contents: read
 
 jobs:
+  # Which sides this run screenshots: on main only the commit itself (to cache
+  # it), on a pull request the head, plus the base when main's run left no
+  # screenshots of it.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      reuse: ${{ steps.cached.outputs.cache-hit == 'true' }}
+      variants: ${{ steps.variants.outputs.variants }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tests/visual
+
+      # Screenshots of one commit, taken with one version of the visual tests.
+      - name: Cache key
+        id: key
+        env:
+          SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          TESTS: ${{ hashFiles('tests/visual/**') }}
+        run: echo "key=visual-base-$SHA-$TESTS" >> "$GITHUB_OUTPUT"
+
+      - name: Look for main's screenshots of the base
+        id: cached
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: visual-base
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      - name: Choose the sides
+        id: variants
+        env:
+          EVENT: ${{ github.event_name }}
+          HIT: ${{ steps.cached.outputs.cache-hit }}
+        run: |
+          if [ "$EVENT" != pull_request ] || [ "$HIT" = true ]; then
+            echo 'variants=["head"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'variants=["base","head"]' >> "$GITHUB_OUTPUT"
+          fi
+          echo "Reusing main's base screenshots: ${HIT:-no}" >> "$GITHUB_STEP_SUMMARY"
+
   # The base is built here rather than through build-xoria.yml, so the
   # release workflows' shared build never checks out a ref it was handed.
   # The base commit is the PR's target branch, so it is trusted code; the
   # Godot setup action comes from the PR head because the base may predate it.
   build-base:
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -101,8 +170,8 @@ jobs:
       retention-days: 3
 
   capture:
-    needs: [build-base, build-head]
-    if: ${{ !cancelled() }}
+    needs: [plan, build-base, build-head]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     strategy:
       fail-fast: false
       # The org's plan runs 20 Linux jobs at once. Twelve capture jobs at a
@@ -117,7 +186,7 @@ jobs:
         # minutes per viewport. Two browsers in one job only slowed both down.
         # Keep route in step with ROUTES there.
         viewport: [phone, desktop]
-        variant: [base, head]
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
         route: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -187,9 +256,31 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # On main: cache the screenshots for pull requests to reuse as their base.
+  save-base:
+    needs: [plan, capture]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.capture.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tests/visual
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: visual-screenshots-head-*
+          merge-multiple: true
+          path: visual-base
+
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: visual-base
+          key: ${{ needs.plan.outputs.key }}
+
   compare:
-    needs: capture
-    if: ${{ !cancelled() }}
+    needs: [plan, capture]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -207,7 +298,20 @@ jobs:
       - run: npm ci
         working-directory: tests/visual
 
+      - name: Restore main's base screenshots
+        if: needs.plan.outputs.reuse == 'true'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: visual-base
+          key: ${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+
+      - name: Use them as the base
+        if: needs.plan.outputs.reuse == 'true'
+        run: mkdir -p __base__ && cp visual-base/*.png __base__/
+
       - name: Download base screenshots
+        if: needs.plan.outputs.reuse != 'true'
         continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -246,11 +350,14 @@ jobs:
             "Visual test images for run ${{ github.run_id }}"
 
       - name: Write the PR comment
+        env:
+          REUSE: ${{ needs.plan.outputs.reuse }}
         run: |
+          if [ "$REUSE" = true ]; then WHERE="the base from main's own run for that commit, this PR in this run"; else WHERE="both rendered in this run"; fi
           {
             echo "### 📸 Visual tests: $(cat __diff__/changed.txt 2>/dev/null || echo 0) screen(s) changed"
             echo
-            echo "Screens from \`tests/visual/shots.mjs\` at desktop (1280×800) and phone (390×844), base commit vs this PR, both rendered in this run. Report-only: changes don't fail the check, errors in the browser do."
+            echo "Screens from \`tests/visual/shots.mjs\` at desktop (1280×800) and phone (390×844), base commit vs this PR ($WHERE). Report-only: changes don't fail the check, errors in the browser do."
             echo
             cat __diff__/summary.md 2>/dev/null || echo "_No summary; see the run log._"
             echo
