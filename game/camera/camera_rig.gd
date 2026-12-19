@@ -304,10 +304,16 @@ var title_layout := -1
 
 
 ## True when the title uses the phone framing (a narrow, upright screen).
+## A phone held sideways uses the wide framing.
 func phone_title() -> bool:
 	if title_layout >= 0:
 		return title_layout == 1
-	return aspect() < 0.8
+	return phone_framing(aspect())
+
+
+## Which title framing a screen of this shape (width over height) gets.
+static func phone_framing(screen_aspect: float) -> bool:
+	return screen_aspect < 0.8
 
 
 ## Where the launch starts: the title view as it was before the glide, the
@@ -924,6 +930,13 @@ func reframe() -> void:
 
 
 func _on_resize() -> void:
+	# Turned mid-glide to the title (a phone rotated, a window resized): the
+	# glide carries on to the new screen's framing of the shot.
+	if view == View.TITLE and _flying and _clear_ground and not _skipping:
+		_to = title_pose()
+		_home_target = _to["target"]
+		_home_distance = _to["distance"]
+		return
 	skip_flight()
 	match view:
 		View.PLAY:

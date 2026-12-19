@@ -264,3 +264,42 @@ func test_a_restart_in_play_still_cuts_straight_there() -> void:
 	await wait_seconds(main.rig.title_leave_seconds + 0.2)
 	main.start_game(0)
 	assert_false(main.rig.is_flying())
+
+
+func test_leaving_a_game_glides_back_to_the_title() -> void:
+	var main := _main(1)
+	await wait_frames(2)
+	main.finish_launch_glide()
+	var rig: XoriaCameraRig = main.rig
+	main.start_game(0)
+	await wait_seconds(rig.title_leave_seconds + 0.2)
+	assert_ne(rig.view, XoriaCameraRig.View.TITLE)
+	main.show_title()
+	assert_true(rig.is_flying(), "no cut back to the title")
+	assert_almost_eq(rig._flight_len, rig.title_return_seconds, 0.01)
+	await wait_seconds(rig.title_return_seconds + 0.3)
+	assert_false(rig.is_flying())
+	assert_almost_eq(rig.pitch, rig.title_phone_end_pitch, 0.01)
+	assert_almost_eq(rig.yaw, rig.title_phone_end_yaw, 0.01)
+	assert_eq(main.screens.title.actions_alpha(), 1.0)
+
+
+func test_a_phone_held_sideways_gets_the_wide_framing() -> void:
+	assert_true(XoriaCameraRig.phone_framing(390.0 / 844.0), "upright")
+	assert_false(XoriaCameraRig.phone_framing(844.0 / 390.0), "sideways")
+	assert_false(XoriaCameraRig.phone_framing(1280.0 / 720.0), "desktop")
+
+
+func test_turning_the_phone_mid_glide_carries_on_to_the_new_framing() -> void:
+	var main := _main(1)
+	await wait_frames(2)
+	var rig: XoriaCameraRig = main.rig
+	await _until_gliding(rig)
+	await wait_seconds(rig.title_glide_seconds * 0.4)
+	rig.title_layout = 0
+	rig._on_resize()
+	assert_true(rig.is_flying(), "still gliding, not cut short")
+	await wait_seconds(rig.title_glide_seconds * 0.6 + 0.3)
+	assert_false(rig.is_flying())
+	assert_almost_eq(rig.camera.global_position, rig.world.board.global_transform * rig.title_wide_end_eye,
+		Vector3.ONE * 0.05, "landed on the sideways framing")

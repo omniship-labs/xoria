@@ -382,8 +382,8 @@ func finish_launch_glide() -> void:
 
 
 func show_title() -> void:
-	# Back from Explore the camera glides from the drone to the title shot.
-	var from_drone := rig.is_free() or is_exploring() or is_photo_mode()
+	# Back from Explore or a game the camera glides to the title shot.
+	var glide_back := rig.is_free() or is_exploring() or is_photo_mode() or in_game
 	explore_controls.active = false
 	Engine.time_scale = 1.0
 	computer.cancel()
@@ -415,7 +415,7 @@ func show_title() -> void:
 		_launch_pending = true
 	else:
 		finish_launch_glide()
-		if from_drone:
+		if glide_back:
 			rig.glide_to_title(rig.title_return_seconds)
 		else:
 			rig.view_title()
