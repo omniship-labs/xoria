@@ -177,6 +177,7 @@ func _process(delta: float) -> void:
 		if _sky_wait <= 0.0:
 			_sky_wait = SKY_STEP
 			apply_theme()
+	native.poll()
 	lobby.poll()
 	_update_reconnect(delta)
 	_update_far_turn()
@@ -352,6 +353,7 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
+	_title_shown = true
 	_show_link_invite()
 
 
@@ -656,6 +658,10 @@ func _setup_nearby() -> void:
 			var socket := XoriaSocketTransport.new()
 			socket.url = from_app
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
+		elif native.available():
+			# iPhone and iPad: the same Wi-Fi, and Bluetooth for phones with
+			# no shared network (or none at all).
+			transport = XoriaMultiTransport.new(XoriaEnetTransport.new(), XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
 		if far_transport == null:
@@ -907,6 +913,10 @@ func _leave_nearby() -> void:
 var far_waiting := ""
 ## Sends invite links: the share sheet, the browser's share, or a copy.
 var share := XoriaShare.new()
+## The app's native code on iPhone and iPad (addons/xoria_native): the share
+## sheet, invite links that open the app, and Bluetooth. Elsewhere it has
+## nothing to connect to and stays quiet.
+var native := XoriaNativeBridge.new()
 
 
 func _setup_far() -> void:
@@ -918,6 +928,9 @@ func _setup_far() -> void:
 	screens.far_sent.wait_pressed.connect(func() -> void: pass)
 	screens.far_sent.send_again_pressed.connect(_share_invite)
 	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
+	if share.native == null:
+		share.native = native
+	native.link_opened.connect(_on_native_link)
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
 		var relay := far_transport as XoriaRelayTransport
@@ -1072,6 +1085,8 @@ const LINK_INVITE := "link:"
 ## The invite link this copy was opened with, read once: {"code", "from"}.
 var opened_link := {}
 var _link_read := false
+## The title has been shown once, so a link that arrives now shows at once.
+var _title_shown := false
 
 
 ## Opened from a friend's invite link: once the player has a name, the title
@@ -1088,6 +1103,19 @@ func _show_link_invite() -> void:
 	opened_link = {}
 	screens.invite.show_invite(LINK_INVITE + code, who if not who.is_empty() else "A friend",
 		false, true)
+
+
+## An invite link opened the app on iPhone or iPad (it was closed, or open in
+## the background): the friend's banner shows as on the web, at once when the
+## title has been shown, else once it is.
+func _on_native_link(url: String) -> void:
+	var link := XoriaInviteLink.parse(url)
+	if (link["code"] as String).is_empty():
+		return
+	opened_link = link
+	_link_read = true
+	if _title_shown:
+		_show_link_invite()
 
 
 func _join_from_link(code: String) -> void:

@@ -3,19 +3,22 @@ extends RefCounted
 ## Sends an invite link (issue #326): the phone's share sheet where the app has
 ## one, the browser's own share on the web, and Copy link everywhere else.
 ##
-## Share sheets come from a native plugin named XoriaShare with a
-## share(text, url) method. Until a phone build carries it, phones copy the
-## link like a desktop does. In a browser, navigator.share opens the sheet;
-## where it is missing or refused, the link is copied there instead.
+## On iPhone and iPad the sheet is the app's own native code
+## (addons/xoria_native), reached through XoriaNativeBridge. Android has no
+## native code yet, so it copies the link like a desktop does. In a browser,
+## navigator.share opens the sheet; where it is missing or refused, the link is
+## copied there instead.
 
 ## How the link went out.
 enum Way { SHEET, COPIED, NONE }
 
-const PLUGIN := "XoriaShare"
+## The app's native code, when this build has it (main.gd sets it).
+var native: XoriaNativeBridge
 
-## Tests swap these: whether a plugin or the browser's share is there, and
-## where the copy goes.
-var has_plugin: Callable = func() -> bool: return Engine.has_singleton(PLUGIN)
+## Tests swap these: whether the native sheet or the browser's share is
+## there, and where the copy goes.
+var has_plugin: Callable = func() -> bool:
+	return native != null and native.available()
 var is_web: Callable = func() -> bool: return OS.has_feature("web")
 var copy: Callable = func(text: String) -> void: DisplayServer.clipboard_set(text)
 ## The last text handed to a sheet (tests read it).
@@ -37,8 +40,7 @@ func send(text: String, url: String) -> Way:
 	if url.is_empty():
 		return Way.NONE
 	last_text = text
-	if has_plugin.call():
-		Engine.get_singleton(PLUGIN).call("share", text, url)
+	if has_plugin.call() and native != null and native.send({"op": "share", "text": text, "url": url}):
 		return Way.SHEET
 	if is_web.call() and _web_share(text, url):
 		return Way.SHEET

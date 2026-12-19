@@ -1,0 +1,43 @@
+extends RefCounted
+## Finds the Xcode project Godot wrote for an iPhone export and puts the
+## native Swift code in it (export_plugin.gd calls this). Kept apart from the
+## export plugin, which only loads in the editor, so tests can run it.
+
+## In the native code (and so in the written dummy.swift), so CI can check the
+## code went in.
+const MARK := "XoriaNative bridge"
+
+
+## Writes src over the project's dummy.swift. False when there is no project
+## next to export_path or src isn't the native code.
+static func write_swift(export_path: String, src: String) -> bool:
+	if not src.contains(MARK):
+		return false
+	var target := find_dummy_swift(export_path)
+	if target.is_empty():
+		return false
+	var f := FileAccess.open(target, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(src)
+	f.close()
+	print("Xoria native: wrote %s" % target)
+	return true
+
+
+## The dummy.swift of the Xcode project written for export_path (the .ipa
+## path; the project's own folder is beside it). "" when there is none.
+static func find_dummy_swift(export_path: String) -> String:
+	var dir := export_path.get_base_dir()
+	if dir.is_empty():
+		dir = "."
+	if dir.is_relative_path():
+		dir = ProjectSettings.globalize_path("res://").path_join(dir)
+	var d := DirAccess.open(dir)
+	if d == null:
+		return ""
+	for sub in d.get_directories():
+		var candidate := dir.path_join(sub).path_join("dummy.swift")
+		if FileAccess.file_exists(candidate):
+			return candidate
+	return ""

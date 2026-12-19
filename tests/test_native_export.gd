@@ -1,0 +1,84 @@
+extends GutTest
+## The iPhone build's native code (addons/xoria_native): it goes into the
+## Xcode project Godot writes, and it speaks the same messages as the game's
+## side (net/native_bridge.gd, net/ble_transport.gd). Xcode itself compiles it
+## in CI's Mac check; these check what can be checked without a Mac.
+
+const Xcode = preload("res://addons/xoria_native/xcode_project.gd")
+const SWIFT := "res://addons/xoria_native/ios/XoriaNative.swift"
+const DIR := "user://test_native_export"
+
+
+func after_each() -> void:
+	_remove(ProjectSettings.globalize_path(DIR))
+
+
+func _remove(path: String) -> void:
+	var d := DirAccess.open(path)
+	if d == null:
+		return
+	for f in d.get_files():
+		d.remove(f)
+	for sub in d.get_directories():
+		_remove(path.path_join(sub))
+	DirAccess.remove_absolute(path)
+
+
+func _project() -> String:
+	var root := ProjectSettings.globalize_path(DIR)
+	DirAccess.make_dir_recursive_absolute(root.path_join("Xoria"))
+	DirAccess.make_dir_recursive_absolute(root.path_join("Xoria.xcodeproj"))
+	var f := FileAccess.open(root.path_join("Xoria/dummy.swift"), FileAccess.WRITE)
+	f.store_string("import Foundation\n")
+	f.close()
+	return root
+
+
+func test_the_swift_code_takes_the_place_of_dummy_swift() -> void:
+	var root := _project()
+	var src := FileAccess.get_file_as_string(SWIFT)
+	assert_true(Xcode.write_swift(root.path_join("Xoria.ipa"), src))
+	assert_eq(FileAccess.get_file_as_string(root.path_join("Xoria/dummy.swift")), src)
+
+
+func test_nothing_is_written_without_a_project_or_the_right_code() -> void:
+	var root := _project()
+	assert_false(Xcode.write_swift(root.path_join("Xoria.ipa"), "import Foundation\n"), "not the native code")
+	assert_false(Xcode.write_swift(root.path_join("nowhere/Xoria.ipa"), FileAccess.get_file_as_string(SWIFT)))
+	assert_eq(Xcode.find_dummy_swift(root.path_join("nowhere/Xoria.ipa")), "")
+
+
+func test_the_swift_code_is_started_and_marked() -> void:
+	var src := FileAccess.get_file_as_string(SWIFT)
+	assert_string_contains(src, Xcode.MARK)
+	assert_string_contains(src, "@_cdecl(\"xoria_native_start\")", "dummy.cpp calls this name")
+	assert_string_contains(src, "\"%s\"" % XoriaNativeBridge.ENV, "the variable the game reads")
+	assert_string_contains(FileAccess.get_file_as_string("res://addons/xoria_native/export_plugin.gd"),
+		"xoria_native_start();")
+
+
+func test_both_sides_speak_the_same_messages() -> void:
+	var src := FileAccess.get_file_as_string(SWIFT)
+	for op in ["hello", "ready", "link", "share", "shared", "ble_start", "ble_stop", "ble_close",
+			"ble_send", "ble_state", "ble_up", "ble_down", "ble_data"]:
+		assert_string_contains(src, "\"%s\"" % op, op)
+	for key in ["\"token\"", "\"features\"", "\"url\"", "\"text\"", "\"link\"", "\"data\"", "\"state\""]:
+		assert_string_contains(src, key)
+
+
+func test_the_iphone_build_asks_for_bluetooth_and_opens_invite_links() -> void:
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load("res://export_presets.cfg"), OK)
+	var ios := ""
+	for section in cfg.get_sections():
+		if section.ends_with(".options") or not cfg.has_section_key(section, "platform"):
+			continue
+		if cfg.get_value(section, "platform") == "iOS":
+			ios = section + ".options"
+	assert_ne(ios, "", "an iOS preset")
+	assert_string_contains(cfg.get_value(ios, "application/additional_plist_content", ""),
+		"NSBluetoothAlwaysUsageDescription", "iOS stops an app that uses Bluetooth without saying why")
+	assert_string_contains(cfg.get_value(ios, "entitlements/additional", ""),
+		"applinks:" + XoriaInviteLink.BASE.trim_prefix("https://").trim_suffix("/"))
+	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
+	assert_true(enabled.has("res://addons/xoria_native/plugin.cfg"), "the export step is on")

@@ -5,6 +5,19 @@ extends GutTest
 var copied := ""
 
 
+## Native code that keeps what it is asked to share.
+class SheetBridge:
+	extends XoriaNativeBridge
+	var sent: Array[Dictionary] = []
+
+	func available() -> bool:
+		return true
+
+	func send(msg: Dictionary) -> bool:
+		sent.append(msg)
+		return true
+
+
 func _share(plugin: bool, web: bool) -> XoriaShare:
 	var s := XoriaShare.new()
 	s.has_plugin = func() -> bool: return plugin
@@ -28,6 +41,24 @@ func test_a_browser_without_share_copies_too() -> void:
 	var s := _share(false, true)
 	assert_eq(s.send("hi", "https://x/?join=A"), XoriaShare.Way.COPIED)
 	assert_eq(copied, "https://x/?join=A")
+
+
+func test_on_iphone_the_native_sheet_opens() -> void:
+	var s := _share(true, false)
+	s.native = SheetBridge.new()
+	assert_eq(s.send("Alex invites you", "https://x/?join=KQ7RMP"), XoriaShare.Way.SHEET)
+	assert_eq((s.native as SheetBridge).sent, [{"op": "share", "text": "Alex invites you", "url": "https://x/?join=KQ7RMP"}])
+	assert_eq(copied, "", "nothing copied when the sheet opens")
+
+
+func test_by_default_the_sheet_is_there_only_with_native_code() -> void:
+	var s := XoriaShare.new()
+	s.copy = func(t: String) -> void: copied = t
+	s.is_web = func() -> bool: return false
+	assert_false(s.has_plugin.call(), "no native code")
+	s.native = SheetBridge.new()
+	assert_true(s.has_plugin.call())
+	assert_eq(s.send("hi", "https://x/?join=A"), XoriaShare.Way.SHEET)
 
 
 func test_no_link_sends_nothing() -> void:
