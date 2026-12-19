@@ -28,15 +28,14 @@ env:
   GODOT_VERSION: "4.8"
 
 jobs:
-  # What does this PR need? Documentation-only PRs skip the Godot tests and the
-  # exports; the slow AI ladder test runs only when something it depends on
-  # changed (and always on main). See tools/ci/changes.sh.
+  # What does this PR need? Documentation-only PRs skip the exports, and the
+  # iPhone check runs only when the iPhone build could have changed. The GUT
+  # shards run tools/ci/changes.sh themselves. See tools/ci/changes.sh.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.changes.outputs.docs_only }}
-      ai_changed: ${{ steps.changes.outputs.ai_changed }}
       ios_changed: ${{ steps.changes.outputs.ios_changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,11 +46,11 @@ jobs:
 
   # The GUT suite runs as parallel shards (tools/ci/shard_tests.py balances
   # them by measured seconds), so the slowest test script, not the sum of all
-  # of them, sets how long this takes.
+  # of them, sets how long this takes. Each shard runs tools/ci/changes.sh
+  # itself rather than waiting for the changes job: a docs-only PR stops
+  # after the checkout, and the AI ladder runs only when it is needed.
   gut:
     name: gut (shard ${{ matrix.shard }})
-    needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -60,17 +59,26 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - id: changes
+        run: bash tools/ci/changes.sh
 
       - uses: ./.github/actions/setup-godot
+        if: steps.changes.outputs.docs_only != 'true'
         with:
           version: ${{ env.GODOT_VERSION }}
+          import-cache: '.'
 
       - name: Import project
+        if: steps.changes.outputs.docs_only != 'true'
         run: godot --headless --import --path . || true
 
       - name: Run tests
+        if: steps.changes.outputs.docs_only != 'true'
         env:
-          XORIA_SKIP_LADDER: ${{ needs.changes.outputs.ai_changed != 'true' }}
+          XORIA_SKIP_LADDER: ${{ steps.changes.outputs.ai_changed != 'true' }}
         run: |
           scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6)
           godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest="$scripts" -gexit
@@ -100,7 +108,7 @@ jobs:
   # quick checks and every GUT shard passed. It runs no tests itself, so it
   # adds only a few seconds after the slowest shard.
   test:
-    needs: [changes, gut, checks]
+    needs: [gut, checks]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -109,12 +117,10 @@ jobs:
         env:
           GUT_RESULT: ${{ needs.gut.result }}
           CHECKS_RESULT: ${{ needs.checks.result }}
-          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
         run: |
+          # A docs-only PR's shards pass without running Godot.
           echo "GUT shards: $GUT_RESULT, other checks: $CHECKS_RESULT"
-          test "$CHECKS_RESULT" = success
-          # Skipped is fine only for a docs-only PR.
-          test "$GUT_RESULT" = success || { test "$GUT_RESULT" = skipped && test "$DOCS_ONLY" = true; }
+          test "$GUT_RESULT" = success && test "$CHECKS_RESULT" = success
 
   web:
     needs: changes

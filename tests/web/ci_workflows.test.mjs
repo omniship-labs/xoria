@@ -43,7 +43,7 @@ test('pull requests and the reusable build run the same non-Godot checks', () =>
 
 test('the required test check only gathers results, after the shards and checks', () => {
   const required = job(read('build.yml'), 'test');
-  assert.ok(required.includes('needs: [changes, gut, checks]'));
+  assert.ok(required.includes('needs: [gut, checks]'));
   assert.ok(!required.includes('actions/checkout'), 'runs no tests itself');
 });
 
@@ -86,5 +86,23 @@ test('the visual tests run one capture job per route', async () => {
   assert.equal(new Set(names).size, names.length, 'shot names are unique');
   for (const route of ROUTES.slice(1)) {
     assert.deepEqual(route[0].steps[0], { key: 'Enter' }, 'later routes start by leaving First open');
+  }
+});
+
+test('the GUT shards start at once and reuse imported assets', () => {
+  const prGut = job(read('build.yml'), 'gut');
+  assert.ok(!/\n {4}needs:/.test(prGut), 'pull request shards wait for no other job');
+  assert.ok(prGut.includes('bash tools/ci/changes.sh'));
+  assert.ok(prGut.includes("XORIA_SKIP_LADDER: ${{ steps.changes.outputs.ai_changed != 'true' }}"));
+  for (const gut of [prGut, job(read('build-xoria.yml'), 'gut')]) {
+    assert.ok(gut.includes("import-cache: '.'"));
+  }
+  assert.ok(read('../actions/setup-godot/action.yml').includes('path: ${{ inputs.import-cache }}/.godot'));
+});
+
+test('builds find the latest tag without the whole git history', () => {
+  assert.ok(read('../actions/latest-stable-version/action.yml').includes('git ls-remote --tags --refs origin'));
+  for (const name of ['build-xoria.yml', 'nightly.yml']) {
+    assert.ok(!read(name).includes('fetch-depth: 0'), `${name} checks out one commit`);
   }
 });

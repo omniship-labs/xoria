@@ -63,6 +63,7 @@ jobs:
         with:
           version: "4.8"
           templates: 'true'
+          import-cache: base
 
       - name: Export the base web build
         if: steps.presets.outputs.found == 'true'
@@ -109,6 +110,8 @@ jobs:
         working-directory: tests/visual
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tests/visual
 
       - name: Download the ${{ matrix.variant }} web build
         id: download
@@ -225,7 +228,9 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin visual-diffs 2>/dev/null || true
+          # Only the newest commit: the branch keeps every run's images, and
+          # fetching all of them took about two minutes.
+          git fetch --depth 1 origin visual-diffs 2>/dev/null || true
           if git show-ref --verify --quiet refs/remotes/origin/visual-diffs; then
             git worktree add -B visual-diffs __branch__ origin/visual-diffs
           else
@@ -239,7 +244,8 @@ jobs:
           git commit -qm "Visual test images for run ${{ github.run_id }}"
           for _ in 1 2 3; do
             git push -q origin HEAD:visual-diffs && break
-            git fetch -q origin visual-diffs && git rebase -q origin/visual-diffs
+            # Replay only this run's commit: the shallow fetch doesn't link it to the new tip.
+            git fetch -q --depth 1 origin visual-diffs && git rebase -q --onto origin/visual-diffs HEAD~1
           done
 
       - name: Write the PR comment

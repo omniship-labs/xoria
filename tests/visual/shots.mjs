@@ -13,7 +13,7 @@
  * shot starts where the one before it left off. CI runs every route in its
  * own job, side by side, because it draws the game in software at a few
  * seconds a frame: one game walking through every shot took about 16 minutes
- * per viewport, and each route takes 5 to 7. Starting the game takes one to
+ * per viewport, and each route takes about 4 to 7. Starting the game takes one to
  * two minutes, so a short side trip belongs in an existing route rather than
  * a new one. Put a new shot where its screen is easy to reach, and leave the
  * screen the next shot expects (Escape goes back from Settings, Achievements
@@ -46,17 +46,17 @@ export const ROUTES = [
       about: 'Title screen after naming the player',
       steps: [{ key: 'Enter' }, { wait: 1000 }],
     },
-    {
-      name: 'settings',
-      about: 'Settings after pressing the gear on the title',
-      steps: [{ click: GEAR }, { wait: 1000 }],
-    },
   ],
   [
     {
+      name: 'settings',
+      about: 'Settings after pressing the gear on the title',
+      steps: [...TO_TITLE, { click: GEAR }, { wait: 1000 }],
+    },
+    {
       name: 'achievements',
       about: 'Achievements after pressing the trophy on the title',
-      steps: [...TO_TITLE, { click: TROPHY }, { wait: 1000 }],
+      steps: [{ key: 'Escape' }, { wait: 1000 }, { click: TROPHY }, { wait: 1000 }],
     },
   ],
   [

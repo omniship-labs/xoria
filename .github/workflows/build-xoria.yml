@@ -120,6 +120,7 @@ jobs:
       - uses: ./.github/actions/setup-godot
         with:
           version: ${{ env.GODOT_VERSION }}
+          import-cache: '.'
       - name: Import project
         run: godot --headless --import --path . || true
       - name: Run tests
@@ -184,11 +185,6 @@ jobs:
       PROJECT_DIR: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Full history only to find the latest tag when no version is given
-          # (test builds); nightly and stable pass one, and a shallow
-          # checkout saves about half a minute.
-          fetch-depth: ${{ inputs.version == '' && '0' || '1' }}
 
       - name: Check for export presets
         id: presets
@@ -225,6 +221,7 @@ jobs:
         with:
           version: ${{ env.GODOT_VERSION }}
           templates: 'true'
+          import-cache: ${{ env.PROJECT_DIR }}
 
       - name: Stamp version
         if: steps.presets.outputs.found == 'true'
