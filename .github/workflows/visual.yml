@@ -63,7 +63,6 @@ jobs:
         with:
           version: "4.8"
           templates: 'true'
-          import-cache: base
 
       - name: Export the base web build
         if: steps.presets.outputs.found == 'true'
@@ -95,6 +94,10 @@ jobs:
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
+      # The org's plan runs 20 Linux jobs at once. Eight capture jobs at a
+      # time leave room for the GUT shards (the required check) of this and
+      # other pull requests; the rest start as these finish.
+      max-parallel: 8
       matrix:
         variant: [base, head]
         # One job per viewport and route (the routes in tests/visual/shots.mjs),
@@ -110,8 +113,6 @@ jobs:
         working-directory: tests/visual
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: tests/visual
 
       - name: Download the ${{ matrix.variant }} web build
         id: download

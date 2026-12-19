@@ -13,14 +13,6 @@ inputs:
     description: Also install export templates (true or false).
     required: false
     default: 'false'
-  import-cache:
-    description: >-
-      Path of a Godot project (such as .) whose imported assets (.godot/) to
-      restore from the cache and save back; empty for none. Godot checks each
-      asset's checksum on import, so an older cache only means some assets
-      are imported again.
-    required: false
-    default: ''
 
 runs:
   using: composite
@@ -47,14 +39,6 @@ runs:
     - name: Put Godot on PATH
       shell: bash
       run: echo "$HOME/godot" >> "$GITHUB_PATH"
-
-    - name: Cache imported assets
-      if: inputs.import-cache != ''
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-      with:
-        path: ${{ inputs.import-cache }}/.godot
-        key: godot-import-${{ inputs.version }}-${{ hashFiles(format('{0}/**/*.import', inputs.import-cache), format('{0}/project.godot', inputs.import-cache)) }}
-        restore-keys: godot-import-${{ inputs.version }}-
 
     - name: Cache export templates
       if: inputs.templates == 'true'

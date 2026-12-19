@@ -69,7 +69,6 @@ jobs:
         if: steps.changes.outputs.docs_only != 'true'
         with:
           version: ${{ env.GODOT_VERSION }}
-          import-cache: '.'
 
       - name: Import project
         if: steps.changes.outputs.docs_only != 'true'

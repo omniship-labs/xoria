@@ -120,7 +120,6 @@ jobs:
       - uses: ./.github/actions/setup-godot
         with:
           version: ${{ env.GODOT_VERSION }}
-          import-cache: '.'
       - name: Import project
         run: godot --headless --import --path . || true
       - name: Run tests
@@ -221,7 +220,6 @@ jobs:
         with:
           version: ${{ env.GODOT_VERSION }}
           templates: 'true'
-          import-cache: ${{ env.PROJECT_DIR }}
 
       - name: Stamp version
         if: steps.presets.outputs.found == 'true'

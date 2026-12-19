@@ -81,6 +81,7 @@ test('the visual tests run one capture job per route', async () => {
   const routes = ROUTES.map((_, i) => i).join(', ');
   assert.ok(capture.includes(`route: [${routes}]`), `visual.yml lists routes ${routes}`);
   assert.ok(capture.includes('XORIA_ROUTE: ${{ matrix.route }}'));
+  assert.ok(capture.includes('max-parallel: 8'), 'leaves runners for the GUT shards on the free plan');
   assert.ok(capture.includes('visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}'));
   const names = SHOTS.map((s) => s.name);
   assert.equal(new Set(names).size, names.length, 'shot names are unique');
@@ -89,15 +90,11 @@ test('the visual tests run one capture job per route', async () => {
   }
 });
 
-test('the GUT shards start at once and reuse imported assets', () => {
+test('the GUT shards start without waiting for another job', () => {
   const prGut = job(read('build.yml'), 'gut');
   assert.ok(!/\n {4}needs:/.test(prGut), 'pull request shards wait for no other job');
   assert.ok(prGut.includes('bash tools/ci/changes.sh'));
   assert.ok(prGut.includes("XORIA_SKIP_LADDER: ${{ steps.changes.outputs.ai_changed != 'true' }}"));
-  for (const gut of [prGut, job(read('build-xoria.yml'), 'gut')]) {
-    assert.ok(gut.includes("import-cache: '.'"));
-  }
-  assert.ok(read('../actions/setup-godot/action.yml').includes('path: ${{ inputs.import-cache }}/.godot'));
 });
 
 test('builds find the latest tag without the whole git history', () => {
