@@ -94,18 +94,16 @@ jobs:
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
-      # The org's plan runs 20 Linux jobs at once. Eight capture jobs at a
-      # time leave room for the GUT shards (the required check) of this and
-      # other pull requests; the rest start as these finish.
-      max-parallel: 8
       matrix:
         variant: [base, head]
-        # One job per viewport and route (the routes in tests/visual/shots.mjs),
-        # side by side: the web build draws in software here at several seconds
-        # a frame, and one game walking through every shot took about 16
-        # minutes per viewport. Keep route in step with ROUTES there.
+        # The routes in tests/visual/shots.mjs, two at a time in each job (one
+        # browser each, on the runner's four cores): the web build draws in
+        # software here at several seconds a frame, and one game walking
+        # through every shot took about 16 minutes per viewport. Pair p runs
+        # routes 2p and 2p+1; keep pair in step with ROUTES there. Eight jobs
+        # in all, so the org's 20 Linux runners keep room for the GUT shards.
         viewport: [desktop, phone]
-        route: [0, 1, 2, 3]
+        pair: [0, 1]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -153,13 +151,32 @@ jobs:
           CI: 'true'
           XORIA_WEB_DIR: ${{ github.workspace }}/web
           XORIA_SCREENSHOTS_DIR: ${{ github.workspace }}/screenshots
-          XORIA_ROUTE: ${{ matrix.route }}
-        run: npx playwright test --project=${{ matrix.viewport }}
+          PAIR: ${{ matrix.pair }}
+          VIEWPORT: ${{ matrix.viewport }}
+        run: |
+          # Both routes at once, each with its own web server port and output.
+          pids=()
+          for route in $((PAIR * 2)) $((PAIR * 2 + 1)); do
+            XORIA_ROUTE=$route XORIA_PORT=$((4380 + route)) \
+              PLAYWRIGHT_HTML_REPORT="playwright-report/route-$route" \
+              npx playwright test --project="$VIEWPORT" --output="test-results/route-$route" \
+              > "route-$route.log" 2>&1 &
+            pids+=($!)
+          done
+          status=0
+          for i in 0 1; do
+            route=$((PAIR * 2 + i))
+            if wait "${pids[$i]}"; then result=passed; else result=FAILED; status=1; fi
+            echo "::group::Route $route: $result"
+            cat "route-$route.log"
+            echo "::endgroup::"
+          done
+          exit $status
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() && steps.unzip.outputs.ok == 'true' }}
         with:
-          name: visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}
+          name: visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.pair }}
           path: screenshots/
           retention-days: 7
           if-no-files-found: ignore
@@ -167,7 +184,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() && steps.unzip.outputs.ok == 'true' }}
         with:
-          name: visual-report-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}
+          name: visual-report-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.pair }}
           path: |
             tests/visual/playwright-report
             tests/visual/test-results
