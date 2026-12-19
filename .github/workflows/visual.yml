@@ -224,32 +224,15 @@ jobs:
 
       - name: Publish diff images
         continue-on-error: true # fork PRs get a read-only token; the comment still lists the results
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$(ls -A __diff__/images 2>/dev/null)" ]; then
             echo "No images to publish."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          # Only the newest commit: the branch keeps every run's images, and
-          # fetching all of them took about two minutes.
-          git fetch --depth 1 origin visual-diffs 2>/dev/null || true
-          if git show-ref --verify --quiet refs/remotes/origin/visual-diffs; then
-            git worktree add -B visual-diffs __branch__ origin/visual-diffs
-          else
-            git worktree add --detach __branch__
-            (cd __branch__ && git checkout --orphan visual-diffs && git rm -rfq .)
-          fi
-          mkdir -p "__branch__/${{ steps.images.outputs.dest }}"
-          cp __diff__/images/*.png "__branch__/${{ steps.images.outputs.dest }}/"
-          cd __branch__
-          git add "${{ steps.images.outputs.dest }}"
-          git commit -qm "Visual test images for run ${{ github.run_id }}"
-          for _ in 1 2 3; do
-            git push -q origin HEAD:visual-diffs && break
-            # Replay only this run's commit: the shallow fetch doesn't link it to the new tip.
-            git fetch -q --depth 1 origin visual-diffs && git rebase -q --onto origin/visual-diffs HEAD~1
-          done
+          bash tests/visual/publish_diffs.sh __diff__/images "${{ steps.images.outputs.dest }}" \
+            "Visual test images for run ${{ github.run_id }}"
 
       - name: Write the PR comment
         run: |

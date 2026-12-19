@@ -103,3 +103,12 @@ test('builds find the latest tag without the whole git history', () => {
     assert.ok(!read(name).includes('fetch-depth: 0'), `${name} checks out one commit`);
   }
 });
+
+test('the compare job publishes diff images without downloading the branch', () => {
+  const compare = job(read('visual.yml'), 'compare');
+  assert.ok(compare.includes('bash tests/visual/publish_diffs.sh'));
+  assert.ok(!compare.includes('git fetch'), 'no fetch of visual-diffs');
+  const script = readFileSync(new URL('../visual/publish_diffs.sh', import.meta.url), 'utf8');
+  assert.ok(script.includes('base_tree'), 'builds on the current tree');
+  assert.ok(script.includes('-F force=false'), 'never forces the branch');
+});
