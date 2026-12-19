@@ -10,11 +10,10 @@
  *            so they work at every viewport) or { key: 'Enter' }
  *
  * Each route loads the game afresh and walks through its shots in order: a
- * shot starts where the one before it left off. CI runs the routes side by
- * side, two at a time in each job (visual.yml pairs routes 2p and 2p+1),
- * because it draws the game in software at a few seconds a frame: one game
- * walking through every shot took about 16 minutes per viewport, and each
- * route takes about 4 to 7. Starting the game takes one to
+ * shot starts where the one before it left off. CI runs every route in its
+ * own job, side by side, because it draws the game in software at a few
+ * seconds a frame: one game walking through every shot took about 16 minutes
+ * per viewport, and each route takes about 4 to 7. Starting the game takes one to
  * two minutes, so a short side trip belongs in an existing route rather than
  * a new one. Put a new shot where its screen is easy to reach, and leave the
  * screen the next shot expects (Escape goes back from Settings, Achievements

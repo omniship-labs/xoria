@@ -1,6 +1,6 @@
 # Test pipeline: on every pull request and push to main.
-#   1. GUT tests, in eight shards run four at a time on each of two runners,
-#      and the quick non-Godot checks alongside them (job `test` gathers both).
+#   1. GUT tests, in six parallel shards, and the quick non-Godot checks
+#      alongside them (job `test` gathers both).
 #   2. A web build (artifact xoria-test), and phone builds (artifact
 #      xoria-test-phones: Android APK and iOS Xcode project) to try the change
 #      on a phone. A macOS runner checks the Xcode project compiles.
@@ -44,20 +44,19 @@ jobs:
       - id: changes
         run: bash tools/ci/changes.sh
 
-  # The GUT suite runs as eight shards (tools/ci/shard_tests.py balances them
-  # by measured seconds), four at a time on each of two runners
-  # (tools/ci/run_gut_parallel.sh), so the slowest shard, not the sum of all
-  # of them, sets how long this takes, with only two runners' setup. Each shard runs tools/ci/changes.sh
+  # The GUT suite runs as parallel shards (tools/ci/shard_tests.py balances
+  # them by measured seconds), so the slowest test script, not the sum of all
+  # of them, sets how long this takes. Each shard runs tools/ci/changes.sh
   # itself rather than waiting for the changes job: a docs-only PR stops
   # after the checkout, and the AI ladder runs only when it is needed.
   gut:
-    name: gut (${{ matrix.job }})
+    name: gut (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        job: [0, 1]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,8 +79,8 @@ jobs:
         env:
           XORIA_SKIP_LADDER: ${{ steps.changes.outputs.ai_changed != 'true' }}
         run: |
-          # Four shards at a time on this runner's four cores.
-          bash tools/ci/run_gut_parallel.sh ${{ matrix.job }} 2 4
+          scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6)
+          godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest="$scripts" -gexit
 
   # The quick non-Godot checks, in parallel with the GUT shards (they run for
   # docs-only PRs too, as before).

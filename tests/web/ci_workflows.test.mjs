@@ -17,8 +17,8 @@ function job(text, name) {
   return next === -1 ? rest : rest.slice(0, next + 1);
 }
 
-const shardCommand = 'bash tools/ci/run_gut_parallel.sh ${{ matrix.job }} 2 4';
-const shardList = 'job: [0, 1]';
+const shardCommand = 'python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6';
+const shardList = 'shard: [0, 1, 2, 3, 4, 5]';
 
 test('the reusable build shards the GUT suite like the pull request checks', () => {
   const build = read('build.yml');
@@ -75,13 +75,14 @@ test('testflight compiles the Xcode project even without App Store Connect secre
   assert.ok(upload.includes('CODE_SIGNING_ALLOWED=NO build'));
 });
 
-test('the visual tests run two routes at a time in each capture job', async () => {
+test('the visual tests run one capture job per route', async () => {
   const { ROUTES, SHOTS } = await import('../visual/shots.mjs');
   const capture = job(read('visual.yml'), 'capture');
-  const pairs = Array.from({ length: Math.ceil(ROUTES.length / 2) }, (_, i) => i).join(', ');
-  assert.ok(capture.includes(`pair: [${pairs}]`), `visual.yml lists pairs ${pairs} for ${ROUTES.length} routes`);
-  assert.ok(capture.includes('XORIA_ROUTE=$route XORIA_PORT=$((4380 + route))'));
-  assert.ok(capture.includes('visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.pair }}'));
+  const routes = ROUTES.map((_, i) => i).join(', ');
+  assert.ok(capture.includes(`route: [${routes}]`), `visual.yml lists routes ${routes}`);
+  assert.ok(capture.includes('XORIA_ROUTE: ${{ matrix.route }}'));
+  assert.ok(capture.includes('max-parallel: 8'), 'leaves runners for the GUT shards on the free plan');
+  assert.ok(capture.includes('visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}'));
   const names = SHOTS.map((s) => s.name);
   assert.equal(new Set(names).size, names.length, 'shot names are unique');
   for (const route of ROUTES.slice(1)) {
@@ -101,12 +102,4 @@ test('builds find the latest tag without the whole git history', () => {
   for (const name of ['build-xoria.yml', 'nightly.yml']) {
     assert.ok(!read(name).includes('fetch-depth: 0'), `${name} checks out one commit`);
   }
-});
-
-test('parallel shards on one runner keep their own files, and network tests stay together', () => {
-  const runner = readFileSync(new URL('../../tools/ci/run_gut_parallel.sh', import.meta.url), 'utf8');
-  assert.ok(runner.includes('XDG_DATA_HOME='), 'each Godot process gets its own user:// folder');
-  assert.ok(runner.includes('tools/ci/shard_tests.py "$shard" "$total"'));
-  const sharder = readFileSync(new URL('../../tools/ci/shard_tests.py', import.meta.url), 'utf8');
-  assert.ok(sharder.includes('units.append(network)'), 'network scripts are dealt out as one unit');
 });

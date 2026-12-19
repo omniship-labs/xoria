@@ -11,4 +11,4 @@ npm ci && npx playwright install chromium
 XORIA_WEB_DIR=../../build/web npx playwright test
 ```
 
-Add a screen by adding an entry to a route in `shots.mjs`. Each route loads the game afresh and visits its shots in order, so a new shot starts where the one before it left off. CI runs two routes at a time in each job; locally all routes run one after the other, or one with `XORIA_ROUTE=<index>`.
+Add a screen by adding an entry to a route in `shots.mjs`. Each route loads the game afresh and visits its shots in order, so a new shot starts where the one before it left off. CI runs every route in its own job; locally all routes run one after the other, or one with `XORIA_ROUTE=<index>`.
