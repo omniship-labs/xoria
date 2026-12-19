@@ -1,7 +1,8 @@
 extends GutTest
 ## Achievement drawings in the game (issue #420): every achievement has the
 ## drawing Game Center shows, the achievements screen and the unlock toast
-## show it once earned, and before that (or while secret) the drawn glyph.
+## show it, in grey until it is earned, and a hidden one stays a question
+## mark until it is earned.
 
 const PATH := "user://test_achievement_art.json"
 const R = preload("res://core/rules.gd")
@@ -51,23 +52,45 @@ func test_an_earned_badge_shows_the_drawing() -> void:
 	assert_eq(b.shown_art(), XoriaAchievementBadge.art("beat_mirrow"))
 
 
-func test_a_badge_not_yet_earned_keeps_the_glyph() -> void:
+func test_an_earned_badge_is_in_full_colour() -> void:
+	var b := XoriaAchievementBadge.new("beat_mirrow", true)
+	autofree(b)
+	assert_false(b.is_locked())
+	assert_null(b.material)
+
+
+func test_a_badge_not_yet_earned_shows_the_drawing_in_grey() -> void:
 	var b := XoriaAchievementBadge.new("beat_mirrow", false)
 	autofree(b)
-	assert_null(b.shown_art())
+	assert_eq(b.shown_art(), XoriaAchievementBadge.art("beat_mirrow"))
+	assert_true(b.is_locked())
+	assert_not_null(b.material)
+	assert_eq((b.material as ShaderMaterial).shader, XoriaAchievementBadge.LOCKED_SHADER)
+
+
+func test_earning_it_brings_the_colour_back() -> void:
+	var b := XoriaAchievementBadge.new("beat_mirrow", false)
+	autofree(b)
+	b.earned = true
+	assert_false(b.is_locked())
+	assert_null(b.material)
 
 
 func test_a_secret_badge_never_shows_a_drawing() -> void:
-	var b := XoriaAchievementBadge.new("secret", true)
-	autofree(b)
-	assert_null(b.shown_art())
+	for got in [false, true]:
+		var b := XoriaAchievementBadge.new("secret", got)
+		autofree(b)
+		assert_null(b.shown_art())
+		assert_null(b.material)
 
 
 func test_an_achievement_with_no_drawing_falls_back_to_the_glyph() -> void:
 	assert_null(XoriaAchievementBadge.art("not_an_achievement"))
-	var b := XoriaAchievementBadge.new("not_an_achievement", true)
-	autofree(b)
-	assert_null(b.shown_art())
+	for got in [false, true]:
+		var b := XoriaAchievementBadge.new("not_an_achievement", got)
+		autofree(b)
+		assert_null(b.shown_art())
+		assert_null(b.material)
 
 
 func test_the_toast_shows_the_drawing() -> void:
@@ -78,7 +101,7 @@ func test_the_toast_shows_the_drawing() -> void:
 	assert_eq(t.badge.shown_art(), XoriaAchievementBadge.art("first_win"))
 
 
-func test_the_screen_shows_drawings_for_earned_ones_only() -> void:
+func test_the_screen_shows_drawings_grey_until_earned_and_keeps_secrets() -> void:
 	var host := Control.new()
 	host.size = Vector2(1280, 800)
 	host.theme = XoriaUI.theme()
@@ -94,8 +117,17 @@ func test_the_screen_shows_drawings_for_earned_ones_only() -> void:
 	assert_true(a.is_earned("first_win"))
 	var earned: XoriaAchievementBadge = s.tiles["first_win"].get_meta("badge")
 	assert_eq(earned.shown_art(), XoriaAchievementBadge.art("first_win"))
+	assert_false(earned.is_locked())
 	var not_yet: XoriaAchievementBadge = s.tiles["beat_mirrow"].get_meta("badge")
-	assert_null(not_yet.shown_art())
+	assert_eq(not_yet.shown_art(), XoriaAchievementBadge.art("beat_mirrow"))
+	assert_true(not_yet.is_locked())
+	var hidden := ""
+	for info in XoriaAchievements.LIST:
+		if info.hidden and not a.is_earned(info.id):
+			hidden = info.id
+	assert_ne(hidden, "", "the list has a hidden achievement")
+	var secret: XoriaAchievementBadge = s.tiles[hidden].get_meta("badge")
+	assert_null(secret.shown_art(), "a hidden one stays a question mark")
 	s.tiles["first_win"].button_pressed = true
 	assert_eq(s.detail_badge.shown_art(), XoriaAchievementBadge.art("first_win"))
 

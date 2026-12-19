@@ -1,15 +1,21 @@
 class_name XoriaAchievementBadge
 extends Control
 ## An achievement's round badge (issue #331, canvas boards "Achievements").
-## Once earned it shows the achievement's drawing, the same medal Game Center
-## shows (issue #420; `assets/ui/achievements/<id>.png`, cut from
-## `art/game_center/achievements/` by `art/game_center/scripts/game_badges.py`).
-## Before that, a dim disc with a dashed ring and a soft drawn glyph, the same
-## glyph as the medal's seal, so the drawing is the reward. An earned
-## achievement with no drawing falls back to a cream disc with a dark glyph.
+## It shows the achievement's drawing, the same medal Game Center shows
+## (issue #420; `assets/ui/achievements/<id>.png`, cut from
+## `art/game_center/achievements/` by `art/game_center/scripts/game_badges.py`):
+## in full colour once earned, grey and dimmed before
+## (`achievement_locked.gdshader`). A hidden achievement not yet earned is a
+## question mark in a dashed ring, so it gives nothing away. An achievement
+## with no drawing falls back to the drawn glyph: a cream disc once earned, a
+## dashed ring before.
 
 ## Where the drawings are, one PNG per achievement id.
 const ART_DIR := "res://assets/ui/achievements/"
+const LOCKED_SHADER := preload("res://game/ui/achievement_locked.gdshader")
+
+## One grey material shared by every medal not yet earned.
+static var _locked_material: ShaderMaterial
 
 ## The achievement's id (XoriaAchievements.LIST), or "secret" for a hidden one
 ## not yet earned.
@@ -51,13 +57,25 @@ static func art(achievement_id: String) -> Texture2D:
 	return load(path) as Texture2D
 
 
-## The drawing shown now: earned and with a drawing, else null.
+## The drawing shown now, earned or not, or null (a secret, or no drawing).
 func shown_art() -> Texture2D:
 	return _art
 
 
+## True when the drawing is shown grey because it is not earned yet.
+func is_locked() -> bool:
+	return _art != null and not earned
+
+
 func _load_art() -> void:
-	_art = art(id) if earned else null
+	_art = art(id)
+	if is_locked():
+		if _locked_material == null:
+			_locked_material = ShaderMaterial.new()
+			_locked_material.shader = LOCKED_SHADER
+		material = _locked_material
+	else:
+		material = null
 	queue_redraw()
 
 
