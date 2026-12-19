@@ -6,7 +6,7 @@ Every screen, what it holds, how players move between them, and the states each 
 
 | Screen | What it holds | Mockup board |
 | --- | --- | --- |
-| Title | The world from high above, the Xoria logo, Play, Explore, Achievements, Settings | Title screen; Brand tab |
+| Title | The world from high above, the Xoria logo, Play, Explore, Achievements, Settings. On a phone, a drone's view low over the south edge, reached by a glide at launch (decision log, 19 Dec) | Title screen; Brand tab |
 | New game | Who to play: the computer (with its level) or a friend; for a friend, Offline (take turns on this device) or Online (each on your own device). Who starts and the rule toggles. With Online picked, Start reads Find a friend and opens Play online | New game: the computer or a friend, offline or online; Phone: new game, a friend online |
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |

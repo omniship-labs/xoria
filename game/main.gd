@@ -315,9 +315,66 @@ func _end_opening() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _opening and event.is_pressed() and not event.is_echo() \
-			and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
+	if not (event.is_pressed() and not event.is_echo()
+			and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch)):
+		return
+	if _opening:
 		finish_opening()
+	if _launch_pending:
+		finish_launch_glide()
+
+
+## The launch on a phone (decision, 19 Dec): the launch screen fades into the
+## title view as it was (the long lens over the board), the camera holds
+## there a moment, then glides down to the title's drone shot, low over the
+## south edge. The logo fades in, in its usual place, as the glide slows, and
+## the buttons once it has nearly settled, so the title arrives with the shot.
+## Any key, click or touch lands it at once (and still does what it does).
+## Wide screens, reduced motion and flights off go straight to the title.
+const LAUNCH_HOLD := 0.4
+const LAUNCH_LOGO_AT := 1.6
+const LAUNCH_LOGO_FADE := 0.9
+const LAUNCH_ACTIONS_AT := 2.4
+const LAUNCH_ACTIONS_FADE := 0.5
+
+## True from launch until the glide has landed and the title is all there.
+var _launch_pending := false
+var _launch: Tween
+
+
+func is_launch_gliding() -> bool:
+	return _launch_pending
+
+
+func _start_launch_glide() -> void:
+	if not _launch_pending or not is_inside_tree():
+		return
+	rig.glide_to_title()
+	var title: XoriaTitleScreen = screens.title
+	_launch = create_tween().set_parallel(true)
+	_launch.tween_method(func(a: float) -> void: title.set_reveal(a, title.actions_alpha()),
+		0.0, 1.0, LAUNCH_LOGO_FADE).set_delay(LAUNCH_LOGO_AT).set_trans(Tween.TRANS_SINE)
+	_launch.tween_method(func(a: float) -> void: title.set_reveal(title.logo_alpha(), a),
+		0.0, 1.0, LAUNCH_ACTIONS_FADE).set_delay(LAUNCH_ACTIONS_AT).set_trans(Tween.TRANS_SINE)
+	_launch.finished.connect(func() -> void:
+		_launch = null
+		_launch_pending = false)
+
+
+## Lands the launch glide now: the camera eases into the title shot and the
+## logo and buttons are all there.
+func finish_launch_glide() -> void:
+	if not _launch_pending:
+		return
+	_launch_pending = false
+	if _launch:
+		_launch.kill()
+		_launch = null
+	if rig.is_flying():
+		rig.skip_flight()
+	elif rig.view == XoriaCameraRig.View.TITLE:
+		rig.view_title()
+	screens.title.set_reveal(1.0, 1.0)
 
 
 func show_title() -> void:
@@ -338,13 +395,21 @@ func show_title() -> void:
 	play_view.land_results.sync_to(XoriaBoard.new_game())
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
-	rig.view_title()
+	var launch := not _opened
 	if not _opened:
 		_opened = true
 		if opening_at_launch:
 			play_opening()
 		else:
 			world.clouds.set_part(1.0)
+	if launch and not opening_at_launch and rig.has_title_glide():
+		# The launch glide (phones): start on the title view as it was, and
+		# glide once the world is drawn (see _start_launch_glide).
+		rig.view_title_start()
+		_launch_pending = true
+	else:
+		finish_launch_glide()
+		rig.view_title()
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
@@ -353,6 +418,8 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
+	if _launch_pending:
+		screens.title.set_reveal(0.0, 0.0)
 	_title_shown = true
 	_show_link_invite()
 
@@ -775,6 +842,8 @@ func _hold_3d_for_first_frame() -> void:
 	if not is_inside_tree() or boot_cover == null:
 		return
 	XoriaBootLog.mark("world drawn")
+	if _launch_pending:
+		get_tree().create_timer(BOOT_COVER_FADE + LAUNCH_HOLD).timeout.connect(_start_launch_glide)
 	var fade := create_tween()
 	fade.tween_property(boot_cover, "modulate:a", 0.0, BOOT_COVER_FADE)
 	await fade.finished
