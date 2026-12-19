@@ -1,5 +1,7 @@
-# Nightly: the daily test build, as a GitHub prerelease, and on TestFlight
-# when the App Store Connect secrets are set (testflight.yml).
+# Nightly: the daily test build, as a GitHub prerelease, on TestFlight when
+# the App Store Connect secrets are set (testflight.yml), and on Google Play's
+# internal testing track when the Play secret and the Android release key are
+# set (google-play.yml).
 #
 # Runs at 03:00 UTC (skipped when main hasn't changed since the last
 # successful nightly) or on demand from the Actions tab. Each run gets its own
@@ -75,6 +77,8 @@ jobs:
       # iOS check would only queue for a second macOS runner and hold back
       # publish.
       ios-check: false
+      # The Android App Bundle for Google Play (google-play.yml uploads it).
+      play-bundle: true
       retention-days: 3
     secrets: inherit
 
@@ -88,6 +92,19 @@ jobs:
     with:
       artifact: xoria-nightly
       environment: nightly
+    secrets: inherit
+
+  google-play:
+    needs: [stamp, build]
+    # Like testflight: once the bundle is built and every test passed. It
+    # uploads only a bundle signed with the release key.
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.play-uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    uses: ./.github/workflows/google-play.yml
+    with:
+      artifact: xoria-nightly-play
+      environment: nightly
+      signing: ${{ needs.build.outputs.android-signing }}
+      track: internal
     secrets: inherit
 
   publish:

@@ -69,6 +69,44 @@ for (const caller of ['nightly.yml', 'release.yml']) {
   });
 }
 
+for (const caller of ['nightly.yml', 'release.yml']) {
+  test(`${caller} builds the Play bundle and hands google-play the key it was signed with`, () => {
+    const text = read(caller);
+    assert.ok(job(text, 'build').includes('play-bundle: true'));
+    const play = job(text, 'google-play');
+    assert.ok(play.includes("needs.build.outputs.play-uploaded == 'true'"));
+    assert.ok(play.includes("needs.build.outputs.tested == 'true'"), 'waits for the tests');
+    assert.ok(play.includes('signing: ${{ needs.build.outputs.android-signing }}'));
+    assert.ok(play.includes('track: internal'), 'testers only, never production');
+  });
+}
+
+test('the Play bundle stays off the Releases page, in its own artifact', () => {
+  const reusable = read('build-xoria.yml');
+  const exp = job(reusable, 'export');
+  assert.ok(exp.includes('--export-release "Android Play" build/android/Xoria.aab'));
+  assert.ok(exp.includes('--install-android-build-template'));
+  assert.ok(exp.includes('name: xoria-${{ inputs.channel }}-play'));
+  assert.ok(!/cp build\/android\/Xoria\.aab "dist\//.test(exp), 'the .aab never goes in dist/');
+  assert.ok(reusable.includes('android-signing: ${{ steps.android.outputs.kind }}'));
+});
+
+test('google-play uploads only with its secret and a bundle signed by the release key', () => {
+  const upload = job(read('google-play.yml'), 'upload');
+  assert.ok(upload.includes('[ "$SIGNING" != "release key" ]'));
+  assert.ok(upload.includes('*"Xoria test build"*'), 'refuses the throwaway key by its certificate too');
+  const gated = upload.split('\n      - ').slice(2);
+  assert.ok(gated.length >= 4);
+  for (const step of gated) {
+    assert.ok(step.includes("if: steps.ready.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
+  }
+});
+
+test('pull requests build the Play bundle only when the Android build could change', () => {
+  const phones = job(read('build.yml'), 'phones');
+  assert.ok(phones.includes("play-bundle: ${{ needs.changes.outputs.android_changed == 'true' }}"));
+});
+
 test('testflight compiles the Xcode project even without App Store Connect secrets', () => {
   const upload = job(read('testflight.yml'), 'upload');
   assert.ok(upload.includes("if: steps.secrets.outputs.ready != 'true'"));

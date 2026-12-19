@@ -15,6 +15,9 @@
 #               presets, project settings, plugins, the build workflows), so
 #               the Mac-only iOS check must run. macOS runners are scarce, so
 #               a pull request that doesn't touch these skips it.
+#   android_changed something the Google Play bundle depends on changed
+#               (export presets, project settings, plugins, the build
+#               workflows), so the slower Gradle export runs on the PR too.
 set -euo pipefail
 
 out="${GITHUB_OUTPUT:-/dev/stdout}"
@@ -23,6 +26,7 @@ if [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ]; then
   echo "docs_only=false" >> "$out"
   echo "ai_changed=true" >> "$out"
   echo "ios_changed=true" >> "$out"
+  echo "android_changed=true" >> "$out"
   exit 0
 fi
 
@@ -32,6 +36,7 @@ echo "Changed files:"; echo "$files"
 docs_only=true
 ai_changed=false
 ios_changed=false
+android_changed=false
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
@@ -45,8 +50,13 @@ while IFS= read -r f; do
     export_presets.cfg|project.godot|addons/*|*.gdextension|ios/*|tools/ios/*|tools/ci/fetch_game_center.sh|assets/ui/logo/icon-ios*|\
     .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/testflight.yml|docs/phones.md) ios_changed=true ;;
   esac
+  case "$f" in
+    export_presets.cfg|project.godot|addons/*|*.gdextension|android/*|.github/actions/setup-godot/*|\
+    .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/google-play.yml) android_changed=true ;;
+  esac
 done <<< "$files"
 
 echo "docs_only=$docs_only" >> "$out"
 echo "ai_changed=$ai_changed" >> "$out"
 echo "ios_changed=$ios_changed" >> "$out"
+echo "android_changed=$android_changed" >> "$out"
