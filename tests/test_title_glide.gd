@@ -1,9 +1,10 @@
 extends GutTest
-## The launch glide on a phone (decision, 19 Dec): the launch screen fades
-## into the title view as it was, the camera glides down to a drone's shot
-## low over the south edge, the logo fades in where it always sits and the
-## buttons once the glide has nearly landed. Starting a game glides on from
-## there into play. Wide screens keep one title view and go straight to it.
+## The launch glide (decisions, 19 Dec): the launch screen fades into the
+## title view as it was, the camera glides down to a drone's shot low over
+## the south edge, the logo fades in where it always sits and the buttons
+## once the glide has nearly landed. Starting a game glides on from there into
+## play, and leaving Explore glides back to it. Phones and wide screens alike,
+## each with its own framing of the shot.
 
 const MAIN := preload("res://game/main.tscn")
 const PATH := "user://test_title_glide.cfg"
@@ -69,16 +70,79 @@ func test_the_phone_title_rests_on_the_drone_shot() -> void:
 	assert_true(rig.has_title_glide())
 
 
-func test_a_wide_screen_keeps_one_title_view() -> void:
+func test_a_wide_screen_glides_to_its_own_framing() -> void:
 	var main := _main(0)
 	await wait_frames(2)
 	var rig: XoriaCameraRig = main.rig
-	assert_eq(rig.title_pose(), rig.title_start_pose())
-	assert_false(rig.has_title_glide())
+	assert_true(rig.has_title_glide(), "the web and desktop glide too")
+	assert_true(main.is_launch_gliding())
+	var pose := rig.title_pose()
+	assert_almost_eq(_eye(rig, pose), rig.title_wide_end_eye, Vector3.ONE * 0.01)
+	assert_eq(pose["yaw"], rig.title_wide_end_yaw)
+	assert_gt(rig.title_wide_end_eye.y, rig.title_phone_end_eye.y,
+		"a little higher than on a phone, so the ridge shows under the logo")
+	assert_eq(rig.title_fov(), rig.vfov)
+	await _until_gliding(rig)
+	await wait_seconds(rig.title_glide_seconds + 0.3)
 	assert_false(main.is_launch_gliding())
-	assert_eq(main.screens.title.logo_alpha(), 1.0)
+	assert_almost_eq(rig.camera.global_position, rig.world.board.global_transform * rig.title_wide_end_eye,
+		Vector3.ONE * 0.05)
 	assert_eq(main.screens.title.actions_alpha(), 1.0)
-	assert_almost_eq(rig.camera.fov, XoriaCameraRig.TITLE_FOV, 0.01)
+
+
+func test_both_shots_stand_clear_of_the_ground() -> void:
+	var main := _main(1)
+	await wait_frames(2)
+	var rig: XoriaCameraRig = main.rig
+	for eye in [rig.title_phone_end_eye, rig.title_wide_end_eye]:
+		var ground: float = rig.world.terrain.highest_near(eye.x, eye.z, rig.terrain_radius)
+		# The glide keeps half the drone's clearance, so it lands without a jump.
+		assert_gt(eye.y, ground + rig.terrain_clearance * 0.5, "above everything near %s" % eye)
+
+
+func test_leaving_explore_glides_back_to_the_title() -> void:
+	var main := _main(1)
+	await wait_frames(2)
+	main.finish_launch_glide()
+	var rig: XoriaCameraRig = main.rig
+	main.open_explore()
+	await wait_seconds(rig.flight_seconds + 0.2)
+	assert_true(rig.is_free(), "the drone has the camera")
+	main.show_title()
+	assert_true(rig.is_flying(), "no cut back to the title")
+	assert_almost_eq(rig._flight_len, rig.title_return_seconds, 0.01)
+	await wait_seconds(rig.title_return_seconds * 0.5)
+	var ground: float = rig.world.terrain.highest_near(
+		rig.camera.global_position.x, rig.camera.global_position.z, rig.terrain_radius)
+	assert_gt(rig.camera.global_position.y, ground, "never through the ground on the way")
+	await wait_seconds(rig.title_return_seconds * 0.5 + 0.3)
+	assert_false(rig.is_flying())
+	assert_eq(rig.view, XoriaCameraRig.View.TITLE)
+	assert_almost_eq(rig.pitch, rig.title_phone_end_pitch, 0.01)
+	assert_almost_eq(rig.yaw, rig.title_phone_end_yaw, 0.01)
+
+
+func test_leaving_explore_with_reduced_motion_fades_back() -> void:
+	var main := _main(1)
+	await wait_frames(2)
+	main.finish_launch_glide()
+	main.open_explore()
+	main.rig.start_free()
+	main.rig.reduced_motion = true
+	main.show_title()
+	assert_true(main.rig.is_flying(), "a fade, not a cut")
+	await wait_seconds(main.rig.fade_seconds * 2.0 + 0.2)
+	assert_almost_eq(main.rig.pitch, main.rig.title_phone_end_pitch, 0.01)
+
+
+func test_a_game_started_during_the_launch_stops_the_glide() -> void:
+	var main := _main(1)
+	await wait_frames(2)
+	main.start_game(0)
+	assert_false(main.is_launch_gliding())
+	await _past_launch_screen(main)
+	await wait_seconds(main.LAUNCH_HOLD + main.rig.title_leave_seconds + 0.3)
+	assert_ne(main.rig.view, XoriaCameraRig.View.TITLE, "the launch timer leaves the game alone")
 
 
 func test_the_launch_holds_the_old_title_view_then_glides_down() -> void:
