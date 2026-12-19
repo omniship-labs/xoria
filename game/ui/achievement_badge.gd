@@ -1,19 +1,30 @@
 class_name XoriaAchievementBadge
 extends Control
-## An achievement's round badge (issue #331, canvas boards "Achievements"): a
-## cream disc with a dark drawn glyph once earned, a dim disc with a dashed
-## ring and a soft glyph before. Drawn, so achievements need no icon art.
+## An achievement's round badge (issue #331, canvas boards "Achievements").
+## Once earned it shows the achievement's drawing, the same medal Game Center
+## shows (issue #420; `assets/ui/achievements/<id>.png`, cut from
+## `art/game_center/achievements/` by `art/game_center/scripts/game_badges.py`).
+## Before that, a dim disc with a dashed ring and a soft drawn glyph, the same
+## glyph as the medal's seal, so the drawing is the reward. An earned
+## achievement with no drawing falls back to a cream disc with a dark glyph.
+
+## Where the drawings are, one PNG per achievement id.
+const ART_DIR := "res://assets/ui/achievements/"
 
 ## The achievement's id (XoriaAchievements.LIST), or "secret" for a hidden one
 ## not yet earned.
 var id := "":
 	set(v):
 		id = v
-		queue_redraw()
+		_load_art()
 var earned := false:
 	set(v):
 		earned = v
-		queue_redraw()
+		_load_art()
+
+## The drawing on show, loaded when id or earned changes (never while drawing:
+## a texture first loaded inside _draw shows as a blank square).
+var _art: Texture2D
 
 
 func _init(p_id: String = "", p_earned: bool = false) -> void:
@@ -21,6 +32,33 @@ func _init(p_id: String = "", p_earned: bool = false) -> void:
 	earned = p_earned
 	custom_minimum_size = Vector2(40, 40)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The drawings are 192 px and shown from 40 px up: mipmaps keep them clean.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## The path of an achievement's drawing (it may not exist).
+static func art_path(achievement_id: String) -> String:
+	return ART_DIR + achievement_id + ".png"
+
+
+## An achievement's drawing, or null when it has none (or for "secret").
+static func art(achievement_id: String) -> Texture2D:
+	if achievement_id.is_empty() or achievement_id == "secret":
+		return null
+	var path := art_path(achievement_id)
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+
+## The drawing shown now: earned and with a drawing, else null.
+func shown_art() -> Texture2D:
+	return _art
+
+
+func _load_art() -> void:
+	_art = art(id) if earned else null
+	queue_redraw()
 
 
 func _notification(what: int) -> void:
@@ -32,6 +70,10 @@ func _draw() -> void:
 	var s := minf(size.x, size.y)
 	var c := size * 0.5
 	var r := s * 0.5
+	var picture := shown_art()
+	if picture != null:
+		draw_texture_rect(picture, Rect2(c - Vector2.ONE * r, Vector2.ONE * s), false)
+		return
 	var ink := XoriaPalette.INK if earned else XoriaPalette.MUTED
 	if earned:
 		XoriaCrisp.circle(self, c, r, Color(XoriaPalette.PRIMARY, 0.35))
