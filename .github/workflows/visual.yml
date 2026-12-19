@@ -94,17 +94,19 @@ jobs:
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
-      # The org's plan runs 20 Linux jobs at once. Eight capture jobs at a
+      # The org's plan runs 20 Linux jobs at once. Twelve capture jobs at a
       # time leave room for the GUT shards (the required check) of this and
-      # other pull requests; the rest start as these finish.
-      max-parallel: 8
+      # other pull requests; the rest start as these finish. Jobs start in
+      # matrix order, so the slower phone captures go first.
+      max-parallel: 12
       matrix:
-        variant: [base, head]
         # One job per viewport and route (the routes in tests/visual/shots.mjs),
         # side by side: the web build draws in software here at several seconds
         # a frame, and one game walking through every shot took about 16
-        # minutes per viewport. Keep route in step with ROUTES there.
-        viewport: [desktop, phone]
+        # minutes per viewport. Two browsers in one job only slowed both down.
+        # Keep route in step with ROUTES there.
+        viewport: [phone, desktop]
+        variant: [base, head]
         route: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30

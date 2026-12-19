@@ -81,7 +81,7 @@ test('the visual tests run one capture job per route', async () => {
   const routes = ROUTES.map((_, i) => i).join(', ');
   assert.ok(capture.includes(`route: [${routes}]`), `visual.yml lists routes ${routes}`);
   assert.ok(capture.includes('XORIA_ROUTE: ${{ matrix.route }}'));
-  assert.ok(capture.includes('max-parallel: 8'), 'leaves runners for the GUT shards on the free plan');
+  assert.ok(capture.includes('max-parallel: 12'), 'leaves runners for the GUT shards on the free plan');
   assert.ok(capture.includes('visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}'));
   const names = SHOTS.map((s) => s.name);
   assert.equal(new Set(names).size, names.length, 'shot names are unique');
