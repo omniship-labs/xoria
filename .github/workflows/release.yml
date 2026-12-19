@@ -1,7 +1,8 @@
 # Stable release: push a vX.Y.Z tag on main (git tag v0.1.0 && git push origin v0.1.0).
 #
 #   prepare  checks the tag is a valid version, newer than the last one
-#   build    tests, then web, macOS, Windows and Linux exports (build-xoria.yml)
+#   build    tests (sharded, as on pull requests) alongside the web, macOS,
+#            Windows, Linux, Android and iOS exports (build-xoria.yml)
 #   publish  opens a DRAFT GitHub Release with every build and notes
 #            generated from merged pull requests
 #
@@ -67,13 +68,19 @@ jobs:
       channel: stable
       version: ${{ needs.prepare.outputs.version }}
       targets: all
+      # testflight.yml compiles the Xcode project anyway (signed when the
+      # App Store Connect secrets are set, unsigned when not), so the separate
+      # iOS check would only queue for a second macOS runner and hold back
+      # publish.
+      ios-check: false
     secrets: inherit
 
   testflight:
     needs: [prepare, build]
-    # Runs once the files are built, even when the iOS check in build failed or
-    # never got a macOS runner, so desktop and Android still go out.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' }}
+    # Runs once the files are built and every test passed, even when the iOS
+    # check in build failed or never got a macOS runner, so desktop and
+    # Android still go out.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
     uses: ./.github/workflows/testflight.yml
     with:
       artifact: xoria-stable
@@ -82,9 +89,10 @@ jobs:
 
   publish:
     needs: [prepare, build]
-    # Runs once the files are built, even when the iOS check in build failed or
-    # never got a macOS runner, so desktop and Android still go out.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' }}
+    # Runs once the files are built and every test passed, even when the iOS
+    # check in build failed or never got a macOS runner, so desktop and
+    # Android still go out.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
