@@ -1,6 +1,11 @@
 # Shared build for every channel: runs the tests, stamps the version and
 # exports Xoria with the presets in export_presets.cfg.
 #
+# Tests run the way build.yml runs them on pull requests: the GUT suite in four
+# parallel shards plus the quick non-Godot checks, at the same time as the
+# exports. Callers publish only when the `tested` output is true, so a failing
+# test still stops a nightly or a release from going out.
+#
 # Only callable via workflow_call (same shape as eyeread.in's build-app.yml):
 #   test     → build.yml, on every PR and push to main (usually web only)
 #   nightly  → nightly.yml, the daily test prerelease
@@ -86,6 +91,9 @@ on:
       uploaded:
         description: true once the export job has uploaded the artifact. Callers publish on this, not on the whole workflow's result, so a slow or failed iOS check (macOS runners) never holds back the other files.
         value: ${{ jobs.export.outputs.uploaded }}
+      tested:
+        description: true once every test passed (empty when run-tests is false). Callers that run the tests publish only when this and uploaded are both true.
+        value: ${{ jobs.test.outputs.passed }}
 
 permissions:
   contents: read
@@ -94,10 +102,19 @@ env:
   GODOT_VERSION: "4.8"
 
 jobs:
-  test:
+  # The same GUT shards as build.yml's pull request checks
+  # (tools/ci/shard_tests.py balances them by measured seconds), so the
+  # slowest shard, not the whole suite, sets how long the tests take. The slow
+  # AI ladder test always runs here, as it does on main.
+  gut:
+    name: gut (shard ${{ matrix.shard }})
     if: inputs.run-tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-godot
@@ -106,11 +123,53 @@ jobs:
       - name: Import project
         run: godot --headless --import --path . || true
       - name: Run tests
-        run: godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+        run: |
+          scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 4)
+          godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest="$scripts" -gexit
 
+  # The quick non-Godot checks from build.yml's required "test" check.
+  checks:
+    if: inputs.run-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Theme tokens match design-beacon
+        run: node tools/theme/export_theme.mjs --check
+
+      - name: Website tests (install banner)
+        run: node --test tests/web/*.test.mjs
+
+      - name: Relay tests (online play)
+        working-directory: server/relay
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm test
+
+  # Passes, and sets the tested output, only when every shard and check passed.
+  test:
+    needs: [gut, checks]
+    if: ${{ !cancelled() && inputs.run-tests }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      passed: ${{ steps.result.outputs.passed }}
+    steps:
+      - name: Every test passed
+        id: result
+        env:
+          GUT_RESULT: ${{ needs.gut.result }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: |
+          echo "GUT shards: $GUT_RESULT, other checks: $CHECKS_RESULT"
+          test "$GUT_RESULT" = success && test "$CHECKS_RESULT" = success
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+
+  # Runs alongside the tests, as the pull request builds do; callers wait for
+  # the tested output before publishing anything.
   export:
-    needs: test
-    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The deployment environments hold the signing secrets (as in eyeread's
