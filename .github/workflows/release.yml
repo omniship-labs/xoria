@@ -5,6 +5,9 @@
 #            Windows, Linux, Android and iOS exports (build-xoria.yml)
 #   publish  opens a DRAFT GitHub Release with every build and notes
 #            generated from merged pull requests
+#   testflight, google-play  send the iPhone build to TestFlight and the
+#            Android App Bundle to Google Play's internal testing track (testers
+#            only), when their secrets are set
 #
 # Nothing goes public until you edit and publish that draft. The playable
 # site (https://xoria.omniship.dev/) follows main, not Releases.
@@ -73,6 +76,8 @@ jobs:
       # iOS check would only queue for a second macOS runner and hold back
       # publish.
       ios-check: false
+      # The Android App Bundle for Google Play (google-play.yml uploads it).
+      play-bundle: true
     secrets: inherit
 
   testflight:
@@ -85,6 +90,19 @@ jobs:
     with:
       artifact: xoria-stable
       environment: release
+    secrets: inherit
+
+  google-play:
+    needs: [prepare, build]
+    # Like testflight: once the bundle is built and every test passed. It
+    # uploads only a bundle signed with the release key.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.play-uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    uses: ./.github/workflows/google-play.yml
+    with:
+      artifact: xoria-stable-play
+      environment: release
+      signing: ${{ needs.build.outputs.android-signing }}
+      track: internal
     secrets: inherit
 
   publish:
