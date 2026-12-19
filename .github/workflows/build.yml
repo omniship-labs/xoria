@@ -158,5 +158,8 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/pages.yml
+    # The Apple Team ID for the universal link file (#328) is a secret, and a
+    # called workflow only sees secrets passed to it.
+    secrets: inherit
     with:
       game-from-this-run: true

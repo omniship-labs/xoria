@@ -377,6 +377,12 @@ jobs:
             godot --headless --path . --export-release iOS build/ios/Xoria.ipa
             echo "::endgroup::"
             test -d build/ios/Xoria.xcodeproj || { echo "::error::Export iOS produced no Xcode project"; exit 1; }
+            # The native code (share sheet, invite links, Bluetooth) goes in
+            # at export (addons/xoria_native/export_plugin.gd).
+            grep -q "XoriaNative bridge" build/ios/Xoria/dummy.swift \
+              || { echo "::error::Export iOS left out the native code (addons/xoria_native)"; exit 1; }
+            grep -q "xoria_native_start" build/ios/Xoria/dummy.cpp \
+              || { echo "::error::Export iOS doesn't start the native code (addons/xoria_native)"; exit 1; }
           fi
 
       - name: Signing

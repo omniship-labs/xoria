@@ -159,6 +159,7 @@ func _ready() -> void:
 	play_view.lock_changed.connect(func(_on: bool) -> void: refresh_hud())
 	computer.thinking_changed.connect(func(_on: bool) -> void: refresh_hud())
 	show_title()
+	_hold_3d_for_first_frame()
 
 
 ## The Sky theme moves the sun and moon this often, in seconds.
@@ -176,6 +177,7 @@ func _process(delta: float) -> void:
 		if _sky_wait <= 0.0:
 			_sky_wait = SKY_STEP
 			apply_theme()
+	native.poll()
 	lobby.poll()
 	_update_reconnect(delta)
 	_update_far_turn()
@@ -264,6 +266,10 @@ const OPENING_TITLE_AT := 2.7
 const OPENING_TITLE_FADE := 0.6
 
 var _opened := false
+## The studio card and the parting clouds at launch. Off for now (decision,
+## 19 Dec): the game goes from the launch screen straight to the title.
+## Tests of the opening turn it on before _ready.
+var opening_at_launch := false
 var _opening: Tween
 var studio_card: XoriaStudioCard
 
@@ -335,7 +341,10 @@ func show_title() -> void:
 	rig.view_title()
 	if not _opened:
 		_opened = true
-		play_opening()
+		if opening_at_launch:
+			play_opening()
+		else:
+			world.clouds.set_part(1.0)
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
@@ -344,6 +353,7 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
+	_title_shown = true
 	_show_link_invite()
 
 
@@ -648,6 +658,10 @@ func _setup_nearby() -> void:
 			var socket := XoriaSocketTransport.new()
 			socket.url = from_app
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
+		elif native.available():
+			# iPhone and iPad: the same Wi-Fi, and Bluetooth for phones with
+			# no shared network (or none at all).
+			transport = XoriaMultiTransport.new(XoriaEnetTransport.new(), XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
 		if far_transport == null:
@@ -722,6 +736,75 @@ func _setup_nearby() -> void:
 func _exit_tree() -> void:
 	if transport:
 		transport.close()
+	# Gone before the first frame (a test, say): give the viewport its 3D back.
+	if holding_3d:
+		get_viewport().disable_3d = false
+		holding_3d = false
+
+
+## True while the launch holds the 3D back for the first frame.
+var holding_3d := false
+## The launch screen, kept over everything while the 3D is held back and
+## until the world's first frame is drawn.
+var boot_cover: Control
+## How long the launch screen takes to fade into the title, in seconds.
+const BOOT_COVER_FADE := 0.3
+
+
+## The first frame at launch draws no 3D, only the launch screen (the boot
+## splash, drawn again over everything so nothing changes on screen). The
+## world's shaders (Godot's own and Xoria's) can take seconds to compile on a
+## phone the first time, and iOS closes an app whose first frame takes more
+## than 10 s (an iPhone build was closed that way, 19 Dec). Once that frame
+## is up the 3D comes back and compiles behind the launch screen, which then
+## fades into the title.
+func _hold_3d_for_first_frame() -> void:
+	var vp := get_viewport()
+	vp.disable_3d = true
+	holding_3d = true
+	boot_cover = make_boot_cover()
+	ui.add_child(boot_cover)
+	XoriaBootLog.mark("3D held for the first frame")
+	await _a_frame_drawn()
+	if not is_inside_tree():
+		return
+	vp.disable_3d = false
+	holding_3d = false
+	XoriaBootLog.mark("3D back, compiling the world")
+	await _a_frame_drawn()
+	if not is_inside_tree() or boot_cover == null:
+		return
+	XoriaBootLog.mark("world drawn")
+	var fade := create_tween()
+	fade.tween_property(boot_cover, "modulate:a", 0.0, BOOT_COVER_FADE)
+	await fade.finished
+	if boot_cover:
+		boot_cover.queue_free()
+		boot_cover = null
+
+
+## The boot splash as a screen: its colour, and its picture (the phone one on
+## phones) scaled to fit, as the engine draws it.
+static func make_boot_cover() -> Control:
+	var cover := ColorRect.new()
+	cover.name = "BootCover"
+	cover.color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var key := "application/boot_splash/image"
+	if XoriaPhoneTier.is_phone() and ProjectSettings.has_setting(key + ".mobile"):
+		key += ".mobile"
+	var path: String = ProjectSettings.get_setting(key, "")
+	if path != "" and ResourceLoader.exists(path):
+		var pic := TextureRect.new()
+		pic.name = "Splash"
+		pic.texture = load(path)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cover.add_child(pic)
+	return cover
 
 
 ## How long a dropped friend gets to come back before Your friend is away
@@ -830,6 +913,10 @@ func _leave_nearby() -> void:
 var far_waiting := ""
 ## Sends invite links: the share sheet, the browser's share, or a copy.
 var share := XoriaShare.new()
+## The app's native code on iPhone and iPad (addons/xoria_native): the share
+## sheet, invite links that open the app, and Bluetooth. Elsewhere it has
+## nothing to connect to and stays quiet.
+var native := XoriaNativeBridge.new()
 
 
 func _setup_far() -> void:
@@ -841,6 +928,9 @@ func _setup_far() -> void:
 	screens.far_sent.wait_pressed.connect(func() -> void: pass)
 	screens.far_sent.send_again_pressed.connect(_share_invite)
 	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
+	if share.native == null:
+		share.native = native
+	native.link_opened.connect(_on_native_link)
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
 		var relay := far_transport as XoriaRelayTransport
@@ -995,6 +1085,8 @@ const LINK_INVITE := "link:"
 ## The invite link this copy was opened with, read once: {"code", "from"}.
 var opened_link := {}
 var _link_read := false
+## The title has been shown once, so a link that arrives now shows at once.
+var _title_shown := false
 
 
 ## Opened from a friend's invite link: once the player has a name, the title
@@ -1011,6 +1103,19 @@ func _show_link_invite() -> void:
 	opened_link = {}
 	screens.invite.show_invite(LINK_INVITE + code, who if not who.is_empty() else "A friend",
 		false, true)
+
+
+## An invite link opened the app on iPhone or iPad (it was closed, or open in
+## the background): the friend's banner shows as on the web, at once when the
+## title has been shown, else once it is.
+func _on_native_link(url: String) -> void:
+	var link := XoriaInviteLink.parse(url)
+	if (link["code"] as String).is_empty():
+		return
+	opened_link = link
+	_link_read = true
+	if _title_shown:
+		_show_link_invite()
 
 
 func _join_from_link(code: String) -> void:

@@ -9,7 +9,7 @@ The pictures uploaded to App Store Connect for Xoria's Game Center items, and th
 | `challenges/` | 5 challenge pictures: a land painting with a stopwatch seal | 3840 x 2160 JPEG (quality 92, to stay under the uploader's size limit) |
 | `scripts/` | Pillow scripts that draw all of the above | |
 
-Decision (18 Dec): the drawings were picked one by one in review and replace the code-drawn badge glyphs as the store images (#413). #420 tracks showing them in the game too.
+Decision (18 Dec): the drawings were picked one by one in review and replace the code-drawn badge glyphs as the store images (#413). The game shows the same medals on earned achievements (#420): `scripts/game_badges.py` cuts each one round and shrinks it to 192 x 192 in `assets/ui/achievements/`. Run it again after redrawing a medal.
 
 ## Redrawing
 
