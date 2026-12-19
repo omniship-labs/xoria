@@ -96,12 +96,14 @@ jobs:
       fail-fast: false
       matrix:
         variant: [base, head]
-        # One job per viewport, side by side: the web build draws in software
-        # here at several seconds a frame, and one game walking through all
-        # the shots takes 15 to 25 minutes per viewport.
+        # One job per viewport and route (the routes in tests/visual/shots.mjs),
+        # side by side: the web build draws in software here at several seconds
+        # a frame, and one game walking through every shot took about 16
+        # minutes per viewport. Keep route in step with ROUTES there.
         viewport: [desktop, phone]
+        route: [0, 1, 2, 3]
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: tests/visual
@@ -147,12 +149,13 @@ jobs:
           CI: 'true'
           XORIA_WEB_DIR: ${{ github.workspace }}/web
           XORIA_SCREENSHOTS_DIR: ${{ github.workspace }}/screenshots
+          XORIA_ROUTE: ${{ matrix.route }}
         run: npx playwright test --project=${{ matrix.viewport }}
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() && steps.unzip.outputs.ok == 'true' }}
         with:
-          name: visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}
+          name: visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}
           path: screenshots/
           retention-days: 7
           if-no-files-found: ignore
@@ -160,7 +163,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() && steps.unzip.outputs.ok == 'true' }}
         with:
-          name: visual-report-${{ matrix.variant }}-${{ matrix.viewport }}
+          name: visual-report-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}
           path: |
             tests/visual/playwright-report
             tests/visual/test-results

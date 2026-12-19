@@ -1,6 +1,6 @@
-// Guards for the release pipeline: nightly and stable builds test the way
-// pull requests do (sharded GUT, alongside the exports) and never publish
-// before every test passed.
+// Guards for the CI pipeline: nightly and stable builds test the way pull
+// requests do (sharded GUT, alongside the exports) and never publish before
+// every test passed; the visual tests run one job per route.
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,26 +17,34 @@ function job(text, name) {
   return next === -1 ? rest : rest.slice(0, next + 1);
 }
 
-const shardCommand = 'python3 tools/ci/shard_tests.py ${{ matrix.shard }} 4';
+const shardCommand = 'python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6';
+const shardList = 'shard: [0, 1, 2, 3, 4, 5]';
 
 test('the reusable build shards the GUT suite like the pull request checks', () => {
   const build = read('build.yml');
   const reusable = read('build-xoria.yml');
-  assert.ok(job(build, 'gut').includes(shardCommand));
+  for (const gut of [job(build, 'gut'), job(reusable, 'gut')]) {
+    assert.ok(gut.includes(shardCommand));
+    assert.ok(gut.includes(shardList));
+  }
   const gut = job(reusable, 'gut');
-  assert.ok(gut.includes(shardCommand));
-  assert.ok(gut.includes('shard: [0, 1, 2, 3]'));
   assert.ok(!gut.includes('XORIA_SKIP_LADDER'), 'nightly and stable always run the AI ladder');
   assert.ok(!reusable.includes('-gconfig=res://.gutconfig.json'), 'no unsharded full-suite run');
 });
 
-test('the reusable build runs the non-Godot checks from the required check', () => {
-  const required = job(read('build.yml'), 'test');
+test('pull requests and the reusable build run the same non-Godot checks', () => {
+  const prChecks = job(read('build.yml'), 'checks');
   const checks = job(read('build-xoria.yml'), 'checks');
   for (const step of ['export_theme.mjs --check', 'node --test tests/web/*.test.mjs', 'npm test']) {
-    assert.ok(required.includes(step), `build.yml test has ${step}`);
+    assert.ok(prChecks.includes(step), `build.yml checks has ${step}`);
     assert.ok(checks.includes(step), `build-xoria.yml checks has ${step}`);
   }
+});
+
+test('the required test check only gathers results, after the shards and checks', () => {
+  const required = job(read('build.yml'), 'test');
+  assert.ok(required.includes('needs: [changes, gut, checks]'));
+  assert.ok(!required.includes('actions/checkout'), 'runs no tests itself');
 });
 
 test('exports run alongside the tests, and tested reports the result', () => {
@@ -51,6 +59,8 @@ test('exports run alongside the tests, and tested reports the result', () => {
 for (const caller of ['nightly.yml', 'release.yml']) {
   test(`${caller} publishes only after every test passed`, () => {
     const text = read(caller);
+    // testflight.yml compiles the Xcode project, so no second macOS job.
+    assert.ok(job(text, 'build').includes('ios-check: false'));
     for (const name of ['publish', 'testflight']) {
       const body = job(text, name);
       assert.ok(body.includes("needs.build.outputs.uploaded == 'true'"), `${name} waits for the files`);
@@ -58,3 +68,23 @@ for (const caller of ['nightly.yml', 'release.yml']) {
     }
   });
 }
+
+test('testflight compiles the Xcode project even without App Store Connect secrets', () => {
+  const upload = job(read('testflight.yml'), 'upload');
+  assert.ok(upload.includes("if: steps.secrets.outputs.ready != 'true'"));
+  assert.ok(upload.includes('CODE_SIGNING_ALLOWED=NO build'));
+});
+
+test('the visual tests run one capture job per route', async () => {
+  const { ROUTES, SHOTS } = await import('../visual/shots.mjs');
+  const capture = job(read('visual.yml'), 'capture');
+  const routes = ROUTES.map((_, i) => i).join(', ');
+  assert.ok(capture.includes(`route: [${routes}]`), `visual.yml lists routes ${routes}`);
+  assert.ok(capture.includes('XORIA_ROUTE: ${{ matrix.route }}'));
+  assert.ok(capture.includes('visual-screenshots-${{ matrix.variant }}-${{ matrix.viewport }}-${{ matrix.route }}'));
+  const names = SHOTS.map((s) => s.name);
+  assert.equal(new Set(names).size, names.length, 'shot names are unique');
+  for (const route of ROUTES.slice(1)) {
+    assert.deepEqual(route[0].steps[0], { key: 'Enter' }, 'later routes start by leaving First open');
+  }
+});

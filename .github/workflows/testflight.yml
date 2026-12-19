@@ -14,6 +14,10 @@
 # Signing is automatic: xcodebuild uses the API key to fetch or make the
 # certificate and profile it needs (cloud-managed signing), so no certificate
 # or profile is kept in the repo or in secrets.
+#
+# Without the secrets it still compiles the project for iPhone, unsigned, so
+# nightly and stable (which skip build-xoria.yml's separate iOS check) always
+# check that the Xcode project builds.
 name: TestFlight (reusable)
 
 on:
@@ -49,11 +53,10 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No App Store Connect secrets in the ${{ inputs.environment }} environment, so nothing goes to TestFlight. See docs/phones.md."
+            echo "::notice::No App Store Connect secrets in the ${{ inputs.environment }} environment, so nothing goes to TestFlight; the Xcode project is only compiled, unsigned. See docs/phones.md."
           fi
 
       - name: Use the newest Xcode on the runner
-        if: steps.secrets.outputs.ready == 'true'
         run: |
           # The newest SDK makes the app native on the newest devices (iPhone
           # Duo needs the iOS 27.1 SDK).
@@ -62,19 +65,31 @@ jobs:
           echo "Using $XCODE" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: steps.secrets.outputs.ready == 'true'
         with:
           name: ${{ inputs.artifact }}
           path: dist
 
-      - name: Unpack the Xcode project and the API key
+      - name: Unpack the Xcode project
+        run: |
+          mkdir ios
+          unzip -q dist/xoria-*-ios-xcode.zip -d ios
+
+      - name: Build for iPhone, unsigned (no secrets)
+        if: steps.secrets.outputs.ready != 'true'
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild -project Xoria.xcodeproj -scheme Xoria -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          exit "${PIPESTATUS[0]}"
+
+      - name: Write the API key
         if: steps.secrets.outputs.ready == 'true'
         env:
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
         run: |
-          mkdir ios
-          unzip -q dist/xoria-*-ios-xcode.zip -d ios
           KEY_PATH="$RUNNER_TEMP/AuthKey_${KEY_ID}.p8"
           printf '%s\n' "$KEY_P8" > "$KEY_PATH"
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"

@@ -72,6 +72,11 @@ jobs:
       channel: nightly
       version: ${{ needs.stamp.outputs.version }}
       targets: all
+      # testflight.yml compiles the Xcode project anyway (signed when the
+      # App Store Connect secrets are set, unsigned when not), so the separate
+      # iOS check would only queue for a second macOS runner and hold back
+      # publish.
+      ios-check: false
       retention-days: 3
     secrets: inherit
 

@@ -1,7 +1,7 @@
 # Shared build for every channel: runs the tests, stamps the version and
 # exports Xoria with the presets in export_presets.cfg.
 #
-# Tests run the way build.yml runs them on pull requests: the GUT suite in four
+# Tests run the way build.yml runs them on pull requests: the GUT suite in six
 # parallel shards plus the quick non-Godot checks, at the same time as the
 # exports. Callers publish only when the `tested` output is true, so a failing
 # test still stops a nightly or a release from going out.
@@ -114,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-godot
@@ -124,10 +124,10 @@ jobs:
         run: godot --headless --import --path . || true
       - name: Run tests
         run: |
-          scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 4)
+          scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6)
           godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest="$scripts" -gexit
 
-  # The quick non-Godot checks from build.yml's required "test" check.
+  # The same quick non-Godot checks as build.yml's checks job.
   checks:
     if: inputs.run-tests
     runs-on: ubuntu-latest
@@ -185,7 +185,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # Full history only to find the latest tag when no version is given
+          # (test builds); nightly and stable pass one, and a shallow
+          # checkout saves about half a minute.
+          fetch-depth: ${{ inputs.version == '' && '0' || '1' }}
 
       - name: Check for export presets
         id: presets
