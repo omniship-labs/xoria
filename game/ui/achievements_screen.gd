@@ -24,6 +24,12 @@ const TILE_TITLE_SIZE := 13
 const TILE_TITLE_ROOM := 10.0
 ## The title's size on a phone, and the smallest it shrinks to so it clears
 ## the Back button with larger text (display type stays at 24 or above).
+## Badge sizes: in the grid, and beside the description under it. The
+## drawings need room to read, so they are larger where the screen allows.
+const TILE_BADGE := 56
+const TILE_BADGE_PHONE := 40
+const DETAIL_BADGE := 64
+const DETAIL_BADGE_PHONE := 48
 const PHONE_TITLE_SIZE := 32
 const PHONE_TITLE_MIN := 24
 
@@ -255,6 +261,9 @@ func set_portrait(on: bool) -> void:
 	_ach_heading.visible = not on
 	for id in tiles:
 		(tiles[id] as Button).custom_minimum_size.y = 78 if on else 118
+		var badge: XoriaAchievementBadge = (tiles[id] as Button).get_meta("badge")
+		badge.custom_minimum_size = Vector2.ONE * (TILE_BADGE_PHONE if on else TILE_BADGE)
+	detail_badge.custom_minimum_size = Vector2.ONE * (DETAIL_BADGE_PHONE if on else DETAIL_BADGE)
 	for p in [_ach_panel, _rate_panel]:
 		var box := p.get_theme_stylebox("panel") as StyleBoxFlat
 		box.content_margin_left = 14 if on else 26
