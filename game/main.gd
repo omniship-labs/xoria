@@ -349,6 +349,10 @@ func is_launch_gliding() -> bool:
 func _start_launch_glide() -> void:
 	if not _launch_pending or not is_inside_tree():
 		return
+	# Already somewhere else (a game, Explore): land it where it is.
+	if in_game or rig.view != XoriaCameraRig.View.TITLE:
+		finish_launch_glide()
+		return
 	rig.glide_to_title()
 	var title: XoriaTitleScreen = screens.title
 	_launch = create_tween().set_parallel(true)
@@ -378,6 +382,8 @@ func finish_launch_glide() -> void:
 
 
 func show_title() -> void:
+	# Back from Explore the camera glides from the drone to the title shot.
+	var from_drone := rig.is_free() or is_exploring() or is_photo_mode()
 	explore_controls.active = false
 	Engine.time_scale = 1.0
 	computer.cancel()
@@ -409,7 +415,10 @@ func show_title() -> void:
 		_launch_pending = true
 	else:
 		finish_launch_glide()
-		rig.view_title()
+		if from_drone:
+			rig.glide_to_title(rig.title_return_seconds)
+		else:
+			rig.view_title()
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
@@ -428,6 +437,7 @@ func show_title() -> void:
 ## south edge and hands over to the drone, with only Back and the photo button
 ## on screen.
 func open_explore() -> void:
+	finish_launch_glide()
 	world.clear_prop_fade()
 	screens.show_screen(screens.explore)
 	explore_controls.active = true
@@ -530,6 +540,7 @@ func start_from_new_game(first_seat: int) -> void:
 
 
 func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
+	finish_launch_glide()
 	# The chips take the top of the screen in play.
 	screens.toast.clear()
 	in_game = true
