@@ -19,6 +19,10 @@ boot_splash/image="res://assets/ui/studio/boot-splash.png"
 boot_splash/image.mobile="res://assets/ui/studio/boot-splash-square.png"
 boot_splash/stretch_mode=1
 
+[debug]
+
+file_logging/enable_file_logging.mobile=true
+
 [display]
 
 window/size/viewport_width=1280

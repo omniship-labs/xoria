@@ -11,11 +11,14 @@ func after_each() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 
 
-func _main() -> Node:
+func _main(opening := false) -> Node:
 	var main: Node = MAIN.instantiate()
 	main.ask_name = false
 	main.ask_rules = false # How to play before a first game has its own tests
 	main.settings_path = PATH
+	# The opening is off at launch for now (decision, 19 Dec); its own tests
+	# turn it back on.
+	main.opening_at_launch = opening
 	add_child_autofree(main)
 	return main
 
@@ -75,7 +78,7 @@ func test_reduced_motion_holds_the_clouds_still() -> void:
 
 
 func test_the_start_parts_the_clouds_then_shows_the_title() -> void:
-	var main := _main()
+	var main := _main(true)
 	await wait_frames(2)
 	assert_true(main.is_opening(), "the opening plays at launch")
 	assert_lt(main.world.clouds.get_part(), 0.1, "the blanket starts closed")
@@ -93,7 +96,7 @@ func test_the_start_parts_the_clouds_then_shows_the_title() -> void:
 
 
 func test_a_tap_finishes_the_opening() -> void:
-	var main := _main()
+	var main := _main(true)
 	await wait_frames(2)
 	var tap := InputEventMouseButton.new()
 	tap.button_index = MOUSE_BUTTON_LEFT
@@ -106,11 +109,20 @@ func test_a_tap_finishes_the_opening() -> void:
 
 
 func test_the_opening_plays_once_per_launch() -> void:
-	var main := _main()
+	var main := _main(true)
 	await wait_frames(2)
 	main.finish_opening()
 	main.show_title()
 	assert_false(main.is_opening(), "back to the title: no clouds over it again")
+
+
+func test_launch_goes_straight_to_the_title() -> void:
+	var main := _main()
+	await wait_frames(2)
+	assert_false(main.is_opening(), "no opening at launch (decision, 19 Dec)")
+	assert_null(main.studio_card, "no studio card over the world")
+	assert_eq(main.world.clouds.get_part(), 1.0, "the clouds are already open")
+	assert_eq(main.screens.modulate.a, 1.0, "the title is there")
 
 
 func test_the_boot_splash_is_the_studio_card() -> void:
