@@ -1,18 +1,30 @@
 class_name XoriaBootLog
 extends RefCounted
-## Milestones of the launch, printed on the web build only, so a phone with
-## the page opened at ?log shows how far loading got and how long each step
-## took (the console is out of reach there).
+## Milestones of the launch, with how long each took. On the web a phone with
+## the page opened at ?log shows them (the console is out of reach there); in
+## the iPhone and Android apps they go to the device log (Console on a Mac,
+## or logcat) and to the game's log file, user://logs/godot.log, so a launch
+## that hangs or is closed shows how far it got.
 
 
 static func mark(what: String) -> void:
-	if OS.has_feature("web"):
-		print("[boot] %s at %.1f s" % [what, Time.get_ticks_msec() / 1000.0])
+	if enabled():
+		print(line(what, Time.get_ticks_msec()))
+
+
+## The line for one milestone, at this many milliseconds since launch.
+static func line(what: String, msec: int) -> String:
+	return "[boot] %s at %.1f s" % [what, msec / 1000.0]
+
+
+## Everywhere but a headless run (the tests), which draws nothing to time.
+static func enabled() -> bool:
+	return DisplayServer.get_name() != "headless"
 
 
 ## Marks the first frame the engine draws (the end of the boot screen).
 static func mark_first_frame() -> void:
-	if OS.has_feature("web"):
+	if enabled():
 		RenderingServer.frame_post_draw.connect(func() -> void:
 			mark("first frame drawn")
 			_report_fps(), CONNECT_ONE_SHOT)

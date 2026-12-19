@@ -111,8 +111,32 @@ jobs:
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
+            DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             | tail -n 60
           exit "${PIPESTATUS[0]}"
+
+      # A crash log from a tester's iPhone names none of the game's own code
+      # until it is matched with this build's symbols, so each build's dSYMs
+      # are kept, named by the build number the crash log shows
+      # ("build_version"). llvm-symbolizer or atos reads them.
+      - name: Keep the symbols for crash logs
+        id: dsyms
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          ARCHIVE="$RUNNER_TEMP/Xoria.xcarchive"
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :ApplicationProperties:CFBundleVersion" "$ARCHIVE/Info.plist")
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          ls "$ARCHIVE/dSYMs" || echo "::warning::The archive has no dSYMs folder."
+          (cd "$ARCHIVE" && zip -q -r "$RUNNER_TEMP/xoria-ios-dsyms-$BUILD.zip" dSYMs)
+          echo "Symbols for build $BUILD: artifact xoria-ios-dsyms-$BUILD" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          name: xoria-ios-dsyms-${{ steps.dsyms.outputs.build }}
+          path: ${{ runner.temp }}/xoria-ios-dsyms-${{ steps.dsyms.outputs.build }}.zip
+          retention-days: 90
+          if-no-files-found: warn
 
       - name: Upload to App Store Connect
         if: steps.secrets.outputs.ready == 'true'
