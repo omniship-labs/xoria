@@ -39,9 +39,15 @@ varying vec3 world_cam;
 // thickness and height, with one octave less of noise.
 #define LITE_CLOUDS
 const int OCTAVES = 3;
+#elif CURRENT_RENDERER == RENDERER_MOBILE
+// The phone apps (the mobile renderer) always light the clouds the `lite`
+// way, so the sun samples are left out of the compiled shader too: with them
+// in, the phone compiled three copies of the cloud for every step at launch,
+// which helped hold the first frame past iOS's 10 s launch limit (Xoria was
+// closed on an iPhone, 19 Dec). The picture is the same as before.
+#define LITE_CLOUDS
+const int OCTAVES = 4;
 #else
-// Phones on the mobile renderer use `lite` for the sun samples; the noise is
-// one octave less there too, set by the uniform below.
 const int OCTAVES = 4;
 #endif
 
