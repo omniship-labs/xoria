@@ -14,13 +14,24 @@ name: Visual tests
 
 on:
   pull_request:
-    # Nothing to screenshot when only docs or the info site change.
-    paths-ignore:
-      - 'docs/**'
-      - 'site/**'
-      - '**.md'
-      - 'LICENSE'
-      - '.github/ISSUE_TEMPLATE/**'
+    # Only changes that can alter what the web build shows: the scenes and
+    # interface, assets, the shared rules and settings behind the screens,
+    # nearby play, project and export settings, and these tests and the build
+    # they use. Pull requests that only touch the computer players
+    # (core/ai/), unit tests, the relay server, tools, docs or other CI skip
+    # them, to save the org's runners.
+    paths:
+      - 'game/**'
+      - 'assets/**'
+      - 'core/**'
+      - '!core/ai/**'
+      - 'net/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'tests/visual/**'
+      - '.github/workflows/visual.yml'
+      - '.github/workflows/build-xoria.yml'
+      - '.github/actions/setup-godot/**'
 
 concurrency:
   group: visual-${{ github.head_ref || github.ref }}

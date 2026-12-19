@@ -112,3 +112,12 @@ test('the compare job publishes diff images without downloading the branch', () 
   assert.ok(script.includes('base_tree'), 'builds on the current tree');
   assert.ok(script.includes('-F force=false'), 'never forces the branch');
 });
+
+test('the visual tests run only for changes that can alter the picture', () => {
+  const text = read('visual.yml');
+  const on = text.slice(text.indexOf('\non:'), text.indexOf('\nconcurrency:'));
+  for (const path of ["'game/**'", "'assets/**'", "'core/**'", "'!core/ai/**'", "'tests/visual/**'"]) {
+    assert.ok(on.includes(`- ${path}`), `visual.yml paths has ${path}`);
+  }
+  assert.ok(!on.includes('paths-ignore'), 'one list of paths, not two');
+});
