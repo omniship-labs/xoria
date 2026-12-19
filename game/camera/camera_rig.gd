@@ -84,6 +84,10 @@ var land := -1
 var target := Vector3.ZERO
 var distance := 60.0
 var pitch := -60.0
+## How far the view is turned from north, in degrees (positive turns left,
+## toward the west). Every view the game asks for faces north (0), except the
+## phone's title shot and free flight.
+var yaw := 0.0
 
 ## The pose the last view asked for, for recentre.
 var _home_target := Vector3.ZERO
@@ -105,6 +109,11 @@ var _skip_from := Transform3D()
 var _skip_len := 0.3
 var _from := {}
 var _to := {}
+## The lens from and to while the launch glide changes it (x is 0 otherwise).
+var _glide_fov := Vector2.ZERO
+## How long the flight from the title into a game takes, in seconds: a glide
+## as unhurried as the launch's, so the title runs on into play.
+@export var title_leave_seconds := 2.4
 var _fade: Tween
 
 ## Free flight (issue #47): Explore mode's drone. Whoever drives it sets
@@ -268,21 +277,119 @@ const TITLE_TARGET := Vector3(0, 0, -12)
 @export var title_phone_zoom := 0.55
 @export var title_phone_pitch := -30.0
 
+## On a phone the launch opens on the title view above (the start) and glides
+## from there to the phone's own title shot (the end), where the title rests
+## from then on (decision, 19 Dec). Wide screens keep one title view and no
+## glide. The end is a drone's view, low over the south edge where the
+## blossom hills meet the jungle, looking north across the village to the
+## snowy ridge and its falls, turned a little east, with the play lens.
+@export var title_phone_end_eye := Vector3(-8.0, 5.5, 19.0)
+@export var title_phone_end_pitch := -14.0
+@export var title_phone_end_yaw := -10.0
+## How long the launch glide takes, in seconds.
+@export var title_glide_seconds := 3.0
+## Which title framing to use: -1 follows the screen's shape (a phone held
+## upright gets the phone framing), 0 always the wide one, 1 always the
+## phone one (tests and screenshots).
+var title_layout := -1
 
-func title_pose() -> Dictionary:
+
+## True when the title uses the phone framing (a narrow, upright screen).
+func phone_title() -> bool:
+	if title_layout >= 0:
+		return title_layout == 1
+	return aspect() < 0.8
+
+
+## Where the launch starts: the title view as it was before the glide, the
+## board under the title through the long lens.
+func title_start_pose() -> Dictionary:
 	var widen := maxf(1.0, (16.0 / 9.0) / maxf(aspect(), 0.1))
-	var phone := aspect() < 0.8
+	var phone := phone_title()
 	var zoom := title_phone_zoom if phone else title_zoom
 	return {"target": TITLE_TARGET, "distance": TITLE_DISTANCE * widen * zoom,
 		"pitch": title_phone_pitch if phone else title_pitch}
+
+
+## Where the title rests: on a phone, the end of the launch glide; on a wide
+## screen, the same as the start.
+func title_pose() -> Dictionary:
+	if not phone_title():
+		return title_start_pose()
+	var reach := 20.0
+	var ahead := M.pose_basis(title_phone_end_pitch, title_phone_end_yaw) * Vector3.FORWARD
+	return {"target": title_phone_end_eye + ahead * reach, "distance": reach,
+		"pitch": title_phone_end_pitch, "yaw": title_phone_end_yaw}
+
+
+## The lens of the title's resting shot: the long lens on a wide screen, the
+## play lens for the phone's drone shot, so going into a game keeps it.
+func title_fov() -> float:
+	return vfov if phone_title() else TITLE_FOV
+
+
+## True when the launch should glide: the start and the end differ, and
+## flights are on without reduced motion.
+func has_title_glide() -> bool:
+	if not flights_enabled or reduced_motion:
+		return false
+	var a := title_start_pose()
+	var b := title_pose()
+	return (a["target"] as Vector3).distance_to(b["target"]) > 0.01 \
+		or absf(a["distance"] - b["distance"]) > 0.01 or absf(a["pitch"] - b["pitch"]) > 0.01 \
+		or absf(a.get("yaw", 0.0) - b.get("yaw", 0.0)) > 0.01
 
 
 func view_title() -> void:
 	_free_pending = false
 	view = View.TITLE
 	land = -1
-	_set_fov(TITLE_FOV, true)
+	_set_fov(title_fov(), true)
 	_go(title_pose(), true)
+
+
+## Puts the camera on the start of the launch glide at once (the title view
+## as it was), ready for glide_to_title.
+func view_title_start() -> void:
+	_free_pending = false
+	view = View.TITLE
+	land = -1
+	_set_fov(TITLE_FOV, true)
+	_home_target = title_pose()["target"]
+	_home_distance = title_pose()["distance"]
+	_end_flight_state()
+	set_pose(title_start_pose())
+
+
+## Glides from wherever the camera is to the title's resting shot over
+## title_glide_seconds: the spot looked at slides across, the distance
+## closes evenly in scale and the slant eases between the two, speeding up
+## and slowing down gently. A tap eases it into its stop, as with any flight.
+func glide_to_title() -> void:
+	_free_pending = false
+	view = View.TITLE
+	land = -1
+	var pose := title_pose()
+	_home_target = pose["target"]
+	_home_distance = pose["distance"]
+	drifting = false
+	if not is_inside_tree() or not has_title_glide():
+		_end_flight_state()
+		_set_fov(title_fov(), true)
+		set_pose(pose)
+		arrived.emit()
+		return
+	_end_flight_state()
+	_from = current_pose()
+	_to = pose
+	_glide_fov = Vector2(camera.fov, title_fov())
+	_flight_len = maxf(title_glide_seconds, 0.1)
+	_level = false
+	_path = null
+	_flying = true
+	_skipping = false
+	_flight_t = 0.0
+	flight_started.emit()
 
 
 ## Moves the lens to `fov`, in a short glide unless `instant`.
@@ -298,24 +405,49 @@ func _set_fov(fov: float, instant: bool) -> void:
 
 func view_land(l: int, instant: bool = false) -> void:
 	_free_pending = false
+	var leave := _leaving_title(instant)
 	_set_fov(vfov, instant)
 	view = View.PLAY
 	land = l
 	_go(land_pose(l), instant)
+	if leave:
+		_stretch_flight(title_leave_seconds)
 
 
 func view_world(instant: bool = false) -> void:
 	_free_pending = false
+	var leave := _leaving_title(instant)
 	_set_fov(vfov, instant)
 	view = View.WORLD
 	land = -1
 	_go(world_pose(), instant)
+	if leave:
+		_stretch_flight(title_leave_seconds)
+
+
+## True when a view asked for now flies out of the title.
+func _leaving_title(instant: bool) -> bool:
+	return view == View.TITLE and not instant and not drifting
+
+
+## Gives the flight just started from the title this length, and eases the
+## lens along with it rather than in its own quicker glide.
+func _stretch_flight(seconds: float) -> void:
+	if not _flying or _skipping or _level or (_fade and _fade.is_valid()):
+		return
+	_flight_len = maxf(seconds, 0.1)
+	if not is_equal_approx(camera.fov, vfov):
+		if _fov_tween:
+			_fov_tween.kill()
+		_glide_fov = Vector2(camera.fov, vfov)
 
 
 func current_pose() -> Dictionary:
 	var pose := {"target": target, "distance": distance, "pitch": pitch}
 	if _pose_land >= 0:
 		pose["land"] = _pose_land
+	if not is_zero_approx(yaw):
+		pose["yaw"] = yaw
 	return pose
 
 
@@ -327,6 +459,7 @@ func set_pose(pose: Dictionary) -> void:
 	target = pose["target"]
 	distance = pose["distance"]
 	pitch = pose["pitch"]
+	yaw = pose.get("yaw", 0.0)
 	_pose_land = pose.get("land", -1)
 	_apply()
 
@@ -453,8 +586,9 @@ func _finish_flight() -> void:
 ## The camera transform of the pose the flight ends on.
 func _final_transform() -> Transform3D:
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
-	var pos := M.pose_position(_to["target"], _to["distance"], _to["pitch"])
-	return Transform3D(board_xf.basis.orthonormalized() * M.pose_basis(_to["pitch"]), board_xf * pos)
+	var y: float = _to.get("yaw", 0.0)
+	var pos := M.pose_position(_to["target"], _to["distance"], _to["pitch"], y)
+	return Transform3D(board_xf.basis.orthonormalized() * M.pose_basis(_to["pitch"], y), board_xf * pos)
 
 
 func _process(delta: float) -> void:
@@ -630,9 +764,13 @@ func _apply_free() -> void:
 	target = free.position - basis.z * 10.0
 	distance = 10.0
 	pitch = rad_to_deg(free.pitch)
+	yaw = rad_to_deg(free.yaw)
 
 
 func _end_flight_state() -> void:
+	if _glide_fov.x > 0.0:
+		camera.fov = _glide_fov.y
+		_glide_fov = Vector2.ZERO
 	_flying = false
 	_skipping = false
 	if _fade and _fade.is_valid():
@@ -655,6 +793,8 @@ func _apply_flight(t: float) -> void:
 		xf = _path.frame(t)
 	else:
 		xf = _pull_frame(_from, _to, ease_travel(t))
+		if _glide_fov.x > 0.0:
+			camera.fov = lerpf(_glide_fov.x, _glide_fov.y, ease_travel(t))
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * xf.basis,
 		board_xf * xf.origin)
 	target = xf.origin - xf.basis.z * 10.0
@@ -675,7 +815,8 @@ static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform
 	var d1 := maxf(to["distance"], 0.01)
 	var dist := d0 * pow(d1 / d0, k)
 	var p := lerpf(from["pitch"], to["pitch"], k)
-	return Transform3D(M.pose_basis(p), M.pose_position(tgt, dist, p))
+	var y := rad_to_deg(lerp_angle(deg_to_rad(from.get("yaw", 0.0)), deg_to_rad(to.get("yaw", 0.0)), k))
+	return Transform3D(M.pose_basis(p, y), M.pose_position(tgt, dist, p, y))
 
 
 ## The way of a level flight between two play views, through flight_route,
@@ -746,8 +887,8 @@ func _apply() -> void:
 		return
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var s := board_xf.basis.get_scale().x
-	var pos := M.pose_position(target, distance, pitch)
-	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * M.pose_basis(pitch),
+	var pos := M.pose_position(target, distance, pitch, yaw)
+	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * M.pose_basis(pitch, yaw),
 		board_xf * pos)
 	# Keep near/far sensible if a headset build scales the board.
 	camera.near = 0.3 * s

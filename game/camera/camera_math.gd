@@ -13,15 +13,15 @@ static func distance_to_fit(side: float, vfov_deg: float, aspect: float, margin:
 
 
 ## The camera position for a pose: looking at target from distance, pitched
-## down by pitch_deg (-90 is straight down), with north at the top of the screen.
-static func pose_position(target: Vector3, distance: float, pitch_deg: float) -> Vector3:
-	var p := deg_to_rad(pitch_deg)
-	var forward := Vector3(0.0, sin(p), -cos(p))
-	return target - forward * distance
+## down by pitch_deg (-90 is straight down), with north at the top of the
+## screen, or turned yaw_deg from north (positive turns left, toward the west).
+static func pose_position(target: Vector3, distance: float, pitch_deg: float,
+		yaw_deg: float = 0.0) -> Vector3:
+	return target - pose_basis(pitch_deg, yaw_deg) * Vector3.FORWARD * distance
 
 
-static func pose_basis(pitch_deg: float) -> Basis:
-	return Basis.from_euler(Vector3(deg_to_rad(pitch_deg), 0.0, 0.0))
+static func pose_basis(pitch_deg: float, yaw_deg: float = 0.0) -> Basis:
+	return Basis.from_euler(Vector3(deg_to_rad(pitch_deg), deg_to_rad(yaw_deg), 0.0))
 
 
 ## The half-size of the ground a straight-down camera sees, as (x, z).

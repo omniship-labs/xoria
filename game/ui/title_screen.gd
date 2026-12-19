@@ -121,5 +121,20 @@ func _title_wash() -> Control:
 	return wash
 
 
+## How far the logo and the button bar have faded in (0 hidden, 1 shown),
+## for the launch glide. The logo stays where it always sits on screen.
+func set_reveal(logo: float, actions: float) -> void:
+	_top.modulate.a = logo
+	_bottom.modulate.a = actions
+
+
+func logo_alpha() -> float:
+	return _top.modulate.a
+
+
+func actions_alpha() -> float:
+	return _bottom.modulate.a
+
+
 func on_shown() -> void:
 	play_button.grab_focus()
