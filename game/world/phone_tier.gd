@@ -52,9 +52,17 @@ static func mode_for(scale: float, method: String, metalfx: bool) -> Viewport.Sc
 
 
 ## Whether this GPU has MetalFX's spatial scaler: Metal on iOS 16 or later.
+## The web export leaves RenderingDevice out of the engine, so it is reached
+## by name: naming the class in code stops this script compiling there.
 static func has_metalfx() -> bool:
-	var rd := RenderingServer.get_rendering_device()
-	return rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
+	if not ClassDB.class_exists("RenderingDevice") \
+			or not RenderingServer.has_method("get_rendering_device"):
+		return false
+	var rd: Object = RenderingServer.call("get_rendering_device")
+	if rd == null:
+		return false
+	var feature := ClassDB.class_get_integer_constant("RenderingDevice", "SUPPORTS_METALFX_SPATIAL")
+	return bool(rd.call("has_feature", feature))
 
 
 ## Puts the phone settings on a viewport. Does nothing on a desktop.
@@ -62,8 +70,10 @@ static func apply(vp: Viewport) -> void:
 	if not is_phone():
 		return
 	var s := scale_for(vp.size)
+	var method := RenderingServer.get_current_rendering_method()
+	var metalfx := method != "gl_compatibility" and has_metalfx()
 	vp.msaa_3d = Viewport.MSAA_DISABLED
-	vp.scaling_3d_mode = mode_for(s, RenderingServer.get_current_rendering_method(), has_metalfx())
+	vp.scaling_3d_mode = mode_for(s, method, metalfx)
 	vp.scaling_3d_scale = s
 
 

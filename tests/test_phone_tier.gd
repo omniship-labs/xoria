@@ -72,3 +72,13 @@ func test_never_a_temporal_upscaler() -> void:
 func test_metalfx_is_not_claimed_where_there_is_no_metal() -> void:
 	# The test runner has no Metal GPU (headless here, Linux in CI).
 	assert_false(T.has_metalfx())
+
+
+func test_compiles_in_the_web_build_without_rendering_device() -> void:
+	# The web export has no RenderingDevice class; a script that names it
+	# fails to compile there and takes main.gd down with it.
+	var src := FileAccess.get_file_as_string("res://game/world/phone_tier.gd")
+	var code := "\n".join(Array(src.split("\n")).filter(
+		func(l: String) -> bool: return not l.strip_edges().begins_with("#")))
+	assert_false(code.contains("RenderingDevice."), "no static RenderingDevice member")
+	assert_false(code.contains("get_rendering_device()"), "no direct RenderingServer call")
