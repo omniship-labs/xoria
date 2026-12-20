@@ -140,7 +140,7 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
-## The clouds round the board: the cloud sea, the banks and the opening blanket.
+## The cloud banks round the island.
 var clouds: XoriaSkyClouds
 
 

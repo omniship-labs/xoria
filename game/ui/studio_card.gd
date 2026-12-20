@@ -1,7 +1,6 @@
 class_name XoriaStudioCard
 extends Control
-## The studio card that opens the game, on the white blanket of cloud before
-## it parts: the OmniShip Labs app icon (the sailboat on a navy rounded
+## The studio card that opens the game: the OmniShip Labs app icon (the sailboat on a navy rounded
 ## square), the name in Space Grotesk with "Labs" in the studio's orange,
 ## and "presents" under it. The icon comes from design-beacon
 ## (omniship-labs/design-beacon, pinned commit, see
