@@ -15,6 +15,9 @@ signal play_pressed(friend_id: String)
 signal continue_pressed(game_id: String)
 ## Remove next to a game with a friend who is away: forget that game.
 signal remove_pressed(game_id: String)
+## Remind next to a game with a friend far away who is away: a notification
+## on their phone (Technical design, Online play, Reminders).
+signal remind_pressed(friend_id: String)
 ## Invite a friend: send a link with the share sheet.
 signal invite_pressed
 ## Have a code?: the code screen.
@@ -32,6 +35,9 @@ var back_button: Button
 ## Ready to play: one row per friend, with its Play button in meta "play".
 var friend_rows: VBoxContainer
 var games_rows: VBoxContainer
+## Friends reminded since Play online opened (friend id -> true): their
+## Remind button says Reminded.
+var reminded := {}
 var looking_label: Label
 ## A short line on the friends card: nobody yet, or an answer to an invite.
 var note_label: Label
@@ -209,6 +215,8 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 			cont.pressed.connect(func() -> void: continue_pressed.emit(game_id))
 			row.add_child(cont)
 			row.set_meta("continue", cont)
+			if not here and lobby.transport.known_peers().has(friend_id):
+				_add_remind(row, friend_id, lobby.games.friend_name(game_id))
 		elif not here:
 			# A friend who is away can't be reached, so the game can only wait
 			# or go.
@@ -220,6 +228,17 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 		games_rows.add_child(wrap_row(row))
 		rows += 1
 	games_card.visible = rows > 0
+
+
+## Remind before Continue for a friend far away who is away.
+func _add_remind(row: HBoxContainer, friend_id: String, friend_name: String) -> void:
+	var done := reminded.has(friend_id)
+	var remind := XoriaUI.button("Reminded" if done else "Remind", not done, false, 44)
+	remind.accessibility_name = ("%s was reminded" if done else "Remind %s") % friend_name
+	remind.pressed.connect(func() -> void: remind_pressed.emit(friend_id))
+	row.add_child(remind)
+	row.move_child(remind, row.get_child_count() - 2)
+	row.set_meta("remind", remind)
 
 
 ## The line on Ready to play while nobody can be reached yet.

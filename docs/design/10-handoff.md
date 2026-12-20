@@ -129,6 +129,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 20 Dec | Invite sent shows only once the share sheet says the link was sent; closing the sheet without sending leaves the player where they were |
 | 20 Dec | The flat cloud sheet under the island is off |
 | 20 Dec | On Play online, a saved game with a friend who is away says when it was last played and has Remove; a reminder ping waits for push notifications. Ready to play's empty line says friends close by show up there, and to invite friends far away |
+| 20 Dec | Push notifications on iPhone and iPad: Remind on a friend far away who is away sends them one notification, and a friend who leaves while it is their move gets a turn ping. Each lasts 24 hours, after which the relay asks the device to take it away; opening the app clears them |
 
 ## Open questions
 

@@ -181,6 +181,8 @@ func _process(delta: float) -> void:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
+	if turn_pings:
+		turn_pings.poll()
 	share.poll()
 	lobby.poll()
 	_update_reconnect(delta)
@@ -1031,6 +1033,11 @@ var _sharing := {}
 ## sheet, invite links that open the app, and Bluetooth. Elsewhere it has
 ## nothing to connect to and stays quiet.
 var native := XoriaNativeBridge.new()
+## Notifications on iPhone and iPad (Online play, Reminders): the push
+## address for the relay. Made with the relay.
+var push_notes: XoriaPushNotes
+## Pings a friend far away who leaves on their move.
+var turn_pings: XoriaTurnPings
 
 
 func _setup_far() -> void:
@@ -1051,6 +1058,20 @@ func _setup_far() -> void:
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
 		var relay := far_transport as XoriaRelayTransport
+		push_notes = XoriaPushNotes.new(native, relay)
+		push_notes.check()
+		# Playing a friend far away for the first time: iOS's question about
+		# notifications comes now, so a friend's Remind or move can reach this
+		# player later.
+		relay.peer_found.connect(func(id: String, _info: Dictionary) -> void:
+			push_notes.ask()
+			# Back again: a later Remind is a new one.
+			online.reminded.erase(id))
+		turn_pings = XoriaTurnPings.new(relay, lobby.games)
+		online.remind_pressed.connect(func(friend_id: String) -> void:
+			if not relay.remind(friend_id):
+				online.show_note(REMIND_FAILED))
+		relay.reminded.connect(_on_reminded)
 		relay.code_failed.connect(func(_code: String) -> void:
 			screens.cant_find.show_note(BAD_CODE))
 		relay.busy.connect(func() -> void:
@@ -1060,6 +1081,31 @@ func _setup_far() -> void:
 			if screens.current == screens.far_sent:
 				open_nearby()
 				screens.nearby.show_invite_note(line))
+
+
+const REMIND_FAILED := "Couldn't send a reminder right now. Try again later."
+
+
+## The relay's answer to Remind.
+func _on_reminded(friend_id: String, reason: String) -> void:
+	var scr := screens.nearby
+	var who := lobby.name_of(friend_id)
+	if who.is_empty():
+		who = "Your friend"
+	match reason:
+		"sent":
+			scr.reminded[friend_id] = true
+			scr.show_note("")
+		"no_push":
+			scr.show_note("%s hasn't turned on notifications for Xoria." % who)
+		"too_soon":
+			scr.reminded[friend_id] = true
+			scr.show_note("You reminded %s a moment ago." % who)
+		"online":
+			scr.show_note("%s is here now." % who)
+		_:
+			scr.show_note(REMIND_FAILED)
+	_refresh_nearby()
 
 
 ## Send an invite: makes (or keeps) this device's far code and shows it, and
