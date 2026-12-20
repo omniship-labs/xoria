@@ -1,7 +1,11 @@
 // One online game's meeting point (Technical design, Online play). The relay
 // only passes messages: both devices save the game and the inviting device
 // checks every move. A room keeps the two players' ids and names, and the
-// messages a player has not received yet, which go once delivered.
+// messages a player has not received yet, which go once delivered. A player
+// who turned notifications on also leaves the push address their device got
+// from Apple, so Remind can reach them while they are away (push.ts).
+
+import { REMIND_GAP_MS, REMIND_TTL_S, TURN_GAP_MS, type PingKind, type PushAddress } from "./push.ts";
 
 export const MAX_PLAYERS = 2;
 export const MAX_MESSAGE = 16384;
@@ -21,6 +25,17 @@ export interface Store {
   get<T>(key: string): Promise<T | undefined>;
   put(key: string, value: unknown): Promise<void>;
   deleteAll(): Promise<void>;
+}
+
+// What Remind found: who to remind and where, or why not.
+export type RemindCheck =
+  | { ok: true; from: Player; to: Player; address: PushAddress }
+  | { ok: false; reason: "no_friend" | "no_push" | "too_soon" };
+
+// A reminder to pull back: the player and where to reach them.
+export interface PullBack {
+  to: string;
+  address: PushAddress;
 }
 
 export type JoinResult =
@@ -81,6 +96,9 @@ export class Room {
     await this.store.put("players", players);
     const pending = (await this.store.get<string[]>(`pending:${id}`)) ?? [];
     if (pending.length) await this.store.put(`pending:${id}`, []);
+    // Back in the game: opening Xoria cleared any reminder, so there is
+    // nothing to pull back.
+    await this.dropPullBack(id);
     await this.touch();
     return { ok: true, others: players.filter((p) => p.id !== id), pending };
   }
@@ -114,6 +132,85 @@ export class Room {
     pending.push(text);
     await this.store.put(key, pending);
     return true;
+  }
+
+  // The room's own code (a Durable Object doesn't know the name it was made
+  // from), for the notifications it sends.
+  async setCode(code: string): Promise<void> {
+    if ((await this.store.get<string>("code")) !== code) await this.store.put("code", code);
+  }
+
+  async code(): Promise<string> {
+    return (await this.store.get<string>("code")) ?? "";
+  }
+
+  // Keeps a player's push address for this code, or forgets it (null).
+  async setPush(id: string, address: PushAddress | null): Promise<boolean> {
+    if (!(await this.players()).some((p) => p.id === id)) return false;
+    if (address) await this.store.put(`push:${id}`, address);
+    else await this.store.put(`push:${id}`, null);
+    return true;
+  }
+
+  async push(id: string): Promise<PushAddress | null> {
+    return (await this.store.get<PushAddress | null>(`push:${id}`)) ?? null;
+  }
+
+  // Whether a player can remind their friend now (or send a turn ping). The
+  // worker checks the friend is away first.
+  async checkRemind(from: string, kind: PingKind = "remind"): Promise<RemindCheck> {
+    const players = await this.players();
+    const me = players.find((p) => p.id === from);
+    const other = players.find((p) => p.id !== from);
+    if (!me || !other) return { ok: false, reason: "no_friend" };
+    const last = (await this.store.get<number>(`${kind}ed:${from}`)) ?? 0;
+    const gap = kind === "turn" ? TURN_GAP_MS : REMIND_GAP_MS;
+    if (last && this.now() - last < gap) return { ok: false, reason: "too_soon" };
+    const address = await this.push(other.id);
+    if (!address) return { ok: false, reason: "no_push" };
+    return { ok: true, from: me, to: other, address };
+  }
+
+  // A reminder went to a player: the sender waits a while for the next of
+  // the same kind, and it is pulled back once Apple stops trying.
+  async reminded(from: string, to: string, kind: PingKind = "remind"): Promise<void> {
+    await this.store.put(`${kind}ed:${from}`, this.now());
+    await this.store.put(`pull:${to}`, this.now() + REMIND_TTL_S * 1000);
+    await this.touch();
+  }
+
+  async dropPullBack(id: string): Promise<void> {
+    if (await this.store.get<number>(`pull:${id}`)) await this.store.put(`pull:${id}`, 0);
+  }
+
+  // The reminders whose time is up, each taken off the list.
+  async duePullBacks(): Promise<PullBack[]> {
+    const out: PullBack[] = [];
+    for (const p of await this.players()) {
+      const at = (await this.store.get<number>(`pull:${p.id}`)) ?? 0;
+      if (!at || at > this.now()) continue;
+      await this.store.put(`pull:${p.id}`, 0);
+      const address = await this.push(p.id);
+      if (address) out.push({ to: p.id, address });
+    }
+    return out;
+  }
+
+  // When the next reminder is due to be pulled back, or 0 for none.
+  async nextPullBack(): Promise<number> {
+    let next = 0;
+    for (const p of await this.players()) {
+      const at = (await this.store.get<number>(`pull:${p.id}`)) ?? 0;
+      if (at && (!next || at < next)) next = at;
+    }
+    return next;
+  }
+
+  // When the room's alarm should next go off: a pull-back, or the idle expiry.
+  async nextAlarm(): Promise<number> {
+    const idle = await this.expiry();
+    const pull = await this.nextPullBack();
+    return pull ? Math.min(pull, idle) : idle;
   }
 
   async touch(): Promise<void> {
