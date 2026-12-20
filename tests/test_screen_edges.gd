@@ -6,6 +6,9 @@ extends GutTest
 const MAIN := preload("res://game/main.tscn")
 const SETTINGS := "user://test_screen_edges.cfg"
 
+## Kept for the whole test: a relay's sockets come from it.
+var fake_relay: XoriaFakeRelay
+
 
 func after_each() -> void:
 	if FileAccess.file_exists(SETTINGS):
@@ -46,7 +49,8 @@ func test_the_relay_goes_round_the_phones_own_links() -> void:
 	var air := XoriaFakeTransport.Air.new()
 	var pair := XoriaMultiTransport.new(XoriaFakeTransport.new(air), XoriaFakeTransport.new(air))
 	var relay := XoriaRelayTransport.new("")
-	relay.make_socket = XoriaFakeRelay.new().socket
+	fake_relay = XoriaFakeRelay.new()
+	relay.make_socket = fake_relay.socket
 	var main := _main(pair, relay)
 	assert_true(main.transport is XoriaMultiTransport)
 	assert_eq((main.transport as XoriaMultiTransport).far, relay, "the internet link is there")
@@ -56,7 +60,8 @@ func test_the_relay_goes_round_the_phones_own_links() -> void:
 
 func test_a_transport_that_already_has_the_relay_is_left_alone() -> void:
 	var relay := XoriaRelayTransport.new("")
-	relay.make_socket = XoriaFakeRelay.new().socket
+	fake_relay = XoriaFakeRelay.new()
+	relay.make_socket = fake_relay.socket
 	var both := XoriaMultiTransport.new(XoriaFakeTransport.new(XoriaFakeTransport.Air.new()), relay)
 	var main := _main(both, relay)
 	assert_eq(main.transport, both)

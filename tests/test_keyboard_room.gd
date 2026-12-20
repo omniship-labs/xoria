@@ -44,6 +44,7 @@ func test_a_tall_screen_keeps_the_qr_code_with_the_keyboard_up() -> void:
 	var cf := XoriaCantFindScreen.new()
 	host.add_child(cf)
 	cf.show_code("KQ7RMP", "https://x/?join=KQ7RMP")
+	await wait_process_frames(3) # laid out once, as the screen is before any keyboard
 	cf.set_keyboard_open(true)
 	assert_true(cf.qr.visible, "room for the QR code above the keyboard")
 	assert_true(cf.code_label.is_visible_in_tree(), "and this player's code")
