@@ -38,10 +38,10 @@
 # only a bundle signed with the release key).
 #
 # Mac App Store: with mac-app-store, the "macOS App Store" preset also builds
-# a sandboxed copy of the Mac app into a second artifact,
-# xoria-<channel>-macos-appstore, kept off the Releases page. It is only
-# ad-hoc signed here; testflight.yml signs it for the App Store on a Mac and
-# uploads it to TestFlight.
+# a sandboxed copy of the Mac app, with the Game Center add-on, into a second
+# artifact, xoria-<channel>-macos-appstore, kept off the Releases page. It is
+# only ad-hoc signed here; testflight.yml signs it for the App Store on a Mac
+# and uploads it to TestFlight.
 #
 # Signing: macOS builds leave here ad-hoc signed; nightly.yml and release.yml
 # then sign the Releases zip with Developer ID and notarize it
@@ -377,11 +377,6 @@ jobs:
           (cd build/web && zip -q -r ../../xoria-web.zip .)
           if [ "$TARGETS" = "all" ]; then
             export_one macOS build/macos/Xoria.zip
-            if [ "$MAC_APP_STORE" = "true" ]; then
-              # The same app, sandboxed for the Mac App Store
-              # (testflight.yml signs it on a Mac).
-              export_one "macOS App Store" build/macos-appstore/Xoria.zip
-            fi
             export_one Windows build/windows/Xoria.exe
             export_one Linux build/linux/Xoria.x86_64
           fi
@@ -397,11 +392,17 @@ jobs:
               echo "::endgroup::"
               test -e build/android/Xoria.aab || { echo "::error::Export Android Play produced no build/android/Xoria.aab"; exit 1; }
             fi
-            # The Game Center add-on goes in only for the iPhone export (pinned
-            # by tag and checksum, see tools/ci/fetch_game_center.sh).
+            # The Game Center add-on (pinned by tag and checksum, see
+            # tools/ci/fetch_game_center.sh) goes in only for the two Apple
+            # store builds, so it comes after every other export.
             echo "::group::Game Center add-on"
             bash tools/ci/fetch_game_center.sh
             echo "::endgroup::"
+            if [ "$TARGETS" = "all" ] && [ "$MAC_APP_STORE" = "true" ]; then
+              # The Mac app again, sandboxed for the Mac App Store and with
+              # Game Center (testflight.yml signs it on a Mac).
+              export_one "macOS App Store" build/macos-appstore/Xoria.zip
+            fi
             # Project only: Godot writes the Xcode project, Xcode on a Mac builds it.
             echo "::group::Export iOS"
             godot --headless --path . --export-release iOS build/ios/Xoria.ipa
