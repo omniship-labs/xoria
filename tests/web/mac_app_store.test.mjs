@@ -291,7 +291,7 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
   assert.ok(mac.includes('fastlane run get_provisioning_profile'), 'fastlane fetches the profile');
   assert.ok(mac.includes('platform:macos'));
   const steps = mac.split('\n      - ');
-  const gated = steps.filter((s) => /security import|get_provisioning_profile|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
+  const gated = steps.filter((s) => /signing_keychain\.sh setup|get_provisioning_profile|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
   assert.equal(gated.length, 5);
   for (const step of gated) {
     assert.ok(step.includes("if: steps.secrets.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
@@ -299,7 +299,37 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
   assert.ok(mac.includes('tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"'), 'checks the app even without secrets');
   assert.ok(mac.includes('altool --validate-app'), 'validates before uploading');
   const cleanup = steps.find((s) => s.includes('if: always()'));
-  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_') && cleanup.includes('asc_api_key.json'));
+  assert.ok(cleanup.includes('signing_keychain.sh cleanup') && cleanup.includes('AuthKey_') && cleanup.includes('asc_api_key.json'));
+});
+
+// Seen in the 20 Dec nightly: fastlane refuses any other file name, even for
+// a Mac profile ("The output name must end with .mobileprovision").
+test('fastlane is asked for a profile file name it accepts', () => {
+  const text = read('.github/workflows/testflight.yml');
+  const names = [...text.matchAll(/filename:(\S+)/g)].map((m) => m[1]);
+  assert.equal(names.length, 2, 'one for the iPhone, one for the Mac');
+  for (const name of names) assert.ok(name.endsWith('.mobileprovision'), name);
+});
+
+// Seen in the 20 Dec nightly: Xcode's automatic signing made a new
+// development certificate on every run until Apple refused.
+test('the iPhone upload signs with the team certificate when it is there', () => {
+  const upload = job(read('.github/workflows/testflight.yml'), 'upload');
+  assert.ok(upload.includes('secrets.APPLE_APP_STORE_CERTIFICATE'));
+  assert.ok(upload.includes('echo "manual=true"'));
+  const steps = upload.split('\n      - ');
+  for (const marker of ['signing_keychain.sh setup', 'platform:ios']) {
+    const step = steps.find((s) => s.includes(marker));
+    assert.ok(step, marker);
+    assert.ok(step.includes("if: steps.secrets.outputs.manual == 'true'"), `only with the certificate: ${marker}`);
+  }
+  const archive = steps.find((s) => s.startsWith('name: Archive the iPhone app'));
+  assert.ok(archive.includes('CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution"'));
+  assert.ok(archive.includes('PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME"'));
+  const exportStep = steps.find((s) => s.includes('-exportArchive'));
+  assert.ok(exportStep.includes('<key>signingStyle</key><string>manual</string>'));
+  const cleanup = steps.find((s) => s.includes('if: always()'));
+  assert.ok(cleanup.includes('signing_keychain.sh cleanup'));
 });
 
 test('the Mac job names the app only in its env, so another app can reuse it', () => {
@@ -311,4 +341,24 @@ test('the Mac job names the app only in its env, so another app can reuse it', (
   assert.ok(!/\bXoria\b/.test(steps), 'no app name in the steps');
   const script = read('tools/ci/macos_app_store.sh').split('\n').filter((l) => !l.startsWith('#')).join('\n');
   assert.ok(!script.includes('xoria') && !script.includes('Xoria'), 'the signing script names no app');
+});
+
+test('the TestFlight jobs say which device they are for', () => {
+  const text = read('.github/workflows/testflight.yml');
+  assert.ok(job(text, 'upload').includes('\n    name: iPhone and iPad\n'));
+  assert.ok(job(text, 'mac').includes('\n    name: Mac\n'));
+  for (const caller of ['nightly.yml', 'release.yml']) {
+    assert.ok(job(read(`.github/workflows/${caller}`), 'testflight').includes('\n    name: TestFlight\n'), caller);
+  }
+});
+
+test('every build and release job has a name of its own on the run page', () => {
+  for (const file of ['nightly.yml', 'release.yml', 'build-xoria.yml', 'mac-notarize.yml', 'testflight.yml']) {
+    const body = read(`.github/workflows/${file}`).split('\njobs:\n')[1];
+    const jobs = [...body.matchAll(/^ {2}([a-z][\w-]*):\n(.*)$/gm)];
+    assert.ok(jobs.length > 0, file);
+    for (const [, id, firstLine] of jobs) {
+      assert.match(firstLine, /^ {4}name: \S/, `${file}: job ${id} has no name`);
+    }
+  }
 });
