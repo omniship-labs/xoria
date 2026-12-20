@@ -18,9 +18,10 @@
   main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; }
   header { display: flex; align-items: center; gap: 16px; }
   header img { width: 64px; height: 64px; }
-  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.02em; }
-  h1 .x { color: var(--blue); } h1 .o { color: var(--orange); }
-  .tag { margin: 4px 0 0; color: var(--muted); font-size: 1.1rem; }
+  h1 { margin: 0; line-height: 0; }
+  /* The flat light wordmark from the Brand tab: XORIA in Almendra with the X and O
+     drawn as the cross and ring, ULTIMATE TIC TAC TOE spaced under it. */
+  h1 .wordmark { width: clamp(220px, 40vw, 340px); height: auto; margin: -12px 0 -6px -12px; }
   .pitch { font-size: 1.25rem; max-width: 46rem; margin: 32px 0 24px; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px; }
   .btn { display: inline-block; padding: .75rem 1.5rem; border-radius: 999px; font-weight: 600; text-decoration: none; }
@@ -50,8 +51,7 @@
   <header>
     <img src="mark.svg" alt="">
     <div>
-      <h1><span class="x">X</span><span class="o">o</span>ria</h1>
-      <p class="tag">Ultimate Tic Tac Toe</p>
+      <h1><img class="wordmark" src="wordmark.svg" alt="Xoria: Ultimate Tic Tac Toe" width="707" height="265"></h1>
     </div>
   </header>
 
@@ -96,7 +96,7 @@
       <dt>Licence</dt><dd>Code under AGPL-3.0; art, sound and story all rights reserved</dd>
       <dt>Engine</dt><dd>Godot 4.7</dd>
     </dl>
-    <p>Logo: <a href="mark.svg" download>mark.svg</a> · Screenshots: <a href="screens/title-desktop.png" download>title</a>, <a href="screens/new-game-desktop.png" download>new game</a>, <a href="screens/title-phone.png" download>phone</a> · Key art: coming with the painted lands</p>
+    <p>Logo: <a href="wordmark.svg" download>wordmark.svg</a>, <a href="mark.svg" download>mark.svg</a> (icon) · Screenshots: <a href="screens/title-desktop.png" download>title</a>, <a href="screens/new-game-desktop.png" download>new game</a>, <a href="screens/title-phone.png" download>phone</a> · Key art: coming with the painted lands</p>
   </section>
 
   <footer>
