@@ -43,11 +43,19 @@ func _texts(c: Node, out: Array[String]) -> Array[String]:
 	return out
 
 
-func test_version_comes_from_the_stamped_build() -> void:
-	assert_eq(XoriaAboutScreen.version_text("0.1.0"), "Version 0.1.0")
-	assert_eq(XoriaAboutScreen.version_text("0.1.0-dev.57.a3152f5"), "Version 0.1.0-dev.57.a3152f5")
-	assert_eq(XoriaAboutScreen.version_text(""), "Built from source", "no stamp when run from source")
-	assert_eq(XoriaAboutScreen.version_text("  "), "Built from source")
+func test_version_shows_as_the_stores_do() -> void:
+	assert_eq(XoriaAboutScreen.version_text("0.1.0-dev.57.a3152f5", "506885", "0.1.0"),
+		"Version 0.1.0 (506885)", "the store version and the phone build number")
+	assert_eq(XoriaAboutScreen.version_text("0.2.0", "612000", ""), "Version 0.2.0 (612000)",
+		"the plain version comes from the whole one when only the build number was stamped")
+
+
+func test_version_without_a_build_number() -> void:
+	assert_eq(XoriaAboutScreen.version_text("0.1.0", "", ""), "Version 0.1.0")
+	assert_eq(XoriaAboutScreen.version_text("0.1.0-dev.57.a3152f5", "", ""), "Version 0.1.0-dev.57.a3152f5",
+		"a web or desktop build shows its whole version")
+	assert_eq(XoriaAboutScreen.version_text("", "", ""), "Built from source", "no stamp when run from source")
+	assert_eq(XoriaAboutScreen.version_text("  ", "", ""), "Built from source")
 
 
 func test_shows_what_the_other_apps_about_shows() -> void:

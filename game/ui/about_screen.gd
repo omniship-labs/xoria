@@ -192,13 +192,27 @@ func _build_footer() -> void:
 	_col.add_child(b)
 
 
-## The version this build was stamped with (CI stamps it into the project
-## settings), or a plain word when run from source.
-static func version_text(stamped: Variant = null) -> String:
-	var v := str(ProjectSettings.get_setting("application/config/version", "")) if stamped == null \
-		else str(stamped)
-	v = v.strip_edges()
+## The version this build was stamped with, as the stores show it: "Version
+## 0.1.0 (506885)", the plain version and the phone build number, which CI
+## stamps into the project settings (tools/ci/stamp_version.py). A build with
+## no build number (web or desktop only) shows its whole version; run from
+## source, a plain word.
+static func version_text(stamped: Variant = null, build: Variant = null, short: Variant = null) -> String:
+	var v := _setting("version", stamped)
+	var code := _setting("build", build)
+	var plain := _setting("short_version", short)
+	if plain.is_empty():
+		var m := RegEx.create_from_string("^\\d+\\.\\d+\\.\\d+").search(v)
+		plain = m.get_string() if m else ""
+	if not code.is_empty() and not plain.is_empty():
+		return "Version %s (%s)" % [plain, code]
 	return "Version " + v if not v.is_empty() else "Built from source"
+
+
+static func _setting(key: String, given: Variant) -> String:
+	if given != null:
+		return str(given).strip_edges()
+	return str(ProjectSettings.get_setting("application/config/" + key, "")).strip_edges()
 
 
 ## A link: its words in the strong text colour and semibold, with a small

@@ -276,6 +276,16 @@ jobs:
             "$PROJECT_DIR/export_presets.cfg"
           echo "Phone builds: version $SHORT, build number $CODE" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Stamp the build number for About
+        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        run: |
+          # About shows "0.1.0 (506885)": the store version and the build
+          # number the step above gave the phone builds, read back so every
+          # export in this run shows the same pair.
+          CODE=$(grep -m1 '^version/code=' "$PROJECT_DIR/export_presets.cfg" | cut -d= -f2)
+          SHORT=$(grep -m1 '^application/short_version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
+          python3 tools/ci/stamp_version.py --build "$CODE" "$SHORT" "$PROJECT_DIR/project.godot"
+
       - name: Set the iOS team
         if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
         env:
