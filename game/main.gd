@@ -121,7 +121,10 @@ func _ready() -> void:
 	screens.photo.done_pressed.connect(close_photo_mode)
 	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
-	screens.new_game.online_pressed.connect(open_nearby)
+	screens.new_game.online_pressed.connect(func() -> void:
+		# New game's Who starts goes with the games this player asks for.
+		lobby.first_choice = screens.new_game.chosen_first()
+		open_nearby())
 	screens.new_game.settings = settings
 	screens.new_game.start_pressed.connect(start_from_new_game)
 	screens.menu.resume_pressed.connect(close_menu)
@@ -178,6 +181,7 @@ func _process(delta: float) -> void:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
+	share.poll()
 	lobby.poll()
 	_update_reconnect(delta)
 	_update_far_turn()
@@ -196,6 +200,7 @@ func _process(delta: float) -> void:
 func apply_settings() -> void:
 	rig.flights_enabled = settings.camera_flight
 	rig.reduced_motion = settings.reduced_motion
+	XoriaUI.reduced_motion = settings.reduced_motion
 	villagers.reduced_motion = settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
@@ -388,6 +393,9 @@ func show_title() -> void:
 	Engine.time_scale = 1.0
 	computer.cancel()
 	_leave_nearby()
+	# Play online reached any other way tosses a coin for who starts.
+	if lobby:
+		lobby.first_choice = -1
 	in_game = false
 	screens.in_game = false
 	play_view.set_process_unhandled_key_input(false)
@@ -604,7 +612,8 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	screens.game_over.play_far_button.visible = far_transport != null \
 		and not session.is_nearby() and not session.is_vs_computer()
 	if session.is_nearby():
-		# A rematch asks the friend again, with a new coin toss.
+		# A rematch asks the friend again (who starts as chosen, or a new coin
+		# toss).
 		screens.game_over.note_label.text = ""
 	screens.show_screen(screens.game_over)
 	# Fit the whole world between the headline and the Game over panel, so the
@@ -727,6 +736,16 @@ func _set_visible_nearby(on: bool) -> void:
 		lobby.close()
 
 
+## True when link is far itself or already carries it.
+static func _reaches(link: XoriaTransport, far: XoriaTransport) -> bool:
+	if link == far:
+		return true
+	if link is XoriaMultiTransport:
+		var multi := link as XoriaMultiTransport
+		return _reaches(multi.near, far) or _reaches(multi.far, far)
+	return false
+
+
 func _setup_nearby() -> void:
 	var from_app := ""
 	if transport == null:
@@ -744,8 +763,10 @@ func _setup_nearby() -> void:
 			transport = XoriaEnetTransport.new()
 		if far_transport == null:
 			far_transport = XoriaRelayTransport.new()
-	if far_transport != null and not transport is XoriaMultiTransport:
-		# Friends far away come through the relay; close by first when both work.
+	# Friends far away come through the relay; close by first when both work.
+	# The phone's own close-by links (Wi-Fi and Bluetooth) are a pair already,
+	# so the relay goes round that pair rather than being left out.
+	if far_transport != null and not _reaches(transport, far_transport):
 		transport = XoriaMultiTransport.new(transport, far_transport)
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
@@ -992,7 +1013,17 @@ func _leave_nearby() -> void:
 ## The code of the invite this player sent and is still waiting on, or "".
 var far_waiting := ""
 ## Sends invite links: the share sheet, the browser's share, or a copy.
-var share := XoriaShare.new()
+var share := XoriaShare.new():
+	set(v):
+		if share and share.finished.is_connected(_on_share_finished):
+			share.finished.disconnect(_on_share_finished)
+		share = v
+		if share:
+			share.finished.connect(_on_share_finished)
+## An invite whose share sheet is still open: {"code", "game"}, game true when
+## it carries the game on this device (Go online). Invite sent shows only once
+## the sheet says the link went.
+var _sharing := {}
 ## The app's native code on iPhone and iPad (addons/xoria_native): the share
 ## sheet, invite links that open the app, and Bluetooth. Elsewhere it has
 ## nothing to connect to and stays quiet.
@@ -1010,6 +1041,9 @@ func _setup_far() -> void:
 	screens.far_sent.copy_pressed.connect(func() -> void: _copy_invite())
 	if share.native == null:
 		share.native = native
+	# The default share is made before the setter can wire it up.
+	if not share.finished.is_connected(_on_share_finished):
+		share.finished.connect(_on_share_finished)
 	native.link_opened.connect(_on_native_link)
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
@@ -1033,9 +1067,44 @@ func send_far_invite() -> void:
 	if code.is_empty():
 		screens.nearby.show_invite_note("No internet right now. Try again in a little while.")
 		return
+	_offer_invite(code, false)
+
+
+## Sends a new invite's link. Where a share sheet opens, Invite sent waits
+## until the sheet says the link went; closing the sheet without sending
+## leaves the player where they were.
+func _offer_invite(code: String, game: bool) -> void:
+	var link := XoriaInviteLink.make(code, settings.player_name)
+	var way := share.send(XoriaShare.invite_text(settings.player_name, code), link)
+	if way == XoriaShare.Way.SHEET:
+		_sharing = {"code": code, "game": game}
+		return
+	_sharing = {}
+	_invite_out(code, way)
+
+
+## The invite went (or its link was copied): Invite sent, with the code.
+func _invite_out(code: String, way: XoriaShare.Way) -> void:
 	far_waiting = code
 	_show_far_sent(code)
-	_share_invite()
+	if way == XoriaShare.Way.COPIED:
+		screens.far_sent.show_note("Link copied. Paste it to your friend.")
+
+
+## A share sheet closed.
+func _on_share_finished(way: XoriaShare.Way) -> void:
+	if _sharing.is_empty():
+		# Send again on Invite sent: already waiting there.
+		if way == XoriaShare.Way.COPIED:
+			screens.far_sent.show_note("Link copied. Paste it to your friend.")
+		return
+	var pending := _sharing
+	_sharing = {}
+	if way == XoriaShare.Way.NONE:
+		if pending["game"]:
+			lobby.cancel_send_far()
+		return
+	_invite_out(pending["code"], way)
 
 
 func _show_far_sent(code: String) -> void:
@@ -1155,9 +1224,7 @@ func send_game_far() -> void:
 	if code.is_empty():
 		screens.menu.subtitle.text = "No internet right now. Try again in a little while."
 		return
-	far_waiting = code
-	_show_far_sent(code)
-	_share_invite()
+	_offer_invite(code, true)
 
 
 ## Banner ids for an invite that came in a link rather than from the relay.

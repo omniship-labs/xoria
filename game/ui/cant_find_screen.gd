@@ -15,6 +15,8 @@ signal play_pressed(code: String)
 const PAL = preload("res://game/ui/palette.gd")
 ## The two code lengths Join takes: a device's code and a game code.
 const LENGTHS := [XoriaCodes.LENGTH, XoriaRelayTransport.CODE_LENGTH]
+## Room kept above the column for the Back button.
+const TOP_ROOM := 84.0
 
 var back_button: Button
 var code_boxes: XoriaCodeBoxes
@@ -30,7 +32,8 @@ var _mine: PanelContainer
 var _cards: Array[PanelContainer] = []
 var _col: VBoxContainer
 var _title: Label
-## The keyboard is up: only their code and Join stay, so nothing scrolls.
+## The keyboard is up: their code and Join stay, and the rest only while it
+## fits, so nothing scrolls.
 var keyboard_open := false
 var _link := ""
 
@@ -47,7 +50,7 @@ func _init() -> void:
 	add_child(back_button)
 	var top := MarginContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.add_theme_constant_override("margin_top", 84)
+	top.add_theme_constant_override("margin_top", int(TOP_ROOM))
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
 	_col = VBoxContainer.new()
@@ -117,7 +120,9 @@ func _card(gap: int) -> VBoxContainer:
 func show_code(code: String, link: String = "") -> void:
 	qr.text = link
 	_link = link
-	qr.visible = not link.is_empty() and not keyboard_open
+	qr.visible = not link.is_empty()
+	if keyboard_open:
+		set_keyboard_open(true)
 	code_label.text = " ".join(code.split("")) if not code.is_empty() else "–"
 	if code.is_empty():
 		code_note.text = "No code right now. Use theirs."
@@ -147,14 +152,36 @@ func _play() -> void:
 	play_pressed.emit(typed())
 
 
-## Keyboard up: hide the title and this player's code with its QR code; their
-## code and Join stay above the keyboard.
+## Keyboard up: their code and Join always stay above the keyboard. The title,
+## then the QR code, then this player's code give way only when there is no
+## room left for them, so a tall phone keeps the QR code to scan.
 func set_keyboard_open(on: bool) -> void:
 	keyboard_open = on
-	qr.visible = not _link.is_empty() and not on
-	_title.visible = not on
-	_mine.visible = not on
-	_col.add_theme_constant_override("separation", 8 if on else 14)
+	qr.visible = not _link.is_empty()
+	_title.visible = true
+	_mine.visible = true
+	_col.add_theme_constant_override("separation", 14)
+	if not on:
+		return
+	var room := get_parent_area_size().y - TOP_ROOM
+	for part: Control in [_title, qr, _mine]:
+		if _column_height() <= room:
+			break
+		part.visible = false
+		_col.add_theme_constant_override("separation", 8)
+
+
+## How tall the column is with what shows now.
+func _column_height() -> float:
+	var shown := 0
+	var h := 0.0
+	for c in _col.get_children():
+		var part := c as Control
+		if part == null or not part.visible:
+			continue
+		h += part.get_combined_minimum_size().y
+		shown += 1
+	return h + maxf(shown - 1, 0) * _col.get_theme_constant("separation")
 
 
 func set_portrait(on: bool) -> void:

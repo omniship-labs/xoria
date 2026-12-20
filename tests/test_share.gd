@@ -93,3 +93,53 @@ func test_send_again_and_the_main_flow_copy_the_link_on_a_desktop() -> void:
 	assert_string_contains(main.screens.far_sent.note_label.text, "Link copied")
 	if FileAccess.file_exists("user://test_share.cfg"):
 		DirAccess.remove_absolute("user://test_share.cfg")
+
+
+func test_the_sheet_says_whether_the_link_went() -> void:
+	var s := _share(true, false)
+	var bridge := SheetBridge.new()
+	s.native = bridge
+	var got := []
+	s.finished.connect(func(way: XoriaShare.Way) -> void: got.append(way))
+	assert_eq(s.send("hi", "https://x/?join=A"), XoriaShare.Way.SHEET)
+	assert_true(s.waiting)
+	bridge.message.emit("shared", {"done": false})
+	assert_eq(got, [XoriaShare.Way.NONE], "closed without sending")
+	s.send("hi", "https://x/?join=A")
+	bridge.message.emit("shared", {"done": true})
+	assert_eq(got, [XoriaShare.Way.NONE, XoriaShare.Way.SHEET], "sent")
+	bridge.message.emit("shared", {"done": true})
+	assert_eq(got.size(), 2, "nothing more once the sheet has closed")
+
+
+func test_invite_sent_waits_for_the_sheet() -> void:
+	var st := XoriaSettings.load_from("user://test_share.cfg")
+	st.player_id = "aaaa0001aaaa0001"
+	st.set_value("player_name", "Alex")
+	var main: Node = preload("res://game/main.tscn").instantiate()
+	main.settings_path = "user://test_share.cfg"
+	main.ask_name = false
+	main.ask_rules = false
+	main.transport = XoriaFakeTransport.new(XoriaFakeTransport.Air.new())
+	var relay := XoriaRelayTransport.new("")
+	var fake := XoriaFakeRelay.new()
+	relay.make_socket = fake.socket
+	main.far_transport = relay
+	add_child_autofree(main)
+	var bridge := SheetBridge.new()
+	var s := _share(true, false)
+	s.native = bridge
+	main.share = s
+	main.open_nearby()
+	main.screens.nearby.invite_button.pressed.emit()
+	assert_eq(main.screens.current, main.screens.nearby, "nothing sent yet while the sheet is open")
+	assert_eq(main.far_waiting, "")
+	bridge.message.emit("shared", {"done": false})
+	assert_eq(main.screens.current, main.screens.nearby, "closed without sending: still here")
+	assert_eq(main.far_waiting, "")
+	main.screens.nearby.invite_button.pressed.emit()
+	bridge.message.emit("shared", {"done": true})
+	assert_eq(main.screens.current, main.screens.far_sent, "Invite sent once it went")
+	assert_false(main.far_waiting.is_empty())
+	if FileAccess.file_exists("user://test_share.cfg"):
+		DirAccess.remove_absolute("user://test_share.cfg")

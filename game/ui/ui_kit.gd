@@ -18,6 +18,51 @@ static var _theme_dark := true
 ## How much bigger the interface draws for the player's text size
 ## (XoriaScreens sets it; screens read it to lay themselves out).
 static var text_scale := 1.0
+## Reduced motion (main sets it from the settings): screens, switches and
+## choices change at once instead of easing.
+static var reduced_motion := false
+## How long a switch, a choice or a screen takes to ease into place, seconds.
+const EASE_TIME := 0.2
+
+
+## Eases a number kept in node's meta `key` towards `to`, calling apply with
+## each value on the way (and once at the end). Jumps straight there with
+## reduced motion, or while the node isn't on screen, so nothing waits on a
+## hidden or headless animation.
+static func ease_value(node: Node, key: String, to: float, apply: Callable,
+		time: float = EASE_TIME) -> void:
+	var from := float(node.get_meta(key, to))
+	var tween_key := key + "_tween"
+	var old: Tween = node.get_meta(tween_key) if node.has_meta(tween_key) else null
+	if old and old.is_valid():
+		old.kill()
+	var shown := node.is_inside_tree() and (not (node is CanvasItem) or (node as CanvasItem).is_visible_in_tree())
+	if reduced_motion or not shown or is_equal_approx(from, to) or time <= 0.0:
+		node.set_meta(key, to)
+		apply.call(to)
+		return
+	var tw := node.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: float) -> void:
+		node.set_meta(key, v)
+		apply.call(v), from, to, time)
+	node.set_meta(tween_key, tw)
+
+
+## a at t 0, b at t 1 (exactly, so the theme switch still recognises the
+## colour), and a blend between.
+static func mix(a: Color, b: Color, t: float) -> Color:
+	if t <= 0.0:
+		return a
+	if t >= 1.0:
+		return b
+	return a.lerp(b, t)
+
+
+## Fades a control in from clear, unless motion is reduced.
+static func fade_in(c: CanvasItem, time: float = EASE_TIME) -> void:
+	c.set_meta("fade", 0.0)
+	c.modulate.a = 0.0 if not reduced_motion else 1.0
+	ease_value(c, "fade", 1.0, func(v: float) -> void: c.modulate.a = v, time)
 
 
 ## Turns High contrast on or off for the palette, the shared theme and
@@ -106,8 +151,10 @@ static func theme() -> Theme:
 	t.set_stylebox("normal", "Segment", clear)
 	t.set_stylebox("hover", "Segment", pill(Color(1, 1, 1, 0.06), Color(0, 0, 0, 0)))
 	t.set_stylebox("disabled", "Segment", clear)
-	t.set_stylebox("pressed", "Segment", pill(PAL.PRIMARY, PAL.PRIMARY))
-	t.set_stylebox("hover_pressed", "Segment", pill(PAL.PRIMARY, PAL.PRIMARY))
+	# The chosen segment's fill is the thumb that slides between segments
+	# (SegmentThumb), so the segment itself draws none.
+	t.set_stylebox("pressed", "Segment", clear)
+	t.set_stylebox("hover_pressed", "Segment", clear)
 	t.set_font_size("font_size", "Segment", 15)
 	for c in ["font_color", "font_hover_color", "font_focus_color"]:
 		t.set_color(c, "Segment", PAL.SOFT)
@@ -322,6 +369,9 @@ static func segmented(labels: Array, chosen: int = 0) -> PanelContainer:
 		row.add_child(b)
 		segments.append(b)
 	track.set_meta("segments", segments)
+	var thumb := SegmentThumb.new(row, segments)
+	track.add_child(thumb)
+	track.set_meta("thumb", thumb)
 	return track
 
 
@@ -341,11 +391,18 @@ static func add_mark_to_segment(b: Button, player: int) -> void:
 
 
 ## A dark overlay over the world, behind a screen's panel.
+## The group every screen's dimming wash (overlay) is in.
+const BACKDROP_GROUP := "xoria_backdrop"
+
+
 static func overlay(parent: Control, alpha: float = 0.55) -> ColorRect:
 	var bg := ColorRect.new()
 	bg.color = Color(PAL.BACKDROP, alpha)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Screens stretch it back out past the notch and the home bar, so the
+	# dimmed world doesn't stop in a hard line at the safe area.
+	bg.add_to_group(BACKDROP_GROUP)
 	parent.add_child(bg)
 	return bg
 
@@ -395,3 +452,100 @@ class Vignette:
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
 			queue_redraw()
+
+
+## The chosen segment's dark pill, drawn under the segments' words, that
+## slides from one segment to the next when the choice changes (and jumps
+## with reduced motion). The words ease from soft to ink as it passes.
+class SegmentThumb:
+	extends Node
+
+	const P = preload("res://game/ui/palette.gd")
+
+	var row: BoxContainer
+	var segments: Array[Button] = []
+	## Where the pill is, in the row's coordinates.
+	var rect := Rect2()
+
+	func _init(p_row: BoxContainer, p_segments: Array[Button]) -> void:
+		name = "Thumb"
+		row = p_row
+		segments = p_segments
+		row.draw.connect(_draw_thumb)
+		for b in segments:
+			b.toggled.connect(func(on: bool) -> void:
+				if on:
+					move_to(b))
+			b.item_rect_changed.connect(func() -> void:
+				if b.button_pressed:
+					snap())
+
+	func _ready() -> void:
+		snap.call_deferred()
+
+	## The chosen segment, or null.
+	func chosen() -> Button:
+		for b in segments:
+			if b.button_pressed:
+				return b
+		return null
+
+	## Straight to the chosen segment (a layout change, or no animation).
+	func snap() -> void:
+		var b := chosen()
+		if b == null:
+			return
+		if has_meta("slide_tween"):
+			var old: Tween = get_meta("slide_tween")
+			if old and old.is_valid():
+				if old.is_running():
+					return # it slides to the new place itself
+		rect = b.get_rect()
+		_colour_words()
+		row.queue_redraw()
+
+	## Slides to b.
+	func move_to(b: Button) -> void:
+		var from := rect
+		var to := b.get_rect()
+		if from.size == Vector2.ZERO:
+			from = to
+		set_meta("slide", 0.0)
+		XoriaUI.ease_value(self, "slide", 1.0, func(t: float) -> void:
+			var target := b.get_rect()
+			rect = target if t >= 1.0 else Rect2(from.position.lerp(target.position, t),
+				from.size.lerp(target.size, t))
+			_colour_words()
+			row.queue_redraw())
+
+	## Each segment's words: ink where the pill covers it, soft elsewhere.
+	func _colour_words() -> void:
+		var area := rect.get_area()
+		for b in segments:
+			if b.disabled:
+				_plain(b)
+				continue
+			var cover := 0.0
+			var r := b.get_rect()
+			if area > 0.0 and r.get_area() > 0.0:
+				cover = clampf(rect.intersection(r).get_area() / r.get_area(), 0.0, 1.0)
+			# At rest the theme's own colours apply.
+			if (b.button_pressed and cover > 0.999) or (not b.button_pressed and cover < 0.001):
+				_plain(b)
+				continue
+			var c := XoriaUI.mix(P.SOFT, P.INK, cover)
+			for key in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color",
+					"font_hover_pressed_color"]:
+				b.add_theme_color_override(key, c)
+
+	## Back to the theme's own colours (so High contrast and theme changes
+	## reach the words).
+	func _plain(b: Button) -> void:
+		for key in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color",
+				"font_hover_pressed_color"]:
+			b.remove_theme_color_override(key)
+
+	func _draw_thumb() -> void:
+		if chosen() == null or rect.size.x <= 0.0 or rect.size.y <= 0.0:
+			return
+		row.draw_style_box(XoriaUI.pill(P.PRIMARY, P.PRIMARY), rect)

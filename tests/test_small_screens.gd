@@ -64,9 +64,19 @@ func test_new_game_fits_a_small_phone_against_the_computer() -> void:
 	await wait_process_frames(3)
 	assert_false(_scrolls(ng._scroll), "nothing to scroll, level cards included")
 	assert_true(_fits_across(ng), "five level cards fit across")
-	assert_true(ng.level_line.visible, "the chosen level's line shows under the cards")
-	ng.level_cards[0].button_pressed = true
-	assert_eq(ng.level_line.text, "Wisp · Beginner: Learning the rules")
+	for card in ng.level_cards:
+		var shown: Array[String] = []
+		_texts(card, shown)
+		assert_eq(shown.size(), 1, "a level card shows only its name, no strength word or line")
+	assert_eq(ng.level_cards[0].accessibility_name, "Wisp, Beginner, Learning the rules",
+		"screen readers still hear the level")
+
+
+func _texts(c: Node, out: Array[String]) -> void:
+	if c is Label and (c as Label).is_visible_in_tree() and not (c as Label).text.is_empty():
+		out.append((c as Label).text)
+	for ch in c.get_children():
+		_texts(ch, out)
 
 
 func test_on_a_phone_the_rules_fold_into_a_row_and_a_sheet() -> void:
