@@ -141,7 +141,7 @@ Every land has its own people (the Story bible says who), and every villager is 
 
 ## 6. Computer opponents
 
-The game is too big to solve by brute force, so the levels mix three methods. Every level runs on the device, offline. Each level is shown as a cloud character, with the level's word under its name (story bible, "Words we use"): Wisp · Beginner, Mist · Casual, Nimbus · Strong, Thunderhead · Impossible, and Mirrow.
+The game is too big to solve by brute force, so the levels mix three methods. Every level runs on the device, offline. Each level is shown as a cloud character, by its name alone, easiest to hardest: Wisp (Beginner), Mist (Casual), Nimbus (Strong), Thunderhead (Impossible), and Mirrow. The level's word is for screen readers and the team; the New game cards don't show it (decision, 20 Dec).
 
 | Level | Method | Feel |
 | --- | --- | --- |

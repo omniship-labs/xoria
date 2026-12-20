@@ -12,8 +12,21 @@ extends RefCounted
 ## How the link went out.
 enum Way { SHEET, COPIED, NONE }
 
+## A share sheet that opened has closed: SHEET when the player sent the link,
+## COPIED when the browser's sheet failed and the link was copied instead,
+## NONE when they closed the sheet without sending it.
+signal finished(way: Way)
+
 ## The app's native code, when this build has it (main.gd sets it).
-var native: XoriaNativeBridge
+var native: XoriaNativeBridge:
+	set(v):
+		if native and native.message.is_connected(_on_native):
+			native.message.disconnect(_on_native)
+		native = v
+		if native:
+			native.message.connect(_on_native)
+## A sheet is open and has not said yet whether the link went.
+var waiting := false
 
 ## Tests swap these: whether the native sheet or the browser's share is
 ## there, and where the copy goes.
@@ -41,11 +54,41 @@ func send(text: String, url: String) -> Way:
 		return Way.NONE
 	last_text = text
 	if has_plugin.call() and native != null and native.send({"op": "share", "text": text, "url": url}):
+		waiting = true
 		return Way.SHEET
 	if is_web.call() and _web_share(text, url):
+		waiting = true
 		return Way.SHEET
 	copy.call(url)
 	return Way.COPIED
+
+
+## The sheet closed (the native side's "shared" message, or the browser's
+## share settling): says whether the link went.
+func sheet_closed(way: Way) -> void:
+	if not waiting:
+		return
+	waiting = false
+	finished.emit(way)
+
+
+func _on_native(op: String, msg: Dictionary) -> void:
+	if op == "shared":
+		sheet_closed(Way.SHEET if bool(msg.get("done", false)) else Way.NONE)
+
+
+## Call every frame: a browser's sheet reports back through the page.
+func poll() -> void:
+	if not waiting or not is_web.call() or not ClassDB.class_exists("JavaScriptBridge"):
+		return
+	var state: Variant = JavaScriptBridge.eval("window.xoriaShare || ''", true)
+	match str(state):
+		"sent":
+			sheet_closed(Way.SHEET)
+		"copied":
+			sheet_closed(Way.COPIED)
+		"cancelled":
+			sheet_closed(Way.NONE)
 
 
 ## Opens the browser's share sheet; false when it has none. A refused or
@@ -56,7 +99,12 @@ func _web_share(text: String, url: String) -> bool:
 	var has: Variant = JavaScriptBridge.eval("typeof navigator.share === 'function'", true)
 	if not has:
 		return false
-	var js := "navigator.share({title: 'Xoria', text: %s, url: %s}).catch(function(e) {" \
-		+ " if (e && e.name !== 'AbortError' && navigator.clipboard) navigator.clipboard.writeText(%s); });"
+	# window.xoriaShare says how the sheet closed; poll() reads it.
+	var js := "window.xoriaShare = 'open';" \
+		+ " navigator.share({title: 'Xoria', text: %s, url: %s}).then(function() {" \
+		+ " window.xoriaShare = 'sent'; }).catch(function(e) {" \
+		+ " if (e && e.name === 'AbortError') { window.xoriaShare = 'cancelled'; return; }" \
+		+ " if (navigator.clipboard) navigator.clipboard.writeText(%s);" \
+		+ " window.xoriaShare = 'copied'; });"
 	JavaScriptBridge.eval(js % [JSON.stringify(text), JSON.stringify(url), JSON.stringify(url)], true)
 	return true

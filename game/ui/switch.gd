@@ -12,8 +12,11 @@ const TRACK := Vector2(52, 30)
 
 var on := false:
 	set(v):
+		if not has_meta("knob"):
+			set_meta("knob", 1.0 if on else 0.0)
 		on = v
-		queue_redraw()
+		# The knob slides across and the track fills in, instead of jumping.
+		XoriaUI.ease_value(self, "knob", 1.0 if v else 0.0, func(_t: float) -> void: queue_redraw())
 		queue_accessibility_update()
 var disabled := false:
 	set(v):
@@ -71,8 +74,10 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2(0, (size.y - TRACK.y) * 0.5), TRACK)
 	var a := 0.45 if disabled else 1.0
-	var track := XoriaPalette.PRIMARY if on else XoriaPalette.SWITCH_OFF
-	var knob := XoriaPalette.INK if on else XoriaPalette.CREAM
+	# How far across the knob is: 0 off, 1 on (eases between them).
+	var t := float(get_meta("knob", 1.0 if on else 0.0))
+	var track := XoriaUI.mix(XoriaPalette.SWITCH_OFF, XoriaPalette.PRIMARY, t)
+	var knob := XoriaUI.mix(XoriaPalette.CREAM, XoriaPalette.INK, t)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(track, track.a * a)
 	box.set_corner_radius_all(15)
@@ -86,5 +91,5 @@ func _draw() -> void:
 		ring.set_corner_radius_all(18)
 		ring.anti_aliasing = true
 		draw_style_box(ring, r.grow(3))
-	var x := 37.0 if on else 15.0
+	var x := lerpf(15.0, 37.0, t)
 	XoriaCrisp.circle(self, r.position + Vector2(x, 15), 11, Color(knob, a))

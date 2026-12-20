@@ -7,7 +7,7 @@ Every screen, what it holds, how players move between them, and the states each 
 | Screen | What it holds | Mockup board |
 | --- | --- | --- |
 | Title | The world from high above, the Xoria logo, Play, Explore, Achievements, Settings. A drone's view low over the south edge, reached by a glide at launch and from Explore (decision log, 19 Dec) | Title screen; Brand tab |
-| New game | Who to play: the computer (with its level) or a friend; for a friend, Offline (take turns on this device) or Online (each on your own device). Who starts and the rule toggles. With Online picked, Start reads Find a friend and opens Play online | New game: the computer or a friend, offline or online; Phone: new game, a friend online |
+| New game | Who to play: the computer (with its level) or a friend; for a friend, Offline (take turns on this device) or Online (each on your own device). Who starts (Online too: You, Your friend or a coin toss, carried by the invite) and the rule toggles. Level cards show only the character's name. With Online picked, Start reads Find a friend and opens Play online | New game: the computer or a friend, offline or online; Phone: new game, a friend online |
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
 | Menu | Resume, Restart, Rules, Settings, Leave game; in an offline game with a friend, Go online | Menu; Phone: Menu, go online |
@@ -72,7 +72,7 @@ Every screen, what it holds, how players move between them, and the states each 
 - **Phone portrait** is the main layout: the land fills the width, the giants sit above it, and controls sit in the bottom third within thumb reach.
 - **Phone landscape and desktop:** the land sits in the middle, the giants at the sides, and controls along one edge.
 - **Small phones:** every menu fits a 390 by 700 point screen (iPhone SE, a 360 by 640 dp Android phone) without scrolling, using a compact layout of its own where the wide one would not fit:
-  - New game keeps its choices side by side with short words (Two players, Computer, Nearby; Coin toss), the computer's level cards shrink to a picture and a name with the chosen level's line under the row, and the rules fold into one row (which rules are on, and Change) that opens a sheet with the switches. Back and Start stay pinned at the bottom, and the top Back arrow goes.
+  - New game keeps its choices side by side with short words (Two players, Computer, Nearby; Coin toss), the computer's level cards shrink to a picture and a name, and the rules fold into one row (which rules are on, and Change) that opens a sheet with the switches. Back and Start stay pinned at the bottom, and the top Back arrow goes.
   - Settings is a short list of its sections, each with a line under its name; a section opens alone on its own page, titled with its name, and Back returns to the list.
   - Only larger text, a long scoreboard or a long list of friends may still make a screen scroll.
 - **Phones held sideways** (the apps, and the website on a phone) use the wide layouts on a short base about 480 points tall, so text and buttons keep about their upright size instead of shrinking to the desktop's. Every menu fits without scrolling, down to an iPhone SE sideways (854 by 480 base):

@@ -75,7 +75,7 @@ func test_new_game_opens_play_online() -> void:
 	assert_false(main.screens.nearby.games_card.visible, "no games with friends yet")
 	assert_true(main.screens.new_game.who_segments[1].button_pressed, "A friend stays chosen")
 	assert_eq(main.screens.new_game.start_button.text, "Find a friend")
-	assert_false(main.screens.new_game._seats.visible, "who starts waits for the coin toss")
+	assert_true(main.screens.new_game._seats.visible, "who starts shows online too")
 
 
 func test_send_an_invite_shows_a_six_letter_code_and_a_waiting_row() -> void:
@@ -92,6 +92,23 @@ func test_send_an_invite_shows_a_six_letter_code_and_a_waiting_row() -> void:
 	(row.get_meta("waiting") as Button).pressed.emit()
 	assert_eq(main.screens.current, main.screens.far_sent)
 	assert_eq(main.screens.far_sent.code_boxes.text, code, "the same code until a friend arrives")
+
+
+func test_who_starts_goes_with_the_invite() -> void:
+	var ng: XoriaNewGameScreen = main.screens.new_game
+	main.screens.show_screen(ng)
+	ng.who_segments[1].pressed.emit()
+	ng.set_online(true)
+	(ng._seats.get_meta("segments")[1] as Button).pressed.emit() # Your friend starts
+	ng.start_button.pressed.emit()
+	main.screens.nearby.invite_button.pressed.emit()
+	var code: String = main.screens.far_sent.code_boxes.text
+	pump()
+	assert_true(sam.join_far(code))
+	pump()
+	assert_true(main.in_game)
+	assert_not_null(sam.current)
+	assert_eq(sam.current.my_mark, XoriaRules.CROSS, "Sam, the friend, starts as Alex chose")
 
 
 func test_the_friend_types_the_code_and_the_game_starts_on_both_sides() -> void:
