@@ -59,6 +59,10 @@ var use_baked_terrain := true
 ## held an iPhone on the boot screen about 20 s longer.
 var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
 var _terrain_baked := false
+## The soft shade baked into the painted lands (XoriaLandShade). Off for the
+## bake tool itself and for before-and-after pictures.
+var use_baked_shade := true
+var _shade: XoriaBakedShade
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
 ## How much of each prop is faded now (0 solid, 1 gone), by node.
@@ -215,6 +219,8 @@ func _ready() -> void:
 	_land_map = make_land_map()
 	_build_ground()
 	_terrain_baked = use_baked_terrain and terrain.load_baked(BAKED_TERRAIN)
+	if use_baked_shade and ResourceLoader.exists(XoriaLandShade.BAKED):
+		_shade = load(XoriaLandShade.BAKED) as XoriaBakedShade
 	_build_placeholder_lands()
 	XoriaBootLog.mark("lands built")
 	_build_island()
@@ -353,6 +359,9 @@ func _build_ground() -> void:
 	ground.name = "Ground"
 	ground.mesh = mesh
 	ground.material_override = _ground_material
+	# Under every land at once: more decals than a mesh takes, and the
+	# lands' own ground covers it where it shows.
+	ground.layers = XoriaLandShade.KEEP_OUT_LAYER
 	board.add_child(ground)
 	board.move_child(ground, 0)
 
@@ -411,6 +420,9 @@ func _add_painted_land(land: int) -> void:
 	if lights:
 		XoriaPaintedMaterial.apply(lights)
 		node.add_child(lights)
+	XoriaLandShade.keep_out(node)
+	if _shade:
+		XoriaLandShade.add_decals(node, _shade, land)
 	fields.read_land(land, node, lands.transform * node.transform)
 	_find_rafts(land, node)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
@@ -432,6 +444,7 @@ func _add_painted_land(land: int) -> void:
 	mat.render_priority = 1
 	overlay.material_override = mat
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	overlay.layers = XoriaLandShade.KEEP_OUT_LAYER
 	overlay.position = G.land_center(land) + Vector3(0, 0.07, 0)  # above its paths
 	lands.add_child(overlay)
 	_overlays.append(mat)
@@ -500,6 +513,7 @@ func _build_curtains() -> void:
 		curtain.name = "Curtain%d" % land
 		curtain.mesh = mesh
 		curtain.material_override = mat
+		curtain.layers = XoriaLandShade.KEEP_OUT_LAYER
 		curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		curtain.position = G.land_center(land)
 		effects.add_child(curtain)
