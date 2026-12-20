@@ -362,3 +362,15 @@ test('every build and release job has a name of its own on the run page', () => 
     }
   }
 });
+
+// Seen in the 20 Dec rerun: fastlane 2.243 refused a key file that pointed at
+// the .p8 ("missing field(s): key"); it wants the key's text in "key".
+test("fastlane's API key file carries the key's text", () => {
+  const text = read('.github/workflows/testflight.yml');
+  const writes = text.split('\n').filter((l) => l.includes('asc_api_key.json') && l.includes("'{key_id"));
+  assert.equal(writes.length, 2, 'one for the iPhone, one for the Mac');
+  for (const line of writes) {
+    assert.ok(line.includes('key: $key') && !line.includes('key_filepath'), line.trim());
+  }
+  assert.equal((text.match(/--rawfile key "\$KEY_PATH"/g) || []).length, 2);
+});
