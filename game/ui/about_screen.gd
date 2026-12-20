@@ -4,7 +4,7 @@ extends Control
 ## button at the top right. The app icon, the name, the version and the
 ## copyright; a line to the nightly builds and who made the game. Then the
 ## source and its licence, the privacy policy and the credits, and the
-## OmniShip Labs footer. It follows the About window of the studio's other
+## OmniShip Labs footer. The name is the Xoria wordmark. It follows the About window of the studio's other
 ## apps (decision, 20 Dec). Every link opens in the browser, through
 ## link_pressed, so the screen never leaves the game by itself.
 
@@ -13,6 +13,10 @@ signal back_pressed
 signal link_pressed(url: String)
 
 const ICON := preload("res://assets/ui/logo/icon.svg")
+## The wordmark with only the name (no ULTIMATE TIC TAC TOE line), for dark
+## and light glass (art/brand/make_logo.py).
+const WORDMARK_ON_DARK := "res://assets/ui/logo/wordmark-name-on-dark.svg"
+const WORDMARK_ON_LIGHT := "res://assets/ui/logo/wordmark-name-on-light.svg"
 const STUDIO_MARK := preload("res://assets/ui/studio/omniship-mark.svg")
 ## The studio's orange, for its tagline in the footer (as on the studio card).
 const STUDIO_ORANGE := XoriaStudioCard.ORANGE
@@ -26,6 +30,8 @@ const STUDIO_URL := "https://omniship.dev"
 const YEAR := 2026
 
 var close_button: Button
+## The name as the Xoria wordmark, its Light or Dark version.
+var wordmark: Wordmark
 var version_label: Label
 ## Each link button by the address it opens, in the order they show.
 var links := {}
@@ -94,9 +100,8 @@ func _build_hero() -> void:
 	lift.add_child(icon)
 	_col.add_child(lift)
 
-	var name_label := XoriaUI.title("Xoria", 32)
-	name_label.name = "Name"
-	_col.add_child(name_label)
+	wordmark = Wordmark.new(46)
+	_col.add_child(wordmark)
 	version_label = _centred(version_text(), 14, XoriaPalette.MUTED, 500)
 	version_label.name = "Version"
 	_col.add_child(version_label)
@@ -213,6 +218,40 @@ static func _setting(key: String, given: Variant) -> String:
 	if given != null:
 		return str(given).strip_edges()
 	return str(ProjectSettings.get_setting("application/config/" + key, "")).strip_edges()
+
+
+## The Xoria wordmark: X and O drawn as the game's cross and ring, RIA in
+## Almendra, in its version for the theme showing (dark glass or light
+## glass). Both are drawn from the SVG at twice the size they show, so they
+## stay sharp, and it redraws when the theme changes.
+class Wordmark:
+	extends Control
+
+	var on_dark: Texture2D
+	var on_light: Texture2D
+
+	func _init(height: int) -> void:
+		name = "Wordmark"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		accessibility_name = "Xoria"
+		on_dark = _drawn(WORDMARK_ON_DARK, height)
+		on_light = _drawn(WORDMARK_ON_LIGHT, height)
+		custom_minimum_size = Vector2(on_dark.get_width(), on_dark.get_height()) * 0.5
+
+	static func _drawn(path: String, height: int) -> Texture2D:
+		var svg := FileAccess.get_file_as_string(path)
+		var img := Image.new()
+		# The art is 203 units tall: draw it at twice the height it shows.
+		img.load_svg_from_string(svg, height * 2.0 / 203.0)
+		return ImageTexture.create_from_image(img)
+
+	## The version drawn now: the dark-glass one in Dark, else the light one.
+	func shown() -> Texture2D:
+		return on_dark if XoriaPalette.dark else on_light
+
+	func _draw() -> void:
+		draw_texture_rect(shown(), Rect2(Vector2.ZERO, size), false)
 
 
 ## A link: its words in the strong text colour and semibold, with a small

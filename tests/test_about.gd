@@ -62,7 +62,8 @@ func test_shows_what_the_other_apps_about_shows() -> void:
 	var about := XoriaAboutScreen.new()
 	add_child_autofree(about)
 	var words := " | ".join(_texts(about, []))
-	for want in ["Xoria", XoriaAboutScreen.version_text(), "© 2026 OmniShip Labs", "nightly builds", "Created with", "MJ",
+	assert_eq(about.wordmark.accessibility_name, "Xoria", "the wordmark is read out as the name")
+	for want in [XoriaAboutScreen.version_text(), "© 2026 OmniShip Labs", "nightly builds", "Created with", "MJ",
 			"SOURCE AND LICENCE", "Open source · AGPL-3.0", "GitHub", "LEGAL AND CREDITS", "Privacy policy",
 			"Credits", "An OmniShip Labs project",
 			"OPEN MEETS NEW IDEAS"]:
@@ -178,3 +179,7 @@ func test_follows_light_and_dark() -> void:
 	var dark: Color = about.version_label.get_theme_color("font_color")
 	assert_ne(light, dark, "the words change with the theme")
 	assert_eq(dark, XoriaPalette.MUTED)
+	assert_eq(about.wordmark.shown(), about.wordmark.on_dark, "the wordmark for dark glass")
+	XoriaUI.apply_theme(false, main.screens)
+	assert_eq(about.wordmark.shown(), about.wordmark.on_light, "and for light glass")
+	XoriaUI.apply_theme(true, main.screens)
