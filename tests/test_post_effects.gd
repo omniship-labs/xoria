@@ -104,7 +104,8 @@ func test_the_focus_is_sharp_and_the_rest_softens() -> void:
 		assert_gt(a.dof_blur_far_distance, focus, "sharp at the focus (%.0f m)" % focus)
 		if a.dof_blur_near_enabled:
 			assert_lt(a.dof_blur_near_distance, focus, "sharp at the focus (%.0f m)" % focus)
-		assert_lte(a.dof_blur_amount, 0.1, "soft blur")
+		assert_almost_eq(a.dof_blur_amount, P.BLUR, 0.001)
+	assert_lte(P.BLUR, 0.15, "soft blur, so the land still reads")
 	assert_false(P.photo_attributes(1.5).dof_blur_near_enabled, "nothing in front to blur up close")
 
 
