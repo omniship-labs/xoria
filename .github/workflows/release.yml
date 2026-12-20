@@ -73,6 +73,9 @@ jobs:
       # iOS check would only queue for a second macOS runner and hold back
       # publish.
       ios-check: false
+      # The sandboxed Mac app for the Mac App Store (testflight.yml signs and
+      # uploads it).
+      mac-app-store: true
     secrets: inherit
 
   testflight:
@@ -85,6 +88,7 @@ jobs:
     with:
       artifact: xoria-stable
       environment: release
+      mac-artifact: xoria-stable-macos-appstore
     secrets: inherit
 
   publish:
