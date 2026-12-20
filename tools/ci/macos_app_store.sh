@@ -79,6 +79,20 @@ case "$cmd" in
     /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $team.$BUNDLE_ID" "$ent"
     /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $team" "$ent"
 
+    # Godot writes the Pictures, Music and Movies folder access as
+    # com.apple.security.files.<folder>.*, which App Store Connect refuses
+    # (error 90285). Apple's keys for those folders are
+    # com.apple.security.assets.<folder>.*, so swap them before signing.
+    for folder in pictures music movies; do
+      for access in read-only read-write; do
+        wrong="com.apple.security.files.$folder.$access"
+        if /usr/libexec/PlistBuddy -c "Print :$wrong" "$ent" > /dev/null 2>&1; then
+          /usr/libexec/PlistBuddy -c "Delete :$wrong" "$ent"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.security.assets.$folder.$access bool true" "$ent"
+        fi
+      done
+    done
+
     app_identity="$(security find-identity -v -p codesigning "$keychain" \
       | grep -E '"(Apple Distribution|3rd Party Mac Developer Application): .*\('"$team"'\)"' \
       | head -n 1 | awk '{print $2}')"

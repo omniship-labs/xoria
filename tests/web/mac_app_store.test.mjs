@@ -374,3 +374,17 @@ test("fastlane's API key file carries the key's text", () => {
   }
   assert.equal((text.match(/--rawfile key "\$KEY_PATH"/g) || []).length, 2);
 });
+
+test('folder access entitlements use the keys App Store Connect accepts', () => {
+  // The preset asks for the Pictures folder (photo mode saves there), and
+  // Godot writes that as com.apple.security.files.pictures.*, which the
+  // upload refused on 20 Dec 2026 (error 90285).
+  assert.match(read('export_presets.cfg'), /files_pictures=2/);
+  const sign = read('tools/ci/macos_app_store.sh');
+  assert.match(sign, /for folder in pictures music movies/);
+  assert.match(sign, /Delete :\$wrong/);
+  assert.match(sign, /Add :com\.apple\.security\.assets\.\$folder\.\$access bool true/);
+  const swap = sign.indexOf('com.apple.security.assets.');
+  const signApp = sign.indexOf('--entitlements "$ent" "$app"');
+  assert.ok(swap > 0 && swap < signApp, 'the keys are swapped before the app is signed');
+});
