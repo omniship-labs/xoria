@@ -164,7 +164,9 @@ func _enter_tree() -> void:
 			NavigationServer3D.map_get_edge_connection_margin(shared))
 		NavigationServer3D.map_set_link_connection_radius(nav_map,
 			NavigationServer3D.map_get_link_connection_radius(shared))
-		NavigationServer3D.map_set_active(nav_map, true)
+		# Left off (a new map starts off) until something walks it: nothing
+		# navigates the lanes yet, and an active map would rebuild their edges
+		# every frame.
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
 	_keep_own_nav_map(self)
