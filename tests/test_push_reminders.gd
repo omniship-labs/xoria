@@ -84,7 +84,7 @@ func test_the_push_address_goes_to_every_code_and_new_ones() -> void:
 	# A code opened later gets it as it connects.
 	var c := make("cccc0003", "Kim")
 	b.join_code(c.my_code())
-	pump([b, c])
+	pump([c, b])
 	var code2 := b.room_of("cccc0003").code
 	assert_eq(relay.push[code2]["bbbb0002"], TOKEN)
 	# Notifications off: every code forgets it.
@@ -201,6 +201,7 @@ func test_no_turn_ping_on_this_sides_move_or_a_quick_return() -> void:
 	game_waiting_on_sam(games)
 	pings._on_lost("bbbb0002")
 	assert_true(pings.is_due("bbbb0002"))
+	pump([b]) # Sam's side notices the drop and tries again shortly
 	now += 5000
 	pump([a, b])
 	assert_false(pings.is_due("bbbb0002"), "found again")
