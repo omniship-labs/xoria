@@ -144,6 +144,57 @@ var night := true
 var clouds: XoriaSkyClouds
 
 
+## The villagers' navigation map, this world's own (see _keep_own_nav_map).
+var nav_map := RID()
+
+
+## The lands' lane meshes (named -navmesh in their art, docs/import-format.md)
+## join this world's own navigation map rather than the shared default one.
+## Two worlds alive at once, as when one test's world is still being freed as
+## the next one loads, would otherwise lay the same lanes over each other in
+## one map, which the engine reports as overlapping edges.
+func _enter_tree() -> void:
+	if not nav_map.is_valid():
+		nav_map = NavigationServer3D.map_create()
+		var shared := get_world_3d().navigation_map
+		NavigationServer3D.map_set_cell_size(nav_map, NavigationServer3D.map_get_cell_size(shared))
+		NavigationServer3D.map_set_cell_height(nav_map, NavigationServer3D.map_get_cell_height(shared))
+		NavigationServer3D.map_set_up(nav_map, NavigationServer3D.map_get_up(shared))
+		NavigationServer3D.map_set_edge_connection_margin(nav_map,
+			NavigationServer3D.map_get_edge_connection_margin(shared))
+		NavigationServer3D.map_set_link_connection_radius(nav_map,
+			NavigationServer3D.map_get_link_connection_radius(shared))
+		NavigationServer3D.map_set_active(nav_map, true)
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+	_keep_own_nav_map(self)
+
+
+func _exit_tree() -> void:
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and nav_map.is_valid():
+		NavigationServer3D.free_rid(nav_map)
+		nav_map = RID()
+
+
+## Puts every navigation region at or under node on this world's own map.
+func _keep_own_nav_map(node: Node) -> void:
+	if node is NavigationRegion3D:
+		(node as NavigationRegion3D).set_navigation_map(nav_map)
+	for child in node.get_children():
+		_keep_own_nav_map(child)
+
+
+## A node joined the tree: a navigation region of this world's goes on its map.
+func _on_node_added(node: Node) -> void:
+	if node is NavigationRegion3D and is_ancestor_of(node):
+		(node as NavigationRegion3D).set_navigation_map(nav_map)
+
+
 func _ready() -> void:
 	XoriaBootLog.mark("world")
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
