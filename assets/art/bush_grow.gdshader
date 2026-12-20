@@ -20,6 +20,8 @@ float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void vertex() {
 	// glTF keeps v flipped: north is 1 - v here (standing_stones_land.py writes the foot's north).
 	vec3 foot = vec3(UV2.x, COLOR.a, -(1.0 - UV2.y));

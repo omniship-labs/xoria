@@ -22,6 +22,8 @@ instance uniform float pulse = 0.0;
 // own copy of the material instead (world.gd).
 uniform float fade = 0.0;
 
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void fragment() {
 	if (fade > 0.0 && !IN_SHADOW_PASS) {
 		ivec2 cell = ivec2(FRAGCOORD.xy) % 4;

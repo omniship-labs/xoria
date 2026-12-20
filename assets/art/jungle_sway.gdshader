@@ -24,6 +24,8 @@ uniform float flutter = 0.0; // extra shiver for needle cards
 uniform float fade = 0.0;
 global uniform vec4 xoria_mark_push;
 
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
