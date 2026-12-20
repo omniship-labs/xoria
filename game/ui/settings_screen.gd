@@ -7,6 +7,7 @@ extends Control
 ## toggles (issue #9), the same switches as on New game.
 ## Mirrow: how many of your games it has learned from, and Forget (issue #43).
 ## Scoreboard: wins, losses and draws per opponent, and Reset (issue #150).
+## About: opens the About screen (version, licence, privacy, credits).
 ## Every change saves at once.
 ##
 ## On a phone in portrait (decision, 17 Dec) the page is a short list of the
@@ -20,11 +21,14 @@ signal how_to_play_pressed
 signal forget_pressed
 ## The person confirmed Reset: clear the scoreboard.
 signal reset_scoreboard_pressed
+## Show the About screen.
+signal about_pressed
 
 const FORGET := "Forget"
 const FORGET_SURE := "Tap again to forget"
 const RESET := "Reset"
 const RESET_SURE := "Tap again to reset"
+const ABOUT := "About"
 
 var settings: XoriaSettings
 
@@ -49,6 +53,7 @@ var forget_button: Button
 ## One row per opponent, rebuilt by show_scoreboard().
 var score_rows: VBoxContainer
 var reset_button: Button
+var about_button: Button
 
 var _margin: MarginContainer
 var _grid: GridContainer
@@ -68,6 +73,7 @@ const SECTION_LINES := {
 	"Rules for new games": "How to play and the rule switches",
 	"Mirrow": "What it has learned from you",
 	"Scoreboard": "Wins, losses and draws",
+	"About": "Version, licence, privacy and credits",
 }
 ## The list of sections on a phone, and its rows by section name.
 var section_list: Control
@@ -140,6 +146,7 @@ func _init() -> void:
 	_build_rules()
 	_build_mirrow()
 	_build_scoreboard()
+	_build_about()
 	_build_section_list()
 	_portrait = true
 	set_portrait(false)
@@ -211,7 +218,11 @@ func _build_section_list() -> void:
 		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(arrow)
-		b.pressed.connect(func() -> void: open(heading))
+		# About is a screen of its own: its row opens it straight away.
+		if heading == ABOUT:
+			b.pressed.connect(func() -> void: about_pressed.emit())
+		else:
+			b.pressed.connect(func() -> void: open(heading))
 		col.add_child(b)
 		section_buttons[heading] = b
 
@@ -571,6 +582,30 @@ func _score_row(who: String, sub: String, score: String) -> void:
 		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		s.autowrap_mode = TextServer.AUTOWRAP_OFF
 		row.add_child(s)
+
+
+## About: the version on one line, and Show to open the About screen.
+func _build_about() -> void:
+	var rows := card(_right, ABOUT)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 4)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_child(row)
+	rows.add_child(pad)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 3)
+	words.add_child(XoriaUI.label("Xoria", 16, XoriaPalette.CREAM, 600))
+	words.add_child(XoriaUI.label(XoriaAboutScreen.version_text() + " · licence, privacy and credits", 14,
+		XoriaPalette.MUTED))
+	row.add_child(words)
+	about_button = XoriaUI.button("Show", true, false, 44)
+	about_button.accessibility_name = "Show About"
+	about_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	about_button.pressed.connect(func() -> void: about_pressed.emit())
+	row.add_child(about_button)
 
 
 func _on_reset() -> void:

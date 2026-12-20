@@ -192,17 +192,31 @@ for (const [caller, channel] of [['nightly.yml', 'nightly'], ['release.yml', 'st
 test('the Mac upload runs only with every signing secret, and always cleans up', () => {
   const mac = job(read('.github/workflows/testflight.yml'), 'mac');
   for (const secret of ['APPLE_TEAM_ID', 'APPSTORE_API_KEY_ID', 'APPSTORE_API_ISSUER_ID', 'APPSTORE_API_KEY_P8',
-    'MACOS_CERTS_P12', 'MACOS_CERTS_PASSWORD', 'MACOS_PROVISION_PROFILE']) {
+    'APPLE_APP_STORE_CERTIFICATE', 'APPLE_APP_STORE_CERTIFICATE_PASSWORD']) {
     assert.ok(mac.includes(`secrets.${secret}`), secret);
   }
+  assert.ok(!/secrets\.[A-Z_]*PROFILE/.test(mac), 'the profile comes from the API, not a secret');
+  assert.ok(mac.includes('fastlane run get_provisioning_profile'), 'fastlane fetches the profile');
+  assert.ok(mac.includes('platform:macos'));
   const steps = mac.split('\n      - ');
-  const gated = steps.filter((s) => /security import|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
-  assert.equal(gated.length, 4);
+  const gated = steps.filter((s) => /security import|get_provisioning_profile|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
+  assert.equal(gated.length, 5);
   for (const step of gated) {
     assert.ok(step.includes("if: steps.secrets.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
   }
-  assert.ok(mac.includes('tools/ci/macos_app_store.sh check'), 'checks the app even without secrets');
+  assert.ok(mac.includes('tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"'), 'checks the app even without secrets');
   assert.ok(mac.includes('altool --validate-app'), 'validates before uploading');
   const cleanup = steps.find((s) => s.includes('if: always()'));
-  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_'));
+  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_') && cleanup.includes('asc_api_key.json'));
+});
+
+test('the Mac job names the app only in its env, so another app can reuse it', () => {
+  const mac = job(read('.github/workflows/testflight.yml'), 'mac');
+  const [head, ...rest] = mac.split('\n    steps:\n');
+  assert.ok(head.includes('BUNDLE_ID: dev.omniship.xoria') && head.includes('APP_NAME: Xoria'));
+  const steps = rest.join('');
+  assert.ok(!steps.includes('dev.omniship.xoria'), 'no bundle ID in the steps');
+  assert.ok(!/\bXoria\b/.test(steps), 'no app name in the steps');
+  const script = read('tools/ci/macos_app_store.sh').split('\n').filter((l) => !l.startsWith('#')).join('\n');
+  assert.ok(!script.includes('xoria') && !script.includes('Xoria'), 'the signing script names no app');
 });

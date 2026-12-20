@@ -36,10 +36,11 @@
 # ad-hoc signed here; testflight.yml signs it for the App Store on a Mac and
 # uploads it to TestFlight.
 #
-# Signing: none yet. macOS builds are ad-hoc signed (Gatekeeper asks on first
-# open), Windows builds are unsigned (SmartScreen asks). When an Apple
-# Developer ID or Windows signing account exists, add its secrets to the
-# `release` and `nightly` environments and wire the signing step here.
+# Signing: macOS builds leave here ad-hoc signed; nightly.yml and release.yml
+# then sign the Releases zip with Developer ID and notarize it
+# (mac-notarize.yml) when its secrets are set (docs/signing.md). Windows
+# builds are unsigned (SmartScreen asks); when a Windows signing account
+# exists, add its secrets and wire the signing step here.
 name: Build Xoria (reusable)
 
 on:
@@ -289,6 +290,16 @@ jobs:
             "$PROJECT_DIR/export_presets.cfg"
           echo "Phone builds: version $SHORT, build number $CODE" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Stamp the build number for About
+        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        run: |
+          # About shows "0.1.0 (506885)": the store version and the build
+          # number the step above gave the phone builds, read back so every
+          # export in this run shows the same pair.
+          CODE=$(grep -m1 '^version/code=' "$PROJECT_DIR/export_presets.cfg" | cut -d= -f2)
+          SHORT=$(grep -m1 '^application/short_version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
+          python3 tools/ci/stamp_version.py --build "$CODE" "$SHORT" "$PROJECT_DIR/project.godot"
+
       - name: Set the iOS team
         if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
         env:
@@ -360,7 +371,7 @@ jobs:
       - name: Signing
         if: steps.presets.outputs.found == 'true'
         run: |
-          echo "::notice::Unsigned build: macOS is ad-hoc signed and Windows is unsigned. See the header of build-xoria.yml."
+          echo "::notice::macOS is ad-hoc signed here (nightly and stable sign and notarize it afterwards when the Developer ID secrets are set) and Windows is unsigned. See the header of build-xoria.yml."
           if [ -n "${{ steps.android.outputs.kind }}" ]; then
             echo "::notice::Android APK signed with a ${{ steps.android.outputs.kind }}."
           fi

@@ -103,6 +103,7 @@ func _ready() -> void:
 	screens.settings.how_to_play_pressed.connect(func() -> void: screens.show_rules(screens.settings))
 	screens.settings.forget_pressed.connect(computer.forget_mirrow)
 	screens.settings.reset_scoreboard_pressed.connect(func() -> void: scoreboard.reset())
+	screens.about.link_pressed.connect(open_link)
 	screens.first_open.chosen.connect(func(n: String) -> void:
 		settings.set_value("player_name", n)
 		show_title())
@@ -235,6 +236,15 @@ func apply_theme() -> void:
 ## The sky now, or the fixed sky a test or screenshot asks for.
 func sky_now() -> XoriaSkyClock:
 	return fixed_sky if fixed_sky else XoriaSkyClock.now()
+
+
+## Opens a link from About in the browser. Tests and screenshots set
+## link_opener to keep the browser shut.
+var link_opener := func(url: String) -> void: OS.shell_open(url)
+
+
+func open_link(url: String) -> void:
+	link_opener.call(url)
 
 
 func open_settings(return_to: Control) -> void:
