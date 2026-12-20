@@ -15,6 +15,14 @@ Exits 1 with one line per problem when the app would be refused:
 - The ad-hoc signature carries the App Sandbox, network client and server
   (online and nearby play, serving the web build to a friend) and nothing a
   store build must not have (debugging).
+- The Game Center add-on's Mac library (GameCenterKit, fetched by
+  tools/ci/fetch_game_center.sh) is in Contents/Frameworks and universal.
+
+The entitlements written out leave out library validation: Godot adds that
+exception to its ad-hoc signature so the unsigned library loads, but the App
+Store signature signs the library with the same team as the app, so it isn't
+needed there. macos_app_store.sh adds Game Center and the app and team
+identifiers.
 """
 
 import plistlib
@@ -29,6 +37,10 @@ REQUIRED_ENTITLEMENTS = (
     "com.apple.security.network.server",
 )
 FORBIDDEN_ENTITLEMENTS = ("com.apple.security.get-task-allow",)
+# Only for Godot's ad-hoc signature (see the top of this file).
+AD_HOC_ONLY_ENTITLEMENTS = ("com.apple.security.cs.disable-library-validation",)
+# The release library of the Game Center add-on, as Godot copies it.
+GAME_CENTER_LIBRARY = "libgamecenter.macos.template_release.universal.dylib"
 
 FAT_MAGIC = 0xCAFEBABE
 CPU_ARM64 = 0x0100000C
@@ -126,6 +138,14 @@ def check(folder: Path):
         for key in FORBIDDEN_ENTITLEMENTS:
             if key in entitlements:
                 problems.append(f"Entitlement {key} must not be in a store build")
+        entitlements = {k: v for k, v in entitlements.items() if k not in AD_HOC_ONLY_ENTITLEMENTS}
+
+    library = app / "Contents" / "Frameworks" / GAME_CENTER_LIBRARY
+    if not library.is_file():
+        problems.append(f"No Game Center library at Contents/Frameworks/{GAME_CENTER_LIBRARY} "
+                        "(tools/ci/fetch_game_center.sh runs before this export)")
+    elif not {CPU_ARM64, CPU_X86_64} <= fat_cpus(library.read_bytes()):
+        problems.append("The Game Center library is not universal (Apple silicon and Intel)")
     return problems, entitlements
 
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Puts the GameCenterKit add-on (MIT, https://github.com/keremvatandas/godot-ios-gamecenter)
-# into the project before the iPhone export, and turns its editor plug-in on.
+# into the project before the iPhone and Mac App Store exports, and turns its
+# editor plug-in on. The iPhone export links its iOS library; the Mac export
+# copies its universal Mac library into the app's Contents/Frameworks.
 # The release is pinned by tag and SHA-256, so a changed or swapped download
 # fails the build instead of shipping. Run from the project folder.
 #
@@ -31,6 +33,7 @@ fi
 unzip -q -o "$archive" -d .
 test -f addons/gamecenter/plugin.cfg || { echo "::error::The add-on has no addons/gamecenter/plugin.cfg"; exit 1; }
 test -d addons/gamecenter/bin/libgamecenter.ios.xcframework || { echo "::error::The add-on has no iOS library"; exit 1; }
+test -f addons/gamecenter/bin/libgamecenter.macos.template_release.universal.dylib || { echo "::error::The add-on has no Mac library"; exit 1; }
 
 python3 - <<'PY'
 import re

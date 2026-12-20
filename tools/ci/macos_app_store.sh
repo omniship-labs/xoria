@@ -8,12 +8,12 @@
 #   macos_app_store.sh sign <folder> <profile> <team id> <keychain> <out.pkg>
 #       Renames the bundle Xoria.app, embeds the provisioning profile, signs
 #       the app with the Apple Distribution identity in <keychain> (keeping the
-#       entitlements Godot gave it, plus the app and team identifiers a
-#       TestFlight build needs) and builds <out.pkg> signed with the Mac
-#       Installer Distribution identity.
+#       entitlements Godot gave it, plus Game Center and the app and team
+#       identifiers a TestFlight build needs) and builds <out.pkg> signed with
+#       the Mac Installer Distribution identity.
 #
 # The profile must be a Mac App Store Connect profile for dev.omniship.xoria
-# from the same team; the script stops if it isn't.
+# from the same team, with Game Center; the script stops if it isn't.
 set -euo pipefail
 
 BUNDLE_ID="dev.omniship.xoria"
@@ -56,10 +56,17 @@ case "$cmd" in
     if /usr/libexec/PlistBuddy -c "Print :ProvisionedDevices" "$work/profile.plist" > /dev/null 2>&1; then
       die "The provisioning profile lists devices: it is a development profile, not Mac App Store Connect"
     fi
+    # Game Center (the GameCenterKit library in Contents/Frameworks) only
+    # signs in when the profile allows it.
+    gc="$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.game-center" "$work/profile.plist" 2>/dev/null || true)"
+    [ "$gc" = "true" ] \
+      || die "The provisioning profile has no Game Center: turn it on for the App ID $BUNDLE_ID and download the profile again"
     cp "$profile" "$app/Contents/embedded.provisionprofile"
 
-    # TestFlight needs the app and team identifiers in the signature too.
+    # TestFlight needs the app and team identifiers in the signature too, and
+    # Game Center its own entitlement.
     ent="$work/entitlements.plist"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.developer.game-center bool true" "$ent"
     /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $team.$BUNDLE_ID" "$ent"
     /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $team" "$ent"
 

@@ -44,7 +44,7 @@ By opening a pull request you agree that your contribution is under the AGPL-3.0
 | --- | --- | --- | --- |
 | Godot Engine (not vendored, used to build) | | MIT | https://godotengine.org |
 | GUT, Godot Unit Test | `addons/gut/` | MIT | https://github.com/bitwes/Gut |
-| GameCenterKit 1.0.1 (not vendored: fetched by CI for the iPhone build, pinned by checksum) | `addons/gamecenter/` in the iPhone export only | MIT (statically links godot-cpp, MIT) | https://github.com/keremvatandas/godot-ios-gamecenter |
+| GameCenterKit 1.0.1 (not vendored: fetched by CI for the iPhone and Mac App Store builds, pinned by checksum) | `addons/gamecenter/` in the iPhone export and the Mac App Store app only | MIT (statically links godot-cpp, MIT) | https://github.com/keremvatandas/godot-ios-gamecenter |
 
 ## Fonts
 

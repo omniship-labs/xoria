@@ -2,16 +2,19 @@ class_name XoriaGameCenter
 extends RefCounted
 ## Game Center (Technical design, Online play, Game Center). Wraps the
 ## GameCenterKit add-on's `GameCenterKit` singleton when a build has it
-## (iPhone and iPad builds, and the Mac editor) and does nothing everywhere
-## else, so the rest of the game asks this one class and never checks the
-## platform.
+## (iPhone and iPad builds, the Mac App Store build and the Mac editor) and
+## does nothing everywhere else, so the rest of the game asks this one class
+## and never checks the platform.
 ##
 ## Sign-in is quiet: start() asks Game Center for the player already signed in
 ## on the device; Apple shows its own sheet only when nobody is. A player who
 ## says no is never asked again in the same run.
 ##
 ## GameCenterKit covers sign-in, scores and achievements and Apple's own
-## panels. It has no invites or friends, so friends play over the relay.
+## panels. It has no invites or friends, so friends play over the relay. On
+## the Mac it has no leaderboard or achievements panel (show_leaderboard and
+## show_achievements end in panel_failed); the corner badge works on both, and
+## it is the only way in the game uses.
 
 ## Game Center knows who is playing. name is the player's Game Center name.
 signal signed_in(name: String)

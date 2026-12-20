@@ -87,6 +87,8 @@ const GOOD_ENTITLEMENTS = [
   'com.apple.security.files.pictures.read-write',
 ];
 
+const GAME_CENTER_LIBRARY = 'libgamecenter.macos.template_release.universal.dylib';
+
 function bundle({
   version = '503000',
   bundleId = 'dev.omniship.xoria',
@@ -94,6 +96,7 @@ function bundle({
   cpus = [ARM64, X86_64],
   entitlements = GOOD_ENTITLEMENTS,
   icon = ['ic10', 'ic09'],
+  gameCenterCpus = [ARM64, X86_64],
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'mac-'));
   const contents = join(dir, 'Xoria- Ultimate Tic Tac Toe.app', 'Contents');
@@ -112,6 +115,10 @@ ${net}
 </dict></plist>`);
   writeFileSync(join(contents, 'MacOS', 'Xoria- Ultimate Tic Tac Toe'), program(cpus, entitlements));
   writeFileSync(join(contents, 'Resources', 'icon.icns'), icns(icon));
+  if (gameCenterCpus) {
+    mkdirSync(join(contents, 'Frameworks'));
+    writeFileSync(join(contents, 'Frameworks', GAME_CENTER_LIBRARY), program(gameCenterCpus, null));
+  }
   return dir;
 }
 
@@ -142,6 +149,8 @@ for (const [what, options, message] of [
   ['no network server', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('network.server')) }, 'network.server'],
   ['debugging left on', { entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.get-task-allow'] }, 'get-task-allow'],
   ['no signature', { entitlements: null }, 'no entitlements'],
+  ['no Game Center library', { gameCenterCpus: null }, 'No Game Center library'],
+  ['an Apple silicon only Game Center library', { gameCenterCpus: [ARM64] }, 'Game Center library is not universal'],
 ]) {
   test(`the check refuses ${what}`, () => {
     const result = check(bundle(options));
@@ -149,6 +158,74 @@ for (const [what, options, message] of [
     assert.ok(result.out.includes(message), result.out);
   });
 }
+
+test("library validation, only for Godot's ad-hoc signature, stays out of the store signature", () => {
+  const dir = bundle({ entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.cs.disable-library-validation'] });
+  const out = join(dir, 'entitlements.plist');
+  const result = check(dir, '--entitlements', out);
+  assert.equal(result.code, 0, result.out);
+  const written = readFileSync(out, 'utf8');
+  assert.ok(!written.includes('disable-library-validation'), written);
+  assert.ok(written.includes('com.apple.security.app-sandbox'));
+});
+
+test('the Mac App Store app is exported with the Game Center add-on, the other desktop builds without', () => {
+  const exp = job(read('.github/workflows/build-xoria.yml'), 'export');
+  const fetch = exp.indexOf('bash tools/ci/fetch_game_center.sh');
+  const store = exp.indexOf('export_one "macOS App Store"');
+  assert.notEqual(fetch, -1);
+  assert.ok(fetch < store, 'the add-on is in the project before the Mac App Store export');
+  for (const other of ['export_one macOS build/macos/', 'export_one Windows', 'export_one Linux', 'export_one Android']) {
+    const at = exp.indexOf(other);
+    assert.notEqual(at, -1, other);
+    assert.ok(at < fetch, `${other} comes before the add-on goes in`);
+  }
+  assert.ok(store < exp.indexOf('--export-release iOS'), 'still before the iPhone export');
+});
+
+test('the Mac signature asks for Game Center, and only with a profile that allows it', () => {
+  const sign = read('tools/ci/macos_app_store.sh');
+  assert.ok(sign.includes('Add :com.apple.developer.game-center bool true'));
+  const profileCheck = sign.indexOf('Print :Entitlements:com.apple.developer.game-center');
+  assert.notEqual(profileCheck, -1);
+  assert.ok(profileCheck < sign.indexOf('embedded.provisionprofile"'), 'checked before the profile goes in');
+  assert.ok(sign.indexOf('Add :com.apple.developer.game-center') < sign.indexOf('--entitlements "$ent" "$app"'));
+});
+
+function addOnZip(withMac) {
+  const dir = mkdtempSync(join(tmpdir(), 'gck-'));
+  const bin = join(dir, 'addons', 'gamecenter', 'bin');
+  mkdirSync(join(bin, 'libgamecenter.ios.xcframework'), { recursive: true });
+  writeFileSync(join(bin, 'libgamecenter.ios.xcframework', 'Info.plist'), 'x');
+  writeFileSync(join(dir, 'addons', 'gamecenter', 'plugin.cfg'), '[plugin]\n');
+  if (withMac) writeFileSync(join(bin, GAME_CENTER_LIBRARY), 'x');
+  execFileSync('zip', ['-q', '-r', 'addon.zip', 'addons'], { cwd: dir });
+  return join(dir, 'addon.zip');
+}
+
+function fetchAddOn(zip) {
+  const project = mkdtempSync(join(tmpdir(), 'proj-'));
+  writeFileSync(join(project, 'project.godot'), '[editor_plugins]\n\nenabled=PackedStringArray()\n');
+  const sha = execFileSync('sha256sum', [zip], { encoding: 'utf8' }).split(' ')[0];
+  try {
+    const out = execFileSync('bash', [join(root, 'tools/ci/fetch_game_center.sh')], {
+      cwd: project, encoding: 'utf8', stdio: 'pipe',
+      env: { ...process.env, ARCHIVE: zip, EXPECTED_SHA256: sha },
+    });
+    return { code: 0, out, project };
+  } catch (err) {
+    return { code: err.status, out: `${err.stdout}${err.stderr}`, project };
+  }
+}
+
+test('the add-on fetch insists on the Mac library as well as the iPhone one', () => {
+  const good = fetchAddOn(addOnZip(true));
+  assert.equal(good.code, 0, good.out);
+  assert.ok(readFileSync(join(good.project, 'project.godot'), 'utf8').includes('res://addons/gamecenter/plugin.cfg'));
+  const bad = fetchAddOn(addOnZip(false));
+  assert.equal(bad.code, 1, bad.out);
+  assert.ok(bad.out.includes('no Mac library'), bad.out);
+});
 
 test('the macOS App Store preset is sandboxed with only what the game uses', () => {
   const { opts } = preset('macOS App Store');

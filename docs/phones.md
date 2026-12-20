@@ -48,7 +48,7 @@ Set up once, by the Apple Developer account holder:
 1. In App Store Connect, open the Xoria app and add the macOS platform to it. It keeps the bundle ID `dev.omniship.xoria`, so one purchase covers iPhone, iPad and Mac (universal purchase) and both builds sit under one app.
 2. On developer.apple.com, Certificates, make a **Mac Installer Distribution** certificate, and an **Apple Distribution** certificate if there isn't one whose private key is on your Mac (the one Xcode's automatic signing uses for the iPhone builds lives in Apple's cloud and can't be exported). Each asks for a certificate signing request: Keychain Access, Certificate Assistant, Request a Certificate From a Certificate Authority, saved to disk. Download both certificates and double-click them to add them to the keychain.
 3. In Keychain Access, under My Certificates, select both ("Apple Distribution: ..." and "3rd Party Mac Developer Installer: ...") and export them together as one `.p12` file with a password.
-4. Under Profiles, make a **Mac App Store Connect** profile for the App ID `dev.omniship.xoria` with that Apple Distribution certificate, and download it.
+4. Under Profiles, make a **Mac App Store Connect** profile for the App ID `dev.omniship.xoria` with that Apple Distribution certificate, and download it. Its capabilities must list Game Center (on for the App ID already, for the iPhone build); the signing step stops if they don't.
 5. In the GitHub repository, Settings, Environments, open `nightly` (and `release`) and add:
 
 | Secret | Value |
@@ -61,7 +61,7 @@ Set up once, by the Apple Developer account holder:
 
 The profile runs out after a year: make a new one and replace `MACOS_PROVISION_PROFILE`.
 
-Not on the Mac yet: Game Center (the add-on the iPhone build uses is iPhone only) and nearby play over Bluetooth (the native code is iPhone only). Nearby play over Wi-Fi, the code join and online play work. How the Mac build plays is only known once someone has installed it from TestFlight.
+Not on the Mac yet: nearby play over Bluetooth (the native code is iPhone only). Game Center works on the Mac too (see Game Center below). Nearby play over Wi-Fi, the code join and online play work. How the Mac build plays is only known once someone has installed it from TestFlight.
 
 ## iPhone from Xcode
 
@@ -99,9 +99,11 @@ A Personal Team can't sign the Associated Domains capability, which lets invite 
 - Bluetooth (iPhone and iPad): the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
 - Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
 
-## Game Center (iPhone and iPad)
+## Game Center (iPhone, iPad and Mac)
 
-The iPhone build carries the GameCenterKit add-on (MIT), fetched by CI from its GitHub release v1.0.1 and checked against a pinned SHA-256 (`tools/ci/fetch_game_center.sh`), and the export preset turns on the Game Center entitlement. The game signs the player in quietly at launch; Apple shows its own sheet only if nobody is signed in on the device.
+The iPhone build and the Mac App Store build carry the GameCenterKit add-on (MIT), fetched by CI from its GitHub release v1.0.1 and checked against a pinned SHA-256 (`tools/ci/fetch_game_center.sh`). The iPhone export preset turns on the Game Center entitlement; for the Mac, `tools/ci/macos_app_store.sh` adds it when it signs the app. The game signs the player in quietly at launch; Apple shows its own sheet only if nobody is signed in on the device.
+
+The Mac shares the iPhone's achievements, leaderboards and challenges: they belong to the app, not to one platform. In App Store Connect, open the macOS version of Xoria and tick Game Center there too (the iPhone version has its own box). On the Mac the add-on has no leaderboard or achievements panel; the Game Center badge on the Achievements screen opens Apple's dashboard, as on the iPhone. The other desktop builds (the plain Mac download, Windows, Linux) have no Game Center.
 
 Before this does anything on a device, in App Store Connect enable Game Center for the app `dev.omniship.xoria` and create each leaderboard and achievement the game uses (their ids are case sensitive). The signing profile must include the Game Center capability. Test with a sandbox account on a real iPhone.
 
