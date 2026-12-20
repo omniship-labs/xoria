@@ -21,12 +21,10 @@ The names are shared across omniship-labs projects. The organization's public re
 
 | Secret | Value | Also used by |
 | --- | --- | --- |
-| `APPLE_DEVELOPER_ID_CERTIFICATE` | Base64 of a `.p12` holding the Developer ID Application certificate and its private key: `base64 -i developer-id.p12 \| pbcopy` | |
-| `APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD` | The `.p12` password | |
+| `APPLE_CERTIFICATE` | Base64 of a `.p12` holding the Developer ID Application certificate and its private key: `base64 -i developer-id.p12 \| pbcopy` | eyeread.in |
+| `APPLE_CERTIFICATE_PASSWORD` | The `.p12` password | eyeread.in |
 | `APPLE_TEAM_ID` | The 10-character Team ID | TestFlight |
 | `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID`, `APPSTORE_API_KEY_P8` | The App Store Connect API key (docs/phones.md). Apple's notary service takes the same key, so no Apple ID or app-specific password is needed. | TestFlight |
-
-eyeread.in signs its Mac app with the same kind of certificate under the older names `APPLE_CERTIFICATE` and `APPLE_CERTIFICATE_PASSWORD`. `mac-notarize.yml` reads those when the new names are missing, so the two projects can move over at their own pace.
 
 When a secret with the same name is set at more than one level, GitHub uses the most specific one: an environment's beats the repository's, and the repository's beats the organization's.
 
@@ -34,8 +32,8 @@ When a secret with the same name is set at more than one level, GitHub uses the 
 
 By the Apple Developer account holder, on a Mac:
 
-1. Find the Developer ID Application certificate's `.p12`. If eyeread.in's `APPLE_CERTIFICATE` came from a `.p12` you still have, use that. Otherwise open Keychain Access, My Certificates, select "Developer ID Application: ..." (with its private key) and export it as a `.p12` with a password. Only if neither exists, make a new **Developer ID Application** certificate on developer.apple.com, Certificates (it asks for a certificate signing request from Keychain Access, Certificate Assistant), install it and export it the same way.
-2. In GitHub, the omniship-labs organization, Settings, Secrets and variables, Actions, add `APPLE_DEVELOPER_ID_CERTIFICATE` and `APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD`, with access for the repositories that ship Mac downloads (or all public ones).
+1. If eyeread.in's `APPLE_CERTIFICATE` and `APPLE_CERTIFICATE_PASSWORD` are already organization secrets that public repositories can read, there is nothing to add. If they sit in eyeread.in's own settings instead, GitHub won't show their values, so find the `.p12` they came from (or, in Keychain Access, My Certificates, export "Developer ID Application: ..." with its private key as a `.p12` with a password).
+2. In GitHub, the omniship-labs organization, Settings, Secrets and variables, Actions, add `APPLE_CERTIFICATE` (the `.p12` as base64) and `APPLE_CERTIFICATE_PASSWORD`, with access for the repositories that ship Mac downloads (or all public ones). eyeread.in can then drop its own copies or keep them, since a repository's or environment's copy wins over the organization's.
 3. Optional, so every project shares one copy: add `APPLE_TEAM_ID` and the three `APPSTORE_API_*` secrets at the organization level too. Xoria's copies in its `nightly` and `release` environments keep working either way, since they win over the organization's.
 4. Run the nightly by hand (Actions, Release nightly, Run workflow). The Notarize job's summary says when the zip was signed, and the release notes say it opens like any other app.
 

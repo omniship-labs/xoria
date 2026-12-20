@@ -6,19 +6,17 @@
 # release.yml (environment release) call it after build-xoria.yml, and their
 # publish job swaps in the signed zip when `signed` is true.
 #
-# Secret names are shared across omniship-labs projects, so they can live once
-# at the organization level (docs/signing.md says where each comes from):
-#   APPLE_DEVELOPER_ID_CERTIFICATE           base64 of a .p12 holding the
-#                                            Developer ID Application
-#                                            certificate and its private key
-#   APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD  the .p12's password
-#   APPLE_TEAM_ID                            10-character Apple team ID
+# Secret names are shared across omniship-labs projects (eyeread.in signs its
+# Mac app with the same certificate secrets), so they can live once at the
+# organization level (docs/signing.md says where each comes from):
+#   APPLE_CERTIFICATE           base64 of a .p12 holding the Developer ID
+#                               Application certificate and its private key
+#   APPLE_CERTIFICATE_PASSWORD  the .p12's password
+#   APPLE_TEAM_ID               10-character Apple team ID
 #   APPSTORE_API_KEY_ID, APPSTORE_API_ISSUER_ID, APPSTORE_API_KEY_P8
-#                                            the App Store Connect API key the
-#                                            TestFlight uploads use, which the
-#                                            notary service accepts too
-# eyeread.in's older names for the same certificate, APPLE_CERTIFICATE and
-# APPLE_CERTIFICATE_PASSWORD, are read when the new ones are missing.
+#                               the App Store Connect API key the TestFlight
+#                               uploads use, which the notary service accepts
+#                               too
 #
 # Without them the job says so and does nothing, and the Releases page keeps
 # the unsigned zip. A refused or timed-out notarization fails this job, and
@@ -52,8 +50,8 @@ jobs:
     outputs:
       signed: ${{ steps.done.outputs.signed }}
     env:
-      CERT_P12: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE || secrets.APPLE_CERTIFICATE }}
-      CERT_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD || secrets.APPLE_CERTIFICATE_PASSWORD }}
+      CERT_P12: ${{ secrets.APPLE_CERTIFICATE }}
+      CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
     steps:
       - name: Check for the Developer ID and notarization secrets
         id: secrets

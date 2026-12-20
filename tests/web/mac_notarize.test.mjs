@@ -102,15 +102,14 @@ test('the signature is what notarization asks for, and the ticket is stapled', (
   assert.ok(!/xoria/i.test(read('tools/ci/developer_id_entitlements.py')));
 });
 
-const SECRETS = ['APPLE_DEVELOPER_ID_CERTIFICATE', 'APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD', 'APPLE_TEAM_ID',
+const SECRETS = ['APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD', 'APPLE_TEAM_ID',
   'APPSTORE_API_KEY_ID', 'APPSTORE_API_ISSUER_ID', 'APPSTORE_API_KEY_P8'];
 
 test('mac-notarize signs only with every secret, and always cleans up', () => {
   const body = job(read('.github/workflows/mac-notarize.yml'), 'notarize');
   for (const secret of SECRETS) assert.ok(body.includes(`secrets.${secret}`), secret);
-  // eyeread.in's older names for the same certificate still work.
-  assert.ok(body.includes('secrets.APPLE_DEVELOPER_ID_CERTIFICATE || secrets.APPLE_CERTIFICATE }}'));
-  assert.ok(body.includes('secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD || secrets.APPLE_CERTIFICATE_PASSWORD }}'));
+  // The same certificate secrets eyeread.in already has: no second copy.
+  assert.ok(!body.includes('DEVELOPER_ID_CERTIFICATE'));
   assert.ok(body.includes('environment: ${{ inputs.environment }}'));
   const steps = body.split('\n      - ').slice(1);
   const check = steps.find((s) => s.includes('id: secrets'));
@@ -127,7 +126,7 @@ test('mac-notarize signs only with every secret, and always cleans up', () => {
 
 test('docs/signing.md names every secret the workflow reads', () => {
   const doc = read('docs/signing.md');
-  for (const secret of [...SECRETS, 'APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD']) {
+  for (const secret of SECRETS) {
     assert.ok(doc.includes(`\`${secret}\``) || doc.includes(secret), secret);
   }
 });
