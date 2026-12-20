@@ -77,6 +77,13 @@ func remove(game_id: String) -> void:
 		save()
 
 
+## When the game was last played or saved (unix time), or 0 if unknown.
+func last_played(game_id: String) -> float:
+	if not _games.has(game_id):
+		return 0.0
+	return float(_games[game_id].get("updated", 0.0))
+
+
 func has(game_id: String) -> bool:
 	return _games.has(game_id)
 
