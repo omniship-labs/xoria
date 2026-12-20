@@ -35,7 +35,7 @@ Answer these from what the game does today. If the game starts sending something
 
 | Section | Answer |
 | --- | --- |
-| Privacy policy | https://xoria.omniship.dev/about/privacy/ (it must cover online play through the relay before the first submission) |
+| Privacy policy | https://xoria.omniship.dev/about/privacy/ |
 | Ads | No ads |
 | App access | All of it works without signing in |
 | Target audience | The account holder's choice. Including children under 13 brings in Google's Families policy and its extra rules |
