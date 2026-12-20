@@ -28,6 +28,9 @@ const CLOSE_BUSY := 4029
 signal code_failed(code: String)
 ## Too many new codes from this address for now: try again in a little while.
 signal busy
+## The relay's answer to Remind (server/relay/src/remind.ts): reason is
+## "sent", "online", "no_push", "too_soon", "no_friend", "off" or "failed".
+signal reminded(friend_id: String, reason: String)
 
 
 ## One game code and the friend in it.
@@ -64,6 +67,12 @@ var rooms := {}
 
 var _invite_code := ""
 var _rng := RandomNumberGenerator.new()
+## This device's push address from Apple (Technical design, Online play,
+## Reminders): every code gets it, so a friend's Remind or move can reach
+## this player while they are away. "" while notifications are off.
+var push_token := ""
+## The address came from a development build (Apple's sandbox).
+var push_sandbox := false
 
 
 func _init(p_save_path: String = "user://online_rooms.json") -> void:
@@ -181,6 +190,40 @@ func room_of(friend_id: String) -> Room:
 	return null
 
 
+## Gives every code this device's push address, or takes it away ("").
+func set_push(token: String, sandbox: bool) -> void:
+	if token == push_token and sandbox == push_sandbox:
+		return
+	push_token = token
+	push_sandbox = sandbox
+	for room: Room in rooms.values():
+		if _is_open(room):
+			_send_push(room)
+
+
+## Asks the relay to remind a friend who is away (a notification on their
+## phone). The answer comes as reminded. False when there's no open link to
+## the friend's code.
+func remind(friend_id: String) -> bool:
+	return _control(friend_id, {"t": "_remind"})
+
+
+## Asks the relay to tell a friend who is away that it's their turn.
+func ping_turn(friend_id: String) -> bool:
+	return _control(friend_id, {"t": "_turn"})
+
+
+func _control(friend_id: String, msg: Dictionary) -> bool:
+	var room := room_of(friend_id)
+	if room == null or not _is_open(room):
+		return false
+	return room.socket.send_text(JSON.stringify(msg)) == OK
+
+
+func _send_push(room: Room) -> void:
+	room.socket.send_text(JSON.stringify({"t": "_push", "token": push_token, "sandbox": push_sandbox}))
+
+
 ## Leaves a code for good (its game is over or deleted).
 func forget(code: String) -> void:
 	var room: Room = rooms.get(code)
@@ -289,6 +332,12 @@ func _on_packet(room: Room, bytes: PackedByteArray) -> void:
 					if typeof(p) == TYPE_DICTIONARY and M._is_id(p.get("id")):
 						_set_friend(room, p["id"], str(p.get("name", "")))
 			_hello(room)
+			if not push_token.is_empty():
+				_send_push(room)
+			return
+		"_reminded":
+			if not room.friend_id.is_empty():
+				reminded.emit(room.friend_id, str(msg.get("reason", "failed")))
 			return
 		"_peer":
 			if not M._is_id(msg.get("id")):
