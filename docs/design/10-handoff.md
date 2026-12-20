@@ -128,6 +128,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 20 Dec | Who starts shows for Online too (You, Your friend, or a coin toss). The choice goes with the invite: a friend who opens the code starts the game the way the sender chose |
 | 20 Dec | Invite sent shows only once the share sheet says the link was sent; closing the sheet without sending leaves the player where they were |
 | 20 Dec | The flat cloud sheet under the island is off |
+| 20 Dec | On Play online, a saved game with a friend who is away says when it was last played and has Remove; a reminder ping waits for push notifications. Ready to play's empty line says friends close by show up there, and to invite friends far away |
 
 ## Open questions
 

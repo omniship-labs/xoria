@@ -782,6 +782,9 @@ func _setup_nearby() -> void:
 		_set_visible_nearby(false)
 		screens.show_screen(screens.new_game))
 	scr.play_pressed.connect(ask_friend)
+	scr.remove_pressed.connect(func(game_id: String) -> void:
+		lobby.games.remove(game_id)
+		_refresh_nearby())
 	scr.continue_pressed.connect(func(game_id: String) -> void:
 		if lobby.continue_game(game_id):
 			var friend_id := lobby.games.friend_of(game_id)
