@@ -171,6 +171,11 @@ const SKY_STEP := 1.0
 ## Tests and screenshots set a moment of the sky here; null follows the clock.
 var fixed_sky: XoriaSkyClock
 var _sky_wait := 0.0
+## The whole-picture effects this run uses (XoriaPostEffects.settings_for).
+var effects := {}
+## Photo mode's depth of field while it is open, and where it focuses (metres).
+var _photo_dof: CameraAttributesPractical
+var _photo_focus := 0.0
 
 
 ## The computer thinks a little every frame and moves once the flight and the
@@ -192,6 +197,7 @@ func _process(delta: float) -> void:
 	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
 		explore_controls.active = false
 		Engine.time_scale = 1.0
+	_update_photo_focus()
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
 		or (session.is_nearby() and lobby.away))
 	if not in_game:
@@ -210,6 +216,9 @@ func apply_settings() -> void:
 	screens.toast.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
+	effects = XoriaPostEffects.settings_for(XoriaPostEffects.current_renderer(),
+		XoriaPhoneTier.is_phone(), settings.battery_saver, XoriaPostEffects.in_headset())
+	XoriaPostEffects.apply_to_world(world, effects)
 	XoriaAudioLevels.apply(settings)
 	screens.text_scale = settings.text_scale()
 	XoriaUI.apply_contrast(settings.high_contrast, screens)
@@ -490,6 +499,29 @@ func _a_frame_drawn() -> void:
 
 func is_photo_mode() -> bool:
 	return screens.current == screens.photo
+
+
+## Photo mode's depth of field, where the renderer has it: focuses where the
+## middle of the frame meets the ground, following the drone as it frames
+## the shot (each frame, since the world's time is paused), and goes when
+## photo mode does.
+func _update_photo_focus() -> void:
+	var cam := rig.camera
+	if not (is_photo_mode() and effects.get("photo_dof", false)):
+		if _photo_dof:
+			if cam.attributes == _photo_dof:
+				cam.attributes = null
+			_photo_dof = null
+		return
+	var xf := world.board.global_transform.affine_inverse() * cam.global_transform
+	var focus := XoriaPostEffects.focus_distance(xf.origin, -xf.basis.z, world.terrain.height_at)
+	if _photo_dof == null:
+		_photo_focus = focus
+		_photo_dof = XoriaPostEffects.photo_attributes(focus)
+		cam.attributes = _photo_dof
+		return
+	_photo_focus = lerpf(_photo_focus, focus, XoriaPostEffects.FOCUS_EASE)
+	XoriaPostEffects.set_focus(_photo_dof, _photo_focus)
 
 
 ## Takes the shot: hides every button and line for one frame, saves what the
