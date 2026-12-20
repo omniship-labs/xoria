@@ -119,7 +119,7 @@ jobs:
   # slowest shard, not the whole suite, sets how long the tests take. The slow
   # AI ladder test always runs here, as it does on main.
   gut:
-    name: gut (shard ${{ matrix.shard }})
+    name: GUT tests (shard ${{ matrix.shard }})
     if: inputs.run-tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -141,6 +141,7 @@ jobs:
 
   # The same quick non-Godot checks as build.yml's checks job.
   checks:
+    name: Other checks
     if: inputs.run-tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -162,6 +163,7 @@ jobs:
 
   # Passes, and sets the tested output, only when every shard and check passed.
   test:
+    name: All tests passed
     needs: [gut, checks]
     if: ${{ !cancelled() && inputs.run-tests }}
     runs-on: ubuntu-latest
@@ -182,6 +184,7 @@ jobs:
   # Runs alongside the tests, as the pull request builds do; callers wait for
   # the tested output before publishing anything.
   export:
+    name: Export every platform
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The deployment environments hold the signing secrets (as in eyeread's
@@ -436,6 +439,7 @@ jobs:
         run: echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
   ios-check:
+    name: Compile the iPhone project
     # Compiles the exported Xcode project for iPhone, unsigned, so a broken iOS
     # export shows up here and not first in Xcode on a Mac. (Godot's simulator
     # library is Intel only, so the check builds for real devices.)

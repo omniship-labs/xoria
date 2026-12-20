@@ -44,6 +44,7 @@ permissions:
 
 jobs:
   notarize:
+    name: Sign and notarize
     runs-on: macos-latest
     timeout-minutes: 40
     environment: ${{ inputs.environment }}

@@ -351,3 +351,14 @@ test('the TestFlight jobs say which device they are for', () => {
     assert.ok(job(read(`.github/workflows/${caller}`), 'testflight').includes('\n    name: TestFlight\n'), caller);
   }
 });
+
+test('every build and release job has a name of its own on the run page', () => {
+  for (const file of ['nightly.yml', 'release.yml', 'build-xoria.yml', 'mac-notarize.yml', 'testflight.yml']) {
+    const body = read(`.github/workflows/${file}`).split('\njobs:\n')[1];
+    const jobs = [...body.matchAll(/^ {2}([a-z][\w-]*):\n(.*)$/gm)];
+    assert.ok(jobs.length > 0, file);
+    for (const [, id, firstLine] of jobs) {
+      assert.match(firstLine, /^ {4}name: \S/, `${file}: job ${id} has no name`);
+    }
+  }
+});
