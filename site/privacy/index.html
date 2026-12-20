@@ -23,32 +23,39 @@
 <body>
 <main>
   <h1>Privacy</h1>
-  <p class="updated">Xoria, by omniship-labs. Last updated 19 December 2026.</p>
+  <p class="updated">Xoria, by omniship-labs. Last updated 20 December 2026.</p>
 
-  <p>Xoria collects as little as it can. There are no accounts, no ads, no analytics and no tracking. Only two things ever leave your device: when you play a friend online, your chosen name and the game's moves pass through our relay to reach them; and on iPhone and iPad, if you are signed in to Game Center, your own achievements and scores go to Apple. Both are described below.</p>
+  <p>Xoria collects nothing about you. There are no accounts, no ads, no analytics and no tracking. A few things leave your device so you can play friends, get reminders and keep Game Center scores. Each is described below.</p>
 
   <h2>What stays on your device</h2>
-  <p>The game keeps a few things on your own device so it can remember them between games: your settings, the name you chose, your scores, what Mirrow has learned from your games, and any photos you take in photo mode. These stay on your device, apart from what the sections below say is sent. Deleting the app deletes all of it.</p>
+  <p>The game keeps a few things on your own device so it can remember them between games: your settings, the name you chose, your scores, what Mirrow has learned from your games, and any photos you take in photo mode. None of it leaves your device, apart from the Game Center scores and achievements described below and photos you choose to share. Deleting the app deletes all of it.</p>
 
   <h2>Playing with a friend nearby</h2>
-  <p>When you play a friend nearby, the two devices talk to each other directly over your local Wi-Fi network or Bluetooth. They share only the name you chose and the moves of the game. Nothing goes over the internet or through our servers.</p>
+  <p>When you play a friend nearby, the two devices talk to each other directly over your local Wi-Fi network or Bluetooth. They share only a random player id the game made, the name you chose and the moves of the game. Nothing goes over the internet or through our servers. When a friend without the app joins from their browser on the same Wi-Fi, your device serves them the game itself over that network, and the same applies.</p>
 
-  <h2>Playing a friend online</h2>
-  <p>When you play a friend who is far away, the game connects to our relay at xoria-relay.omniship.dev, which runs on Cloudflare. The relay passes messages between the two of you, over an encrypted connection, so you can play without being on the same network. It receives the game's six-letter code, a random player id the game makes, the name you chose and the moves of the game. It holds the moves for a friend who is away until they come back, and deletes everything for a code once nobody has used it for 30 days. It keeps no record of your games after that and nothing that says who you are.</p>
-  <p>To stop the same address from making too many new codes, the relay uses your IP address for a moment when you start a game, and does not store it. Cloudflare may log technical details of each connection, such as your IP address, as described in <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. We do not use those logs.</p>
-  <p>If you only play on one device, against the computer, or with a friend nearby, nothing goes to the relay.</p>
+  <h2>Playing a friend far away</h2>
+  <p>When you play a friend far away, both devices connect to our relay at xoria-relay.omniship.dev, which runs on Cloudflare. The relay passes the random player id, the name you chose, who starts and the moves of the game between the two of you, and holds them for a friend who is away until they come back. It keeps no game records, and a game code nobody uses for 30 days is deleted with everything in it. Cloudflare may log technical details of each connection, such as your IP address, as described in <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
 
-  <h2>Game Center (iPhone and iPad)</h2>
-  <p>If you are signed in to Game Center, the game sends your own achievements and scores to Apple, so they show on Game Center's leaderboards and in your profile. Nothing is sent about anyone else. Apple handles this as described in <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>, and you can sign out of Game Center in your device's Settings.</p>
+  <h2>Reminders</h2>
+  <p>On iPhone and iPad, Xoria asks whether it may send you notifications. If you allow them, the push address Apple gives your device goes to the relay with each of your games with a friend far away, so your friend's Remind, or their move while you're away, can reach you. Each notification goes through Apple's push service, names only your friend by their chosen name, and Xoria asks your device to take it away after 24 hours. The address is deleted with the game code. If you turn notifications off in Settings, Xoria asks the relay to forget the address the next time it opens.</p>
+
+  <h2>Invite links</h2>
+  <p>An invite link holds the game code and the name you chose, so your friend's screen can say who invited them. It goes only where you send it, through the app you pick in the share sheet, and that app's own privacy terms apply to the message.</p>
+
+  <h2>Game Center</h2>
+  <p>On iPhone, iPad and Mac, if you are signed in to Game Center, Xoria reports your achievements and leaderboard scores to Apple, and Apple shows them to you and, depending on your Game Center settings, to your friends. Apple's handling of this is covered by <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>. Your Game Center details stay with Apple and are never sent to our relay.</p>
+
+  <h2>Crash reports from the stores</h2>
+  <p>If you agreed in your device's settings to share analytics with app developers, Apple (on iPhone, iPad and Mac) or Google (on Android) may send us anonymous crash reports and usage figures for Xoria. We use them only to fix problems. You can turn this off in your device's settings.</p>
 
   <h2>Playing in a web browser</h2>
   <p>The browser version at xoria.omniship.dev is hosted by GitHub Pages. GitHub may log technical details of each visit, such as your IP address, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. We do not receive or use those logs.</p>
 
   <h2>Children</h2>
-  <p>Xoria is suitable for all ages. It asks no one for personal information. The only thing a player types that leaves the device is the name they choose, which reaches a friend in online play; it need not be a real name.</p>
+  <p>Xoria is suitable for all ages. It never asks anyone, including children, for a real name, email, phone number, location or age, and the name you play under can be made up.</p>
 
   <h2>Changes</h2>
-  <p>If a future version of Xoria sends anything else off your device, such as Google Play Games achievements on Android, this page will say what is sent and why before that version is released.</p>
+  <p>If a future version of Xoria sends anything else off your device, this page will say what is sent and why before that version is released.</p>
 
   <h2>Contact</h2>
   <p>Questions about privacy: open an issue on <a href="https://github.com/omniship-labs/xoria/issues">GitHub</a>.</p>

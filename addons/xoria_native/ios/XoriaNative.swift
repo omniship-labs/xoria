@@ -14,12 +14,16 @@
 //                    ble_stop                 stop advertising and scanning
 //                    ble_close                also drop every Bluetooth link
 //                    ble_send {link, data}    base64 bytes to one link
+//                    push_check               say whether notifications are on
+//                    push_ask                 ask the player (iOS asks once)
 //   native -> game   ready {features}
 //                    link {url}               an invite link opened the app
 //                    shared {done}            the share sheet closed
 //                    ble_state {state}        on, off, unauthorized, ...
 //                    ble_up / ble_down {link} a Bluetooth link opened / closed
 //                    ble_data {link, data}    base64 bytes from one link
+//                    push_state {state}       allowed, denied or undecided
+//                    push_token {token, sandbox}  this device's push address
 //
 // Nothing here knows the game's messages: Bluetooth carries whole byte
 // strings, and the game says hello on each link (net/ble_transport.gd).
@@ -28,6 +32,7 @@ import CoreBluetooth
 import Foundation
 import ObjectiveC
 import UIKit
+import UserNotifications
 
 @_cdecl("xoria_native_start")
 public func xoria_native_start() {
@@ -54,6 +59,7 @@ final class XoriaNative: NSObject {
 	/// An invite link that arrived before the game connected.
 	private var pendingLink: String?
 	lazy var ble = XoriaBle(native: self)
+	lazy var push = XoriaPush(native: self)
 
 	func start() {
 		if started {
@@ -63,6 +69,7 @@ final class XoriaNative: NSObject {
 		XoriaLinkHooks.install { url in
 			XoriaNative.shared.linkArrived(url)
 		}
+		push.start()
 		DispatchQueue.main.async {
 			self.listenOnLoopback()
 		}
@@ -224,7 +231,7 @@ final class XoriaNative: NSObject {
 				return
 			}
 			greeted = true
-			send(["op": "ready", "features": ["share", "links", "ble"]])
+			send(["op": "ready", "features": ["share", "links", "ble", "push"]])
 			if let url = pendingLink {
 				pendingLink = nil
 				send(["op": "link", "url": url])
@@ -241,6 +248,10 @@ final class XoriaNative: NSObject {
 			ble.stop()
 		case "ble_close":
 			ble.close()
+		case "push_check":
+			push.check(ask: false)
+		case "push_ask":
+			push.check(ask: true)
 		case "ble_send":
 			if let link = message["link"] as? String, let text = message["data"] as? String,
 				let data = Data(base64Encoded: text)
@@ -461,6 +472,165 @@ enum XoriaLinkHooks {
 			return handled || (url as URL).absoluteString.contains("join=")
 		}
 		oldOpen = replace(cls, openSel, imp_implementationWithBlock(open), "B@:@@@")
+
+		XoriaLinkHooks.hookPush(cls)
+	}
+
+	/// Apple's answers about notifications come to the app delegate: the
+	/// device's push address (or why there isn't one), and a silent push while
+	/// the app is in the background. Each hook calls Godot's own method first,
+	/// if it has one, then hands the answer to XoriaPush.
+	private static func hookPush(_ cls: AnyClass) {
+		typealias Token = @convention(c) (AnyObject, Selector, UIApplication, NSData) -> Void
+		let tokenSel = NSSelectorFromString("application:didRegisterForRemoteNotificationsWithDeviceToken:")
+		var oldToken: IMP?
+		let token: @convention(block) (AnyObject, UIApplication, NSData) -> Void = { me, app, data in
+			if let old = oldToken {
+				unsafeBitCast(old, to: Token.self)(me, tokenSel, app, data)
+			}
+			XoriaNative.shared.push.registered(data as Data)
+		}
+		oldToken = replace(cls, tokenSel, imp_implementationWithBlock(token), "v@:@@")
+
+		typealias Fail = @convention(c) (AnyObject, Selector, UIApplication, NSError) -> Void
+		let failSel = NSSelectorFromString("application:didFailToRegisterForRemoteNotificationsWithError:")
+		var oldFail: IMP?
+		let fail: @convention(block) (AnyObject, UIApplication, NSError) -> Void = { me, app, error in
+			if let old = oldFail {
+				unsafeBitCast(old, to: Fail.self)(me, failSel, app, error)
+			}
+			XoriaNative.shared.push.failed()
+		}
+		oldFail = replace(cls, failSel, imp_implementationWithBlock(fail), "v@:@@")
+
+		typealias Done = @convention(block) (UInt) -> Void
+		typealias Remote = @convention(c) (AnyObject, Selector, UIApplication, NSDictionary, Done) -> Void
+		let remoteSel = NSSelectorFromString("application:didReceiveRemoteNotification:fetchCompletionHandler:")
+		var oldRemote: IMP?
+		let remote: @convention(block) (AnyObject, UIApplication, NSDictionary, @escaping Done) -> Void = {
+			me, app, info, done in
+			// iOS wants the handler called once; Godot's method may call it too.
+			var called = false
+			let once: Done = { result in
+				if !called {
+					called = true
+					done(result)
+				}
+			}
+			if let old = oldRemote {
+				unsafeBitCast(old, to: Remote.self)(me, remoteSel, app, info, once)
+			}
+			XoriaNative.shared.push.received(info as? [AnyHashable: Any] ?? [:]) {
+				once(UIBackgroundFetchResult.newData.rawValue)
+			}
+		}
+		oldRemote = replace(cls, remoteSel, imp_implementationWithBlock(remote), "v@:@@@?")
+	}
+}
+
+// MARK: - Notifications
+
+/// Reminders from a friend far away (Technical design, Online play,
+/// Reminders). The game asks for permission when the player first plays a
+/// friend far away; once allowed, the app registers with Apple and passes the
+/// device's push address to the game, which gives it to the relay. Opening
+/// the app clears Xoria's notifications, and a silent push from the relay
+/// takes one reminder away once its time is up.
+final class XoriaPush: NSObject {
+	private weak var native: XoriaNative?
+
+	init(native: XoriaNative) {
+		self.native = native
+	}
+
+	func start() {
+		NotificationCenter.default.addObserver(
+			forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+		) { _ in
+			// Back in the game: the reminders have done their job.
+			UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+		}
+	}
+
+	/// Says where notifications stand; with ask, shows iOS's question if the
+	/// player hasn't answered it. Allowed always registers, so the push
+	/// address comes back (Apple may change it between runs).
+	func check(ask: Bool) {
+		let center = UNUserNotificationCenter.current()
+		center.getNotificationSettings { settings in
+			DispatchQueue.main.async {
+				switch settings.authorizationStatus {
+				case .authorized, .provisional, .ephemeral:
+					self.allowed()
+				case .denied:
+					self.native?.send(["op": "push_state", "state": "denied"])
+				default:
+					if !ask {
+						self.native?.send(["op": "push_state", "state": "undecided"])
+						return
+					}
+					center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+						DispatchQueue.main.async {
+							if granted {
+								self.allowed()
+							} else {
+								self.native?.send(["op": "push_state", "state": "denied"])
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private func allowed() {
+		native?.send(["op": "push_state", "state": "allowed"])
+		UIApplication.shared.registerForRemoteNotifications()
+	}
+
+	func registered(_ token: Data) {
+		let hex = token.map { String(format: "%02x", $0) }.joined()
+		native?.send(["op": "push_token", "token": hex, "sandbox": XoriaPush.isSandbox()])
+	}
+
+	func failed() {
+		// No push address this run (no network, or the build has no push
+		// entitlement): reminders just don't reach this device.
+	}
+
+	/// A silent push: {"xoria":{"clear":"<code>"}} takes that code's reminder
+	/// off the lock screen.
+	func received(_ info: [AnyHashable: Any], done: @escaping () -> Void) {
+		guard let xoria = info["xoria"] as? [String: Any], let code = xoria["clear"] as? String else {
+			done()
+			return
+		}
+		let center = UNUserNotificationCenter.current()
+		center.getDeliveredNotifications { list in
+			let ids = list.filter { note in
+				let theirs = note.request.content.userInfo["xoria"] as? [String: Any]
+				return (theirs?["remind"] as? String) == code
+			}.map { $0.request.identifier }
+			center.removeDeliveredNotifications(withIdentifiers: ids)
+			done()
+		}
+	}
+
+	/// True for a development build, whose push address is in Apple's
+	/// sandbox: its provisioning profile says aps-environment development.
+	/// TestFlight and App Store builds carry no profile.
+	static func isSandbox() -> Bool {
+		guard let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+			let data = FileManager.default.contents(atPath: path)
+		else {
+			return false
+		}
+		let text = String(decoding: data, as: UTF8.self)
+		guard let key = text.range(of: "<key>aps-environment</key>") else {
+			return false
+		}
+		let rest = text[key.upperBound...].prefix(80)
+		return rest.contains("<string>development</string>")
 	}
 }
 

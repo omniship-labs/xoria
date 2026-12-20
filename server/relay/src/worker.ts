@@ -7,8 +7,14 @@
 // 4009 code taken or full, 4029 too many new codes, 4000 replaced by a newer
 // socket for the same player. Everything else is a plain 404. The relay
 // serves no game files.
+//
+// Two messages on the socket are for the relay itself (push.ts): _push gives
+// the code this player's push address, _remind asks for a reminder to the
+// friend, answered with _reminded, and _turn asks for a turn ping (no answer).
 
 import { clean } from "./codes.ts";
+import { configFrom, JWT_REFRESH_MS, readControl, type ApnsConfig } from "./push.ts";
+import { pullBack, remind, remindedMessage, Signer, type RemindDeps } from "./remind.ts";
 import { peerMessage, Room, type Store } from "./room.ts";
 
 interface DurableObjectState {
@@ -33,6 +39,11 @@ interface Env {
     get(id: unknown): DurableObjectStub;
   };
   NEW_CODES?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  // The Apple push key (secrets): the .p8 file's text, its key id and the
+  // team id. Remind answers "off" until all three are there.
+  APNS_KEY?: string;
+  APNS_KEY_ID?: string;
+  APNS_TEAM_ID?: string;
 }
 
 declare const WebSocketPair: { new (): { 0: WebSocket; 1: WebSocket } };
@@ -74,9 +85,13 @@ export default {
 export class RoomObject {
   private room: Room;
   private state: DurableObjectState;
+  private apns: ApnsConfig | null;
+  private signer: Signer | null;
 
-  constructor(state: DurableObjectState, _env: Env) {
+  constructor(state: DurableObjectState, env: Env) {
     this.state = state;
+    this.apns = configFrom(env);
+    this.signer = this.apns ? new Signer(this.apns, crypto.subtle, () => Date.now(), JWT_REFRESH_MS) : null;
     const s = state.storage;
     const store: Store = {
       get: (k) => s.get(k),
@@ -86,9 +101,21 @@ export class RoomObject {
     this.room = new Room(store, () => Date.now());
   }
 
+  private deps(): RemindDeps {
+    return {
+      cfg: this.apns,
+      signer: this.signer,
+      fetch: (u, init) => fetch(u, init),
+      now: () => Date.now(),
+      online: (id) => this.state.getWebSockets(id).length > 0,
+    };
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const id = url.searchParams.get("id");
+    const m = url.pathname.match(/^\/room\/([^/]+)$/);
+    const code = m ? clean(decodeURIComponent(m[1])) : "";
     const name = url.searchParams.get("name") ?? "";
     if (url.searchParams.get("new") === "1") {
       const players = await this.room.players();
@@ -117,19 +144,36 @@ export class RoomObject {
     for (const p of joined.others) {
       for (const ws of this.state.getWebSockets(p.id)) ws.send(peerMessage(me, true));
     }
-    await this.state.storage.setAlarm(await this.room.expiry());
+    if (code) await this.room.setCode(code);
+    await this.state.storage.setAlarm(await this.room.nextAlarm());
     return new Response(null, { status: 101, webSocket: client } as ResponseInit);
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (typeof message !== "string") return;
     const from = this.state.getTags(ws)[0];
+    const control = readControl(message);
+    if (control?.t === "_push") {
+      await this.room.setPush(from, control.address);
+      return;
+    }
+    if (control?.t === "_remind") {
+      const reason = await remind(this.room, await this.room.code(), from, this.deps());
+      ws.send(remindedMessage(reason));
+      await this.state.storage.setAlarm(await this.room.nextAlarm());
+      return;
+    }
+    if (control?.t === "_turn") {
+      await remind(this.room, await this.room.code(), from, this.deps(), "turn");
+      await this.state.storage.setAlarm(await this.room.nextAlarm());
+      return;
+    }
     const out = await this.room.relay(from, message);
     if (!out) return;
     const sockets = this.state.getWebSockets(out.to);
     if (sockets.length) for (const s of sockets) s.send(out.text);
     else await this.room.hold(out.to, out.text);
-    await this.state.storage.setAlarm(await this.room.expiry());
+    await this.state.storage.setAlarm(await this.room.nextAlarm());
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
@@ -146,6 +190,7 @@ export class RoomObject {
   }
 
   async alarm(): Promise<void> {
-    if (!(await this.room.expire())) await this.state.storage.setAlarm(await this.room.expiry());
+    await pullBack(this.room, await this.room.code(), this.deps());
+    if (!(await this.room.expire())) await this.state.storage.setAlarm(await this.room.nextAlarm());
   }
 }
