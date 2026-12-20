@@ -1,13 +1,42 @@
-# Xoria: Ultimate Tic Tac Toe
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/ui/logo/wordmark-on-dark.svg">
+    <img src="assets/ui/logo/wordmark-on-light.svg" alt="Xoria: Ultimate Tic Tac Toe" width="460">
+  </picture>
+</p>
 
-[![build](https://github.com/omniship-labs/xoria/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/omniship-labs/xoria/actions/workflows/build.yml)
-[![nightly](https://github.com/omniship-labs/xoria/actions/workflows/nightly.yml/badge.svg)](https://github.com/omniship-labs/xoria/releases)
-[![Code licence: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0-blue)](LICENSE)
-[![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
+<p align="center">
+  <a href="https://xoria.omniship.dev/">Play in your browser</a> ·
+  <a href="https://github.com/omniship-labs/xoria/releases">Download</a> ·
+  <a href="docs/design/01-game-design.md">Design</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://xoria.omniship.dev/about/">Press kit</a>
+</p>
 
-Ultimate tic-tac-toe played across nine lands of one living, painted 3D world. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
+<p align="center">
+  <a href="https://github.com/omniship-labs/xoria/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/omniship-labs/xoria/build.yml?branch=main&label=build&logo=githubactions&logoColor=white" alt="Build status"></a>
+  <a href="https://github.com/omniship-labs/xoria/releases"><img src="https://img.shields.io/github/v/release/omniship-labs/xoria?include_prereleases&label=nightly&logo=github" alt="Latest nightly build"></a>
+  <a href="https://xoria.omniship.dev/"><img src="https://img.shields.io/website?url=https%3A%2F%2Fxoria.omniship.dev&label=web%20build&up_message=live" alt="Web build live"></a>
+  <a href="https://godotengine.org"><img src="https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white" alt="Godot 4.8"></a>
+  <img src="https://img.shields.io/badge/platforms-web%20%7C%20iOS%20%7C%20Android%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="Platforms: web, iOS, Android, macOS, Windows, Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Code licence: AGPL-3.0"></a>
+</p>
 
-![Xoria title screen](site/screens/title-desktop.png)
+Xoria is ultimate tic-tac-toe played on a 3D world of nine lands. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
+
+<p align="center">
+  <img src="site/screens/title-desktop.png" alt="Xoria title screen: the nine lands seen from above, with Play, Explore, Achievements and Settings" width="860">
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="site/screens/explore-desktop.png" alt="Explore mode on desktop: flying the drone low over the lands" width="420"><br><sub>Explore and photo mode</sub></td>
+    <td align="center"><img src="site/screens/title-phone.png" alt="The title screen on a phone" width="150"><br><sub>On a phone</sub></td>
+    <td align="center"><img src="site/screens/explore-phone.png" alt="Explore mode on a phone" width="150"><br><sub>Explore on a phone</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Screenshots of the current web build. The lands are first models; the painted art is still to come.</sub></p>
 
 > **Status: early access, not released yet.** You can play the latest build of main in your browser at https://xoria.omniship.dev/. Nightly builds for web, macOS, Windows, Linux, Android and iPhone are on the [Releases page](https://github.com/omniship-labs/xoria/releases), and iPhone builds also go to TestFlight. Nothing is in an app store yet.
 
@@ -16,24 +45,26 @@ Ultimate tic-tac-toe played across nine lands of one living, painted 3D world. E
 Nine small tic-tac-toe boards sit inside one big board. The cell you play in a small board decides which small board your opponent must play in next. Win three small boards in a row to win the game. The full rules are in [`docs/design/01-game-design.md`](docs/design/01-game-design.md).
 
 - **One painted world:** nine lands, each with its own flavour, its own marks and its own way of showing a win. A drone camera flies you from land to land between turns, and a mini map shows the last move.
-- **Play your way:** two people on one device, against the computer, with a friend nearby, or with a friend far away.
-- **Computer opponents** from easy to expert, with their own personalities, including Mirrow, which learns from your games.
+- **Play your way:** against the computer, or with a friend, Offline on one device or Online on their own device. Online finds a friend close by over Wi-Fi or Bluetooth, or reaches one far away through an invite link or a 6-letter code, and picks the way by itself. A game waits while a friend is away, so it can be played a turn a day.
+- **Five computer opponents:** Beginner, Casual, Strong, Expert and Mirrow, which learns from your games.
 - **Explore and photo mode:** fly the world freely and take pictures.
 - **Achievements and win rates,** a Light and a Dark theme, and settings for sound, text size, high contrast and motion.
-- **Phones first-class:** safe areas, foldables, compact menus on small screens, a battery saver, and Game Center sign-in on iPhone.
+- **Phones first-class:** safe areas, foldables, compact menus on small screens and a battery saver. On iPhone: Game Center achievements and leaderboards, the share sheet, and invite links that open the app.
 
 ## Roadmap
 
 Work is planned as play modes, each a [milestone](https://github.com/omniship-labs/xoria/milestones):
 
-| Play mode | State |
+| Milestone | State |
 | --- | --- |
-| 1. Local play | Built: two players on one device |
-| 2. Against the computer | Built: computer opponents and Mirrow |
-| 3. Explore and photo mode | Built, still being polished |
-| 4. Nearby play | Built; to be tested on more real devices |
-| Online play | Friends far away through a relay server; screens and invite links are in, still being finished |
-| 5. Headsets | Later: Meta Quest, then Apple Vision Pro |
+| M1 Local play on one device | Built |
+| M2 Against the computer | Built: all five opponents, Mirrow included |
+| M3 Explore and photo mode | Built, still being polished |
+| M4 Nearby play | Built, Bluetooth included; to be tested on more real devices |
+| M6 Online play | Friends far away through the relay server; screens and invite links are in, still being finished |
+| M5 Headsets | After the first release: Meta Quest, then Apple Vision Pro |
+
+Players see nearby and online play as one choice, Online. Online play comes before headsets.
 
 The work is split into four tracks (game, computer players, graphics, audio), each with an epic and a label. See the [project board](https://github.com/orgs/omniship-labs/projects/2) and [`docs/design/08-production-plan.md`](docs/design/08-production-plan.md).
 
@@ -63,12 +94,13 @@ Export settings for web, macOS, Windows, Linux, Android and iOS are in `export_p
 | `core/` | Rules, board, scoreboard, settings and computer players (`core/ai/`), with no scene code |
 | `game/` | Scenes and scripts: camera, world, marks, screens, input, audio |
 | `net/` | Nearby and online play: transports, lobby, join codes, invite links, relay client |
-| `server/` | The relay server for online play |
+| `server/` | The relay server for online play (`server/relay`, a Cloudflare Worker at xoria-relay.omniship.dev) |
 | `tools/` | Scripts for builds, brand art and checks |
 | `assets/` | Game content used at run time: models, textures, fonts, sound |
 | `art/` | Source art: prompts, paintings, Blender files and the scripts that build them |
 | `tests/` | GUT tests and visual screenshot tests (`tests/visual/`) |
 | `docs/design/` | Design documents: rules, art bible, story, technical design, UX and audio |
+| `docs/` | Also: putting a build on your phone (`phones.md`), the App Store listing (`store/`) and the land import format |
 | `site/` | The info site, privacy page and install banner |
 | `.github/` | CI workflows and templates |
 
@@ -79,13 +111,14 @@ Everything runs in GitHub Actions on Linux runners; Godot exports web, macOS, Wi
 | Channel | When | Where |
 | --- | --- | --- |
 | Test | Every pull request and push to main (`build.yml`) | Web build and phone builds (Android APK, iOS Xcode project) as run artifacts (not hosted) |
-| Nightly | Daily at 03:00 UTC when main changed, or by hand (`nightly.yml`) | A prerelease on the Releases page with all six builds; the newest 3 are kept |
-| Stable | Push a tag like `v0.1.0` on main (`release.yml`) | A draft Release with all six builds (web zip included) |
+| Nightly | Daily at 03:00 UTC when main changed, or by hand (`nightly.yml`) | A prerelease on the Releases page with all six builds (the newest 3 are kept), and the iPhone build on TestFlight |
+| Stable | Push a tag like `v0.1.0` on main (`release.yml`) | A draft Release with all six builds (web zip included), and the iPhone build on TestFlight |
 
 - All three channels share `build-xoria.yml`. Every channel runs the tests the same way: the GUT suite in six parallel shards (`tools/ci/shard_tests.py`) next to the exports, and nightly and stable publish nothing until every test passed.
 - Versions come from tags only: CI stamps `application/config/version` in `project.godot` on every build (test builds read like `0.1.0-dev.42.ab12cd3`).
 - Every push to main puts its web build live at https://xoria.omniship.dev/ (`pages.yml`, called from `build.yml`). The info page in `site/` (pitch, screenshots, press kit, links to source and Releases) is at https://xoria.omniship.dev/about/, together with `omniship-project.json` for the omniship-labs homepage, made from `project.config.json`.
 - Pull requests that can change what the game shows (scenes, assets, the rules and settings behind the screens, nearby play, project and export settings) also get visual tests (`visual.yml`): screenshots of the web build at desktop and phone sizes, base against head, posted as a PR comment. Other pull requests skip them to save runners. Each push to main caches its own screenshots, which pull requests on that commit reuse as their base.
+- The relay server deploys on its own when `server/relay` changes on main (`relay.yml`).
 - Builds are unsigned for now: macOS is ad-hoc signed and Windows is unsigned. The Android APK is signed with a throwaway key made for each build until a release key is added as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets, so uninstall the old build before installing a new one.
 
 ## Contributing

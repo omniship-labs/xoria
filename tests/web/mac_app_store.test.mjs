@@ -1,0 +1,208 @@
+// The Mac build for TestFlight: the "macOS App Store" export preset makes a
+// sandboxed app, tools/ci/check_mac_app.py checks it before testflight.yml
+// signs it, and the workflows keep it off the Releases page and upload it
+// only with the Mac signing secrets.
+// Run: node --test tests/web/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const root = new URL('../../', import.meta.url).pathname;
+const CHECK = join(root, 'tools/ci/check_mac_app.py');
+const read = (path) => readFileSync(join(root, path), 'utf8');
+
+// The text of one top-level job (two-space indent) in a workflow file.
+function job(text, name) {
+  const start = text.indexOf(`\n  ${name}:\n`);
+  assert.notEqual(start, -1, `job ${name} not found`);
+  const rest = text.slice(start + 1);
+  const next = rest.slice(1).search(/\n {2}[a-z][\w-]*:\n/);
+  return next === -1 ? rest : rest.slice(0, next + 1);
+}
+
+// The options of the export preset with this name, as key -> raw value.
+function preset(name) {
+  const text = read('export_presets.cfg');
+  const head = text.indexOf(`\nname="${name}"\n`);
+  assert.notEqual(head, -1, `preset ${name} not found`);
+  const section = text.lastIndexOf('[preset.', head);
+  const index = text.slice(section).match(/^\[preset\.(\d+)\]/)[1];
+  const optStart = text.indexOf(`[preset.${index}.options]`);
+  const optEnd = text.indexOf('\n[preset.', optStart + 1);
+  const opts = {};
+  for (const line of text.slice(optStart, optEnd === -1 ? undefined : optEnd).split('\n').slice(1)) {
+    const eq = line.indexOf('=');
+    if (eq > 0) opts[line.slice(0, eq)] = line.slice(eq + 1);
+  }
+  return { index: Number(index), opts, text };
+}
+
+const ARM64 = 0x0100000c;
+const X86_64 = 0x01000007;
+
+function entitlementsXml(keys) {
+  const body = keys.map((k) => `<key>${k}</key>\n<true/>`).join('\n');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" ' +
+    '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n' + body + '\n</dict>\n</plist>\n';
+}
+
+// A program with a fat header for the given CPUs and, somewhere after it, an
+// entitlements blob as a code signature carries it.
+function program(cpus, entitlementKeys) {
+  const head = Buffer.alloc(8 + 20 * cpus.length);
+  head.writeUInt32BE(0xcafebabe, 0);
+  head.writeUInt32BE(cpus.length, 4);
+  cpus.forEach((cpu, i) => head.writeInt32BE(cpu, 8 + 20 * i));
+  const parts = [head, Buffer.from('<?xml version="1.0"?><plist><dict><key>other</key></dict></plist>junk')];
+  if (entitlementKeys) {
+    const xml = Buffer.from(entitlementsXml(entitlementKeys));
+    const blobHead = Buffer.alloc(8);
+    blobHead.writeUInt32BE(0xfade7171, 0);
+    blobHead.writeUInt32BE(8 + xml.length, 4);
+    parts.push(blobHead, xml);
+  }
+  return Buffer.concat(parts);
+}
+
+function icns(types) {
+  const entries = types.map((t) => {
+    const e = Buffer.alloc(16);
+    e.write(t, 0, 'latin1');
+    e.writeUInt32BE(16, 4);
+    return e;
+  });
+  const head = Buffer.alloc(8);
+  head.write('icns', 0, 'latin1');
+  head.writeUInt32BE(8 + 16 * entries.length, 4);
+  return Buffer.concat([head, ...entries]);
+}
+
+const GOOD_ENTITLEMENTS = [
+  'com.apple.security.app-sandbox',
+  'com.apple.security.network.client',
+  'com.apple.security.network.server',
+  'com.apple.security.files.pictures.read-write',
+];
+
+function bundle({
+  version = '503000',
+  bundleId = 'dev.omniship.xoria',
+  localNetwork = true,
+  cpus = [ARM64, X86_64],
+  entitlements = GOOD_ENTITLEMENTS,
+  icon = ['ic10', 'ic09'],
+} = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'mac-'));
+  const contents = join(dir, 'Xoria- Ultimate Tic Tac Toe.app', 'Contents');
+  mkdirSync(join(contents, 'MacOS'), { recursive: true });
+  mkdirSync(join(contents, 'Resources'), { recursive: true });
+  const net = localNetwork ? '<key>NSLocalNetworkUsageDescription</key><string>Xoria looks for friends.</string>' : '';
+  writeFileSync(join(contents, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Xoria- Ultimate Tic Tac Toe</string>
+<key>CFBundleIdentifier</key><string>${bundleId}</string>
+<key>CFBundleVersion</key><string>${version}</string>
+<key>CFBundleIconFile</key><string>icon.icns</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.board-games</string>
+${net}
+</dict></plist>`);
+  writeFileSync(join(contents, 'MacOS', 'Xoria- Ultimate Tic Tac Toe'), program(cpus, entitlements));
+  writeFileSync(join(contents, 'Resources', 'icon.icns'), icns(icon));
+  return dir;
+}
+
+function check(dir, ...extra) {
+  try {
+    return { code: 0, out: execFileSync('python3', ['-I', CHECK, dir, ...extra], { encoding: 'utf8' }) };
+  } catch (err) {
+    return { code: err.status, out: `${err.stdout}${err.stderr}` };
+  }
+}
+
+test('a sandboxed universal app passes and its entitlements are kept for signing', () => {
+  const dir = bundle();
+  const out = join(dir, 'entitlements.plist');
+  const result = check(dir, '--entitlements', out);
+  assert.equal(result.code, 0, result.out);
+  const written = readFileSync(out, 'utf8');
+  for (const key of GOOD_ENTITLEMENTS) assert.ok(written.includes(`<key>${key}</key>`), key);
+});
+
+for (const [what, options, message] of [
+  ['an unstamped build number', { version: '1.0.0' }, 'not a whole number'],
+  ['another bundle ID', { bundleId: 'com.example.game' }, 'Bundle ID'],
+  ['no local network line', { localNetwork: false }, 'NSLocalNetworkUsageDescription'],
+  ['an Apple silicon only program', { cpus: [ARM64] }, 'universal binary'],
+  ['no 1024 px icon', { icon: ['ic09', 'ic08'] }, '1024 px'],
+  ['no sandbox', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('app-sandbox')) }, 'app-sandbox'],
+  ['no network server', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('network.server')) }, 'network.server'],
+  ['debugging left on', { entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.get-task-allow'] }, 'get-task-allow'],
+  ['no signature', { entitlements: null }, 'no entitlements'],
+]) {
+  test(`the check refuses ${what}`, () => {
+    const result = check(bundle(options));
+    assert.equal(result.code, 1, result.out);
+    assert.ok(result.out.includes(message), result.out);
+  });
+}
+
+test('the macOS App Store preset is sandboxed with only what the game uses', () => {
+  const { opts } = preset('macOS App Store');
+  assert.equal(opts['application/bundle_identifier'], '"dev.omniship.xoria"');
+  assert.equal(opts['binary_format/architecture'], '"universal"');
+  assert.equal(opts['codesign/codesign'], '1', 'ad-hoc signed on Linux, so the entitlements are in the app');
+  assert.equal(opts['codesign/entitlements/app_sandbox/enabled'], 'true');
+  assert.equal(opts['codesign/entitlements/app_sandbox/network_client'], 'true', 'online play');
+  assert.equal(opts['codesign/entitlements/app_sandbox/network_server'], 'true', 'nearby play and the web build');
+  assert.equal(opts['codesign/entitlements/app_sandbox/files_pictures'], '2', 'photo mode saves to Pictures');
+  assert.equal(opts['codesign/entitlements/app_sandbox/device_bluetooth'], 'false', 'no Bluetooth code on the Mac');
+  assert.equal(opts['notarization/notarization'], '0', 'the App Store needs no notarization');
+  assert.ok(opts['application/additional_plist_content'].includes('NSLocalNetworkUsageDescription'));
+  // build-xoria.yml stamps these lines, as for the phones.
+  assert.ok('application/version' in opts && 'application/short_version' in opts);
+});
+
+test('export presets are numbered without gaps (Godot stops at the first missing one)', () => {
+  const { text } = preset('macOS App Store');
+  const numbers = [...text.matchAll(/^\[preset\.(\d+)\]$/gm)].map((m) => Number(m[1]));
+  assert.deepEqual(numbers, numbers.map((_, i) => i));
+});
+
+test('the Mac App Store app goes in its own artifact, never on the Releases page', () => {
+  const exp = job(read('.github/workflows/build-xoria.yml'), 'export');
+  assert.ok(exp.includes('export_one "macOS App Store" build/macos-appstore/Xoria.zip'));
+  assert.ok(exp.includes('name: xoria-${{ inputs.channel }}-macos-appstore'));
+  assert.ok(!/cp build\/macos-appstore\/Xoria\.zip "dist\//.test(exp), 'never in dist/');
+  // Uploaded before `uploaded` is set, so testflight.yml always finds it.
+  assert.ok(exp.indexOf('xoria-${{ inputs.channel }}-macos-appstore') < exp.indexOf('Mark the artifact uploaded'));
+});
+
+for (const [caller, channel] of [['nightly.yml', 'nightly'], ['release.yml', 'stable']]) {
+  test(`${caller} builds the Mac App Store app and hands it to testflight`, () => {
+    const text = read(`.github/workflows/${caller}`);
+    assert.ok(job(text, 'build').includes('mac-app-store: true'));
+    assert.ok(job(text, 'testflight').includes(`mac-artifact: xoria-${channel}-macos-appstore`));
+  });
+}
+
+test('the Mac upload runs only with every signing secret, and always cleans up', () => {
+  const mac = job(read('.github/workflows/testflight.yml'), 'mac');
+  for (const secret of ['APPLE_TEAM_ID', 'APPSTORE_API_KEY_ID', 'APPSTORE_API_ISSUER_ID', 'APPSTORE_API_KEY_P8',
+    'MACOS_CERTS_P12', 'MACOS_CERTS_PASSWORD', 'MACOS_PROVISION_PROFILE']) {
+    assert.ok(mac.includes(`secrets.${secret}`), secret);
+  }
+  const steps = mac.split('\n      - ');
+  const gated = steps.filter((s) => /security import|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
+  assert.equal(gated.length, 4);
+  for (const step of gated) {
+    assert.ok(step.includes("if: steps.secrets.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
+  }
+  assert.ok(mac.includes('tools/ci/macos_app_store.sh check'), 'checks the app even without secrets');
+  assert.ok(mac.includes('altool --validate-app'), 'validates before uploading');
+  const cleanup = steps.find((s) => s.includes('if: always()'));
+  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_'));
+});

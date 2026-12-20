@@ -30,6 +30,12 @@
 # passes them. Without them a throwaway key is made for that one build, so a
 # phone has to uninstall the old build before it can install the next one.
 #
+# Mac App Store: with mac-app-store, the "macOS App Store" preset also builds
+# a sandboxed copy of the Mac app into a second artifact,
+# xoria-<channel>-macos-appstore, kept off the Releases page. It is only
+# ad-hoc signed here; testflight.yml signs it for the App Store on a Mac and
+# uploads it to TestFlight.
+#
 # Signing: none yet. macOS builds are ad-hoc signed (Gatekeeper asks on first
 # open), Windows builds are unsigned (SmartScreen asks). When an Apple
 # Developer ID or Windows signing account exists, add its secrets to the
@@ -58,6 +64,11 @@ on:
         required: false
         type: boolean
         default: true
+      mac-app-store:
+        description: Also build the sandboxed Mac app for the Mac App Store (targets all only; testflight.yml signs and uploads it).
+        required: false
+        type: boolean
+        default: false
       ios-check:
         description: Compile the exported Xcode project on a Mac (scarce runners; pull requests skip it unless iPhone files changed).
         required: false
@@ -266,6 +277,8 @@ jobs:
           # Android and the App Store only take a build over another with a
           # higher build number: minutes since 2026-01-01 always grows and
           # fits in 32 bits. Both stores also want a plain X.Y.Z version.
+          # The sed also stamps the "macOS App Store" preset, so the Mac
+          # build on TestFlight carries the same numbers as the iPhone one.
           CODE=$(( ($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60 ))
           SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true)
           if [ -z "$SHORT" ] || [ "$SHORT" = "0.0.0" ]; then SHORT=0.1.0; fi
@@ -306,11 +319,12 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         env:
           TARGETS: ${{ inputs.targets }}
+          MAC_APP_STORE: ${{ inputs.mac-app-store }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # build/ sits inside the project, so keep Godot from importing what
           # it writes there.
-          mkdir -p build/web build/macos build/windows build/linux build/android build/ios
+          mkdir -p build/web build/macos build/macos-appstore build/windows build/linux build/android build/ios
           touch build/.gdignore
           export_one() {
             echo "::group::Export $1"
@@ -325,6 +339,11 @@ jobs:
           (cd build/web && zip -q -r ../../xoria-web.zip .)
           if [ "$TARGETS" = "all" ]; then
             export_one macOS build/macos/Xoria.zip
+            if [ "$MAC_APP_STORE" = "true" ]; then
+              # The same app, sandboxed for the Mac App Store
+              # (testflight.yml signs it on a Mac).
+              export_one "macOS App Store" build/macos-appstore/Xoria.zip
+            fi
             export_one Windows build/windows/Xoria.exe
             export_one Linux build/linux/Xoria.x86_64
           fi
@@ -384,6 +403,28 @@ jobs:
         with:
           name: xoria-${{ inputs.channel }}${{ inputs.targets == 'phones' && '-phones' || '' }}
           path: dist/*
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}
+
+      # The Mac App Store copy goes in its own artifact, so it never lands on
+      # the Releases page. It is uploaded before the main artifact is marked
+      # uploaded, so callers that wait for `uploaded` find it too.
+      - name: Package the Mac App Store app
+        id: mac-app-store
+        if: steps.presets.outputs.found == 'true' && inputs.mac-app-store && inputs.targets == 'all'
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p mac-app-store
+          cp build/macos-appstore/Xoria.zip "mac-app-store/xoria-${VERSION}-macos-appstore.zip"
+          echo "| $(basename mac-app-store/*.zip) (artifact xoria-${{ inputs.channel }}-macos-appstore) | $(du -h mac-app-store/*.zip | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.mac-app-store.outcome == 'success'
+        with:
+          name: xoria-${{ inputs.channel }}-macos-appstore
+          path: mac-app-store/*.zip
           if-no-files-found: error
           retention-days: ${{ inputs.retention-days }}
 

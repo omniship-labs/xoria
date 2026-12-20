@@ -1,8 +1,9 @@
 class_name XoriaLogo
 extends Control
-## The title wordmark as set on the canvas mockup (board "Title screen"): XORIA
-## in Almendra Bold with the X and O in the player colours and RIA in cream,
-## ULTIMATE TIC TAC TOE spaced under it, and a wide soft warm shadow. The art
+## The title wordmark (canvas board "Title screen", logo as in the Art bible): XORIA
+## with the X and O drawn as the game's cross and ring in the player colours, RIA in
+## cream Almendra Bold, ULTIMATE TIC TAC TOE spaced under it, and a wide soft warm
+## shadow. The art
 ## is art/brand/make_logo.py's title-wordmark.svg, drawn at the size it shows
 ## so it stays sharp. `size_px` is the height of the letters, 140 on the mockup.
 
@@ -17,10 +18,10 @@ const SHADOW_BLUR := 30.0
 ## over bright or busy ground (the waterfall, the snowy peaks).
 const HALO := Color(0.098, 0.047, 0.0, 0.8)
 const HALO_BLUR := 6.0
-## A soft dark band behind the line under XORIA (the art's units: x 24 to 505,
+## A soft dark band behind the line under XORIA (the art's units: x 30 to 511,
 ## y 192 to 236), so the thin letters stay readable over a waterfall, snow or
 ## bright fields at any zoom.
-const BAND := Rect2(34, 192, 461, 44)
+const BAND := Rect2(40, 192, 461, 44)
 const BAND_TINT := Color(0.098, 0.047, 0.0, 0.45)
 const BAND_BLUR := 20.0
 
