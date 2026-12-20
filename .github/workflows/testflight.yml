@@ -34,8 +34,9 @@
 #                                         private keys
 #   APPLE_APP_STORE_CERTIFICATE_PASSWORD  the .p12's password
 # The app's own Mac App Store provisioning profile is fetched with the App
-# Store Connect API key (and made on the first run when there is none:
-# tools/ci/mac_app_store_profile.py), so no profile is kept in a secret.
+# Store Connect API key by fastlane's sigh (preinstalled on GitHub's Mac
+# runners), which makes one on the first run when none fits, so no profile is
+# kept in a secret.
 # Without the secrets it only checks the unsigned app (sandbox entitlements, a
 # universal binary, a valid Info.plist) and uploads nothing.
 name: TestFlight (reusable)
@@ -282,16 +283,18 @@ jobs:
       - name: Get the Mac App Store profile
         if: steps.secrets.outputs.ready == 'true'
         env:
-          ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
         run: |
-          # The serial of the distribution certificate CI signs with, so the
-          # profile is one that includes it.
-          SERIAL=$(security find-certificate -a -c "Apple Distribution" -p "$KEYCHAIN" | openssl x509 -noout -serial 2>/dev/null | cut -d= -f2 || true)
-          if [ -z "$SERIAL" ]; then
-            SERIAL=$(security find-certificate -a -c "3rd Party Mac Developer Application" -p "$KEYCHAIN" | openssl x509 -noout -serial | cut -d= -f2)
-          fi
-          ASC_KEY_PATH="$KEY_PATH" python3 tools/ci/mac_app_store_profile.py "$BUNDLE_ID" "$SERIAL" "$RUNNER_TEMP/app.provisionprofile"
+          # fastlane sigh downloads the app's Mac App Store profile, or makes
+          # one with the team's distribution certificate when none fits.
+          command -v fastlane > /dev/null || brew install fastlane
+          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --arg path "$KEY_PATH" \
+            '{key_id: $id, issuer_id: $issuer, key_filepath: $path}' > "$RUNNER_TEMP/asc_api_key.json"
+          fastlane run get_provisioning_profile \
+            app_identifier:"$BUNDLE_ID" platform:macos \
+            api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
+            output_path:"$RUNNER_TEMP" filename:app.provisionprofile
           echo "PROFILE_PATH=$RUNNER_TEMP/app.provisionprofile" >> "$GITHUB_ENV"
 
       - name: Sign and package for the Mac App Store
@@ -321,5 +324,5 @@ jobs:
       - name: Remove the keys
         if: always()
         run: |
-          rm -f ~/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP/app.provisionprofile" "$RUNNER_TEMP/certs.p12"
+          rm -f ~/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP/asc_api_key.json" "$RUNNER_TEMP/app.provisionprofile" "$RUNNER_TEMP/certs.p12"
           if [ -n "${KEYCHAIN:-}" ]; then security delete-keychain "$KEYCHAIN" || true; fi

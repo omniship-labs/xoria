@@ -43,7 +43,7 @@ The same nightly and stable runs also send the Mac app to TestFlight (`testfligh
 
 The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may use the network as a client and a server (online play, nearby play, and serving the web build to a friend) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
 
-The two secrets belong to the Apple team, not to Xoria, so they can be organization secrets that every app of the team uses. The app's own Mac App Store provisioning profile needs no secret: the job fetches it with the App Store Connect API key, and on the first run makes one named "dev.omniship.xoria Mac App Store (CI)" (`tools/ci/mac_app_store_profile.py`). The scripts take the bundle ID and app name from the job's `env`, so another Godot app can use the same job.
+The two secrets belong to the Apple team, not to Xoria, so they can be organization secrets that every app of the team uses. The app's own Mac App Store provisioning profile needs no secret: fastlane (already on GitHub's Mac runners) fetches it with the App Store Connect API key, and makes one on the first run when none fits. The scripts take the bundle ID and app name from the job's `env`, so another Godot app can use the same job.
 
 Set up once, by the Apple Developer account holder:
 

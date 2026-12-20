@@ -196,8 +196,10 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
     assert.ok(mac.includes(`secrets.${secret}`), secret);
   }
   assert.ok(!/secrets\.[A-Z_]*PROFILE/.test(mac), 'the profile comes from the API, not a secret');
+  assert.ok(mac.includes('fastlane run get_provisioning_profile'), 'fastlane fetches the profile');
+  assert.ok(mac.includes('platform:macos'));
   const steps = mac.split('\n      - ');
-  const gated = steps.filter((s) => /security import|mac_app_store_profile\.py|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
+  const gated = steps.filter((s) => /security import|get_provisioning_profile|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
   assert.equal(gated.length, 5);
   for (const step of gated) {
     assert.ok(step.includes("if: steps.secrets.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
@@ -205,7 +207,7 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
   assert.ok(mac.includes('tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"'), 'checks the app even without secrets');
   assert.ok(mac.includes('altool --validate-app'), 'validates before uploading');
   const cleanup = steps.find((s) => s.includes('if: always()'));
-  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_'));
+  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_') && cleanup.includes('asc_api_key.json'));
 });
 
 test('the Mac job names the app only in its env, so another app can reuse it', () => {
@@ -217,91 +219,4 @@ test('the Mac job names the app only in its env, so another app can reuse it', (
   assert.ok(!/\bXoria\b/.test(steps), 'no app name in the steps');
   const script = read('tools/ci/macos_app_store.sh').split('\n').filter((l) => !l.startsWith('#')).join('\n');
   assert.ok(!script.includes('xoria') && !script.includes('Xoria'), 'the signing script names no app');
-});
-
-// tools/ci/mac_app_store_profile.py, with the App Store Connect API replaced
-// by a fake that records each call.
-const PROFILE_SCRIPT = join(root, 'tools/ci');
-
-function profileRun(fake, identifier = 'dev.omniship.xoria', serial = '0A1B2C') {
-  const code = `import sys, json, base64; sys.path.insert(0, ${JSON.stringify(PROFILE_SCRIPT)})
-import mac_app_store_profile as m
-fake = json.loads(${JSON.stringify(JSON.stringify(fake))})
-calls = []
-def call(method, path, body=None):
-    calls.append([method, path, body])
-    for key, value in fake.items():
-        if f"{method} {path}".startswith(key):
-            return value
-    return {"data": []}
-try:
-    content, name, made = m.get_profile(call, ${JSON.stringify(identifier)}, ${JSON.stringify(serial)})
-    print(json.dumps({"content": content.decode(), "name": name, "made": made, "calls": calls}))
-except SystemExit as e:
-    print(json.dumps({"error": str(e), "calls": calls}))`;
-  return JSON.parse(execFileSync('python3', ['-I', '-c', code], { encoding: 'utf8' }));
-}
-
-const b64 = (s) => Buffer.from(s).toString('base64');
-const BASE = {
-  'GET /v1/bundleIds?': { data: [
-    { id: 'B0', attributes: { identifier: 'dev.omniship.xoria.extra' } },
-    { id: 'B1', attributes: { identifier: 'dev.omniship.xoria' } },
-  ] },
-  'GET /v1/certificates?': { data: [{ id: 'C1', attributes: { serialNumber: 'A1B2C' } }] },
-};
-
-test('an active Mac App Store profile with the signing certificate is reused', () => {
-  const out = profileRun({ ...BASE,
-    'GET /v1/bundleIds/B1/profiles': { data: [
-      { id: 'P-ios', attributes: { profileType: 'IOS_APP_STORE', profileState: 'ACTIVE', name: 'iOS', profileContent: b64('ios') } },
-      { id: 'P-old', attributes: { profileType: 'MAC_APP_STORE', profileState: 'ACTIVE', expirationDate: '2027-01-01', name: 'old', profileContent: b64('old') } },
-      { id: 'P-new', attributes: { profileType: 'MAC_APP_STORE', profileState: 'ACTIVE', expirationDate: '2027-12-01', name: 'new', profileContent: b64('new') } },
-      { id: 'P-bad', attributes: { profileType: 'MAC_APP_STORE', profileState: 'INVALID', expirationDate: '2028-01-01', name: 'bad', profileContent: b64('bad') } },
-    ] },
-    'GET /v1/profiles/P-old/certificates': { data: [{ id: 'C1' }] },
-    'GET /v1/profiles/P-new/certificates': { data: [{ id: 'C1' }] },
-  });
-  assert.equal(out.error, undefined, out.error);
-  assert.equal(out.content, 'new', 'the newest that fits');
-  assert.equal(out.made, false);
-  assert.ok(!out.calls.some(([method]) => method === 'POST'), 'makes nothing');
-});
-
-test('with no fitting profile one is made for the App ID and certificate', () => {
-  const out = profileRun({ ...BASE,
-    'GET /v1/bundleIds/B1/profiles': { data: [
-      { id: 'P-other-cert', attributes: { profileType: 'MAC_APP_STORE', profileState: 'ACTIVE', name: 'x', profileContent: b64('x') } },
-    ] },
-    'GET /v1/profiles/P-other-cert/certificates': { data: [{ id: 'C9' }] },
-    'POST /v1/profiles': { data: { id: 'P2', attributes: { name: 'dev.omniship.xoria Mac App Store (CI)', profileContent: b64('made') } } },
-  });
-  assert.equal(out.content, 'made');
-  assert.equal(out.made, true);
-  const [, , body] = out.calls.find(([method]) => method === 'POST');
-  assert.equal(body.data.attributes.profileType, 'MAC_APP_STORE');
-  assert.equal(body.data.relationships.bundleId.data.id, 'B1', 'the exact App ID, not a longer one');
-  assert.deepEqual(body.data.relationships.certificates.data, [{ type: 'certificates', id: 'C1' }]);
-});
-
-test('a missing App ID or certificate stops with a clear message', () => {
-  assert.match(profileRun({ ...BASE }, 'com.example.none').error, /No App ID com\.example\.none/);
-  assert.match(profileRun({ ...BASE, 'GET /v1/certificates?': { data: [] } }).error, /No certificate with serial/);
-});
-
-test('an openssl ECDSA signature becomes the 64-byte JWT form', () => {
-  const code = `import sys; sys.path.insert(0, ${JSON.stringify(PROFILE_SCRIPT)})
-import mac_app_store_profile as m
-r = bytes([0x80] + [1] * 31)  # high bit set: DER adds a leading zero
-s = bytes([0, 0] + [2] * 30)  # leading zeros: DER drops them
-def der_int(v):
-    v = v.lstrip(b"\\x00")
-    if v[0] & 0x80: v = b"\\x00" + v
-    return bytes([2, len(v)]) + v
-body = der_int(r) + der_int(s)
-raw = m.der_to_raw(bytes([0x30, len(body)]) + body)
-print(raw.hex())`;
-  const hex = execFileSync('python3', ['-I', '-c', code], { encoding: 'utf8' }).trim();
-  assert.equal(hex.length, 128);
-  assert.equal(hex, '80' + '01'.repeat(31) + '0000' + '02'.repeat(30));
 });
