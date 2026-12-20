@@ -96,6 +96,7 @@ jobs:
     secrets: inherit
 
   testflight:
+    name: TestFlight
     needs: [stamp, build]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and

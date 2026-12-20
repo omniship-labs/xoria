@@ -323,7 +323,7 @@ test('the iPhone upload signs with the team certificate when it is there', () =>
     assert.ok(step, marker);
     assert.ok(step.includes("if: steps.secrets.outputs.manual == 'true'"), `only with the certificate: ${marker}`);
   }
-  const archive = steps.find((s) => s.startsWith('name: Archive'));
+  const archive = steps.find((s) => s.startsWith('name: Archive the iPhone app'));
   assert.ok(archive.includes('CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution"'));
   assert.ok(archive.includes('PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME"'));
   const exportStep = steps.find((s) => s.includes('-exportArchive'));
@@ -341,4 +341,13 @@ test('the Mac job names the app only in its env, so another app can reuse it', (
   assert.ok(!/\bXoria\b/.test(steps), 'no app name in the steps');
   const script = read('tools/ci/macos_app_store.sh').split('\n').filter((l) => !l.startsWith('#')).join('\n');
   assert.ok(!script.includes('xoria') && !script.includes('Xoria'), 'the signing script names no app');
+});
+
+test('the TestFlight jobs say which device they are for', () => {
+  const text = read('.github/workflows/testflight.yml');
+  assert.ok(job(text, 'upload').includes('\n    name: iPhone and iPad\n'));
+  assert.ok(job(text, 'mac').includes('\n    name: Mac\n'));
+  for (const caller of ['nightly.yml', 'release.yml']) {
+    assert.ok(job(read(`.github/workflows/${caller}`), 'testflight').includes('\n    name: TestFlight\n'), caller);
+  }
 });
