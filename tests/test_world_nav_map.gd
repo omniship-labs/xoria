@@ -24,6 +24,7 @@ func test_two_worlds_keep_their_lanes_apart() -> void:
 	for w: XoriaWorld in [a, b]:
 		var found: Array[NavigationRegion3D] = []
 		_regions(w, found)
+		assert_gt(found.size(), 0, "the lands carry their lane meshes")
 		for r in found:
 			assert_eq(r.get_navigation_map(), w.nav_map, "%s is on its world's map" % r.name)
 	# Two sets of the same lanes in one map would make the engine warn here,
