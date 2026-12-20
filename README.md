@@ -1,13 +1,46 @@
-# Xoria: Ultimate Tic Tac Toe
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/ui/logo/wordmark-on-dark.svg">
+    <img src="assets/ui/logo/wordmark-on-light.svg" alt="Xoria: Ultimate Tic Tac Toe" width="460">
+  </picture>
+</p>
 
-[![build](https://github.com/omniship-labs/xoria/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/omniship-labs/xoria/actions/workflows/build.yml)
-[![nightly](https://github.com/omniship-labs/xoria/actions/workflows/nightly.yml/badge.svg)](https://github.com/omniship-labs/xoria/releases)
-[![Code licence: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0-blue)](LICENSE)
-[![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
+<p align="center">
+  <strong>Ultimate tic-tac-toe across nine lands of one living, painted 3D world.</strong>
+</p>
 
-Ultimate tic-tac-toe played across nine lands of one living, painted 3D world. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
+<p align="center">
+  <a href="https://xoria.omniship.dev/">Play in your browser</a> ·
+  <a href="https://github.com/omniship-labs/xoria/releases">Download</a> ·
+  <a href="docs/design/01-game-design.md">Design</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://xoria.omniship.dev/about/">Press kit</a>
+</p>
 
-![Xoria title screen](site/screens/title-desktop.png)
+<p align="center">
+  <a href="https://github.com/omniship-labs/xoria/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/omniship-labs/xoria/build.yml?branch=main&label=build&logo=githubactions&logoColor=white" alt="Build status"></a>
+  <a href="https://github.com/omniship-labs/xoria/releases"><img src="https://img.shields.io/github/v/release/omniship-labs/xoria?include_prereleases&label=nightly&logo=github" alt="Latest nightly build"></a>
+  <a href="https://xoria.omniship.dev/"><img src="https://img.shields.io/website?url=https%3A%2F%2Fxoria.omniship.dev&label=web%20build&up_message=live" alt="Web build live"></a>
+  <a href="https://godotengine.org"><img src="https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white" alt="Godot 4.8"></a>
+  <img src="https://img.shields.io/badge/platforms-web%20%7C%20iOS%20%7C%20Android%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="Platforms: web, iOS, Android, macOS, Windows, Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Code licence: AGPL-3.0"></a>
+</p>
+
+Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
+
+<p align="center">
+  <img src="site/screens/title-desktop.png" alt="Xoria title screen: the nine lands seen from above, with Play, Explore, Achievements and Settings" width="860">
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="site/screens/explore-desktop.png" alt="Explore mode on desktop: flying the drone low over the lands" width="420"><br><sub>Explore and photo mode</sub></td>
+    <td align="center"><img src="site/screens/title-phone.png" alt="The title screen on a phone" width="150"><br><sub>On a phone</sub></td>
+    <td align="center"><img src="site/screens/explore-phone.png" alt="Explore mode on a phone" width="150"><br><sub>Explore on a phone</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Screenshots of the current web build. The lands are first models; the painted art is still to come.</sub></p>
 
 > **Status: early access, not released yet.** You can play the latest build of main in your browser at https://xoria.omniship.dev/. Nightly builds for web, macOS, Windows, Linux, Android and iPhone are on the [Releases page](https://github.com/omniship-labs/xoria/releases), and iPhone builds also go to TestFlight. Nothing is in an app store yet.
 
