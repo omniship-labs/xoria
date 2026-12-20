@@ -23,16 +23,20 @@
 # app from build-xoria.yml's mac-app-store build for the Mac App Store, wraps
 # it in a signed installer package and uploads it to the same App Store
 # Connect app (universal purchase: one app record, iOS and macOS). On top of
-# the four secrets above it needs these three (docs/phones.md, "Mac through
+# the four secrets above it needs two (docs/phones.md, "Mac through
 # TestFlight"), because a Mac App Store package is signed with an installer
-# certificate that xcodebuild's automatic signing doesn't make:
-#   MACOS_CERTS_P12             base64 of one .p12 holding the Apple
-#                               Distribution and Mac Installer Distribution
-#                               certificates with their private keys
-#   MACOS_CERTS_PASSWORD        the .p12's password
-#   MACOS_PROVISION_PROFILE     base64 of the Mac App Store Connect
-#                               provisioning profile for dev.omniship.xoria
-# Without them it only checks the unsigned app (sandbox entitlements, a
+# certificate that xcodebuild's automatic signing doesn't make. Both belong to
+# the Apple team, not to Xoria, so they can be organization secrets shared by
+# every app of the team:
+#   APPLE_APP_STORE_CERTIFICATE           base64 of one .p12 holding the Apple
+#                                         Distribution and Mac Installer
+#                                         Distribution certificates with their
+#                                         private keys
+#   APPLE_APP_STORE_CERTIFICATE_PASSWORD  the .p12's password
+# The app's own Mac App Store provisioning profile is fetched with the App
+# Store Connect API key (and made on the first run when there is none:
+# tools/ci/mac_app_store_profile.py), so no profile is kept in a secret.
+# Without the secrets it only checks the unsigned app (sandbox entitlements, a
 # universal binary, a valid Info.plist) and uploads nothing.
 name: TestFlight (reusable)
 
@@ -203,6 +207,11 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     environment: ${{ inputs.environment }}
+    # The only app-specific values: everything below works for any Godot
+    # app whose "macOS App Store" preset makes a sandboxed app.
+    env:
+      BUNDLE_ID: dev.omniship.xoria
+      APP_NAME: Xoria
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -215,16 +224,15 @@ jobs:
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
           KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
-          CERTS_P12: ${{ secrets.MACOS_CERTS_P12 }}
-          CERTS_PASSWORD: ${{ secrets.MACOS_CERTS_PASSWORD }}
-          PROFILE: ${{ secrets.MACOS_PROVISION_PROFILE }}
+          CERTS_P12: ${{ secrets.APPLE_APP_STORE_CERTIFICATE }}
+          CERTS_PASSWORD: ${{ secrets.APPLE_APP_STORE_CERTIFICATE_PASSWORD }}
         run: |
           if [ -n "$TEAM_ID" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$KEY_P8" ] \
-            && [ -n "$CERTS_P12" ] && [ -n "$CERTS_PASSWORD" ] && [ -n "$PROFILE" ]; then
+            && [ -n "$CERTS_P12" ] && [ -n "$CERTS_PASSWORD" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No Mac signing secrets in the ${{ inputs.environment }} environment, so no Mac build goes to TestFlight; the unsigned app is only checked. See docs/phones.md, Mac through TestFlight."
+            echo "::notice::No Mac App Store certificate secrets for the ${{ inputs.environment }} environment, so no Mac build goes to TestFlight; the unsigned app is only checked. See docs/phones.md, Mac through TestFlight."
           fi
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -236,21 +244,19 @@ jobs:
         run: |
           mkdir mac
           # ditto keeps the bundle's symlinks and permissions.
-          ditto -x -k dist/xoria-*-macos-appstore.zip mac
-          bash tools/ci/macos_app_store.sh check mac
+          ditto -x -k dist/*-macos-appstore.zip mac
+          bash tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"
 
       - name: Set up the signing keychain
         if: steps.secrets.outputs.ready == 'true'
         env:
-          CERTS_P12: ${{ secrets.MACOS_CERTS_P12 }}
-          CERTS_PASSWORD: ${{ secrets.MACOS_CERTS_PASSWORD }}
-          PROFILE: ${{ secrets.MACOS_PROVISION_PROFILE }}
+          CERTS_P12: ${{ secrets.APPLE_APP_STORE_CERTIFICATE }}
+          CERTS_PASSWORD: ${{ secrets.APPLE_APP_STORE_CERTIFICATE_PASSWORD }}
         run: |
-          KEYCHAIN="$RUNNER_TEMP/xoria-signing.keychain-db"
+          KEYCHAIN="$RUNNER_TEMP/app-store-signing.keychain-db"
           KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
           echo "::add-mask::$KEYCHAIN_PASSWORD"
           printf '%s' "$CERTS_P12" | base64 -D > "$RUNNER_TEMP/certs.p12"
-          printf '%s' "$PROFILE" | base64 -D > "$RUNNER_TEMP/xoria.provisionprofile"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 3600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
@@ -259,20 +265,7 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           rm -f "$RUNNER_TEMP/certs.p12"
-          {
-            echo "KEYCHAIN=$KEYCHAIN"
-            echo "PROFILE_PATH=$RUNNER_TEMP/xoria.provisionprofile"
-          } >> "$GITHUB_ENV"
-
-      - name: Sign and package for the Mac App Store
-        if: steps.secrets.outputs.ready == 'true'
-        env:
-          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          bash tools/ci/macos_app_store.sh sign mac "$PROFILE_PATH" "$TEAM_ID" "$KEYCHAIN" "$RUNNER_TEMP/Xoria.pkg"
-          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" mac/Xoria.app/Contents/Info.plist)
-          SHORT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" mac/Xoria.app/Contents/Info.plist)
-          echo "Mac build: version $SHORT, build number $BUILD" >> "$GITHUB_STEP_SUMMARY"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
 
       - name: Write the API key
         if: steps.secrets.outputs.ready == 'true'
@@ -282,7 +275,34 @@ jobs:
         run: |
           # altool looks for the key here by its ID.
           mkdir -p ~/.appstoreconnect/private_keys
-          printf '%s\n' "$KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+          KEY_PATH=~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+          printf '%s\n' "$KEY_P8" > "$KEY_PATH"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Get the Mac App Store profile
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          # The serial of the distribution certificate CI signs with, so the
+          # profile is one that includes it.
+          SERIAL=$(security find-certificate -a -c "Apple Distribution" -p "$KEYCHAIN" | openssl x509 -noout -serial 2>/dev/null | cut -d= -f2 || true)
+          if [ -z "$SERIAL" ]; then
+            SERIAL=$(security find-certificate -a -c "3rd Party Mac Developer Application" -p "$KEYCHAIN" | openssl x509 -noout -serial | cut -d= -f2)
+          fi
+          ASC_KEY_PATH="$KEY_PATH" python3 tools/ci/mac_app_store_profile.py "$BUNDLE_ID" "$SERIAL" "$RUNNER_TEMP/app.provisionprofile"
+          echo "PROFILE_PATH=$RUNNER_TEMP/app.provisionprofile" >> "$GITHUB_ENV"
+
+      - name: Sign and package for the Mac App Store
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          bash tools/ci/macos_app_store.sh sign mac "$BUNDLE_ID" "$PROFILE_PATH" "$TEAM_ID" "$KEYCHAIN" "$RUNNER_TEMP/$APP_NAME.pkg" "$APP_NAME"
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "mac/$APP_NAME.app/Contents/Info.plist")
+          SHORT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "mac/$APP_NAME.app/Contents/Info.plist")
+          echo "Mac build: version $SHORT, build number $BUILD" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validate and upload to App Store Connect
         if: steps.secrets.outputs.ready == 'true'
@@ -292,14 +312,14 @@ jobs:
         run: |
           # Validation catches what App Store Connect would refuse (entitlements
           # the profile doesn't allow, a missing icon size) before the upload.
-          xcrun altool --validate-app -f "$RUNNER_TEMP/Xoria.pkg" -t macos \
+          xcrun altool --validate-app -f "$RUNNER_TEMP/$APP_NAME.pkg" -t macos \
             --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
-          xcrun altool --upload-app -f "$RUNNER_TEMP/Xoria.pkg" -t macos \
+          xcrun altool --upload-app -f "$RUNNER_TEMP/$APP_NAME.pkg" -t macos \
             --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
           echo "Uploaded the Mac build to App Store Connect. It shows in TestFlight once Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the keys
         if: always()
         run: |
-          rm -f ~/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP/xoria.provisionprofile" "$RUNNER_TEMP/certs.p12"
+          rm -f ~/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP/app.provisionprofile" "$RUNNER_TEMP/certs.p12"
           if [ -n "${KEYCHAIN:-}" ]; then security delete-keychain "$KEYCHAIN" || true; fi
