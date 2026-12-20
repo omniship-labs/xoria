@@ -23,6 +23,10 @@
  * Play, which has focus, and goes on to the title. Routes after the first
  * start with that Enter.
  */
+// How long to wait after a tap or key before the next step. Screens fade in
+// and choices slide over a fifth of a second, and CI draws a frame only every
+// few seconds, so a shorter wait can catch a screen before it has appeared.
+const SETTLE = 3000;
 const PLAY = { desktop: [0.415, 0.89], phone: [0.256, 0.905] };
 const EXPLORE = { desktop: [0.535, 0.89], phone: [0.6, 0.905] };
 const TROPHY = { desktop: [0.604, 0.89], phone: [0.74, 0.905] };
@@ -44,19 +48,19 @@ export const ROUTES = [
     {
       name: 'title',
       about: 'Title screen after naming the player',
-      steps: [{ key: 'Enter' }, { wait: 1000 }],
+      steps: [{ key: 'Enter' }, { wait: SETTLE }],
     },
   ],
   [
     {
       name: 'settings',
       about: 'Settings after pressing the gear on the title',
-      steps: [...TO_TITLE, { click: GEAR }, { wait: 1000 }],
+      steps: [...TO_TITLE, { click: GEAR }, { wait: SETTLE }],
     },
     {
       name: 'achievements',
       about: 'Achievements after pressing the trophy on the title',
-      steps: [{ key: 'Escape' }, { wait: 1000 }, { click: TROPHY }, { wait: 1000 }],
+      steps: [{ key: 'Escape' }, { wait: SETTLE }, { click: TROPHY }, { wait: SETTLE }],
     },
   ],
   [
@@ -75,7 +79,7 @@ export const ROUTES = [
     {
       name: 'nearby',
       about: 'A friend nearby, from New game (nobody close by in the test)',
-      steps: [{ click: NEARBY }, { wait: 1000 }],
+      steps: [{ click: NEARBY }, { wait: SETTLE }],
     },
   ],
 ];

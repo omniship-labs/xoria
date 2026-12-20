@@ -12,6 +12,13 @@ extends RefCounted
 var codes := {}
 ## Every socket made, so tests can drop one.
 var sockets: Array = []
+## code -> {player id: push token} the games gave (_push).
+var push := {}
+## Notifications the real relay would send through Apple, oldest first:
+## {"code", "to", "kind": "remind" or "turn", "token"}.
+var pings: Array = []
+## Remind answers "off" like a relay with no Apple push key.
+var push_off := false
 
 
 func socket() -> Socket:
@@ -72,6 +79,9 @@ func _relay(s: Socket, text: String) -> void:
 	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		return
 	var t: Variant = json.data.get("t")
+	if t in ["_push", "_remind", "_turn"]:
+		_control(s, t, json.data)
+		return
 	if typeof(t) != TYPE_STRING or (t as String).begins_with("_"):
 		return
 	var room: Dictionary = codes[s.code]
@@ -85,6 +95,40 @@ func _relay(s: Socket, text: String) -> void:
 			room["pending"][p[0]].append(text)
 		for o: Socket in there:
 			o.inbox.append(text)
+
+
+## The messages for the relay itself, as server/relay/src/remind.ts handles
+## them (without the waits between reminders).
+func _control(s: Socket, t: String, msg: Dictionary) -> void:
+	var room: Dictionary = codes[s.code]
+	if t == "_push":
+		if not push.has(s.code):
+			push[s.code] = {}
+		var token := str(msg.get("token", ""))
+		if token.is_empty():
+			push[s.code].erase(s.id)
+		else:
+			push[s.code][s.id] = token
+		return
+	var reason := "sent"
+	var to := ""
+	for p: Array in room["players"]:
+		if p[0] != s.id:
+			to = p[0]
+	var token: String = push.get(s.code, {}).get(to, "")
+	if to.is_empty():
+		reason = "no_friend"
+	elif not online(to, s.code).is_empty():
+		reason = "online"
+	elif token.is_empty():
+		reason = "no_push"
+	elif push_off:
+		reason = "off"
+	else:
+		pings.append({"code": s.code, "to": to, "kind": "turn" if t == "_turn" else "remind",
+			"token": token})
+	if t == "_remind":
+		s.inbox.append(JSON.stringify({"t": "_reminded", "ok": reason == "sent", "reason": reason}))
 
 
 func _closed(s: Socket) -> void:

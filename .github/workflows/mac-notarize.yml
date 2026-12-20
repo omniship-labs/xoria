@@ -1,0 +1,159 @@
+# Mac download: signs the Mac app on the Releases page with a Developer ID
+# certificate and has Apple notarize it, so it opens like any other app
+# downloaded from the web (no right-click and Open the first time).
+#
+# Only callable via workflow_call: nightly.yml (environment nightly) and
+# release.yml (environment release) call it after build-xoria.yml, and their
+# publish job swaps in the signed zip when `signed` is true.
+#
+# Secret names are shared across omniship-labs projects (eyeread.in signs its
+# Mac app with the same certificate secrets), so they can live once at the
+# organization level (docs/signing.md says where each comes from):
+#   APPLE_CERTIFICATE           base64 of a .p12 holding the Developer ID
+#                               Application certificate and its private key
+#   APPLE_CERTIFICATE_PASSWORD  the .p12's password
+#   APPLE_TEAM_ID               10-character Apple team ID
+#   APPSTORE_API_KEY_ID, APPSTORE_API_ISSUER_ID, APPSTORE_API_KEY_P8
+#                               the App Store Connect API key the TestFlight
+#                               uploads use, which the notary service accepts
+#                               too
+#
+# Without them the job says so and does nothing, and the Releases page keeps
+# the unsigned zip. A refused or timed-out notarization fails this job, and
+# publish still goes out with the unsigned zip.
+name: Notarize Mac download (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: The build-xoria.yml artifact holding xoria-<version>-macos.zip.
+        required: true
+        type: string
+      environment:
+        description: Where the signing secrets live (nightly or release).
+        required: true
+        type: string
+    outputs:
+      signed:
+        description: true when the artifact <artifact>-macos-signed holds the signed, notarized zip.
+        value: ${{ jobs.notarize.outputs.signed }}
+
+permissions:
+  contents: read
+
+jobs:
+  notarize:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    environment: ${{ inputs.environment }}
+    outputs:
+      signed: ${{ steps.done.outputs.signed }}
+    env:
+      CERT_P12: ${{ secrets.APPLE_CERTIFICATE }}
+      CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+    steps:
+      - name: Check for the Developer ID and notarization secrets
+        id: secrets
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          if [ -n "$TEAM_ID" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$KEY_P8" ] \
+            && [ -n "$CERT_P12" ] && [ -n "$CERT_PASSWORD" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Developer ID secrets for the ${{ inputs.environment }} environment, so the Mac zip on the Releases page stays unsigned. See docs/signing.md."
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          sparse-checkout: tools/ci
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+
+      - name: Unpack the Mac app
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          ZIP=$(ls dist/xoria-*-macos.zip)
+          mkdir mac
+          # ditto keeps the bundle's symlinks and permissions.
+          ditto -x -k "$ZIP" mac
+          APP=$(find mac -maxdepth 1 -name '*.app' | head -n 1)
+          [ -n "$APP" ] || { echo "::error::No .app in $ZIP"; exit 1; }
+          {
+            echo "ZIP_NAME=$(basename "$ZIP")"
+            echo "APP=$APP"
+          } >> "$GITHUB_ENV"
+
+      - name: Set up the signing keychain
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/developer-id.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          printf '%s' "$CERT_P12" | base64 -D > "$RUNNER_TEMP/developer-id.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/developer-id.p12"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Sign with Developer ID
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash tools/ci/macos_developer_id.sh sign "$APP" "$TEAM_ID" "$KEYCHAIN"
+
+      - name: Write the API key
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/AuthKey_${KEY_ID}.p8"
+          echo "KEY_PATH=$RUNNER_TEMP/AuthKey_${KEY_ID}.p8" >> "$GITHUB_ENV"
+
+      - name: Notarize and staple
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: bash tools/ci/macos_developer_id.sh notarize "$APP" "$KEY_PATH" "$KEY_ID" "$ISSUER_ID"
+
+      - name: Package the signed app
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          mkdir signed
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "signed/$ZIP_NAME"
+          echo "Signed and notarized $ZIP_NAME for the Releases page." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          name: ${{ inputs.artifact }}-macos-signed
+          path: signed/*.zip
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Mark the zip signed
+        id: done
+        if: steps.secrets.outputs.ready == 'true'
+        run: echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Remove the keys
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/developer-id.p12"
+          if [ -n "${KEYCHAIN:-}" ]; then security delete-keychain "$KEYCHAIN" || true; fi

@@ -97,7 +97,7 @@ func test_nobody_close_by_says_so() -> void:
 	var scr: XoriaNearbyScreen = main.screens.nearby
 	assert_eq(scr.friend_rows.get_child_count(), 0)
 	assert_true(scr.note_label.visible)
-	assert_string_starts_with(scr.note_label.text, "Nobody here yet")
+	assert_string_starts_with(scr.note_label.text, "Friends close by show up here")
 
 
 func test_play_asks_the_friend_and_their_yes_starts_the_board() -> void:
@@ -234,6 +234,45 @@ func test_saved_games_show_with_continue_when_the_friend_is_close() -> void:
 	pump()
 	assert_true(main.in_game)
 	assert_eq(main.nearby_match.game_id, game_id)
+
+
+func test_a_game_with_a_friend_who_is_away_says_when_and_can_be_removed() -> void:
+	start_with_sam()
+	var game_id: String = main.nearby_match.game_id
+	main.show_title()
+	sam.leave_current()
+	sam_link.reachable = false
+	sam.close()
+	for i in 4:
+		main.lobby.poll()
+	open_friend_list()
+	var scr: XoriaNearbyScreen = main.screens.nearby
+	var row: HBoxContainer = scr.games_rows.get_child(0).get_meta("row")
+	assert_eq(row.get_meta("game"), game_id)
+	assert_false(row.has_meta("continue"), "nothing to continue while they're away")
+	assert_true(row.has_meta("remove"), "but the game can go")
+	var texts: Array[String] = []
+	_texts(row, texts)
+	assert_has(texts, "Away · played today", "when it was last played tells games apart")
+	(row.get_meta("remove") as Button).pressed.emit()
+	assert_false(main.lobby.games.has(game_id), "removed")
+	assert_false(scr.games_card.visible, "and gone from Your games")
+
+
+func test_the_away_line_says_when_the_game_was_played() -> void:
+	assert_eq(XoriaNearbyScreen.away_line(60.0), "Away · played today")
+	assert_eq(XoriaNearbyScreen.away_line(86400.0 * 1.5), "Away · played yesterday")
+	assert_eq(XoriaNearbyScreen.away_line(86400.0 * 5), "Away · played 5 days ago")
+	assert_eq(XoriaNearbyScreen.away_line(86400.0 * 21), "Away · played 3 weeks ago")
+	assert_eq(XoriaNearbyScreen.away_line(86400.0 * 90), "Away · played 3 months ago")
+	assert_eq(XoriaNearbyScreen.away_line(-5.0), "Away", "a clock that went back says no more")
+
+
+func _texts(c: Node, out: Array[String]) -> void:
+	if c is Label and not (c as Label).text.is_empty():
+		out.append((c as Label).text)
+	for ch in c.get_children():
+		_texts(ch, out)
 
 
 func test_menu_has_no_restart_with_a_friend() -> void:

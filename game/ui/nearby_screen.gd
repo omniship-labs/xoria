@@ -13,6 +13,11 @@ extends Control
 signal back_pressed
 signal play_pressed(friend_id: String)
 signal continue_pressed(game_id: String)
+## Remove next to a game with a friend who is away: forget that game.
+signal remove_pressed(game_id: String)
+## Remind next to a game with a friend far away who is away: a notification
+## on their phone (Technical design, Online play, Reminders).
+signal remind_pressed(friend_id: String)
 ## Invite a friend: send a link with the share sheet.
 signal invite_pressed
 ## Have a code?: the code screen.
@@ -30,6 +35,9 @@ var back_button: Button
 ## Ready to play: one row per friend, with its Play button in meta "play".
 var friend_rows: VBoxContainer
 var games_rows: VBoxContainer
+## Friends reminded since Play online opened (friend id -> true): their
+## Remind button says Reminded.
+var reminded := {}
 var looking_label: Label
 ## A short line on the friends card: nobody yet, or an answer to an invite.
 var note_label: Label
@@ -193,7 +201,7 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 		var theirs := R.RING if lobby.games.my_mark(game_id) == R.CROSS else R.CROSS
 		var gap := lobby.version_gap(friend_id) if here else 0
 		var reach := lobby.can_reach(friend_id) and gap == 0
-		var sub := "Away"
+		var sub := away_line(Time.get_unix_time_from_system() - lobby.games.last_played(game_id))
 		if gap != 0:
 			sub = update_line(gap)
 		elif reach:
@@ -207,13 +215,51 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 			cont.pressed.connect(func() -> void: continue_pressed.emit(game_id))
 			row.add_child(cont)
 			row.set_meta("continue", cont)
+			if not here and lobby.transport.known_peers().has(friend_id):
+				_add_remind(row, friend_id, lobby.games.friend_name(game_id))
+		elif not here:
+			# A friend who is away can't be reached, so the game can only wait
+			# or go.
+			var remove := XoriaUI.button("Remove", false, false, 44)
+			remove.accessibility_name = "Remove the game with %s" % lobby.games.friend_name(game_id)
+			remove.pressed.connect(func() -> void: remove_pressed.emit(game_id))
+			row.add_child(remove)
+			row.set_meta("remove", remove)
 		games_rows.add_child(wrap_row(row))
 		rows += 1
 	games_card.visible = rows > 0
 
 
+## Remind before Continue for a friend far away who is away.
+func _add_remind(row: HBoxContainer, friend_id: String, friend_name: String) -> void:
+	var done := reminded.has(friend_id)
+	var remind := XoriaUI.button("Reminded" if done else "Remind", not done, false, 44)
+	remind.accessibility_name = ("%s was reminded" if done else "Remind %s") % friend_name
+	remind.pressed.connect(func() -> void: remind_pressed.emit(friend_id))
+	row.add_child(remind)
+	row.move_child(remind, row.get_child_count() - 2)
+	row.set_meta("remind", remind)
+
+
 ## The line on Ready to play while nobody can be reached yet.
-const NOBODY := "Nobody here yet. Invite a friend, or ask them to open Play online too."
+const NOBODY := "Friends close by show up here when they open Play online too. Far away? Invite them below."
+
+
+## The line under a friend who is away: when the game was last played, so
+## two games with away friends can be told apart.
+static func away_line(seconds_ago: float) -> String:
+	if seconds_ago < 0.0 or seconds_ago > 3650.0 * 86400.0:
+		return "Away"
+	var days := int(seconds_ago / 86400.0)
+	if days < 1:
+		return "Away · played today"
+	if days == 1:
+		return "Away · played yesterday"
+	if days < 14:
+		return "Away · played %d days ago" % days
+	if days < 60:
+		return "Away · played %d weeks ago" % (days / 7)
+	return "Away · played %d months ago" % (days / 30)
 
 
 ## The line under a friend whose game is another version: the older side
