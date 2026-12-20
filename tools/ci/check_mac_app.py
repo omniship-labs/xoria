@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
-"""Checks the sandboxed Mac app that the "macOS App Store" preset exports,
+"""Checks the sandboxed Mac app that a Godot "macOS App Store" preset exports,
 before testflight.yml signs it for the Mac App Store, and writes the
 entitlements Godot gave it so the App Store signature keeps them.
 
-    python3 tools/ci/check_mac_app.py <folder with the .app> [--entitlements out.plist]
+    python3 tools/ci/check_mac_app.py <folder with the .app> [--bundle-id ID] [--game-center] [--entitlements out.plist]
 
 Plain Python with no Mac tools, so it runs (and is tested) on Linux too.
 Exits 1 with one line per problem when the app would be refused:
 
-- Info.plist names the bundle ID dev.omniship.xoria, a whole-number build
+- Info.plist names the bundle ID (dev.omniship.xoria unless --bundle-id
+  says another; nothing else here is specific to Xoria), a whole-number build
   number, a games category and the local network line (nearby play).
 - The program is a universal binary (Apple silicon and Intel).
 - The icon has the 1024 px size the App Store asks for.
 - The ad-hoc signature carries the App Sandbox, network client and server
   (online and nearby play, serving the web build to a friend) and nothing a
   store build must not have (debugging).
-- The Game Center add-on's Mac library (GameCenterKit, fetched by
-  tools/ci/fetch_game_center.sh) is in Contents/Frameworks and universal.
+- With --game-center, the Game Center add-on's Mac library (GameCenterKit,
+  fetched by tools/ci/fetch_game_center.sh) is in Contents/Frameworks; when
+  it is there, with or without the flag, it is universal.
 
 The entitlements written out leave out library validation: Godot adds that
 exception to its ad-hoc signature so the unsigned library loads, but the App
 Store signature signs the library with the same team as the app, so it isn't
-needed there. macos_app_store.sh adds Game Center and the app and team
-identifiers.
+needed there. macos_app_store.sh adds the app and team identifiers, and
+Game Center when the library is in the app.
 """
 
 import plistlib
@@ -95,7 +97,7 @@ def embedded_entitlements(data: bytes):
     return None
 
 
-def check(folder: Path):
+def check(folder: Path, bundle_id: str = BUNDLE_ID, game_center: bool = False):
     """Returns (problems, entitlements)."""
     app = find_app(folder)
     problems = []
@@ -104,8 +106,8 @@ def check(folder: Path):
         return [f"{app.name} has no Info.plist"], None
     info = plistlib.loads(info_path.read_bytes())
 
-    if info.get("CFBundleIdentifier") != BUNDLE_ID:
-        problems.append(f"Bundle ID is {info.get('CFBundleIdentifier')!r}, not {BUNDLE_ID}")
+    if info.get("CFBundleIdentifier") != bundle_id:
+        problems.append(f"Bundle ID is {info.get('CFBundleIdentifier')!r}, not {bundle_id}")
     if not str(info.get("CFBundleVersion", "")).isdigit():
         problems.append(f"Build number {info.get('CFBundleVersion')!r} is not a whole number (stamped by build-xoria.yml)")
     if not str(info.get("LSApplicationCategoryType", "")).startswith("public.app-category."):
@@ -142,8 +144,9 @@ def check(folder: Path):
 
     library = app / "Contents" / "Frameworks" / GAME_CENTER_LIBRARY
     if not library.is_file():
-        problems.append(f"No Game Center library at Contents/Frameworks/{GAME_CENTER_LIBRARY} "
-                        "(tools/ci/fetch_game_center.sh runs before this export)")
+        if game_center:
+            problems.append(f"No Game Center library at Contents/Frameworks/{GAME_CENTER_LIBRARY} "
+                            "(tools/ci/fetch_game_center.sh runs before this export)")
     elif not {CPU_ARM64, CPU_X86_64} <= fat_cpus(library.read_bytes()):
         problems.append("The Game Center library is not universal (Apple silicon and Intel)")
     return problems, entitlements
@@ -157,7 +160,10 @@ def main(argv: list) -> int:
     out = None
     if "--entitlements" in argv:
         out = Path(argv[argv.index("--entitlements") + 1])
-    problems, entitlements = check(folder)
+    bundle_id = BUNDLE_ID
+    if "--bundle-id" in argv:
+        bundle_id = argv[argv.index("--bundle-id") + 1]
+    problems, entitlements = check(folder, bundle_id, "--game-center" in argv)
     for p in problems:
         print(f"::error::{p}")
     if problems:

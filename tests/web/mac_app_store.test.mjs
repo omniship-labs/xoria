@@ -149,7 +149,6 @@ for (const [what, options, message] of [
   ['no network server', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('network.server')) }, 'network.server'],
   ['debugging left on', { entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.get-task-allow'] }, 'get-task-allow'],
   ['no signature', { entitlements: null }, 'no entitlements'],
-  ['no Game Center library', { gameCenterCpus: null }, 'No Game Center library'],
   ['an Apple silicon only Game Center library', { gameCenterCpus: [ARM64] }, 'Game Center library is not universal'],
 ]) {
   test(`the check refuses ${what}`, () => {
@@ -158,6 +157,21 @@ for (const [what, options, message] of [
     assert.ok(result.out.includes(message), result.out);
   });
 }
+
+test('with --game-center the check requires the Game Center library; without, an app may leave it out', () => {
+  const without = bundle({ gameCenterCpus: null });
+  const strict = check(without, '--game-center');
+  assert.equal(strict.code, 1, strict.out);
+  assert.ok(strict.out.includes('No Game Center library'), strict.out);
+  assert.equal(check(without).code, 0, 'another app without Game Center still passes');
+  assert.equal(check(bundle(), '--game-center').code, 0);
+});
+
+test('the Mac job checks for Game Center, since this app carries the add-on', () => {
+  const mac = job(read('.github/workflows/testflight.yml'), 'mac');
+  assert.ok(mac.includes('GAME_CENTER: "true"'));
+  assert.ok(mac.includes('tools/ci/macos_app_store.sh check mac "$BUNDLE_ID" --game-center'));
+});
 
 test("library validation, only for Godot's ad-hoc signature, stays out of the store signature", () => {
   const dir = bundle({ entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.cs.disable-library-validation'] });
@@ -183,9 +197,10 @@ test('the Mac App Store app is exported with the Game Center add-on, the other d
   assert.ok(store < exp.indexOf('--export-release iOS'), 'still before the iPhone export');
 });
 
-test('the Mac signature asks for Game Center, and only with a profile that allows it', () => {
+test('the Mac signature asks for Game Center when the app has the library, and only with a profile that allows it', () => {
   const sign = read('tools/ci/macos_app_store.sh');
   assert.ok(sign.includes('Add :com.apple.developer.game-center bool true'));
+  assert.ok(sign.includes('compgen -G "$app/Contents/Frameworks/libgamecenter.macos.*.dylib"'), 'only for an app with the library');
   const profileCheck = sign.indexOf('Print :Entitlements:com.apple.developer.game-center');
   assert.notEqual(profileCheck, -1);
   assert.ok(profileCheck < sign.indexOf('embedded.provisionprofile"'), 'checked before the profile goes in');
@@ -269,17 +284,31 @@ for (const [caller, channel] of [['nightly.yml', 'nightly'], ['release.yml', 'st
 test('the Mac upload runs only with every signing secret, and always cleans up', () => {
   const mac = job(read('.github/workflows/testflight.yml'), 'mac');
   for (const secret of ['APPLE_TEAM_ID', 'APPSTORE_API_KEY_ID', 'APPSTORE_API_ISSUER_ID', 'APPSTORE_API_KEY_P8',
-    'MACOS_CERTS_P12', 'MACOS_CERTS_PASSWORD', 'MACOS_PROVISION_PROFILE']) {
+    'APPLE_APP_STORE_CERTIFICATE', 'APPLE_APP_STORE_CERTIFICATE_PASSWORD']) {
     assert.ok(mac.includes(`secrets.${secret}`), secret);
   }
+  assert.ok(!/secrets\.[A-Z_]*PROFILE/.test(mac), 'the profile comes from the API, not a secret');
+  assert.ok(mac.includes('fastlane run get_provisioning_profile'), 'fastlane fetches the profile');
+  assert.ok(mac.includes('platform:macos'));
   const steps = mac.split('\n      - ');
-  const gated = steps.filter((s) => /security import|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
-  assert.equal(gated.length, 4);
+  const gated = steps.filter((s) => /security import|get_provisioning_profile|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
+  assert.equal(gated.length, 5);
   for (const step of gated) {
     assert.ok(step.includes("if: steps.secrets.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
   }
-  assert.ok(mac.includes('tools/ci/macos_app_store.sh check'), 'checks the app even without secrets');
+  assert.ok(mac.includes('tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"'), 'checks the app even without secrets');
   assert.ok(mac.includes('altool --validate-app'), 'validates before uploading');
   const cleanup = steps.find((s) => s.includes('if: always()'));
-  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_'));
+  assert.ok(cleanup.includes('delete-keychain') && cleanup.includes('AuthKey_') && cleanup.includes('asc_api_key.json'));
+});
+
+test('the Mac job names the app only in its env, so another app can reuse it', () => {
+  const mac = job(read('.github/workflows/testflight.yml'), 'mac');
+  const [head, ...rest] = mac.split('\n    steps:\n');
+  assert.ok(head.includes('BUNDLE_ID: dev.omniship.xoria') && head.includes('APP_NAME: Xoria'));
+  const steps = rest.join('');
+  assert.ok(!steps.includes('dev.omniship.xoria'), 'no bundle ID in the steps');
+  assert.ok(!/\bXoria\b/.test(steps), 'no app name in the steps');
+  const script = read('tools/ci/macos_app_store.sh').split('\n').filter((l) => !l.startsWith('#')).join('\n');
+  assert.ok(!script.includes('xoria') && !script.includes('Xoria'), 'the signing script names no app');
 });
