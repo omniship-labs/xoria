@@ -82,6 +82,19 @@ jobs:
       retention-days: 3
     secrets: inherit
 
+  notarize:
+    needs: [stamp, build]
+    # Signs the Mac zip for the Releases page with Developer ID and has Apple
+    # notarize it (mac-notarize.yml). Without its secrets it does nothing and
+    # publish keeps the unsigned zip; a failed notarization never holds back
+    # publish either.
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    uses: ./.github/workflows/mac-notarize.yml
+    with:
+      artifact: xoria-nightly
+      environment: nightly
+    secrets: inherit
+
   testflight:
     needs: [stamp, build]
     # Runs once the files are built and every test passed, even when the iOS
@@ -96,10 +109,11 @@ jobs:
     secrets: inherit
 
   publish:
-    needs: [stamp, build]
+    needs: [stamp, build, notarize]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
-    # Android still go out.
+    # Android still go out. It waits for notarize but not for it to succeed:
+    # without a signed zip the unsigned one goes out.
     if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -111,6 +125,19 @@ jobs:
         with:
           name: xoria-nightly
           path: dist
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.notarize.outputs.signed == 'true'
+        with:
+          name: xoria-nightly-macos-signed
+          path: signed
+
+      - name: Use the signed Mac zip
+        if: needs.notarize.outputs.signed == 'true'
+        run: |
+          # Same file name, so the website's install links still find it.
+          cp signed/xoria-*-macos.zip dist/
+          ls -la dist
 
       - name: Create the nightly prerelease as a draft
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
@@ -125,7 +152,8 @@ jobs:
           body: |
             Daily test build of main at ${{ github.sha }}. May be unstable.
 
-            Unsigned: on macOS, right-click Xoria and choose Open the first time; on Windows, choose More info, then Run anyway.
+            ${{ needs.notarize.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
+            Windows: unsigned, so choose More info, then Run anyway.
             The web build is the xoria-*-web.zip below: unzip it and serve the folder with any local web server.
             Android: install xoria-*-android.apk on the phone (allow installs from this source when asked). Builds signed with a throwaway key need the previous build uninstalled first.
             iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode.
