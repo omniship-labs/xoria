@@ -3,7 +3,7 @@
 before testflight.yml signs it for the Mac App Store, and writes the
 entitlements Godot gave it so the App Store signature keeps them.
 
-    python3 tools/ci/check_mac_app.py <folder with the .app> [--bundle-id ID] [--entitlements out.plist]
+    python3 tools/ci/check_mac_app.py <folder with the .app> [--bundle-id ID] [--game-center] [--entitlements out.plist]
 
 Plain Python with no Mac tools, so it runs (and is tested) on Linux too.
 Exits 1 with one line per problem when the app would be refused:
@@ -16,6 +16,15 @@ Exits 1 with one line per problem when the app would be refused:
 - The ad-hoc signature carries the App Sandbox, network client and server
   (online and nearby play, serving the web build to a friend) and nothing a
   store build must not have (debugging).
+- With --game-center, the Game Center add-on's Mac library (GameCenterKit,
+  fetched by tools/ci/fetch_game_center.sh) is in Contents/Frameworks; when
+  it is there, with or without the flag, it is universal.
+
+The entitlements written out leave out library validation: Godot adds that
+exception to its ad-hoc signature so the unsigned library loads, but the App
+Store signature signs the library with the same team as the app, so it isn't
+needed there. macos_app_store.sh adds the app and team identifiers, and
+Game Center when the library is in the app.
 """
 
 import plistlib
@@ -30,6 +39,10 @@ REQUIRED_ENTITLEMENTS = (
     "com.apple.security.network.server",
 )
 FORBIDDEN_ENTITLEMENTS = ("com.apple.security.get-task-allow",)
+# Only for Godot's ad-hoc signature (see the top of this file).
+AD_HOC_ONLY_ENTITLEMENTS = ("com.apple.security.cs.disable-library-validation",)
+# The release library of the Game Center add-on, as Godot copies it.
+GAME_CENTER_LIBRARY = "libgamecenter.macos.template_release.universal.dylib"
 
 FAT_MAGIC = 0xCAFEBABE
 CPU_ARM64 = 0x0100000C
@@ -84,7 +97,7 @@ def embedded_entitlements(data: bytes):
     return None
 
 
-def check(folder: Path, bundle_id: str = BUNDLE_ID):
+def check(folder: Path, bundle_id: str = BUNDLE_ID, game_center: bool = False):
     """Returns (problems, entitlements)."""
     app = find_app(folder)
     problems = []
@@ -127,6 +140,15 @@ def check(folder: Path, bundle_id: str = BUNDLE_ID):
         for key in FORBIDDEN_ENTITLEMENTS:
             if key in entitlements:
                 problems.append(f"Entitlement {key} must not be in a store build")
+        entitlements = {k: v for k, v in entitlements.items() if k not in AD_HOC_ONLY_ENTITLEMENTS}
+
+    library = app / "Contents" / "Frameworks" / GAME_CENTER_LIBRARY
+    if not library.is_file():
+        if game_center:
+            problems.append(f"No Game Center library at Contents/Frameworks/{GAME_CENTER_LIBRARY} "
+                            "(tools/ci/fetch_game_center.sh runs before this export)")
+    elif not {CPU_ARM64, CPU_X86_64} <= fat_cpus(library.read_bytes()):
+        problems.append("The Game Center library is not universal (Apple silicon and Intel)")
     return problems, entitlements
 
 
@@ -141,7 +163,7 @@ def main(argv: list) -> int:
     bundle_id = BUNDLE_ID
     if "--bundle-id" in argv:
         bundle_id = argv[argv.index("--bundle-id") + 1]
-    problems, entitlements = check(folder, bundle_id)
+    problems, entitlements = check(folder, bundle_id, "--game-center" in argv)
     for p in problems:
         print(f"::error::{p}")
     if problems:

@@ -4,18 +4,19 @@
 # (testflight.yml, job mac). Runs on a Mac. Nothing in it is specific to
 # Xoria: the app comes in as arguments.
 #
-#   macos_app_store.sh check <folder> <bundle id>
-#       Checks the unsigned app (tools/ci/check_mac_app.py).
+#   macos_app_store.sh check <folder> <bundle id> [--game-center]
+#       Checks the unsigned app (tools/ci/check_mac_app.py); --game-center
+#       also requires the GameCenterKit add-on's Mac library in it.
 #   macos_app_store.sh sign <folder> <bundle id> <profile> <team id> <keychain> <out.pkg> <app name>
 #       Renames the bundle <app name>.app (and the name the system shows),
 #       embeds the provisioning profile, signs the app with the Apple
 #       Distribution identity in <keychain> (keeping the entitlements Godot
-#       gave it, plus the app and team identifiers a TestFlight build needs)
-#       and builds <out.pkg> signed with the Mac Installer Distribution
-#       identity.
+#       gave it, plus the app and team identifiers a TestFlight build needs,
+#       and Game Center when the app carries the GameCenterKit add-on) and
+#       builds <out.pkg> signed with the Mac Installer Distribution identity.
 #
 # The profile must be a Mac App Store profile for <bundle id> from the same
-# team; the script stops if it isn't.
+# team, with Game Center when the app uses it; the script stops if it isn't.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -25,8 +26,9 @@ die() { echo "::error::$*" >&2; exit 1; }
 cmd="${1:-}"
 case "$cmd" in
   check)
-    [ $# -eq 3 ] || die "usage: $0 check <folder> <bundle id>"
-    python3 "$HERE/check_mac_app.py" "$2" --bundle-id "$3"
+    [ $# -eq 3 ] || { [ $# -eq 4 ] && [ "$4" = "--game-center" ]; } \
+      || die "usage: $0 check <folder> <bundle id> [--game-center]"
+    python3 "$HERE/check_mac_app.py" "$2" --bundle-id "$3" ${4:+"$4"}
     ;;
 
   sign)
@@ -57,10 +59,23 @@ case "$cmd" in
     if /usr/libexec/PlistBuddy -c "Print :ProvisionedDevices" "$work/profile.plist" > /dev/null 2>&1; then
       die "The provisioning profile lists devices: it is a development profile, not Mac App Store"
     fi
+    # An app with the GameCenterKit add-on's Mac library (Godot copies it to
+    # Contents/Frameworks) signs in to Game Center only with the entitlement,
+    # and the profile has to allow it.
+    game_center=false
+    if compgen -G "$app/Contents/Frameworks/libgamecenter.macos.*.dylib" > /dev/null; then
+      game_center=true
+      gc="$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.game-center" "$work/profile.plist" 2>/dev/null || true)"
+      [ "$gc" = "true" ] \
+        || die "The provisioning profile has no Game Center: turn it on for the App ID $BUNDLE_ID and fetch the profile again"
+    fi
     cp "$profile" "$app/Contents/embedded.provisionprofile"
 
     # TestFlight needs the app and team identifiers in the signature too.
     ent="$work/entitlements.plist"
+    if [ "$game_center" = true ]; then
+      /usr/libexec/PlistBuddy -c "Add :com.apple.developer.game-center bool true" "$ent"
+    fi
     /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $team.$BUNDLE_ID" "$ent"
     /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $team" "$ent"
 
@@ -90,6 +105,6 @@ case "$cmd" in
     ;;
 
   *)
-    die "usage: $0 check <folder> <bundle id> | sign <folder> <bundle id> <profile> <team id> <keychain> <out.pkg> <app name>"
+    die "usage: $0 check <folder> <bundle id> [--game-center] | sign <folder> <bundle id> <profile> <team id> <keychain> <out.pkg> <app name>"
     ;;
 esac

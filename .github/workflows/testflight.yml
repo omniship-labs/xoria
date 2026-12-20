@@ -213,6 +213,9 @@ jobs:
     env:
       BUNDLE_ID: dev.omniship.xoria
       APP_NAME: Xoria
+      # The app carries the GameCenterKit add-on (build-xoria.yml), so the
+      # check requires its Mac library; signing adds Game Center by itself.
+      GAME_CENTER: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -246,7 +249,11 @@ jobs:
           mkdir mac
           # ditto keeps the bundle's symlinks and permissions.
           ditto -x -k dist/*-macos-appstore.zip mac
-          bash tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"
+          if [ "$GAME_CENTER" = "true" ]; then
+            bash tools/ci/macos_app_store.sh check mac "$BUNDLE_ID" --game-center
+          else
+            bash tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"
+          fi
 
       - name: Set up the signing keychain
         if: steps.secrets.outputs.ready == 'true'
