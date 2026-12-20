@@ -159,8 +159,10 @@ jobs:
           # certificate in the keychain (making one when none fits) and
           # installs it where Xcode looks.
           command -v fastlane > /dev/null || brew install fastlane
-          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --arg path "$KEY_PATH" \
-            '{key_id: $id, issuer_id: $issuer, key_filepath: $path}' > "$RUNNER_TEMP/asc_api_key.json"
+          # fastlane's key file holds the key's text itself (field "key"); it
+          # refuses a path to the .p8.
+          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --rawfile key "$KEY_PATH" \
+            '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/asc_api_key.json"
           fastlane run get_provisioning_profile \
             app_identifier:"$BUNDLE_ID" platform:ios \
             api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
@@ -347,8 +349,10 @@ jobs:
           # fastlane sigh downloads the app's Mac App Store profile, or makes
           # one with the team's distribution certificate when none fits.
           command -v fastlane > /dev/null || brew install fastlane
-          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --arg path "$KEY_PATH" \
-            '{key_id: $id, issuer_id: $issuer, key_filepath: $path}' > "$RUNNER_TEMP/asc_api_key.json"
+          # fastlane's key file holds the key's text itself (field "key"); it
+          # refuses a path to the .p8.
+          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --rawfile key "$KEY_PATH" \
+            '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/asc_api_key.json"
           fastlane run get_provisioning_profile \
             app_identifier:"$BUNDLE_ID" platform:macos \
             api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
