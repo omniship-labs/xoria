@@ -58,8 +58,8 @@ float mask(vec2 xz) {
 	return max(play, scenic * 0.55 * (1.0 - smoothstep(island_radius, island_radius + 8.0, r)));
 }
 
-float density(vec3 p) {
-	vec2 xz = p.xz;
+// How much mist may lie over a spot (mask and drifting banks), 0 to 1.
+float cover(vec2 xz) {
 	float m = mask(xz);
 	if (m <= 0.001) {
 		return 0.0;
@@ -67,13 +67,34 @@ float density(vec3 p) {
 	vec2 q = xz * 0.16 + vec2(clock * 0.07, clock * 0.03);
 	float n = noise(q) * 0.65 + noise(q * 2.3 + vec2(5.1, 1.3)) * 0.35;
 	// Banks and gaps, softly.
-	n = smoothstep(0.32, 0.78, n);
-	// Lies on the ground and falls over the rim: past the rim its floor sinks.
-	float r = length(xz);
-	float floor_y = -max(r - island_radius, 0.0) * 1.2 - 0.3;
-	float h = p.y - floor_y;
-	float layer = exp(-max(h, 0.0) / thickness) * smoothstep(-0.6, 0.0, h);
-	return m * n * layer;
+	return m * smoothstep(0.32, 0.78, n);
+}
+
+// The ground the mist lies on: the board, and past the rim it sinks, so the
+// mist pours over the edge.
+float floor_at(vec2 xz) {
+	return -max(length(xz) - island_radius, 0.0) * 1.2 - 0.3;
+}
+
+// The mist thins upward as exp(-height / thickness) and has none under the
+// ground. Its exact average over a straight piece of ray from height ha to hb
+// above the ground, so a few long steps give the same mist as many short ones.
+float layer_average(float ha, float hb) {
+	float lo = min(ha, hb);
+	float hi = max(ha, hb);
+	if (hi <= 0.0) {
+		return 0.0;
+	}
+	float l = max(lo, 0.0);
+	if (hi - lo < 0.001) {
+		return exp(-l / thickness);
+	}
+	// The share of the piece above the ground, and the average over it.
+	float above = (hi - l) / (hi - lo);
+	if (hi - l < 0.001) {
+		return above * exp(-l / thickness);
+	}
+	return above * thickness * (exp(-l / thickness) - exp(-hi / thickness)) / (hi - l);
 }
 
 void vertex() {
@@ -118,14 +139,21 @@ void fragment() {
 	float trans = 1.0;
 	vec3 col = vec3(0.0);
 	for (int i = 0; i < steps; i++) {
-		float t = t0 + (float(i) + jitter) * dt;
-		vec3 p = ro + rd * t;
-		// Thin right at the lens, so a low drone never flies blind.
-		float d = density(p) * amount * smoothstep(0.5, 3.0, t);
-		if (d > 0.002) {
-			float a = 1.0 - exp(-d * dt * 0.55);
+		// One piece of the ray: the banks are read once in it (they change
+		// slowly across the ground), the thinning with height worked out exactly.
+		float ta = t0 + float(i) * dt;
+		vec3 mid = ro + rd * (ta + dt * (0.25 + 0.5 * jitter));
+		float c = cover(mid.xz);
+		if (c > 0.001) {
+			float f = floor_at(mid.xz);
+			float ha = ro.y + rd.y * ta - f;
+			float hb = ro.y + rd.y * (ta + dt) - f;
+			// Thin right at the lens, so a low drone never flies blind.
+			float lens = smoothstep(0.5, 3.0, ta + dt * 0.5);
+			float depth = c * amount * lens * layer_average(ha, hb) * dt;
+			float a = 1.0 - exp(-depth * 0.55);
 			// Lighter on top, bluer in the hollows.
-			float top = clamp(p.y * 0.6 + 0.6, 0.0, 1.0);
+			float top = clamp(mid.y * 0.6 + 0.6, 0.0, 1.0);
 			col += trans * a * mix(shade_colour, lit_colour, top);
 			trans *= 1.0 - a;
 			if (trans < 0.03) {

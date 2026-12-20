@@ -54,8 +54,8 @@ const MIST_BOTTOM := -10.0
 const MIST_TOP := 3.5
 ## How much mist lies at the play view and in the scenic views, before the
 ## light (night thins it).
-const MIST_PLAY := 0.55
-const MIST_SCENIC := 1.0
+const MIST_PLAY := 0.35
+const MIST_SCENIC := 0.5
 ## Steps through the mist.
 const MIST_STEPS := 12
 const MIST_STEPS_SMALL := 7
