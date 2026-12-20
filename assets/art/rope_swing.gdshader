@@ -9,6 +9,8 @@ render_mode cull_disabled, specular_disabled;
 
 uniform float swing = 0.22; // metres the middle moves in a full gust
 
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float give = UV.x;

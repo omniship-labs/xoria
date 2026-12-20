@@ -91,11 +91,12 @@ const MORNING := {
 	"sky_horizon": Color(1.0, 0.87, 0.74),
 	"ground_horizon": Color(0.8, 0.87, 0.96),
 	"ground_bottom": Color(0.55, 0.7, 0.9),
-	"ambient": Color(0.9, 0.88, 0.86),
+	"ambient": Color(0.8, 0.85, 0.96),
 	"ambient_energy": 0.32,
 	"fog": Color(0.86, 0.86, 0.88),
 	"cloud": Color(0.98, 0.97, 0.95),
 	"cloud_shade": Color(0.5, 0.55, 0.68),
+	"shade": Color(0.42, 0.56, 0.95, 0.55),
 }
 const NIGHT := {
 	"light_rotation": Vector3(-40.0, -140.0, 0.0),
@@ -110,6 +111,7 @@ const NIGHT := {
 	"fog": Color(0.17, 0.21, 0.35),
 	"cloud": Color(0.5, 0.56, 0.74),
 	"cloud_shade": Color(0.14, 0.17, 0.28),
+	"shade": Color(0.3, 0.4, 0.85, 0.3),
 }
 
 ## A low golden sun, for the hour after sunrise and before sunset in the Sky
@@ -126,7 +128,13 @@ const GOLDEN := {
 	"fog": Color(0.8, 0.74, 0.7),
 	"cloud": Color(1.0, 0.92, 0.84),
 	"cloud_shade": Color(0.55, 0.52, 0.62),
+	"shade": Color(0.52, 0.48, 0.92, 0.6),
 }
+## In each look, "shade" is the colour the shadows lean to, the sky's cool
+## light (painted_light.gdshaderinc), with its alpha saying how strongly: a
+## blue fill by morning, a violet one in the golden hour, a faint one at night
+## when the moon's own light is already blue.
+
 ## The web build draws with Godot's Compatibility renderer, which has no
 ## soft fill from the sky and clips bright light hard: the morning came out
 ## blown out there, with snow, stone and sand burnt to white. There the sun
@@ -296,6 +304,9 @@ func _apply_look(look: Dictionary) -> void:
 			sun.light_energy *= COMPAT_DAY_SUN
 	if clouds:
 		clouds.set_colours(look.cloud, look.cloud_shade)
+	var shade: Color = look.get("shade", MORNING.shade)
+	RenderingServer.global_shader_parameter_set(&"xoria_shade",
+		Vector4(shade.r, shade.g, shade.b, shade.a))
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node == null or env_node.environment == null:
 		return
@@ -393,10 +404,12 @@ func _add_painted_land(land: int) -> void:
 	var node := XoriaLandArt.scene(land).instantiate() as Node3D
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
+	XoriaPaintedMaterial.apply(node)
 	lands.add_child(node)
 	XoriaRoundIsland.shape(land, node)
 	var lights := XoriaLandNight.make(XoriaLandArt.LANDS[land])
 	if lights:
+		XoriaPaintedMaterial.apply(lights)
 		node.add_child(lights)
 	fields.read_land(land, node, lands.transform * node.transform)
 	_find_rafts(land, node)
@@ -436,6 +449,7 @@ func _build_island() -> void:
 		for m: GeometryInstance3D in island.find_children("*", "GeometryInstance3D", true, false):
 			# It only throws shadow down into the clouds, where nothing shows it.
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		XoriaPaintedMaterial.apply(island)
 		add_child(island)
 		return
 	var rock := MeshInstance3D.new()

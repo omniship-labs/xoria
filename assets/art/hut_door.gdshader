@@ -6,6 +6,8 @@ render_mode specular_disabled;
 
 uniform float lit = 0.0;
 
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void fragment() {
 	float flicker = 0.9 + 0.1 * sin(TIME * 7.0 + sin(TIME * 2.3) * 3.0);
 	ALBEDO = mix(COLOR.rgb, vec3(1.0, 0.72, 0.38), lit);
