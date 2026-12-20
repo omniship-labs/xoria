@@ -6,10 +6,6 @@
 </p>
 
 <p align="center">
-  <strong>Ultimate tic-tac-toe across nine lands of one living, painted 3D world.</strong>
-</p>
-
-<p align="center">
   <a href="https://xoria.omniship.dev/">Play in your browser</a> ·
   <a href="https://github.com/omniship-labs/xoria/releases">Download</a> ·
   <a href="docs/design/01-game-design.md">Design</a> ·
@@ -26,7 +22,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Code licence: AGPL-3.0"></a>
 </p>
 
-Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
+Xoria is ultimate tic-tac-toe played on a 3D world of nine lands. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
 
 <p align="center">
   <img src="site/screens/title-desktop.png" alt="Xoria title screen: the nine lands seen from above, with Play, Explore, Achievements and Settings" width="860">
