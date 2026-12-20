@@ -1,5 +1,6 @@
 # Nightly: the daily test build, as a GitHub prerelease, and on TestFlight
-# when the App Store Connect secrets are set (testflight.yml).
+# (iPhone, and Mac when the Mac signing secrets are set too) when the App
+# Store Connect secrets are set (testflight.yml).
 #
 # Runs at 03:00 UTC (skipped when main hasn't changed since the last
 # successful nightly) or on demand from the Actions tab. Each run gets its own
@@ -75,6 +76,9 @@ jobs:
       # iOS check would only queue for a second macOS runner and hold back
       # publish.
       ios-check: false
+      # The sandboxed Mac app for the Mac App Store (testflight.yml signs and
+      # uploads it).
+      mac-app-store: true
       retention-days: 3
     secrets: inherit
 
@@ -88,6 +92,7 @@ jobs:
     with:
       artifact: xoria-nightly
       environment: nightly
+      mac-artifact: xoria-nightly-macos-appstore
     secrets: inherit
 
   publish:
