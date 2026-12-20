@@ -123,6 +123,11 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 19 Dec | On a phone the launch glides: the launch screen fades into the title view as it was (the long lens over the board), and the camera then glides for about 3 s down to the title's resting shot, a drone's view low over the south edge where the blossom hills meet the jungle, looking north over the village to the snowy ridge, with the play lens. The logo fades in at its usual place as the glide slows, and the buttons just before it lands; a tap lands it at once. Wide screens, reduced motion and flights off go straight to the title. Starting a game from the title glides on from that shot into the first view instead of cutting |
 | 19 Dec | Wide screens (the website and desktop) get the launch glide too, ending on their own framing of the same drone shot, a little higher and further back so the snowy ridge still shows under the logo. The title rests on that shot with the play lens on every screen. Leaving Explore glides from wherever the drone is back to the title shot (reduced motion fades) instead of cutting |
 | 19 Dec | Leaving a game for the title glides back to the title shot too, as leaving Explore does. A phone held sideways uses the wide framing of the shot, and turning the phone during a glide carries it on to the new framing instead of cutting |
+| 20 Dec | Screens fade in when a button opens them, and switches, segmented choices and choice cards slide or fill in instead of jumping, everywhere in the game; reduced motion keeps them instant. The dimming behind a screen reaches the screen's edges, under the clock and the home bar |
+| 20 Dec | The New game level cards show only the character's name, easiest to hardest from left to right, with no strength word and no line under them; screen readers still hear the level |
+| 20 Dec | Who starts shows for Online too (You, Your friend, or a coin toss). The choice goes with the invite: a friend who opens the code starts the game the way the sender chose |
+| 20 Dec | Invite sent shows only once the share sheet says the link was sent; closing the sheet without sending leaves the player where they were |
+| 20 Dec | The flat cloud sheet under the island is off |
 
 ## Open questions
 

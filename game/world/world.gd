@@ -142,7 +142,6 @@ const MIN_SHADOW_ELEVATION := 12.0
 var night := true
 ## The clouds round the board: the cloud sea, the banks and the opening blanket.
 var clouds: XoriaSkyClouds
-var cloud_floor: XoriaCloudFloor
 
 
 func _ready() -> void:
@@ -160,8 +159,6 @@ func _ready() -> void:
 	_build_island()
 	clouds = XoriaSkyClouds.new()
 	add_child(clouds)
-	cloud_floor = XoriaCloudFloor.new()
-	add_child(cloud_floor)
 	_apply_look(NIGHT if night else MORNING)
 	_build_curtains()
 	_push_state()
@@ -246,7 +243,6 @@ func _apply_look(look: Dictionary) -> void:
 			sun.light_energy *= COMPAT_DAY_SUN
 	if clouds:
 		clouds.set_colours(look.cloud, look.cloud_shade)
-		cloud_floor.set_colour(look.cloud)
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node == null or env_node.environment == null:
 		return

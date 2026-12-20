@@ -34,6 +34,8 @@ const LEVELS := [
 const LEVEL_NAME_ROOM := 4.0
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
 const SEAT_WORDS_COMPUTER := ["You", "The computer"]
+## With a friend online: you on this device, your friend on theirs.
+const SEAT_WORDS_ONLINE := ["You", "Your friend"]
 ## Who are you playing, in full and in the short words a phone's row fits.
 const WHO_WORDS := ["The computer", "A friend"]
 const WHO_SHORT := ["Computer", "A friend"]
@@ -102,8 +104,6 @@ var rules_sheet: Control
 var _rules_head: Control
 var _rules_sheet_box: VBoxContainer
 var _rules_done: Button
-## The chosen level's line, under the small level cards on a phone.
-var level_line: Label
 
 
 func _init() -> void:
@@ -182,10 +182,9 @@ func _init() -> void:
 		_level_row.add_child(card)
 		level_cards.append(card)
 	col.add_child(_level_row)
-	level_line = XoriaUI.label("", 13, XoriaPalette.MUTED)
-	level_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	level_line.visible = false
-	col.add_child(level_line)
+	# Each card shows only its character's name, easiest to hardest from left
+	# to right (decision, 20 Dec): no level word and no line under the row.
+	# Screen readers still hear the level and its line.
 	_level_gap = _gap(8)
 	col.add_child(_level_gap)
 
@@ -258,7 +257,6 @@ func _init() -> void:
 	var pin_bar := XoriaUI.glass_panel(26, 12, 12)
 	_pin.add_child(pin_bar)
 	_build_rules_sheet()
-	_show_level_line()
 
 
 ## The row that stands for the rules on a phone: which are on, and Change.
@@ -308,6 +306,7 @@ func _build_rules_sheet() -> void:
 
 func open_rules_sheet() -> void:
 	rules_sheet.visible = true
+	XoriaUI.fade_in(rules_sheet)
 	_rules_done.grab_focus()
 
 
@@ -334,20 +333,6 @@ func rules_summary_text() -> String:
 func _show_rules_summary() -> void:
 	if rules_summary:
 		rules_summary.text = rules_summary_text()
-
-
-func _show_level_line() -> void:
-	for entry in LEVELS:
-		if entry[2] == level:
-			level_line.text = "%s: %s" % [level_title(entry[2]), entry[1]]
-
-
-## A level as the line under the cards names it: "Mist · Casual", or just
-## "Mirrow".
-static func level_title(lv: int) -> String:
-	var word := XoriaComputerLevels.level_word(lv)
-	var name_text := XoriaComputerLevels.character_name(lv)
-	return name_text if word.is_empty() else "%s · %s" % [name_text, word]
 
 
 ## Phone portrait: a compact panel that fits without scrolling (decision,
@@ -431,8 +416,6 @@ func _apply_compact() -> void:
 		card.custom_minimum_size.y = 60 if compact else 68
 	for card in level_cards:
 		_compact_card(card, compact)
-	_show_level_line()
-	level_line.visible = vs_computer and compact
 	_set_vs_words()
 	fit_text()
 	# The rules: one row and a sheet on a phone, the grid of three otherwise.
@@ -486,9 +469,7 @@ func _slim_segment(b: Button, on: bool) -> void:
 func _compact_card(card: Button, on: bool) -> void:
 	var pic: TextureRect = card.get_meta("pic") if card.has_meta("pic") else null
 	var head: Label = card.get_meta("head")
-	var sub: Label = card.get_meta("sub")
 	var mirrow: bool = card.get_meta("mirrow")
-	sub.visible = not on
 	if pic:
 		pic.custom_minimum_size = Vector2(40, 40) if on else Vector2(56, 56)
 	card.custom_minimum_size.y = (40 + 22 + 12 if pic else 52) if on else (64 + (60 if pic else 0))
@@ -538,13 +519,17 @@ func set_vs_computer(on: bool) -> void:
 	vs_computer = on
 	_show_rules()
 	who_segments[0 if on else 1].button_pressed = true
+	var appearing: Array = [_level_head, _level_row] if on else [_how_head, _how_row]
+	appearing = appearing.filter(func(c: Control) -> bool: return not c.visible)
 	_level_head.visible = on
 	_level_row.visible = on
 	_level_gap.visible = on
-	level_line.visible = on and (_portrait or _short)
 	_how_head.visible = not on
 	_how_row.visible = not on
 	_how_gap.visible = not on
+	# The part that comes in fades in, rather than popping up.
+	for c: Control in appearing:
+		XoriaUI.fade_in(c)
 	_set_vs_words()
 	_show_mode()
 
@@ -562,13 +547,12 @@ func is_online() -> bool:
 	return online and not vs_computer
 
 
-## Online leaves who starts to a coin toss, as Play online does, and Start
-## finds a friend instead.
+## Online keeps Who starts (You, Your friend or a coin toss; the invite
+## carries it), and Start finds a friend instead.
 func _show_mode() -> void:
 	var find := is_online()
 	if _seats:
-		_seats.visible = not find
-		_seats_head.visible = not find
+		_set_vs_words()
 	if start_button:
 		start_button.text = FIND_WORDS if find else "Start"
 		start_button.accessibility_name = start_button.text
@@ -586,14 +570,7 @@ func _how_card(name_text: String, line: String, icon_kind: int, is_online: bool,
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size = Vector2(0, 68)
 	b.button_pressed = is_online == online
-	var edge := XoriaPalette.TRACK_EDGE
-	var normal := _card_box(Color(0, 0, 0, 0.25), edge)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", _card_box(Color(0, 0, 0, 0.38), edge))
-	b.add_theme_stylebox_override("pressed", _card_box(XoriaPalette.PRIMARY, XoriaPalette.PRIMARY))
-	b.add_theme_stylebox_override("hover_pressed", _card_box(XoriaPalette.PRIMARY_HOVER, XoriaPalette.PRIMARY))
-	b.add_theme_stylebox_override("disabled", normal)
-	b.add_theme_stylebox_override("focus", _card_box(Color(0, 0, 0, 0), XoriaPalette.FOCUS))
+	var boxes := _card_boxes(b)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -621,29 +598,41 @@ func _how_card(name_text: String, line: String, icon_kind: int, is_online: bool,
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(sub)
 	b.accessibility_name = "%s, %s" % [name_text, line]
-	var paint := func(on: bool) -> void:
-		var ink := XoriaPalette.INK if on else XoriaPalette.CREAM
+	# t eases from 0 (resting) to 1 (chosen), so the card fills in smoothly.
+	var paint := func(v: Variant) -> void:
+		var t := float(v)
+		_shade_card(boxes, XoriaPalette.TRACK_EDGE, t)
+		var ink := XoriaUI.mix(XoriaPalette.CREAM, XoriaPalette.INK, t)
 		head.add_theme_color_override("font_color", ink)
 		sub.add_theme_color_override("font_color", Color(ink, 0.8))
 		icon.colour = ink
 	b.toggled.connect(func(on: bool) -> void:
-		paint.call(on)
+		XoriaUI.ease_value(b, "chosen", 1.0 if on else 0.0, paint)
 		if on and online != is_online:
 			online = is_online
 			_show_mode())
+	b.set_meta("chosen", 1.0 if b.button_pressed else 0.0)
 	paint.call(b.button_pressed)
 	b.set_meta("paint", paint)
 	return b
 
 
 func _set_vs_words() -> void:
-	var words: Array = SEAT_WORDS_COMPUTER if vs_computer else SEAT_WORDS_LOCAL
+	var full: Array = SEAT_WORDS_COMPUTER if vs_computer \
+		else SEAT_WORDS_ONLINE if is_online() else SEAT_WORDS_LOCAL
+	var words: Array = full
 	if vs_computer and _portrait:
 		words = SEAT_SHORT_COMPUTER
 	for seat in _seat_buttons.size():
 		_seat_buttons[seat].text = "     " + words[seat]
-		_seat_buttons[seat].accessibility_name = (SEAT_WORDS_COMPUTER if vs_computer else SEAT_WORDS_LOCAL)[seat]
+		_seat_buttons[seat].accessibility_name = full[seat]
 		_seat_buttons[seat].resized.emit() # re-centre the mark icon
+
+
+## Who starts as chosen: 0 the first seat (you, or Player 1), 1 the other,
+## -1 a coin toss. Online, the invite carries it.
+func chosen_first() -> int:
+	return _first_seat
 
 
 func set_level(lv: int) -> void:
@@ -665,14 +654,7 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	b.size_flags_stretch_ratio = 1.35 if mirrow else 1.0
 	b.custom_minimum_size = Vector2(0, 64)
 	b.button_pressed = lv == level
-	var edge := Color(XoriaPalette.RING, 0.5) if mirrow else XoriaPalette.TRACK_EDGE
-	var normal := _card_box(Color(0, 0, 0, 0.25), edge)
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", _card_box(Color(0, 0, 0, 0.38), edge))
-	b.add_theme_stylebox_override("pressed", _card_box(XoriaPalette.PRIMARY, XoriaPalette.PRIMARY))
-	b.add_theme_stylebox_override("hover_pressed", _card_box(XoriaPalette.PRIMARY_HOVER, XoriaPalette.PRIMARY))
-	b.add_theme_stylebox_override("disabled", normal)
-	b.add_theme_stylebox_override("focus", _card_box(Color(0, 0, 0, 0), XoriaPalette.FOCUS))
+	var boxes := _card_boxes(b)
 	var words := VBoxContainer.new()
 	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -686,9 +668,6 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var word := XoriaComputerLevels.level_word(lv)
-	var sub := XoriaUI.label(line if word.is_empty() else word, 13, Color(XoriaPalette.CREAM, 0.8))
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var tex := XoriaPortraits.for_level(lv)
 	if tex:
 		var pic := TextureRect.new()
@@ -701,23 +680,22 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 		b.set_meta("pic", pic)
 		b.custom_minimum_size.y = 64 + 60
 	words.add_child(head)
-	words.add_child(sub)
 	b.add_child(words)
-	var paint := func(on: bool) -> void:
-		head.add_theme_color_override("font_color", XoriaPalette.INK if on else _mirrow_colour() if mirrow \
-			else XoriaPalette.CREAM)
-		sub.add_theme_color_override("font_color",
-			Color(XoriaPalette.INK if on else XoriaPalette.CREAM, 0.8))
+	# t eases from 0 (resting) to 1 (chosen), so the card fills in smoothly.
+	var paint := func(v: Variant) -> void:
+		var t := float(v)
+		_shade_card(boxes, Color(XoriaPalette.RING, 0.5) if mirrow else XoriaPalette.TRACK_EDGE, t)
+		var rest := _mirrow_colour() if mirrow else XoriaPalette.CREAM
+		head.add_theme_color_override("font_color", XoriaUI.mix(rest, XoriaPalette.INK, t))
 	b.set_meta("head", head)
-	b.set_meta("sub", sub)
 	b.set_meta("mirrow", mirrow)
 	b.accessibility_name = "%s, %s" % [name_text, line] if word.is_empty() \
 		else "%s, %s, %s" % [name_text, word, line]
 	b.toggled.connect(func(on: bool) -> void:
-		paint.call(on)
+		XoriaUI.ease_value(b, "chosen", 1.0 if on else 0.0, paint)
 		if on:
-			level = lv
-			_show_level_line())
+			level = lv)
+	b.set_meta("chosen", 1.0 if b.button_pressed else 0.0)
 	paint.call(b.button_pressed)
 	b.set_meta("paint", paint)
 	return b
@@ -730,6 +708,29 @@ static func _mirrow_colour() -> Color:
 	if XoriaPalette.dark and not XoriaPalette.high_contrast:
 		return Color("ffc58f")
 	return XoriaPalette.CREAM
+
+
+## A card's two boxes: one fill for resting, chosen and disabled, and one for
+## hover, both recoloured as the card eases between resting and chosen
+## (_shade_card), so choosing a card never jumps.
+func _card_boxes(b: Button) -> Array[StyleBoxFlat]:
+	var fill := _card_box(Color(0, 0, 0, 0.25), XoriaPalette.TRACK_EDGE)
+	var lit := _card_box(Color(0, 0, 0, 0.38), XoriaPalette.TRACK_EDGE)
+	for state in ["normal", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, fill)
+	for state in ["hover", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, lit)
+	b.add_theme_stylebox_override("focus", _card_box(Color(0, 0, 0, 0), XoriaPalette.FOCUS))
+	var out: Array[StyleBoxFlat] = [fill, lit]
+	return out
+
+
+## Colours a card's boxes for t: 0 resting (faint fill, its edge), 1 chosen.
+static func _shade_card(boxes: Array[StyleBoxFlat], edge: Color, t: float) -> void:
+	boxes[0].bg_color = XoriaUI.mix(Color(0, 0, 0, 0.25), XoriaPalette.PRIMARY, t)
+	boxes[1].bg_color = XoriaUI.mix(Color(0, 0, 0, 0.38), XoriaPalette.PRIMARY_HOVER, t)
+	for box in boxes:
+		box.border_color = XoriaUI.mix(edge, XoriaPalette.PRIMARY, t)
 
 
 func _card_box(fill: Color, edge: Color) -> StyleBoxFlat:
@@ -826,6 +827,7 @@ func on_shown() -> void:
 	_show_rules()
 	# The theme or High contrast may have changed since: repaint the names.
 	for card in level_cards + how_cards:
+		card.set_meta("chosen", 1.0 if card.button_pressed else 0.0)
 		(card.get_meta("paint") as Callable).call(card.button_pressed)
 	rules_sheet.visible = false
 	start_button.grab_focus()

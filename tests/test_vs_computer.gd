@@ -542,7 +542,8 @@ func test_new_game_a_friend_offline_or_online() -> void:
 	ng.how_cards[1].button_pressed = true
 	assert_true(ng.is_online())
 	assert_eq(ng.start_button.text, "Find a friend")
-	assert_false(ng._seats.visible)
+	assert_true(ng._seats.visible, "who starts shows online too")
+	assert_eq(ng._seat_buttons[1].accessibility_name, "Your friend")
 	var hits := []
 	ng.online_pressed.connect(func() -> void: hits.append("online"))
 	ng.start_pressed.connect(func(_s: int) -> void: hits.append("start"))
