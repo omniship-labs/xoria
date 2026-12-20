@@ -132,7 +132,9 @@ func _on_started(b: XoriaBoard) -> void:
 	world.reset_lands()
 	marks.sync_to(b)
 	land_results.sync_to(b)
-	_instant_next_view = true
+	# From the title the camera glides into the first view, so the title runs
+	# on into play (decision, 19 Dec); a restart in play cuts straight there.
+	_instant_next_view = rig.view != XoriaCameraRig.View.TITLE
 
 
 func _on_move_played(move: int, player: int, _b: XoriaBoard) -> void:

@@ -41,6 +41,9 @@ var friends := {}
 ## The message version each friend's game speaks: player id -> number. A
 ## friend on another version can't be played until the older one updates.
 var versions := {}
+## Who starts, as each friend who shared a code chose it (see first_choice):
+## friend id -> 0 (they start) or 1 (this player starts).
+var starts := {}
 ## Invites waiting on a Play or Later: game id -> [friend id, message].
 var pending := {}
 ## The game open on this device, or null.
@@ -52,6 +55,15 @@ var outgoing: XoriaNearbyMatch
 
 ## A friend's code was typed: whoever it reaches first is asked to play.
 var _ask_on_code := false
+## Who starts a game this player asks for (New game's Who starts with Online):
+## 0 this player, 1 the friend, -1 a coin toss. A friend who opens this
+## player's code is told it, so their game starts the way this player chose.
+var first_choice := -1:
+	set(v):
+		first_choice = v if v in [0, 1] else -1
+		if _advertising:
+			open()
+var _advertising := false
 var _rng := RandomNumberGenerator.new()
 ## The game being picked up again after its friend came back.
 var _resuming := ""
@@ -74,10 +86,15 @@ func _init(p_transport: XoriaTransport, p_games: XoriaNearbyGames, p_player_id: 
 
 ## Lets friends close by see this player.
 func open() -> void:
-	transport.advertise(player_id, {"name": player_name, "protocol": M.PROTOCOL})
+	_advertising = true
+	var info := {"name": player_name, "protocol": M.PROTOCOL}
+	if first_choice >= 0:
+		info["starts"] = first_choice
+	transport.advertise(player_id, info)
 
 
 func close() -> void:
+	_advertising = false
 	transport.stop_advertising()
 
 
@@ -139,16 +156,32 @@ func name_of(friend_id: String) -> String:
 	return str(transport.known_peers().get(friend_id, ""))
 
 
-## Play next to a friend's name: a new game, with a coin toss for who plays
-## cross and moves first. Returns false when the friend can't be reached.
+## Play next to a friend's name: a new game. Cross moves first: this player
+## takes it when they chose to start, the friend when they chose the friend,
+## and a coin decides otherwise. A friend whose code this player opened chose
+## for both of them. Returns false when the friend can't be reached.
 func play_with(friend_id: String) -> bool:
 	if not can_reach(friend_id) or not same_version(friend_id):
 		return false
 	var t := toggles.duplicate()
 	t["swap_rule"] = false
-	_send_invite(XoriaNearbyMatch.invite(transport, friend_id,
-		R.CROSS if _rng.randi() % 2 == 0 else R.RING, t), friend_id)
+	_send_invite(XoriaNearbyMatch.invite(transport, friend_id, first_mark(friend_id), t), friend_id)
 	return true
+
+
+## This player's mark in a new game asked of friend_id (see play_with).
+func first_mark(friend_id: String) -> int:
+	var choice := first_choice
+	var theirs := int(starts.get(friend_id, -1))
+	if theirs >= 0:
+		# Their pick, seen from this side: they start (0) means this player
+		# doesn't.
+		choice = 1 - theirs
+	if choice == 0:
+		return R.CROSS
+	if choice == 1:
+		return R.RING
+	return R.CROSS if _rng.randi() % 2 == 0 else R.RING
 
 
 ## Their code, then Play (Can't find them?): reaches the friend's device and
@@ -328,6 +361,11 @@ func _on_peer_found(id: String, info: Dictionary) -> void:
 	friends[id] = n if not n.is_empty() else "Friend"
 	var v: Variant = info.get("protocol", M.PROTOCOL)
 	versions[id] = int(v) if M._is_int(v) else M.PROTOCOL
+	var s: Variant = info.get("starts", -1)
+	if M._is_int(s) and int(s) in [0, 1]:
+		starts[id] = int(s)
+	else:
+		starts.erase(id)
 	games.rename_friend(id, friends[id])
 	if _ask_on_code and info.get("code", false):
 		_ask_on_code = false

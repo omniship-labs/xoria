@@ -78,6 +78,9 @@ jobs:
       ios-check: false
       # The Android App Bundle for Google Play (google-play.yml uploads it).
       play-bundle: true
+      # The sandboxed Mac app for the Mac App Store (testflight.yml signs and
+      # uploads it).
+      mac-app-store: true
     secrets: inherit
 
   testflight:
@@ -90,6 +93,7 @@ jobs:
     with:
       artifact: xoria-stable
       environment: release
+      mac-artifact: xoria-stable-macos-appstore
     secrets: inherit
 
   google-play:

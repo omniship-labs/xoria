@@ -25,8 +25,13 @@ const MAX_NAME := 24
 
 ## Who I am: sent when two devices first meet, and advertised while A friend
 ## nearby is open.
-static func hello(player_id: String, player_name: String) -> Dictionary:
-	return {"t": HELLO, "protocol": PROTOCOL, "id": player_id, "name": player_name}
+static func hello(player_id: String, player_name: String, starts: int = -1) -> Dictionary:
+	var msg := {"t": HELLO, "protocol": PROTOCOL, "id": player_id, "name": player_name}
+	# Who starts a game the friend asks for: 0 the sender, 1 the friend. Left
+	# out for a coin toss; older games ignore it.
+	if starts in [0, 1]:
+		msg["starts"] = starts
+	return msg
 
 
 ## Asks a friend to play. A new game sends an empty record; picking up a saved

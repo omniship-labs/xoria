@@ -43,6 +43,32 @@ Set up once, by the Apple Developer account holder:
 
 Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag (0.1.0 until there is one).
 
+## Mac through TestFlight
+
+The same nightly and stable runs also send the Mac app to TestFlight (`testflight.yml`, job `mac`), once the iPhone secrets above and the three below are set. Testers install Apple's TestFlight app on their Mac (macOS 13 or later on Apple silicon, 11 or later on Intel) and see Xoria there beside the iPhone build.
+
+The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may use the network as a client and a server (online play, nearby play, and serving the web build to a friend) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
+
+Set up once, by the Apple Developer account holder:
+
+1. In App Store Connect, open the Xoria app and add the macOS platform to it. It keeps the bundle ID `dev.omniship.xoria`, so one purchase covers iPhone, iPad and Mac (universal purchase) and both builds sit under one app.
+2. On developer.apple.com, Certificates, make a **Mac Installer Distribution** certificate, and an **Apple Distribution** certificate if there isn't one whose private key is on your Mac (the one Xcode's automatic signing uses for the iPhone builds lives in Apple's cloud and can't be exported). Each asks for a certificate signing request: Keychain Access, Certificate Assistant, Request a Certificate From a Certificate Authority, saved to disk. Download both certificates and double-click them to add them to the keychain.
+3. In Keychain Access, under My Certificates, select both ("Apple Distribution: ..." and "3rd Party Mac Developer Installer: ...") and export them together as one `.p12` file with a password.
+4. Under Profiles, make a **Mac App Store Connect** profile for the App ID `dev.omniship.xoria` with that Apple Distribution certificate, and download it.
+5. In the GitHub repository, Settings, Environments, open `nightly` (and `release`) and add:
+
+| Secret | Value |
+| --- | --- |
+| `MACOS_CERTS_P12` | The `.p12` as base64: `base64 -i certs.p12 \| pbcopy` |
+| `MACOS_CERTS_PASSWORD` | The `.p12` password |
+| `MACOS_PROVISION_PROFILE` | The profile as base64: `base64 -i Xoria.provisionprofile \| pbcopy` |
+
+6. Run the nightly by hand to try it. The Mac build carries the same version and build number as the iPhone build of the same run.
+
+The profile runs out after a year: make a new one and replace `MACOS_PROVISION_PROFILE`.
+
+Not on the Mac yet: Game Center (the add-on the iPhone build uses is iPhone only) and nearby play over Bluetooth (the native code is iPhone only). Nearby play over Wi-Fi, the code join and online play work. How the Mac build plays is only known once someone has installed it from TestFlight.
+
 ## iPhone from Xcode
 
 Without TestFlight, the build is an Xcode project you build and run on a Mac. A free Apple ID is enough, but such an install stops opening after 7 days; with a paid Apple Developer team it lasts a year.

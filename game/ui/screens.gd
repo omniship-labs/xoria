@@ -185,6 +185,7 @@ func set_keyboard_height_px(px: int) -> void:
 	_keyboard_px = px
 	keyboard_inset = maxf(px / _ui_scale - safe_insets.w, 0.0) if px > 0 else 0.0
 	offset_bottom = -safe_insets.w - keyboard_inset
+	_stretch_backdrops()
 	for s in all_screens():
 		if s.has_method("set_keyboard_open"):
 			s.set_keyboard_open(keyboard_inset > 0.0)
@@ -263,13 +264,32 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	_vignette.offset_top = -safe_insets.y
 	_vignette.offset_right = safe_insets.z
 	_vignette.offset_bottom = safe_insets.w
+	_stretch_backdrops()
+
+
+## Each screen's wash reaches out to the screen's edges too, under the clock
+## and the home bar, instead of stopping in a line at the safe area.
+func _stretch_backdrops() -> void:
+	if not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group(XoriaUI.BACKDROP_GROUP):
+		var bg := node as Control
+		if bg == null or not is_ancestor_of(bg):
+			continue
+		bg.offset_left = -safe_insets.x
+		bg.offset_top = -safe_insets.y
+		bg.offset_right = safe_insets.z
+		bg.offset_bottom = safe_insets.w + keyboard_inset
 
 
 ## Shows one screen (or none, for the play view).
 func show_screen(screen: Control) -> void:
+	var was := current
 	for s in all_screens():
 		s.visible = s == screen
 	current = screen
+	if screen and screen != was:
+		_ease_in(screen, was)
 	hud.visible = in_game and (screen == null)
 	# A tabletop fold splits only the play view, so going in or out of it
 	# re-fits.
@@ -277,6 +297,29 @@ func show_screen(screen: Control) -> void:
 		_fit_to_window()
 	if screen and screen.has_method("on_shown"):
 		screen.on_shown()
+
+
+## A screen fades in rather than popping up. Going from one dimmed screen
+## to another, the dimming stays put and only the panel fades, so the world
+## behind doesn't flash. The title, Explore and photo mode bring themselves in.
+func _ease_in(screen: Control, was: Control) -> void:
+	if screen in [title, explore, photo]:
+		return
+	var dim := _backdrop_of(screen)
+	if was != null and _backdrop_of(was) != null and dim != null:
+		for c in screen.get_children():
+			if c != dim and c is CanvasItem and (c as CanvasItem).visible:
+				XoriaUI.fade_in(c)
+	else:
+		XoriaUI.fade_in(screen)
+
+
+## A screen's dimming wash, or null.
+func _backdrop_of(screen: Control) -> Node:
+	for c in screen.get_children():
+		if c.is_in_group(XoriaUI.BACKDROP_GROUP):
+			return c
+	return null
 
 
 func show_rules(return_to: Control) -> void:

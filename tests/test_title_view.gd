@@ -28,8 +28,10 @@ func test_the_title_frames_the_world_like_the_key_art() -> void:
 	await wait_frames(2)
 	var rig: XoriaCameraRig = main.rig
 	assert_eq(rig.view, XoriaCameraRig.View.TITLE)
+	# The launch starts on this view, then glides to the title's drone shot
+	# (decision, 19 Dec).
 	assert_almost_eq(rig.camera.fov, XoriaCameraRig.TITLE_FOV, 0.01)
-	assert_almost_eq(rig.pitch, rig.title_pose().pitch, 0.01)
+	assert_almost_eq(rig.pitch, rig.title_start_pose().pitch, 0.01)
 
 
 func test_leaving_the_title_puts_the_play_lens_back() -> void:
@@ -46,7 +48,7 @@ func test_leaving_the_title_puts_the_play_lens_back() -> void:
 func test_a_narrow_screen_backs_off_to_keep_the_board_in() -> void:
 	var main := _main()
 	await wait_frames(2)
-	var wide: float = main.rig.title_pose().distance
+	var wide: float = main.rig.title_start_pose().distance
 	assert_almost_eq(wide, XoriaCameraRig.TITLE_DISTANCE * main.rig.title_zoom
 		* maxf(1.0, (16.0 / 9.0) / main.rig.aspect()), 0.01)
 

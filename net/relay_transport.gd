@@ -269,7 +269,8 @@ func _is_open(room: Room) -> bool:
 
 
 func _hello(room: Room) -> void:
-	room.socket.send_text(JSON.stringify(M.hello(player_id, str(info.get("name", "")))))
+	room.socket.send_text(JSON.stringify(M.hello(player_id, str(info.get("name", "")),
+		int(info.get("starts", -1)))))
 
 
 func _on_packet(room: Room, bytes: PackedByteArray) -> void:
@@ -306,8 +307,11 @@ func _on_packet(room: Room, bytes: PackedByteArray) -> void:
 			return
 		_set_friend(room, msg["id"], msg["name"])
 		room.found = true
-		peer_found.emit(room.friend_id, {"name": msg["name"], "code": true,
-			"protocol": int(msg["protocol"]), "online": true})
+		var found := {"name": msg["name"], "code": true,
+			"protocol": int(msg["protocol"]), "online": true}
+		if M._is_int(msg.get("starts")) and int(msg["starts"]) in [0, 1]:
+			found["starts"] = int(msg["starts"])
+		peer_found.emit(room.friend_id, found)
 		return
 	if not room.friend_id.is_empty():
 		message_received.emit(room.friend_id, msg)
