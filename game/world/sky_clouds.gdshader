@@ -1,34 +1,24 @@
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, blend_mix, fog_disabled;
-// The clouds round the floating board, raymarched inside one flat box: the
-// sea of cloud far below the island and living cloud banks round the play
-// area, which roll and drift. At the start a white blanket lies over the
-// world and parts from the middle to show the board (part 0 to 1). The scene's depth stops every ray, so the
-// island, the lands and the mountains stay in front of what is behind them.
+// The cloud banks round the floating board, raymarched inside one flat box:
+// living banks hugging the island round the play area, which roll and drift.
+// The scene's depth stops every ray, so the island, the lands and the
+// mountains stay in front of what is behind them.
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float density_scale = 1.2;
 uniform int steps = 64;
 // Phones: light each step from its own thickness, no samples toward the sun.
 uniform bool lite = false;
-// The cloud sea under the island. Off everywhere for now (frame cost); the banks and the opening blanket stay.
-uniform bool sea = false;
 uniform vec3 white : source_color = vec3(0.98, 0.97, 0.95);
 uniform vec3 shade : source_color = vec3(0.5, 0.55, 0.68);
 uniform vec3 sun_dir = vec3(0.85, 0.45, -0.25);
 uniform float clock = 0.0;
-// The sea of cloud the island floats on.
-uniform float sea_level = -31.0;
-uniform float sea_depth = 7.0;
 // Cloud banks hugging the island round the play area (key art): how far out
 // from the board's edge they reach, in metres.
 uniform float bank_reach = 22.0;
 uniform float half_board = 18.0;
 uniform float island_radius = 29.0;
-// The opening blanket: 0 closed over the world, 1 parted and gone.
-uniform float part = 1.0;
-uniform vec3 blanket_centre = vec3(0.0, 13.0, 0.0);
-uniform vec3 blanket_half = vec3(40.0, 4.0, 36.0);
 
 varying vec3 world_cam;
 
@@ -78,20 +68,8 @@ float fbm(vec3 p) {
 	return v;
 }
 
-float sd_box(vec3 p, vec3 b) {
-	vec3 q = abs(p) - b;
-	return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
-}
-
 float density(vec3 p) {
-	vec3 q = p * 0.13 + vec3(clock * 0.05, clock * 0.02, -clock * 0.03);
-	float n = fbm(q);
-	// Cauliflower billows: folded noise at a larger scale.
-	float b = 1.0 - abs(noise(p * 0.09 + vec3(0.0, clock * 0.04, 0.0)) * 2.0 - 1.0);
-	n = n * 0.6 + b * 0.4;
-	// The cloud sea: a soft billowing layer below the island.
-	float sea_d = abs(p.y - sea_level - (n - 0.5) * sea_depth * 1.4) - sea_depth * 0.5;
-	float d = sea ? clamp(0.5 - sea_d / 3.0, 0.0, 1.0) * smoothstep(0.45, 0.7, n) : 0.0;
+	float d = 0.0;
 	// The banks: billows round the island's edge, low by the board so they
 	// never cover a land, piling higher further out. They roll and drift.
 	// Next to the rim they lie below the rock's point, so each land's own
@@ -108,21 +86,6 @@ float density(vec3 p) {
 		float h = min(top - p.y, p.y + 14.0);
 		float ring = clamp(h / 3.0, 0.0, 1.0) * (1.0 - smoothstep(bank_reach * 0.6, bank_reach, out_d));
 		d = max(d, clamp(ring * 1.5 - (1.0 - bn) * 1.3, 0.0, 1.0));
-	}
-	if (part < 1.0) {
-		// The two halves slide apart from a ragged gap down the middle,
-		// thinning as they go.
-		float s = smoothstep(0.0, 1.0, part);
-		float shift = s * blanket_half.x * 1.3;
-		vec3 bp = p - blanket_centre;
-		bp.x = bp.x > 0.0 ? max(bp.x - shift, 0.0) : min(bp.x + shift, 0.0);
-		// Big slow lumps make the edges billow instead of running straight.
-		float lump = fbm(p * 0.035 + vec3(clock * 0.02, 0.0, 0.0)) - 0.5;
-		float gap = abs(p.x - blanket_centre.x) - shift * 0.9 - (n - 0.5) * 12.0 - lump * 28.0;
-		float box_d = sd_box(bp, blanket_half) - 3.0 + (n - 0.5) * 10.0 + lump * 16.0;
-		float blanket = clamp(0.5 - box_d / 7.0, 0.0, 1.0) * clamp(gap / 6.0 + 1.0, 0.0, 1.0);
-		blanket *= 1.0 - smoothstep(0.55, 1.0, part);
-		d = max(d, clamp(blanket * 1.3 - (1.0 - n) * 0.6, 0.0, 1.0));
 	}
 	return d;
 }
@@ -177,10 +140,10 @@ void fragment() {
 #ifdef LITE_CLOUDS
 			// No samples toward the sun: thin wisps and cloud tops are lit,
 			// thick cores and the undersides fall into shade.
-			lit = clamp(1.0 - d * 0.75 + (p.y - sea_level) * 0.02 + sd.y * 0.15, 0.15, 1.0);
+			lit = clamp(1.0 - d * 0.75 + (p.y + 31.0) * 0.02 + sd.y * 0.15, 0.15, 1.0);
 #else
 			if (lite) {
-				lit = clamp(1.0 - d * 0.75 + (p.y - sea_level) * 0.02 + sd.y * 0.15, 0.15, 1.0);
+				lit = clamp(1.0 - d * 0.75 + (p.y + 31.0) * 0.02 + sd.y * 0.15, 0.15, 1.0);
 			} else {
 				float toward_sun = density(p + sd * 1.5) + density(p + sd * 4.0);
 				lit = clamp(1.0 - toward_sun * 0.9, 0.1, 1.0);
@@ -189,9 +152,6 @@ void fragment() {
 			lit *= mix(0.7, 1.0, smoothstep(0.2, 0.8, d));
 			lit = mix(lit, 1.0, smoothstep(0.0, 1.0, (p.y - 6.0) / 20.0) * 0.4);
 			vec3 c = mix(white * shade * 1.05, white, lit);
-			// Deeper hollows of the sea fall into a soft blue shade.
-			float sea_h = clamp((p.y - sea_level + sea_depth) / (sea_depth * 2.0), 0.0, 1.0);
-			c = mix(c, c * mix(shade * 0.92, vec3(1.0), sea_h), step(p.y, sea_level + sea_depth));
 			float a = 1.0 - exp(-d * density_scale * dt * 0.7);
 			col += trans * a * c;
 			trans *= 1.0 - a;

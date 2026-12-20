@@ -276,24 +276,21 @@ func tap() -> void:
 	Input.vibrate_handheld(TAP_MS, 0.4)
 
 
-## The start: a white blanket of cloud lies over the world with the studio
-## card on it (OmniShip Labs presents); the card fades, the blanket parts
-## from the middle to show the board, and the title and its buttons fade in
-## once the clouds are nearly gone. Plays once per launch. Any key, click or
-## touch finishes it at once (and still does what it does). With reduced
-## motion the card shows briefly and the clouds just fade. The card is already
-## up at the first frame: the boot splash is the same card, so it carries on
-## from it without blinking out and back.
+## The start: the studio card (OmniShip Labs presents) over the world fades,
+## and the title and its buttons fade in after it. Plays once per launch. Any
+## key, click or touch finishes it at once (and still does what it does). With
+## reduced motion the card shows briefly. The card is already up at the first
+## frame: the boot splash is the same card, so it carries on from it without
+## blinking out and back.
 const OPENING_CARD_FADE := 0.5
 const OPENING_CARD_HOLD := 1.0
 const OPENING_HOLD := 1.0
-const OPENING_PART := 2.4
 const OPENING_TITLE_AT := 2.7
 const OPENING_TITLE_FADE := 0.6
 
 var _opened := false
-## The studio card and the parting clouds at launch. Off for now (decision,
-## 19 Dec): the game goes from the launch screen straight to the title.
+## The studio card at launch. Off for now (decision, 19 Dec): the game goes
+## from the launch screen straight to the title.
 ## Tests of the opening turn it on before _ready.
 var opening_at_launch := false
 var _opening: Tween
@@ -303,7 +300,6 @@ var studio_card: XoriaStudioCard
 func play_opening() -> void:
 	if _opening:
 		_opening.kill()
-	world.clouds.set_part(0.0)
 	screens.modulate.a = 0.0
 	if studio_card == null:
 		studio_card = XoriaStudioCard.new()
@@ -314,8 +310,6 @@ func play_opening() -> void:
 	var hold := card_out + OPENING_CARD_FADE * 0.6 if quick else OPENING_HOLD
 	_opening = create_tween().set_parallel(true)
 	_opening.tween_property(studio_card, "modulate:a", 0.0, OPENING_CARD_FADE).set_delay(card_out)
-	_opening.tween_method(world.clouds.set_part, 0.0, 1.0, 0.6 if quick else OPENING_PART) \
-		.set_delay(hold).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_opening.tween_property(screens, "modulate:a", 1.0, OPENING_TITLE_FADE) \
 		.set_delay(hold + 0.3 if quick else OPENING_TITLE_AT)
 	_opening.finished.connect(_end_opening)
@@ -328,7 +322,6 @@ func is_opening() -> bool:
 func finish_opening() -> void:
 	if _opening:
 		_opening.kill()
-	world.clouds.set_part(1.0)
 	screens.modulate.a = 1.0
 	_end_opening()
 
@@ -435,8 +428,6 @@ func show_title() -> void:
 		_opened = true
 		if opening_at_launch:
 			play_opening()
-		else:
-			world.clouds.set_part(1.0)
 	if launch and not opening_at_launch and rig.has_title_glide():
 		# The launch glide (phones): start on the title view as it was, and
 		# glide once the world is drawn (see _start_launch_glide).
