@@ -1,17 +1,18 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
+[ext_resource type="Shader" path="res://game/world/sky_dome.gdshader" id="2"]
 
-[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.44, 0.6, 0.8, 1)
-sky_horizon_color = Color(0.98, 0.9, 0.78, 1)
-sky_curve = 0.12
-ground_horizon_color = Color(0.86, 0.82, 0.76, 1)
-ground_bottom_color = Color(0.34, 0.33, 0.32, 1)
-sun_angle_max = 20.0
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("2")
+shader_parameter/sky_top = Color(0.44, 0.6, 0.8, 1)
+shader_parameter/sky_horizon = Color(0.98, 0.9, 0.78, 1)
+shader_parameter/ground_horizon = Color(0.86, 0.82, 0.76, 1)
+shader_parameter/ground_bottom = Color(0.34, 0.33, 0.32, 1)
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
+process_mode = 2
 
 [sub_resource type="Environment" id="env"]
 background_mode = 2

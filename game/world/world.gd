@@ -154,6 +154,8 @@ const MIN_SHADOW_ELEVATION := 12.0
 var night := true
 ## The cloud banks round the island.
 var clouds: XoriaSkyClouds
+## The haze, the low mist and the shafts of light (atmosphere.gd).
+var atmosphere: XoriaAtmosphere
 
 
 ## The villagers' navigation map, this world's own (see _keep_own_nav_map).
@@ -226,6 +228,12 @@ func _ready() -> void:
 	_build_island()
 	clouds = XoriaSkyClouds.new()
 	add_child(clouds)
+	atmosphere = XoriaAtmosphere.new()
+	atmosphere.env = (get_node_or_null("WorldEnvironment") as WorldEnvironment).environment \
+		if has_node("WorldEnvironment") else null
+	if atmosphere.env and atmosphere.env.sky:
+		atmosphere.sky_mat = atmosphere.env.sky.sky_material as ShaderMaterial
+	add_child(atmosphere)
 	_apply_look(NIGHT if night else MORNING)
 	_build_curtains()
 	_push_state()
@@ -310,6 +318,10 @@ func _apply_look(look: Dictionary) -> void:
 			sun.light_energy *= COMPAT_DAY_SUN
 	if clouds:
 		clouds.set_colours(look.cloud, look.cloud_shade)
+	if atmosphere:
+		var forward := -sun.basis.z if sun else Vector3(0, -1, 0)
+		atmosphere.set_light(look.light_colour, sun.light_energy if sun else 1.0, forward, night)
+		atmosphere.set_colours(look.fog, look.cloud, look.cloud_shade)
 	var shade: Color = look.get("shade", MORNING.shade)
 	RenderingServer.global_shader_parameter_set(&"xoria_shade",
 		Vector4(shade.r, shade.g, shade.b, shade.a))
@@ -322,12 +334,14 @@ func _apply_look(look: Dictionary) -> void:
 	env.ambient_light_color = look.ambient
 	env.ambient_light_energy = look.ambient_energy
 	env.fog_light_color = look.fog
-	var sky := env.sky.sky_material as ProceduralSkyMaterial if env.sky else null
+	var sky := env.sky.sky_material as ShaderMaterial if env.sky else null
 	if sky:
-		sky.sky_top_color = look.sky_top
-		sky.sky_horizon_color = look.sky_horizon
-		sky.ground_horizon_color = look.ground_horizon
-		sky.ground_bottom_color = look.ground_bottom
+		sky.set_shader_parameter("sky_top", look.sky_top)
+		sky.set_shader_parameter("sky_horizon", look.sky_horizon)
+		sky.set_shader_parameter("ground_horizon", look.ground_horizon)
+		sky.set_shader_parameter("ground_bottom", look.ground_bottom)
+		sky.set_shader_parameter("cloud_lit", look.cloud)
+		sky.set_shader_parameter("cloud_shade", look.cloud_shade)
 
 
 ## The land map: one pixel per metre over the board, red = land / 8. The art
@@ -712,6 +726,8 @@ func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
 	if clouds:
 		clouds.still = on
+	if atmosphere:
+		atmosphere.still = on
 	for mat in _signal_materials():
 		mat.set_shader_parameter("time_scale", 0.0 if on else 1.0)
 
@@ -780,39 +796,23 @@ func _find_rafts(land: int, node: Node3D) -> void:
 			"to_board": to_board})
 
 
-## The haze starts this far from the camera (world.tscn), so the board is
-## clear from every play and world view (tests/test_world_haze.gd).
-const HAZE_BEGIN := 115.0
-const HAZE_END := 300.0
-## A camera farther than this from the board's centre pushes the haze out by
-## the extra distance: about where the wide-screen title stands. The title on
-## a tall phone stands about 340 m back to fit the board's width, and there
-## the haze turned the whole island white.
-const HAZE_FREE_DISTANCE := 80.0
-var _haze_push := 0.0
+## The haze at the play view starts this far from the camera (world.tscn),
+## so the board is clear from every play and world view
+## (tests/test_world_haze.gd). Flights, Explore and the title bring it nearer
+## (atmosphere.gd).
+const HAZE_BEGIN := XoriaAtmosphere.PLAY_HAZE_BEGIN
+const HAZE_END := XoriaAtmosphere.PLAY_HAZE_END
+## A camera farther than this from the board's centre pushes the play haze
+## out by the extra distance.
+const HAZE_FREE_DISTANCE := XoriaAtmosphere.HAZE_FREE_DISTANCE
 
 
-## How far the haze moves out for a camera this far from the board's centre.
+## How far the play haze moves out for a camera this far from the board's centre.
 static func haze_push(camera_distance: float) -> float:
-	return maxf(0.0, camera_distance - HAZE_FREE_DISTANCE)
-
-
-func _keep_haze_behind_board() -> void:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam == null:
-		return
-	var push := haze_push(cam.global_position.distance_to(global_position))
-	if absf(push - _haze_push) < 0.5:
-		return
-	_haze_push = push
-	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if env_node and env_node.environment:
-		env_node.environment.fog_depth_begin = HAZE_BEGIN + push
-		env_node.environment.fog_depth_end = HAZE_END + push
+	return XoriaAtmosphere.haze_push(camera_distance)
 
 
 func _process(delta: float) -> void:
-	_keep_haze_behind_board()
 	if not fields.has_swell():
 		return
 	if not _reduced_motion:

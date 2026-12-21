@@ -1,0 +1,162 @@
+extends GutTest
+## The air round the island (atmosphere.gd, sky_dome.gdshader): towering
+## clouds in the sky, haze that turns far land pale on flights, in Explore and
+## at the title, low mist on the seams and round the rim, and shafts of light.
+## At the play view the fields stay crisp (art bible, Keeping play readable).
+
+const A = preload("res://game/world/atmosphere.gd")
+const G = preload("res://game/world/board_geometry.gd")
+const M = preload("res://game/camera/camera_math.gd")
+
+## The title's resting shot on a wide screen (camera_rig.gd).
+const TITLE_EYE := Vector3(-9.0, 7.0, 24.0)
+## The snowy ridge's peaks on the north rim, and the land under the title shot.
+const NORTH_PEAKS := Vector3(0.0, 8.0, -22.0)
+const NEAR_LAND := Vector3(-6.0, 0.0, 14.0)
+
+
+func test_steep_views_are_the_play_look_and_level_ones_scenic() -> void:
+	assert_eq(A.scenic_for_pitch(-60.0), 0.0, "play view")
+	assert_eq(A.scenic_for_pitch(-70.0), 0.0, "steepest play view")
+	assert_eq(A.scenic_for_pitch(-90.0), 0.0, "straight down")
+	assert_eq(A.scenic_for_pitch(-30.0), 1.0, "the launch's long lens")
+	assert_eq(A.scenic_for_pitch(-14.0), 1.0, "the title's drone shot")
+	assert_eq(A.scenic_for_pitch(0.0), 1.0, "a level drone flight")
+	var mid := A.scenic_for_pitch(-44.0)
+	assert_between(mid, 0.01, 0.99, "a flight blends between them")
+
+
+func test_the_play_look_keeps_the_haze_past_the_board() -> void:
+	var haze := A.haze_for(40.0, 0.0)
+	assert_eq(haze.begin, XoriaWorld.HAZE_BEGIN)
+	assert_eq(haze.end, XoriaWorld.HAZE_END)
+	# Every corner of the board from the play view is nearer than the haze
+	# (tests/test_world_haze.gd has the camera poses); here the plain sum.
+	assert_eq(A.haze_at(haze, G.HALF_BOARD * 2.0 + 40.0), 0.0)
+
+
+func test_scenic_haze_turns_the_far_peaks_pale_and_leaves_the_near_land() -> void:
+	var haze := A.haze_for(TITLE_EYE.length(), 1.0)
+	var far := A.haze_at(haze, TITLE_EYE.distance_to(NORTH_PEAKS))
+	var near := A.haze_at(haze, TITLE_EYE.distance_to(NEAR_LAND))
+	assert_gt(far, 0.2, "the snowy peaks stand back in haze (%.2f)" % far)
+	assert_lt(near, 0.05, "the land under the drone stays clear (%.2f)" % near)
+	assert_lt(far, A.SCENIC_HAZE_DENSITY + 0.001, "never hidden")
+
+
+func test_a_far_camera_never_turns_the_island_white() -> void:
+	# The launch's first view on a tall phone stands about 340 m back.
+	for d in [90.0, 200.0, 340.0]:
+		var haze := A.haze_for(d, 1.0)
+		var near_edge := A.haze_at(haze, d - XoriaRoundIsland.RADIUS)
+		var far_edge := A.haze_at(haze, d + XoriaRoundIsland.RADIUS)
+		assert_lt(near_edge, 0.02, "near edge clear %.0f m back" % d)
+		assert_lt(far_edge, 0.35, "far edge only lightly hazed %.0f m back (%.2f)" % [d, far_edge])
+
+
+func test_mist_keeps_off_the_fields_at_the_play_view() -> void:
+	# The middle of every land, where its fields are, has none.
+	for land in 9:
+		var c := G.land_center(land)
+		assert_eq(A.mist_mask(Vector2(c.x, c.z), 0.0), 0.0, "land %d" % land)
+	# Along the seams between lands, and thick past the board out to the rim.
+	assert_gt(A.mist_mask(Vector2(6.0, 0.0), 0.0), 0.5, "on a seam")
+	assert_gt(A.mist_mask(Vector2(24.0, 0.0), 0.0), 0.9, "past the board")
+	assert_eq(A.mist_mask(Vector2(45.0, 0.0), 0.0), 0.0, "none out in the open sky")
+
+
+func test_scenic_views_lay_thin_mist_over_the_lands_too() -> void:
+	var m := A.mist_mask(Vector2(0.0, 0.0), 1.0)
+	assert_between(m, 0.4, 0.7, "a thin bank over the middle land")
+
+
+func test_the_shafts_fade_at_the_play_view_and_at_night() -> void:
+	assert_eq(A.shaft_strength(1.0, false, 0.0), 0.0, "none over the play view")
+	var day := A.shaft_strength(1.0, false, 1.0)
+	var night := A.shaft_strength(1.0, true, 1.0)
+	assert_gt(day, 0.0)
+	assert_between(night, 0.001, day * 0.5, "moonlight is much fainter")
+	assert_eq(A.shaft_strength(0.0, false, 1.0), 0.0, "no light, no shafts")
+
+
+func test_a_low_sun_still_throws_steep_shafts() -> void:
+	# A DirectionalLight3D shines along its -Z: here almost along the ground.
+	var forward := Vector3(1.0, -0.05, 0.0).normalized()
+	var axis := A.shaft_axis(forward)
+	assert_gt(axis.y, 0.0, "up towards the light")
+	assert_lt(rad_to_deg(axis.angle_to(Vector3.UP)), A.SHAFT_MAX_LEAN + 0.01)
+	assert_lt(axis.x, 0.0, "leaning back towards the sun")
+	assert_almost_eq(A.shaft_axis(Vector3.DOWN), Vector3.UP, Vector3.ONE * 0.001)
+
+
+func test_the_world_builds_its_atmosphere() -> void:
+	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
+	add_child_autofree(world)
+	await wait_process_frames(2)
+	assert_not_null(world.atmosphere)
+	assert_not_null(world.atmosphere.get_node_or_null("GroundMist"))
+	assert_eq(world.atmosphere.shafts.size(), A.SHAFTS.size())
+	var env := (world.get_node("WorldEnvironment") as WorldEnvironment).environment
+	assert_eq(world.atmosphere.env, env)
+	var sky := env.sky.sky_material as ShaderMaterial
+	assert_not_null(sky, "a painted sky with clouds")
+	assert_eq(sky.shader.resource_path, "res://game/world/sky_dome.gdshader")
+	assert_eq(world.atmosphere.sky_mat, sky)
+
+
+func test_the_sky_follows_the_light() -> void:
+	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
+	add_child_autofree(world)
+	await wait_process_frames(1)
+	var sky := world.atmosphere.sky_mat
+	world.set_night(true)
+	assert_eq(sky.get_shader_parameter("sky_top"), XoriaWorld.NIGHT.sky_top)
+	assert_eq(sky.get_shader_parameter("cloud_lit"), XoriaWorld.NIGHT.cloud)
+	world.set_night(false)
+	assert_eq(sky.get_shader_parameter("sky_top"), XoriaWorld.MORNING.sky_top)
+
+
+func test_the_haze_follows_the_camera() -> void:
+	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
+	add_child_autofree(world)
+	var cam := Camera3D.new()
+	add_child_autofree(cam)
+	cam.make_current()
+	var env := world.atmosphere.env
+	# The play view over the middle land.
+	cam.global_transform = Transform3D(M.pose_basis(-60.0), M.pose_position(Vector3.ZERO, 30.0, -60.0))
+	world.atmosphere.follow_camera(cam)
+	assert_eq(env.fog_depth_begin, XoriaWorld.HAZE_BEGIN, "crisp at the play view")
+	assert_eq(world.atmosphere.scenic, 0.0)
+	# A drone low over the south edge, looking north.
+	cam.global_transform = Transform3D(M.pose_basis(-8.0), Vector3(0, 3, 20))
+	world.atmosphere.follow_camera(cam)
+	assert_eq(world.atmosphere.scenic, 1.0)
+	assert_lt(env.fog_depth_begin, 30.0, "the haze comes in on a flight")
+	assert_eq(world.atmosphere.mist_mat.get_shader_parameter("scenic"), 1.0)
+
+
+func test_reduced_motion_holds_the_air_still() -> void:
+	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
+	add_child_autofree(world)
+	await wait_process_frames(1)
+	world.set_reduced_motion(true)
+	assert_true(world.atmosphere.still)
+	var before: float = world.atmosphere.mist_mat.get_shader_parameter("clock")
+	await wait_process_frames(3)
+	assert_eq(world.atmosphere.mist_mat.get_shader_parameter("clock"), before)
+
+
+func test_small_gpus_take_fewer_steps_through_the_mist() -> void:
+	assert_lt(A.MIST_STEPS_SMALL, A.MIST_STEPS)
+	var code: String = (load("res://game/world/sky_dome.gdshader") as Shader).code
+	var lite := code.find("#if CURRENT_RENDERER == RENDERER_COMPATIBILITY || CURRENT_RENDERER == RENDERER_MOBILE")
+	assert_gt(lite, -1, "the web and the phones draw the sky with fewer octaves")
+	assert_gt(code.find("AT_CUBEMAP_PASS"), -1, "reflections leave the clouds out")
+
+
+func test_added_light_in_the_sky_takes_no_haze() -> void:
+	# The haze on added light fills the whole quad with its colour.
+	for path in ["res://game/world/light_shafts.gdshader", "res://assets/art/rainbow.gdshader"]:
+		var code: String = (load(path) as Shader).code
+		assert_gt(code.find("fog_disabled"), -1, path)
