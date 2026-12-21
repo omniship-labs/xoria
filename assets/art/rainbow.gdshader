@@ -1,9 +1,10 @@
 // The rainbow in the Bright Fall's spray: soft bands, red outside and violet
 // inside, faint at the ends of the arc. It glows a little brighter when the
 // mist thickens in a lull (see mist.gdshader) and flickers with the spray.
-// Works in Compatibility.
+// Works in Compatibility. No haze on it: on added light the haze fills the
+// whole quad.
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://assets/art/wind.gdshaderinc"
 #include "res://assets/art/lull.gdshaderinc"
