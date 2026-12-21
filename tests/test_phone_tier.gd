@@ -37,3 +37,48 @@ func test_a_phone_is_held_to_30_fps() -> void:
 	assert_eq(T.frame_cap(true, true), 30)
 	assert_eq(T.frame_cap(true, false), 30, "battery saver on a desktop")
 	assert_eq(T.frame_cap(false, false), 0, "a desktop is not capped")
+
+
+func test_an_iphone_on_metal_upscales_with_metalfx() -> void:
+	assert_eq(T.mode_for(0.7, "mobile", true), Viewport.SCALING_3D_MODE_METALFX_SPATIAL)
+	assert_eq(T.mode_for(0.7, "forward_plus", true), Viewport.SCALING_3D_MODE_METALFX_SPATIAL)
+
+
+func test_forward_plus_without_metalfx_upscales_with_fsr_1() -> void:
+	assert_eq(T.mode_for(0.7, "forward_plus", false), Viewport.SCALING_3D_MODE_FSR)
+
+
+func test_renderers_without_an_upscaler_stay_bilinear() -> void:
+	# Godot 4.8 runs FSR 1 only in Forward+, and nothing but bilinear in the
+	# web build, so these would only fall back with a warning.
+	assert_eq(T.mode_for(0.7, "mobile", false), Viewport.SCALING_3D_MODE_BILINEAR, "Android")
+	assert_eq(T.mode_for(0.7, "gl_compatibility", false), Viewport.SCALING_3D_MODE_BILINEAR, "web")
+	assert_eq(T.mode_for(0.7, "gl_compatibility", true), Viewport.SCALING_3D_MODE_BILINEAR, "web on an iPhone")
+
+
+func test_no_upscaler_at_full_scale() -> void:
+	assert_eq(T.mode_for(1.0, "mobile", true), Viewport.SCALING_3D_MODE_BILINEAR)
+	assert_eq(T.mode_for(1.0, "forward_plus", false), Viewport.SCALING_3D_MODE_BILINEAR)
+
+
+func test_never_a_temporal_upscaler() -> void:
+	for method in ["mobile", "forward_plus", "gl_compatibility"]:
+		for metalfx in [true, false]:
+			var m: int = T.mode_for(0.5, method, metalfx)
+			assert_ne(m, Viewport.SCALING_3D_MODE_FSR2, "%s %s" % [method, metalfx])
+			assert_ne(m, Viewport.SCALING_3D_MODE_METALFX_TEMPORAL, "%s %s" % [method, metalfx])
+
+
+func test_metalfx_is_not_claimed_where_there_is_no_metal() -> void:
+	# The test runner has no Metal GPU (headless here, Linux in CI).
+	assert_false(T.has_metalfx())
+
+
+func test_compiles_in_the_web_build_without_rendering_device() -> void:
+	# The web export has no RenderingDevice class; a script that names it
+	# fails to compile there and takes main.gd down with it.
+	var src := FileAccess.get_file_as_string("res://game/world/phone_tier.gd")
+	var code := "\n".join(Array(src.split("\n")).filter(
+		func(l: String) -> bool: return not l.strip_edges().begins_with("#")))
+	assert_false(code.contains("RenderingDevice."), "no static RenderingDevice member")
+	assert_false(code.contains("get_rendering_device()"), "no direct RenderingServer call")
