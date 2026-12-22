@@ -87,10 +87,24 @@ With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), C
 
 A Personal Team can't sign the Associated Domains capability, which lets invite links open the app. With one, remove Associated Domains under Signing & Capabilities before pressing Run: invite links then open the web game instead.
 
+## Widgets (iPhone and iPad)
+
+Widgets are an app extension (`addons/xoria_native/ios/XoriaWidgets`, SwiftUI and WidgetKit, iOS 17 and later; the game itself still runs on iOS 15). Godot can't make an extension, so right after the iPhone export CI runs `tools/ios/add_targets.rb`, which copies the folder into the Xcode project, adds the `XoriaWidgets` target with the bundle ID `dev.omniship.xoria.widgets`, and embeds it in the app. The extension takes the app's team, version and build number. The game and its widgets share the App Group `group.dev.omniship.xoria`, where the game leaves what the widgets show.
+
+For TestFlight the extension needs its own App Store profile: `testflight.yml` fetches one for `dev.omniship.xoria.widgets` next to the app's, and `tools/ios/set_profiles.rb` gives each target its own.
+
+Set up once, by the Apple Developer account holder, on developer.apple.com under Certificates, Identifiers & Profiles:
+
+1. Identifiers, the + button, App Groups: register `group.dev.omniship.xoria`.
+2. Identifiers, App IDs, `dev.omniship.xoria`: tick App Groups, Configure, pick `group.dev.omniship.xoria`, Save. Apple marks the app's profiles invalid; the next TestFlight run makes a new one.
+3. Identifiers, the + button, App IDs, App: register `dev.omniship.xoria.widgets` (description "Xoria widgets"), tick App Groups and pick the same group.
+
+Until then the nightly's TestFlight upload fails at signing. Building from Xcode with a Personal Team: if Xcode can't sign the App Groups capability, remove it under Signing & Capabilities from both the Xoria and XoriaWidgets targets (or delete the XoriaWidgets target); the game works without widgets.
+
 ## What CI checks
 
 - The Android APK and the Xcode project are exported on Linux for every pull request.
-- A macOS runner compiles the Xcode project for iPhone, unsigned.
+- A macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added.
 - How it feels on a real phone is only known once someone has played it there.
 
 ## Nearby play on phones

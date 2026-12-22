@@ -142,6 +142,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 22 Dec | The standing stones' marks are always stone; the second look in heather is gone |
 | 22 Dec | Every mark on the board, small and great, has a subtle glow on the ground round it, in the light of its own land: gold in the pine wood, ember orange in the rust wastes, turquoise in the cove, rune pink at the standing stones and so on (`GLOW_COLOURS` in `game/marks/marks.gd`). It is the same for both players, so marks keep their natural colour and shape alone still tells cross from ring (revises the no-glow part of the 13 Dec decision) (MJ) |
 | 22 Dec | The play view is clear and in full colour again: no scenic haze or drifting mist at any play angle (only on flights, in Explore and at the title), a lighter colour grade on every build, and the pine wood's leaves back to teal and olive greens from near-black |
+| 22 Dec | Widgets and push notifications are built next. On iPhone and iPad the widgets are an app extension that CI adds to the exported Xcode project, sharing the App Group `group.dev.omniship.xoria` with the game; small and Lock Screen widgets use the mini map look, medium and large a top view of the lands (plan: #295) |
 
 ## Open questions
 
