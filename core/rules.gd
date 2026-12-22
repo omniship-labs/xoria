@@ -53,6 +53,35 @@ static func line_in(pattern: int) -> int:
 	return 0
 
 
+## Whether a player can still make three in a row in a small board where the
+## opponent holds these fields: some line has no opponent mark in it.
+static func can_still_line(opponent_bits: int) -> bool:
+	return has_line(FULL & ~opponent_bits)
+
+
+## Early draw: how a game must end from here, or NONE while it can still go
+## more than one way. Each player's live lands are the ones they own or can
+## still win. The game is settled once neither has three live lands in a row;
+## with most boards wins, only once the land count can't change who is ahead.
+static func settled_winner(cross_lands: int, ring_lands: int, cross_live: int, ring_live: int,
+		most_boards_wins: bool) -> int:
+	if has_line(cross_live) or has_line(ring_live):
+		return NONE
+	if not most_boards_wins:
+		return TIED
+	var cross_now := cells_of(cross_lands).size()
+	var ring_now := cells_of(ring_lands).size()
+	var cross_most := cells_of(cross_live).size()
+	var ring_most := cells_of(ring_live).size()
+	if cross_now > ring_most:
+		return CROSS
+	if ring_now > cross_most:
+		return RING
+	if cross_now == ring_most and ring_now == cross_most:
+		return TIED
+	return NONE
+
+
 ## The indexes 0 to 8 set in a 9-bit pattern.
 static func cells_of(pattern: int) -> Array[int]:
 	var out: Array[int] = []

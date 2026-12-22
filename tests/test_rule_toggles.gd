@@ -35,7 +35,8 @@ func test_all_off_by_default() -> void:
 	assert_false(b.open_won_boards)
 	assert_false(b.swap_rule)
 	var rec := XoriaRecord.new_game()
-	assert_eq(rec.toggles, {"most_boards_wins": false, "open_won_boards": false, "swap_rule": false})
+	assert_eq(rec.toggles, {"most_boards_wins": false, "open_won_boards": false, "swap_rule": false,
+		"early_draw": false})
 
 
 func test_toggles_carry_through_every_move() -> void:
