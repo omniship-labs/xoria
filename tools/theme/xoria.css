@@ -30,6 +30,8 @@
   /* Player colours in the interface, a shade deeper so they read on cream. */
   --xoria-cross:      #1F9BE0;
   --xoria-ring:       #EC8227;
+  /* A computer player's name, so it never reads as a person's. */
+  --xoria-computer:   #6B43B5;
 
   --xoria-glass:        rgba(255, 250, 242, 0.74);
   --xoria-glass-edge:   rgba(255, 255, 255, 0.70);
@@ -71,6 +73,7 @@
 
   --xoria-cross:      #55C8FF;
   --xoria-ring:       #FFA04D;
+  --xoria-computer:   #C9B0FF;
 
   --xoria-glass:        rgba(24, 19, 14, 0.66);
   --xoria-glass-edge:   rgba(255, 236, 210, 0.18);

@@ -19,6 +19,9 @@ static var high_contrast := false
 ## amber-orange. The marks and glows in the world keep their own colours.
 static var CROSS: Color
 static var RING: Color
+## A computer player's name (Wisp, Mist and the rest), whichever mark it
+## plays, so it never reads as a person's (decision, 22 Dec).
+static var COMPUTER: Color
 
 ## Text: strong, body, muted, and the text on a primary pill.
 static var CREAM: Color

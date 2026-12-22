@@ -46,6 +46,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 6. Game over
 
 - **Player gets:** the winning three lands joined by light, the giants reacting, and Rematch and Menu. A Replay button appears only once replay exists (feature 11).
+- **Layout:** the headline and its line always fit the screen's width: smaller first, then the name on a line of its own. The world is framed in the space really left between them and the panel, and an upright phone shows the whole island where there is room.
 - **Edge cases:** a draw; the other player goes away during nearby play (the game is saved, not ended).
 - **Depends on:** 5.
 - **Done when:** each ending reaches this screen and Rematch starts a clean game with the other player first.
