@@ -8,7 +8,7 @@ Xoria has two parts with different terms: the code, which is open source, and th
 | Game content | Pictures, textures, 3D models, animation, music, sound, voices, story and character text, store and key art, under `assets/`, `art/` and `site/` unless a file says otherwise | Copyright 2026 omniship-labs. All rights reserved (see Game content) |
 | Fonts | `assets/ui/fonts/` | Each font's own open licence (see Fonts) |
 | Third-party code | See Third-party code | Its own licence |
-| Name and logo | "Xoria", the Xoria logo and the player characters' names and looks | Not licensed (see Name and logo) |
+| Name and logo | "Xoria", the Xoria logo and the characters' names and looks | Not licensed (see Name and logo) |
 
 `LICENSE` holds the AGPL text only. Where it and this file differ on what counts as content, this file wins.
 
@@ -32,7 +32,7 @@ Every piece of content belongs to omniship-labs or to no one: outputs of open mo
 
 ## Name and logo
 
-The name Xoria, its logo and the player characters (Ixen, Olu and Mirrow) identify the official game. A version you build and share from this code must use another name and logo and must not suggest it is the official game.
+The name Xoria, its logo and the characters (Mirrow, Wisp, Mist, Nimbus and Thunderhead, and the earlier Ixen and Olu) identify the official game. A version you build and share from this code must use another name and logo and must not suggest it is the official game.
 
 ## Contributions
 
@@ -60,7 +60,7 @@ Record every asset here when it is added, with enough to show its origin later (
 
 | Asset | Path | Made by or from | Licence or owner | Prompt, seed or link | Approved |
 | --- | --- | --- | --- | --- | --- |
-| Pages screenshots (title, New game, phone title) | `site/screens/` | Captured from the game's web build by the visual tests, 12 Dec 2026 | omniship-labs | `tests/visual/shots.mjs` | Pending |
+| Site and README screenshots (title, play, New game, Explore; title and play on a phone) | `site/screens/` | Captured from the live web build (main at `9c45f1e`) in Chromium at the visual tests' desktop and phone sizes, 22 Dec 2026 | omniship-labs | none, played by hand | Pending |
 | Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for omniship-labs, 12 Dec 2026 | omniship-labs | none, hand-written SVG | Pending |
 | Pine wood concepts and 3D piece pictures | `art/lands/pine_wood/paintings/concepts/`, `art/lands/pine_wood/paintings/pieces/` | Z-Image-Turbo (Apache 2.0, rev `f332072aa7`, Q4 GGUF) in ComfyUI on MJ's Mac, 12 and 13 Dec 2026 | omniship-labs or no one | `art/lands/pine_wood/prompts/pine_wood.batch.json`, seed in each file name | Concepts liked, pieces pending |
 | Key art tries | `art/key_art/paintings/`, `art/lands/jungle_falls/paintings/` | Z-Image-Turbo as above; the `grid` versions painted over a layout drawn by `art/key_art/lands/pine_wood/scripts/key_art_layout.py` | omniship-labs or no one | `art/key_art/key_art.batch.json`, seed in each file name | `key-art-v4-grid-rich_s103` liked |
