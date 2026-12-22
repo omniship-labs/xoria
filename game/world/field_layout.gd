@@ -18,6 +18,9 @@ const SQUARE_HALF := 2.0
 ## ground this close to the field's edge (a share of its size), so gaps between
 ## loosely placed fields are forgiving without stealing taps from neighbours.
 const GROUND_SLACK := 0.35
+## The share of a field's size its solid top fills (cliff falls' pillars are
+## 3.6 m across on their 4 m fields).
+const TOP_SHARE := 0.9
 
 var _poses: Array[Transform3D] = []
 ## 0 for a square field, otherwise the radius of a round one, in metres.
@@ -165,6 +168,57 @@ func land_top(land: int) -> float:
 	for field in 9:
 		top = maxf(top, center(R.move_of(land, field)).y)
 	return top
+
+
+## The slope of a land's field tops as a whole: the plane that best fits the
+## nine tops, its origin over the middle of the land and its Y axis the plane's
+## up. Level for a flat land; cliff falls' stacks step down toward the south.
+func land_plane(land: int) -> Transform3D:
+	var mid := Vector3.ZERO
+	for field in 9:
+		mid += rest_pose(R.move_of(land, field)).origin / 9.0
+	# Least squares for y = mid.y + a (x - mid.x) + b (z - mid.z).
+	var xx := 0.0
+	var xz := 0.0
+	var zz := 0.0
+	var xy := 0.0
+	var zy := 0.0
+	for field in 9:
+		var d := rest_pose(R.move_of(land, field)).origin - mid
+		xx += d.x * d.x
+		xz += d.x * d.z
+		zz += d.z * d.z
+		xy += d.x * d.y
+		zy += d.z * d.y
+	var det := xx * zz - xz * xz
+	var a := (xy * zz - zy * xz) / det
+	var b := (zy * xx - xy * xz) / det
+	var at := G.land_center(land)
+	at.y = mid.y + a * (at.x - mid.x) + b * (at.z - mid.z)
+	return Transform3D(Basis(Quaternion(Vector3.UP, Vector3(-a, 1.0, -b).normalized())), at)
+
+
+## Where a mark as wide as the land rests: leaning with the land's slope, and
+## just high enough that no field top under it (from hole to reach_out metres
+## from the middle) comes up through it. A thick mark may bed into the tallest
+## tops by a share of that height, so it sits on the land, not over it.
+func great_pose(land: int, reach_out: float, hole: float = 0.0, bed: float = 0.0) -> Transform3D:
+	var plane := land_plane(land)
+	var up := plane.basis.y
+	var lift := 0.0
+	for field in 9:
+		var mv := R.move_of(land, field)
+		var top := rest_pose(mv)
+		var r := reach(mv) * TOP_SHARE
+		for i in range(-4, 5):
+			for j in range(-4, 5):
+				var off := top * Vector3(i * r * 0.25, 0.0, j * r * 0.25) - plane.origin
+				var out := Vector2(off.x, off.z).length()
+				if out >= hole and out <= reach_out:
+					# How far above the plane the spot is, straight up.
+					lift = maxf(lift, up.dot(off) / up.y)
+	plane.origin.y += lift * (1.0 - bed)
+	return plane
 
 
 ## Whether a point lies on a field's footprint, measured in the field's own
