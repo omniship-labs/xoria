@@ -43,6 +43,18 @@ func test_a_painted_land_uses_its_own_marks() -> void:
 		assert_null(m.get_node_or_null("glow"), "no player colour on a land's own mark")
 
 
+## Decision (22 Dec): the standing stones' marks are only ever stone.
+func test_standing_stones_marks_are_always_stone() -> void:
+	for look in 12:
+		for cross in [true, false]:
+			var m := XoriaLandArt.mark(8, cross, look)
+			for mesh: MeshInstance3D in m.find_children("piece_*", "MeshInstance3D", true, false):
+				for i in mesh.mesh.get_surface_count():
+					var made_of := mesh.mesh.surface_get_material(i).resource_name
+					assert_true(made_of.begins_with("mark-stone") or made_of.begins_with("mark-runes"), made_of)
+			m.free()
+
+
 func test_painted_ghost_is_see_through() -> void:
 	var g := XoriaMarks.build(R.RING, true, 0, 0)
 	assert_null(g.get_node_or_null("seam"))
