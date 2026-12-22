@@ -46,6 +46,31 @@ func test_the_bell_mill_stands_inside_its_own_land() -> void:
 	assert_gt(box.position.z, -half, "clear of the snowy ridge and cliff falls")
 
 
+## Cliff falls' meadows are modelled: in the middle of every field the turf is
+## level with the top a mark stands on, and what grows there stays low, so
+## the mark lies on it.
+func test_the_cliff_meadows_leave_the_marks_clear() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var land := world.lands.get_node("Land2") as Node3D
+	for part in [["field_turf", -0.03, 0.02], ["field_stones", -0.12, 0.1], ["field_meadow", -0.05, 0.2]]:
+		var mi := land.find_child(part[0], true, false) as MeshInstance3D
+		assert_not_null(mi, part[0])
+		var points := mi.mesh.get_faces()
+		for field in 9:
+			var middle := world.fields.rest_pose(R.move_of(2, field)).origin
+			var lowest := INF
+			var highest := -INF
+			for p in points:
+				var at := mi.global_transform * p - middle
+				if _flat(at).length() < 1.2:
+					lowest = minf(lowest, at.y)
+					highest = maxf(highest, at.y)
+			assert_lt(highest, part[2], "%s on field %d stays under the mark" % [part[0], field])
+			if highest > -INF:
+				assert_gt(lowest, part[1], "%s on field %d sits on its stack" % [part[0], field])
+
+
 func test_a_painted_land_uses_its_own_marks() -> void:
 	var marks := XoriaMarks.new()
 	add_child_autofree(marks)

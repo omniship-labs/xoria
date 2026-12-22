@@ -138,6 +138,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 22 Dec | Early draw: a game ends and is announced as a draw as soon as neither player can still make three lands in a row, instead of being played out. It is a rule setting, on by default. With most boards wins on, it ends only once the land count can no longer change the result. Online, it is used only when both apps know it |
 | 22 Dec | The blossom hills cross is made of thick boughs, about as heavy as the ring; the earlier thin branches were hard to see on the gravel |
 | 22 Dec | The village green's fields are modelled, not painted: every crop stands in turned soil, plots have worn edges and the canals wander a little. The Bell Mill moves wholly inside the land so cliff falls no longer cuts into it |
+| 22 Dec | The cliff falls' fields are modelled too, not painted: each stack top is worn to its own shape and carries its own cliff-top meadow of grass, flowers, ferns and slate, inside a kerb of rough slates |
 | 22 Dec | The standing stones' marks are always stone; the second look in heather is gone |
 | 22 Dec | Every mark on the board, small and great, has a subtle glow on the ground round it, in the light of its own land: gold in the pine wood, ember orange in the rust wastes, turquoise in the cove, rune pink at the standing stones and so on (`GLOW_COLOURS` in `game/marks/marks.gd`). It is the same for both players, so marks keep their natural colour and shape alone still tells cross from ring (revises the no-glow part of the 13 Dec decision) (MJ) |
 
