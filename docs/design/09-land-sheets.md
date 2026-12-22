@@ -459,7 +459,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** night insects and a low hum from the stones, wind in the heather (from the audio brief).
 
-**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. To pick from pictures. Marks touch the world: when a mark lands, fireflies lift from the heather round the field, the nearest stone's runes pulse, and sheep nearby look up and trot away (on the hook from #203).
+**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. Decision (22 Dec): stone only, one look. The cross is two long flat-topped stones laid across each other, carved in old runes; the ring is a small circle of eight short standing stones. Marks touch the world: when a mark lands, fireflies lift from the heather round the field, the nearest stone's runes pulse, and sheep nearby look up and trot away (on the hook from #203).
 
 **Assets:** about a dozen standing stones in a few shapes (some carved, one or two fallen); fields; heather, gorse, bracken and tussock grass; the tarn and the burn; peat stacks; lanterns and a telescope on a tripod; sheep, hares, an owl, fireflies.
 
