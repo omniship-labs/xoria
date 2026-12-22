@@ -182,6 +182,7 @@ The display font, Almendra, and the logo are game assets in `assets/ui/`, as the
 - GitHub Actions runs the tests headless on every pull request and blocks the merge when they fail.
 - On main it exports the web build and deploys it to GitHub Pages with the org's project manifest. Nightly test builds for every platform go to GitHub Releases and TestFlight; stable builds come from release tags. The README's Builds and releases section has the channels.
 - **Tests that must exist:** every rules edge case in section 1 of the Game design tab; each computer level beating the one below in a seeded match of 100 games; Mirrow picking up a scripted habit within 5 games; game records surviving a save and load; the nearby play messages over a fake transport; and tap picking on a swaying raft.
+- **XoriaKit** (`native/XoriaKit`) is the rules in Swift, for native surfaces that play without Godot (the iMessage game, the Watch). The GDScript rules stay the reference: `tests/test_rules_cases.gd` checks seeded games with every rule toggle against a shared cases file, and the `xoriakit` job replays the same file with `swift test`; both are part of the required check, so the two can't drift.
 - Scenes, art and feel are checked by hand on real devices, and a pull request says plainly when they haven't been.
 
 ## Licence and stores

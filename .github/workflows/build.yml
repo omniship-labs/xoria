@@ -103,11 +103,25 @@ jobs:
           npm run check
           npm test
 
+  # XoriaKit, the rules in Swift for the native surfaces (native/XoriaKit):
+  # its tests replay the shared rules cases the GUT suite checks against the
+  # GDScript rules (tests/test_rules_cases.gd), so the two can't drift.
+  xoriakit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: swift:6.1-jammy@sha256:e5c743bd011ff5a374ce97373ce212acf11703e25f2840879e2619a15500b3d3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: XoriaKit tests
+        working-directory: native/XoriaKit
+        run: swift test
+
   # The one required check ("test" in the branch rules): passes only when the
   # quick checks and every GUT shard passed. It runs no tests itself, so it
   # adds only a few seconds after the slowest shard.
   test:
-    needs: [gut, checks]
+    needs: [gut, checks, xoriakit]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -116,10 +130,11 @@ jobs:
         env:
           GUT_RESULT: ${{ needs.gut.result }}
           CHECKS_RESULT: ${{ needs.checks.result }}
+          XORIAKIT_RESULT: ${{ needs.xoriakit.result }}
         run: |
           # A docs-only PR's shards pass without running Godot.
-          echo "GUT shards: $GUT_RESULT, other checks: $CHECKS_RESULT"
-          test "$GUT_RESULT" = success && test "$CHECKS_RESULT" = success
+          echo "GUT shards: $GUT_RESULT, other checks: $CHECKS_RESULT, XoriaKit: $XORIAKIT_RESULT"
+          test "$GUT_RESULT" = success && test "$CHECKS_RESULT" = success && test "$XORIAKIT_RESULT" = success
 
   web:
     needs: changes
