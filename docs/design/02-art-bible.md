@@ -58,10 +58,9 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 
 ## What never changes between lands
 
-- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone; the game adds a subtle glow in the land's own light on the ground round every one, the same for both players. Where a player is shown by colour (logo, giants, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields. A computer player's name is violet instead, whichever mark it plays, so it never reads as a person's.
+- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone; the game adds a subtle glow in the land's own light on the ground round every one, the same for both players. Where a player is shown by colour (logo, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields. A computer player's name is violet instead, whichever mark it plays, so it never reads as a person's.
 - **Play signals.** The glow on the land to play in, and the see-through mark look the same everywhere.
 - **Fields.** Clearings stay open and evenly lit, so the 3 by 3 reads in every land.
-- **Giants.** Soft cloud in the sky above all lands.
 - **Villagers.** One shared look and rig; their clothes and props take a touch of their home land's colours.
 
 ## How the borders blend
@@ -75,7 +74,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 
 **Default, to confirm:** keep .blend files as the source and commit exported .glb files, so teammates and CI don't need Blender.
 
-1. **Set up.** An official Blender release. Sources in `art/` with an empty `.gdignore` so Godot skips it, exports into `assets/art/<land>/`. One .blend per land, plus shared files for marks, villagers, giants and props.
+1. **Set up.** An official Blender release. Sources in `art/` with an empty `.gdignore` so Godot skips it, exports into `assets/art/<land>/`. One .blend per land, plus shared files for marks, villagers and props.
 2. **Scale.** 1 Blender unit is 1 metre, as in Godot. A field is 4 m across, a land 12 m, the whole board 36 m, a villager 1 m tall and a mark about 3 m wide; every other prop follows the scale reference below. Apply rotation and scale before every export. A prop's origin sits at the centre of its base, a land's at its centre.
 3. **Look.** Soft rounded shapes, coloured with vertex colours or one shared palette texture, not a large texture per object. A material name ending in `-vcol` makes Godot use its vertex colours. Switch backface culling on in each material before export. Only the marks' seams and the rune stones glow.
 4. **Triangle budgets.** A tree 300 to 800, a rock 50 to 200, a cottage 1,000 to 2,000, a villager 500 to 1,000, a mark piece 50 to 150. Grass, flowers and falling leaves are scattered in the engine, not modelled. Godot builds the lower-detail versions on import.
@@ -83,9 +82,8 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 6. **Paths for villagers.** A flat mesh over the lanes named with `-navmesh` becomes the navigation mesh. Lands need no collision meshes, since fields are picked by position.
 7. **Marks.** For each land, the pieces of one cross and one ring in its material, with the same footprint everywhere. Each piece is a separate object with its pivot at its base so the engine can raise them one by one, plus a thin seam strip with a material named `seam`, in a plain natural colour that the game leaves alone. The animations are made in the engine.
 8. **Villagers.** One rig for all, with different hats, colours and things they carry. Actions named `walk_loop`, `idle_loop`, `wave`, `point_up`, `cheer`, `sit` and `dance_loop`, plus each land's work and goofing loops and the quirk actions, each on an NLA track. Godot loops any action whose name starts or ends with `loop` or `cycle`.
-9. **Giants.** One soft figure with only a hint of a face, and shape keys for `reach` and `arms_folded`. The cloud look, colour and beam are added in the engine.
-10. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
-11. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
+9. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
+10. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
 
 ### Scale reference
 
@@ -117,7 +115,7 @@ Painters whose work is free to use (MJ, 11 Dec 2026). Use their pictures for moo
 
 | Painter | Take from them | Good for |
 | --- | --- | --- |
-| J. M. W. Turner (1775 to 1851) | Glowing light through mist and spray | The sky, the giants, cliff falls |
+| J. M. W. Turner (1775 to 1851) | Glowing light through mist and spray | The sky, cliff falls |
 | John Constable (1776 to 1837) | Towering clouds, fresh greens | Village green, big skies |
 | Caspar David Friedrich (1774 to 1840) | Layered mist, small figures against huge views | Snowy ridge, drone flights |
 | Thomas Cole (1801 to 1848) and Albert Bierstadt (1830 to 1902) | Vast valleys, golden haze, epic scale | The world from high above, key art |
@@ -145,7 +143,6 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 - **The whole world:** The nine lands from high above, joined into one square map and blending at their seams through rivers with small bridges, hedgerows, a forest belt and low foothills. Tall snowy peaks only along the north rim, rolling hills and forest far beyond in golden haze, tiny villagers on the paths.
 - **Marks:** A cross and a ring, each about as wide as a cottage, built from the land's own material, resting in a clearing, in its natural colours, with a plain binding between the pieces and no coloured light.
 - **Villagers:** Small, friendly villagers about knee-high to a cottage door, rounded and simple, faces only suggested, in bright single-colour tunics and hats, each with a look and manner of their own.
-- **The two giants:** Two huge figures of soft cloud at the edge of the sky, faces only suggested, one cool blue and one warm amber. The blue one reaches down and a beam of light falls from its hand onto one field; the amber one waits with arms folded.
 
 ## Asset specs
 
@@ -161,5 +158,5 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 
 - **Brand tab:** the Xoria logo in Almendra, the app icon and the reading font.
 - **One style, nine flavours:** the whole map in the shared style, each land's flavour and a close-up of the pirate cove. Style direction from renders, not final art.
-- **Layout sketches:** each land seen from above to settle its layout, landmarks and light, and a sketch of the sky with the giants and Mirrow. Sketches for a concept artist to start from, not final art.
+- **Layout sketches:** each land seen from above to settle its layout, landmarks and light, and a sketch of the sky with Mirrow. Sketches for a concept artist to start from, not final art.
 - **One board per land:** its concept sketch, story and four villagers, matching its land sheet. Lands without a sheet yet show their layout sketch until the sheet is written.
