@@ -54,6 +54,9 @@ var prop_fade := XoriaPropFade.new()
 var terrain := XoriaTerrainHeights.new()
 ## Off to work the heights out from the lands at launch, as the bake tool does.
 var use_baked_terrain := true
+## Draw the many copies of a small prop in one call (XoriaPropBatch). Off to
+## compare with the unbatched lands.
+var batch_props := true
 ## The sun's shadows. Off in a phone's browser: there every material needs a
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
@@ -443,6 +446,8 @@ func _add_painted_land(land: int) -> void:
 	if not _terrain_baked:
 		terrain.add_node(node, board.global_transform.affine_inverse())
 	weather.add_land(land, node)
+	if batch_props:
+		XoriaPropBatch.batch(node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
 	var plane := PlaneMesh.new()

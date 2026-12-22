@@ -23,6 +23,7 @@ var _dirs := S.sky_directions(S.RAYS)
 func _initialize() -> void:
 	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
 	world.use_baked_shade = false
+	world.batch_props = false
 	root.add_child(world)
 	_bake.call_deferred(world)
 

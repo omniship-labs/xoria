@@ -9,6 +9,7 @@ extends SceneTree
 func _initialize() -> void:
 	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
 	world.use_baked_terrain = false
+	world.batch_props = false
 	root.add_child(world)
 	_save.call_deferred(world)
 
