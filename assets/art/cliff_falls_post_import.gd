@@ -1,6 +1,7 @@
 @tool
 extends "res://assets/art/land_post_import.gd"
 ## Cliff falls in the same wind as the other lands: the ferns and palms sway,
+## the meadows on the stacks ripple,
 ## the falls pour, the pool and stream ripple, spray rises where the water
 ## lands, the rope bridges swing in the gusts, a rainbow stands in the spray,
 ## and in a lull the falls' mist thickens over the stacks until the wind
@@ -10,6 +11,7 @@ const FALLING := preload("res://assets/art/falling_water.gdshader")
 const STILL := preload("res://assets/art/still_water.gdshader")
 const ROPE := preload("res://assets/art/rope_swing.gdshader")
 const RAINBOW := preload("res://assets/art/rainbow.gdshader")
+const MEADOW := preload("res://assets/art/meadow_sway.gdshader")
 const MIST := preload("res://assets/art/mist.gdshader")
 ## Where the water lands, as cliff_falls_land.py places it (Godot axes).
 # Where the falls land: the pool, the Bright Fall's shelf halfway down, and the cove.
@@ -42,6 +44,13 @@ func _post_import(scene: Node) -> Object:
 				swinging.resource_name = name
 				swinging.shader = ROPE
 				mesh.surface_set_material(i, swinging)
+			elif name.begins_with("meadow"):
+				var meadow := ShaderMaterial.new()
+				meadow.resource_name = name
+				meadow.shader = MEADOW
+				mesh.surface_set_material(i, meadow)
+				# Thin blades: their shadows are only noise, and cost phones.
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif name == "rainbow":
 				var bow := ShaderMaterial.new()
 				bow.resource_name = name

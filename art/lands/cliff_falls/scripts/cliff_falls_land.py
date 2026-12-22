@@ -5,19 +5,22 @@
 Needs the textures from cliff_falls_textures.py. Writes models/cliff_falls.blend,
 assets/art/cliff_falls/cliff_falls.glb and previews in renders/.
 
-The nine turf fields sit low, each ringed by a drystone slate wall, and the land rises
-above them: past the north edge, slate terraces step up to the cliff and the Bright Fall,
+The nine fields are cliff-top meadows on slate stacks, each worn to its own shape, with every
+tuft, flower and stone modelled (decision, 22 Dec: they must look grown, not printed). The land
+rises above them: past the north edge, slate terraces step up to the cliff and the Bright Fall,
 which drops into a turquoise pool on the top terrace. The east edge is the world's edge,
 a sheer drop with thin falls spilling over. West, snow from the ridge breaks up into wet
 slate and moss under the high pass and its rope bridge; south, sand and palms from the cove.
 """
 import math, os, random, sys
 from pathlib import Path
-import bpy
+import bmesh, bpy
 from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parents[2] / "snowy_ridge/scripts"))
+sys.path.insert(0, str(here.parent))
+import cliff_falls_plan as plan  # noqa: E402
 from kit import Shape, blob, box, disc, linear, material, tube  # noqa: E402
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
@@ -32,6 +35,7 @@ WALL = material("wall", os.path.join(tex, "wall.png"))
 SLATE_TOP = material("slate", os.path.join(tex, "slate.png"))
 PLAIN = material("plain-vcol")
 FERN = material("fern-vcol")  # the game sways these in the wind
+MEADOW = material("meadow-vcol")  # the fields' plants: u holds each corner's height, for the wind
 PALM = material("needles-vcol")
 WATER = material("water-vcol")
 ROPES = material("rope-vcol")  # bridges: the game swings them in the gusts
@@ -90,7 +94,7 @@ def fern(s, x, y, size=1.0, seed=0):
             s.face(list(tri)[::-1], FERN, green)
 
 
-centres = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
+centres = plan.CENTRES
 # Each field's pillar, field_0 to field_8. Lowered by about a quarter (#202) so the cliffs
 # stand under the snowy ridge's peaks next door.
 LOWER = 0.78
@@ -115,13 +119,12 @@ for line in (-6, -2, 2, 6):
     nav.face([(-6, lo, 0.011), (6, lo, 0.011), (6, hi, 0.011), (-6, hi, 0.011)], PLAIN, SLATE)
 nav_object = place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
-walls = Shape()
 plants = Shape()
 # --- The fields: each the turf top of its own slate pillar, at its own height ------
 # The field empties carry these heights (docs/import-format.md, issue #185). Higher toward
 # the falls in the north, never two neighbours alike. Rope bridges join neighbouring tops.
 pillars = Shape()
-HALF = 1.8  # a pillar top is 3.6 m across, so a mark's 3.4 m clear circle fits
+HALF = plan.HALF
 for i, (cx, cy) in enumerate(centres):
     h = HEIGHTS[i]
     # Sides: real rock. A grid of the painted cliff whose points push in and out with
@@ -129,7 +132,8 @@ for i, (cx, cy) in enumerate(centres):
     # wider toward the foot like a sea stack, with ledges where the strata step out.
     rows = max(3, int(h / 1.3))
     corners = [(-HALF, -HALF), (HALF, -HALF), (HALF, HALF), (-HALF, HALF)]
-    cols = 4
+    cols = plan.SEGMENTS
+    rim = plan.rim(i)
 
     def rock(x, y, z, k_out):
         n = math.sin(x * 2.1 + z * 1.7 + i) * 0.5 + math.sin(y * 2.7 - z * 2.3 + i * 1.3) * 0.5
@@ -141,14 +145,17 @@ for i, (cx, cy) in enumerate(centres):
         (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
         normal = Vector((by - ay, ax - bx, 0)).normalized()
         grid = []
-        for r in range(rows + 1):
-            z = -0.4 + (h + 0.4) * r / rows if r < rows else h
+        # The rows of rock, then the brow just under the rim, then the rim itself.
+        heights = [-0.4 + (h + 0.4) * r / rows for r in range(rows)] + [h - 0.2, h]
+        for r, z in enumerate(heights):
             line = []
             for c in range(cols + 1):
                 t = c / cols
                 x, y = cx + ax + (bx - ax) * t, cy + ay + (by - ay) * t
-                if r == rows:
-                    line.append(Vector((x, y, h)))
+                if r >= rows:
+                    rx, ry = rim[(k * cols + c) % len(rim)]
+                    out = 1.0 if r > rows else 1.015 + 0.02 * math.sin(5 * x + 3 * y + i)
+                    line.append(Vector((cx + rx * out, cy + ry * out, z)))
                     continue
                 d = rock(x, y, z, 1.0)
                 corner = Vector((0, 0, 0))
@@ -158,28 +165,14 @@ for i, (cx, cy) in enumerate(centres):
                     corner = other * d
                 line.append(Vector((x, y, z)) + normal * d + corner)
             grid.append(line)
-        for r in range(rows):
+        for r in range(rows + 1):
             for c in range(cols):
                 u0, u1 = (i * 0.37 + k * 0.5 + c / cols) % 1.0, (i * 0.37 + k * 0.5 + c / cols) % 1.0 + 1 / cols
                 v0, v1 = grid[r][c].z / 2.6 + 0.2, grid[r + 1][c].z / 2.6 + 0.2
                 pillars.face([grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]], CLIFF, (1, 1, 1),
                              [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
-    # Top: this field's square of the painted ground, so its turf matches the picture.
-    uv = lambda x, y: ((x + 6) / 12, (y + 6) / 12)
-    top = [(cx - HALF, cy - HALF), (cx + HALF, cy - HALF), (cx + HALF, cy + HALF), (cx - HALF, cy + HALF)]
-    pillars.face([(x, y, h) for x, y in top], GROUND, (1, 1, 1), [uv(x, y) for x, y in top])
-    # A low slate kerb round the rim, broken where the bridges land.
-    for k in range(4):
-        turn = Matrix.Rotation(k * math.pi / 2, 3, "Z")
-        for a, b in ((-HALF, -0.45), (0.45, HALF)):
-            p = turn @ Vector((a, -HALF + 0.08, 0)) + Vector((cx, cy, 0))
-            q = turn @ Vector((b, -HALF + 0.08, 0)) + Vector((cx, cy, 0))
-            slab(walls, p.xy, q.xy, 0.16, h - 0.02, h + 0.16 + rng.uniform(-0.02, 0.03), WALL, SLATE_TOP, tile=0.6)
-    for k in range(5):  # ferns and moss on the rim
-        a = rng.uniform(0, 6.28)
-        r = HALF - 0.25
-        x, y = cx + max(-r, min(r, math.cos(a) * r * 1.5)), cy + max(-r, min(r, math.sin(a) * r * 1.5))
-        fern(plants, x, y, rng.uniform(0.6, 1.0), seed=i * 10 + k)
+    for _ in range(18):  # keeps everything placed after the fields where it was
+        rng.random()
     for j in range(2):  # moss hanging on the sides
         side = rng.choice(((HALF + 0.02, 0), (-HALF - 0.02, 0), (0, HALF + 0.02), (0, -HALF - 0.02)))
         along = rng.uniform(-1.4, 1.4)
@@ -188,7 +181,305 @@ for i, (cx, cy) in enumerate(centres):
         blob(pillars, (x, y, h * rng.uniform(0.3, 0.9)), rng.uniform(0.15, 0.28), PLAIN, rng.choice(GREENS), 0.8,
              seed=600 + i * 5 + j, rough=0.3)
 place("field_pillars", pillars.mesh("field_pillars"))
-place("field_kerbs", walls.mesh("field_kerbs"))
+
+
+# --- The meadows on the stack tops. ------------------------------------------------------------
+def turf_height(i, dx, dy):
+    """The turf above the stack's height at (dx, dy) from the field's middle: level where the mark
+    lies, then uneven hummocks, back to the rock at the rim."""
+    d = math.hypot(dx, dy)
+    x, y = dx / HALF, dy / HALF
+    m = max(abs(x), abs(y))
+    k = min(1.0, max(0.0, (d - plan.MARK) / 0.3))
+    hummock = 0.06 + 0.05 * math.sin(4.1 * dx + 2.3 * i) * math.cos(3.7 * dy - i) + 0.02 * math.sin(9 * dx + 7 * dy)
+    dip = -0.012 * (1 + math.sin(3.3 * dx + i) * math.sin(2.9 * dy + 2 * i))
+    return (hummock * k + dip * (1 - k)) * min(1.0, max(0.0, (1.0 - m) / 0.14))
+
+
+def top_mesh():
+    """All nine tops as one smooth mesh on the ground picture."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    n = plan.SEGMENTS * 2
+    for i, (cx, cy) in enumerate(centres):
+        rim, grid = plan.rim(i), {}
+        for a in range(n + 1):
+            for b in range(n + 1):
+                s_, t_ = a / plan.SEGMENTS - 1, b / plan.SEGMENTS - 1
+                m = max(abs(s_), abs(t_))
+                if m == 0:
+                    x = y = 0.0
+                else:  # the same straight pieces as the rock's rim, so no gap opens between them
+                    p, q = s_ / m, t_ / m
+                    side, along = (0, (p + 1) / 2) if q == -1 else (1, (q + 1) / 2) if p == 1 else \
+                        (2, (1 - p) / 2) if q == 1 else (3, (1 - q) / 2)
+                    at = along * plan.SEGMENTS
+                    c = min(int(at), plan.SEGMENTS - 1)
+                    p0, p1 = rim[(side * plan.SEGMENTS + c) % len(rim)], rim[(side * plan.SEGMENTS + c + 1) % len(rim)]
+                    x, y = (m * (u + (v - u) * (at - c)) for u, v in zip(p0, p1))
+                z = turf_height(i, x, y) if m < 1 else 0.0
+                grid[a, b] = bm.verts.new((cx + x, cy + y, HEIGHTS[i] + z))
+        for a in range(n):
+            for b in range(n):
+                f = bm.faces.new((grid[a, b], grid[a + 1, b], grid[a + 1, b + 1], grid[a, b + 1]))
+                f.smooth = True
+                for loop in f.loops:
+                    loop[uv].uv = ((loop.vert.co.x + 6) / 12, (loop.vert.co.y + 6) / 12)
+    me = bpy.data.meshes.new("field_turf")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(GROUND)
+    return me
+
+
+place("field_turf", top_mesh())
+
+
+class Meadow:
+    """Blades, leaves and petals with a colour per corner, pale to the tip, and normals that lean
+    to the sky so they take the light softly. Each corner's u is its height above its own foot in
+    metres: the stacks stand at many heights, and the wind must bend a tuft by the tuft's height."""
+
+    def __init__(self):
+        self.verts, self.cols, self.lifts, self.normals, self.faces = [], [], [], [], []
+
+    def add(self, points, colours, lifts, normal):
+        first = len(self.verts)
+        self.verts += [tuple(p) for p in points]
+        self.cols += colours
+        self.lifts += lifts
+        n = (Vector(normal) + Vector((0, 0, 1.1))).normalized()
+        self.normals += [tuple(n)] * len(points)
+        a, b, c = (Vector(p) for p in points[:3])
+        ring = list(range(first, first + len(points)))
+        self.faces.append(ring if (b - a).cross(c - a).z >= 0 else ring[::-1])  # face the sky
+
+    def blade(self, foot, top, width, dark, light, r):
+        a = r.uniform(0, math.pi)
+        w = Vector((math.cos(a), math.sin(a), 0)) * width / 2
+        foot, top = Vector(foot), Vector(top)
+        self.add([foot - w, foot + w, top], [dark, dark, light], [0, 0, abs(top.z - foot.z)], (top - foot).normalized() * 0.6)
+
+    def flower(self, foot, height, size, petal, stalk, r):
+        """A stalk and a five-cornered head tipped a little toward the sun."""
+        foot = Vector(foot)
+        head = foot + Vector((r.gauss(0, 0.02), r.gauss(0, 0.02), height))
+        self.blade(foot, head, 0.014, stalk, stalk, r)
+        tip, turn = Vector((r.gauss(0, 0.25), r.gauss(-0.2, 0.2), 1)).normalized(), r.uniform(0, 6.28)
+        x = tip.orthogonal().normalized()
+        y = tip.cross(x)
+        pts = [head + (x * math.cos(turn + k * 1.2566) + y * math.sin(turn + k * 1.2566)) * size for k in range(5)]
+        self.add(pts, [petal] * 5, [height] * 5, tip)
+
+    def frond(self, foot, turn, length, dark, light):
+        """A fern frond: a tapering leaf that arches up and over."""
+        out, side = Vector((math.cos(turn), math.sin(turn), 0)), Vector((-math.sin(turn), math.cos(turn), 0))
+        foot = Vector(foot)
+        spine = [(0.0, 0.0, 0.0), (0.4, 0.42, 0.13), (0.75, 0.46, 0.1), (1.0, 0.3, 0.0)]
+        pts = [(foot + out * length * d + Vector((0, 0, length * u)), length * w, length * u, k / 3)
+               for k, (d, u, w) in enumerate(spine)]
+        for (p, w0, l0, k0), (q, w1, l1, k1) in zip(pts, pts[1:]):
+            c0, c1 = (tuple(a + (b - a) * k for a, b in zip(dark, light)) for k in (k0, k1))
+            for sd in (-1, 1):
+                ring = [p, p + side * w0 * sd, q + side * w1 * sd, q] if w0 and w1 else \
+                    [p, q + side * w1 * sd, q] if w1 else [p, p + side * w0 * sd, q]
+                shades = [c0, c0, c1, c1] if len(ring) == 4 else [c0, c1, c1] if w1 else [c0, c0, c1]
+                lifts = [l0, l0, l1, l1] if len(ring) == 4 else [l0, l1, l1] if w1 else [l0, l0, l1]
+                self.add(ring, shades, lifts, side * sd * 0.5)
+
+    def mesh(self, name):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(self.verts, [], self.faces)
+        me.materials.append(MEADOW)
+        col = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        uv = me.uv_layers.new().data
+        for f in me.polygons:
+            f.use_smooth = True
+            for li in f.loop_indices:
+                v = me.loops[li].vertex_index
+                col.data[li].color = (*self.cols[v], 1)
+                uv[li].uv = (self.lifts[v], 0)
+        me.normals_split_custom_set_from_vertices(self.normals)
+        return me
+
+
+def tint(c, k):
+    return tuple(min(1.0, v * k) for v in c)
+
+
+def shift(c, r, by=0.12):
+    """The same colour, a little warmer, cooler, lighter or darker."""
+    k = r.uniform(1 - by, 1 + by)
+    return (min(1, c[0] * k * r.uniform(0.94, 1.08)), min(1, c[1] * k), min(1, c[2] * k * r.uniform(0.9, 1.08)))
+
+
+def cushion(s, at, size, colour, r):
+    """A low dome of moss or thrift."""
+    x, y, z = at
+    n, a0 = 8, r.uniform(0, 6.28)
+    wide = [size * r.uniform(0.82, 1.15) for _ in range(n)]
+    ring = lambda k, up: [Vector((x + wide[t] * k * math.cos(a0 + 0.7854 * t), y + wide[t] * k * math.sin(a0 + 0.7854 * t), z + size * up))
+                          for t in range(n)]
+    layers = [ring(1.0, -0.1), ring(0.82, 0.24), ring(0.42, 0.42)]
+    for (lo, hi), tone in zip(zip(layers, layers[1:]), (1.5, 1.9)):
+        for t in range(n):
+            s.face([lo[t], lo[(t + 1) % n], hi[(t + 1) % n], hi[t]], PLAIN, tint(colour, tone * r.uniform(0.93, 1.07)))
+    s.face(layers[-1], PLAIN, tint(colour, 2.1))
+
+
+def flat_slate(s, at, size, thick, r):
+    """A broken plate of slate lying in the turf, one side lifted."""
+    x, y, z = at
+    n, a0 = r.randint(5, 7), r.uniform(0, 6.28)
+    lean = (r.gauss(0, 0.05), r.gauss(0, 0.05))
+    colour = shift(r.choice(LAID), r, 0.1)
+    top = []
+    for t in range(n):
+        a, d = a0 + 6.2832 * t / n, size * r.uniform(0.7, 1.1)
+        dx, dy = d * math.cos(a), 0.72 * d * math.sin(a)
+        top.append(Vector((x + dx, y + dy, z + thick + lean[0] * dx + lean[1] * dy)))
+    s.face(top, PLAIN, tint(colour, 1.1))
+    for t in range(n):
+        p, q = top[t], top[(t + 1) % n]
+        s.face([Vector((p.x, p.y, z - 0.05)), Vector((q.x, q.y, z - 0.05)), q, p], PLAIN, tint(colour, r.uniform(0.7, 0.9)))
+
+
+# Weathered slate: as pale as the sunlit cliff under it, or it reads as black from the play view.
+LAID = [linear(c) for c in ((176, 176, 168), (160, 162, 160), (190, 186, 172), (138, 144, 148))]
+LICHEN = linear((196, 186, 112))
+meadow, stones = Meadow(), Shape()
+for i, (cx, cy) in enumerate(centres):
+    field, h, r = plan.FIELDS[i], HEIGHTS[i], random.Random(2200 + i)
+    rim = plan.rim(i)
+    turf = linear(field["turf"])
+    grass = [linear(c) for c in field["grass"]]
+    # Pale feet, near the ground's own colour: dark ones read as black specks from the play view.
+    foot = tuple(1.1 * (a + b) / 2 for a, b in zip(turf, grass[1]))
+    shape = [Vector((*p, 0)) for p in rim]
+
+    def inside(dx, dy, inset):
+        """Whether a spot is on the top, `inset` metres in from the rim."""
+        m = max(abs(dx), abs(dy))
+        if m < 1.0:
+            return True
+        k = 1 + inset / m
+        rx, ry = plan.rim_point(i, dx / m, dy / m)
+        return math.hypot(dx, dy) * k <= math.hypot(rx, ry)
+
+    def spot(inset, near=0.0):
+        while True:
+            dx, dy = r.uniform(-HALF, HALF), r.uniform(-HALF, HALF)
+            if math.hypot(dx, dy) >= near and inside(dx, dy, inset):
+                return dx, dy
+
+    ground = lambda dx, dy: (cx + dx, cy + dy, h + turf_height(i, dx, dy) - 0.008)
+
+    # The kerb: rough slates laid by hand along the rim, one to three high, some fallen, some
+    # gone where the grass has taken over. It opens where a bridge lands.
+    lengths = [(shape[(k + 1) % len(shape)] - p).length for k, p in enumerate(shape)]
+    t, whole = 0.0, sum(lengths)
+    gaps = []
+    while t < whole - 0.12:
+        size = r.uniform(0.16, 0.42)
+        at, k = t + size / 2, 0
+        while k < len(lengths) - 1 and at > lengths[k]:
+            at -= lengths[k]
+            k += 1
+        p, q = shape[k], shape[(k + 1) % len(shape)]
+        d = (q - p).normalized()
+        n_in = Vector((-d.y, d.x, 0))
+        mid = p + d * at + n_in * r.uniform(0.08, 0.13)
+        t += size + r.uniform(0.0, 0.03)
+        if any((mid.x * ex + mid.y * ey) > 1.4 and abs(mid.x * -ey + mid.y * ex) < 0.44 + size / 2 for ex, ey in plan.bridged(i)):
+            continue
+        if math.sin(1.9 * t + 2.3 * i) + r.uniform(-0.6, 0.6) < -0.95:
+            gaps.append(mid)
+            continue
+        z, turn0 = h - 0.03, math.atan2(d.y, d.x)
+        for layer in range(r.choice((1, 2, 2, 3))):
+            thick = r.uniform(0.05, 0.1)
+            colour = shift(r.choice(LAID), r, 0.12)
+            if r.random() < 0.08:
+                colour = tuple((a + b) / 2 for a, b in zip(colour, LICHEN))
+            turn = Matrix.Rotation(turn0 + r.gauss(0, 0.09), 3, "Z") @ Matrix.Rotation(r.gauss(0, 0.05), 3, "X")
+            box(stones, (cx + mid.x + r.uniform(-0.02, 0.02), cy + mid.y + r.uniform(-0.02, 0.02), z + thick / 2),
+                (size * r.uniform(0.86, 1.02), r.uniform(0.15, 0.24), thick), PLAIN, colour, turn=turn, jitter=0.014, rng=r)
+            for part in (stones.faces, stones.mats, stones.cols, stones.uvs):  # its underside never shows
+                del part[-2]
+            z += thick * 0.94
+
+    # Slate showing through the turf: flush in the middle, where a mark lies, prouder outside.
+    plates = []
+    for k in range(field["slate"]):
+        dx, dy = spot(0.35, 0.0 if k % 3 == 0 else 1.2)
+        mid = math.hypot(dx, dy) < plan.MARK
+        size = r.uniform(0.12, 0.26)
+        flat_slate(stones, ground(dx, dy), size, r.uniform(0.012, 0.022) if mid else r.uniform(0.04, 0.1), r)
+        plates.append((dx, dy, size))
+
+    for colour, count in field["cushions"]:  # moss or thrift, thickest by the kerb
+        for _ in range(count):
+            dx, dy = spot(0.2, 1.35)
+            size = r.uniform(0.07, 0.15)
+            cushion(stones, ground(dx, dy), size, shift(linear(colour), r), r)
+
+    # Grass: tufts gather in drifts, short and thin where a mark lies, long by the kerb, and
+    # worn away on the paths in from the bridges.
+    def drift(dx, dy):
+        return 0.5 + 0.3 * math.sin(3.1 * dx + 1.9 * dy + i) + 0.3 * math.sin(4.3 * dy - 2.2 * dx + 2.1 * i)
+
+    def tuft(dx, dy, tall, blades, spread=0.1):
+        x, y, z = ground(dx, dy)
+        light = shift(r.choice(grass), r)
+        for _ in range(blades):
+            a, d = r.uniform(0, 6.28), r.uniform(0.3, 1.0) * spread
+            top = (x + d * math.cos(a) + 0.25 * tall, y + d * math.sin(a) - 0.1 * tall, z + tall * r.uniform(0.7, 1.1))
+            meadow.blade((x + r.gauss(0, 0.012), y + r.gauss(0, 0.012), z), top, r.uniform(0.026, 0.042), foot, light, r)
+
+    planted = 0
+    while planted < 620:
+        dx, dy = spot(0.06)
+        middle = math.hypot(dx, dy) < plan.MARK
+        if drift(dx, dy) < r.uniform(-0.1, 0.75) or plan.trodden(i, dx, dy) > r.uniform(0.15, 0.6):
+            planted += 0.25  # a thin place
+            continue
+        if any(math.hypot(dx - a, (dy - b) / 0.72) < c for a, b, c in plates):
+            continue
+        planted += 1
+        tuft(dx, dy, r.uniform(0.045, 0.1) if middle else field["tall"] * r.uniform(0.5, 1.1), 3 if middle else 4)
+    for mid in gaps:  # grass through the gaps in the kerb
+        for _ in range(3):
+            tuft(mid.x * r.uniform(0.95, 1.0), mid.y * r.uniform(0.95, 1.0), field["tall"] * r.uniform(0.8, 1.3), 5)
+    for _ in range(90):  # and turf hanging over the edge of the rock
+        k, u = r.randrange(len(shape)), r.random()
+        p = shape[k].lerp(shape[(k + 1) % len(shape)], u)
+        out = p.normalized()
+        a = Vector((cx, cy, h)) + p * 0.985
+        for _ in range(2):
+            tip = a + out * r.uniform(0.06, 0.14) + Vector((r.gauss(0, 0.04), r.gauss(0, 0.04), -r.uniform(0.03, 0.2)))
+            meadow.blade(a, tip, 0.05, foot, shift(r.choice(grass), r), r)
+
+    for colour, count in field["flowers"]:  # flowers grow in drifts, one kind together
+        hearts = [spot(0.2) for _ in range(6)]
+        for _ in range(count):
+            hx, hy = r.choice(hearts)
+            dx, dy = hx + r.gauss(0, 0.22), hy + r.gauss(0, 0.22)
+            if not inside(dx, dy, 0.12) or plan.trodden(i, dx, dy) > 0.4:
+                continue
+            tall = r.uniform(0.06, 0.12) if math.hypot(dx, dy) < plan.MARK else r.uniform(0.6, 1.0) * field["tall"]
+            meadow.flower(ground(dx, dy), tall, r.uniform(0.024, 0.04), shift(linear(colour), r, 0.08), foot, r)
+
+    for k in range(field["ferns"]):  # ferns in the shelter of the kerb
+        dx, dy = spot(0.24, 1.6)
+        if plan.trodden(i, dx, dy) > 0.2:
+            continue
+        light = linear((178, 128, 64)) if i == 6 and k % 2 else linear((112, 152, 72))
+        a0, n = r.uniform(0, 6.28), r.randint(6, 8)
+        for f in range(n):
+            green = shift(light, r)
+            meadow.frond(ground(dx, dy), a0 + 6.2832 * f / n + r.gauss(0, 0.15), r.uniform(0.22, 0.36), tint(green, 1.0), tint(green, 1.5))
+place("field_stones", stones.mesh("field_stones"))
+place("field_meadow", meadow.mesh("field_meadow"))
 
 bridges = Shape()
 
