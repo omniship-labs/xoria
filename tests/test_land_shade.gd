@@ -11,6 +11,7 @@ const G = preload("res://game/world/board_geometry.gd")
 func _world(shaded: bool = true) -> XoriaWorld:
 	var world: XoriaWorld = WORLD.instantiate()
 	world.use_baked_shade = shaded
+	world.batch_props = false
 	add_child_autofree(world)
 	return world
 
