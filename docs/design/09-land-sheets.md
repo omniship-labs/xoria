@@ -135,7 +135,7 @@ Thin blue smoke rises from the camp.
 
 **Light:** high clear sun with firm shadow edges and sparkles on the falling water. When a field is chosen, a warm shaft of light lands on it through the spray, and the rainbow leans toward it.
 
-**Fields:** each of the nine fields is the flat turf top of its own rugged slate stack, ringed with a low slate kerb and kept clear in the middle for the marks. The stacks stand at different heights, from about 2 m at the front to 8 m at the back, rising toward the falls so none hides another from the play view (decision, 14 Dec). Rope bridges join neighbouring stacks of similar height and rope ladders join the rest; the chasms between them are the grid lines. Ferns and moss grow on every ledge.
+**Fields:** each of the nine fields is the turf top of its own rugged slate stack, ringed with a low kerb of rough slates laid by hand and kept clear in the middle for the marks. Decision (22 Dec): the fields must look grown, not printed: every tuft, flower, fern and stone is modelled, no plant is painted on the ground, each top is worn to its own shape with turf hanging over the rock, and each carries its own meadow by where it stands (cool short grass by the snow, moss and ferns in the fall's spray, thrift in the wind, long gold grass at the front). What grows in a field's middle stays under about 0.2 m so the mark lies on it. The stacks stand at different heights, from about 2 m at the front to 8 m at the back, rising toward the falls so none hides another from the play view (decision, 14 Dec). Rope bridges join neighbouring stacks of similar height and rope ladders join the rest; the chasms between them are the grid lines. Ferns and moss grow on every ledge.
 
 **Borders:**
 
