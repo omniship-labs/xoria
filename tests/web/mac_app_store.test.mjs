@@ -307,7 +307,7 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
 test('fastlane is asked for a profile file name it accepts', () => {
   const text = read('.github/workflows/testflight.yml');
   const names = [...text.matchAll(/filename:(\S+)/g)].map((m) => m[1]);
-  assert.equal(names.length, 3, 'one for the iPhone app, one for its widgets, one for the Mac');
+  assert.equal(names.length, 4, 'one for the iPhone app, its widgets, its iMessage game, and the Mac');
   for (const name of names) assert.ok(name.endsWith('.mobileprovision'), name);
 });
 
@@ -332,8 +332,10 @@ test('the iPhone upload signs with the team certificate when it is there', () =>
   assert.ok(profiles, 'sets a profile per target');
   assert.ok(profiles.includes("if: steps.secrets.outputs.manual == 'true'"));
   assert.ok(profiles.includes('"$BUNDLE_ID=$PROFILE_NAME"') && profiles.includes('"$WIDGETS_ID=$WIDGETS_PROFILE_NAME"'));
+  assert.ok(profiles.includes('"$MESSAGES_ID=$MESSAGES_PROFILE_NAME"'), 'the iMessage game has its own profile');
   const exportStep = steps.find((s) => s.includes('-exportArchive'));
   assert.ok(exportStep.includes('<key>signingStyle</key><string>manual</string>'));
+  assert.ok(exportStep.includes('<key>${MESSAGES_ID}</key><string>${MESSAGES_PROFILE_NAME}</string>'));
   const cleanup = steps.find((s) => s.includes('if: always()'));
   assert.ok(cleanup.includes('signing_keychain.sh cleanup'));
 });

@@ -74,6 +74,7 @@ jobs:
     env:
       BUNDLE_ID: dev.omniship.xoria
       WIDGETS_ID: dev.omniship.xoria.widgets
+      MESSAGES_ID: dev.omniship.xoria.messages
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -180,13 +181,20 @@ jobs:
             output_path:"$RUNNER_TEMP" filename:widgets.mobileprovision
           security cms -D -i "$RUNNER_TEMP/widgets.mobileprovision" > "$RUNNER_TEMP/widgets-profile.plist"
           echo "WIDGETS_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/widgets-profile.plist")" >> "$GITHUB_ENV"
+          # So has the iMessage game.
+          fastlane run get_provisioning_profile \
+            app_identifier:"$MESSAGES_ID" platform:ios \
+            api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
+            output_path:"$RUNNER_TEMP" filename:messages.mobileprovision
+          security cms -D -i "$RUNNER_TEMP/messages.mobileprovision" > "$RUNNER_TEMP/messages-profile.plist"
+          echo "MESSAGES_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/messages-profile.plist")" >> "$GITHUB_ENV"
 
       - name: Give each target its profile
         if: steps.secrets.outputs.manual == 'true'
         run: |
           gem install --user-install --no-document xcodeproj -v 1.28.1 > /dev/null
           ruby tools/ios/set_profiles.rb ios \
-            "$BUNDLE_ID=$PROFILE_NAME" "$WIDGETS_ID=$WIDGETS_PROFILE_NAME"
+            "$BUNDLE_ID=$PROFILE_NAME" "$WIDGETS_ID=$WIDGETS_PROFILE_NAME" "$MESSAGES_ID=$MESSAGES_PROFILE_NAME"
 
       - name: Archive the iPhone app, signed for the App Store
         if: steps.secrets.outputs.ready == 'true'
@@ -248,7 +256,7 @@ jobs:
           if [ "$MANUAL" = "true" ]; then
             SIGNING_KEYS="<key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>provisioningProfiles</key><dict><key>${BUNDLE_ID}</key><string>${PROFILE_NAME}</string><key>${WIDGETS_ID}</key><string>${WIDGETS_PROFILE_NAME}</string></dict>"
+            <key>provisioningProfiles</key><dict><key>${BUNDLE_ID}</key><string>${PROFILE_NAME}</string><key>${WIDGETS_ID}</key><string>${WIDGETS_PROFILE_NAME}</string><key>${MESSAGES_ID}</key><string>${MESSAGES_PROFILE_NAME}</string></dict>"
           else
             SIGNING_KEYS="<key>signingStyle</key><string>automatic</string>"
           fi
