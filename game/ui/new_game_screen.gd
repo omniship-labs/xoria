@@ -33,7 +33,6 @@ const LEVELS := [
 ## Room kept on each side of a level's name inside its card, in UI pixels.
 const LEVEL_NAME_ROOM := 4.0
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
-const SEAT_WORDS_COMPUTER := ["You", "The computer"]
 ## With a friend online: you on this device, your friend on theirs.
 const SEAT_WORDS_ONLINE := ["You", "Your friend"]
 ## Who are you playing, in full and in the short words a phone's row fits.
@@ -46,7 +45,6 @@ const HOW := [
 ]
 ## Start's words with a friend online.
 const FIND_WORDS := "Find a friend"
-const SEAT_SHORT_COMPUTER := ["You", "Computer"]
 
 ## 0 or 1 for that player, or -1 to toss a coin.
 var _first_seat := 0
@@ -618,13 +616,10 @@ func _how_card(name_text: String, line: String, icon_kind: int, is_online: bool,
 
 
 func _set_vs_words() -> void:
-	var full: Array = SEAT_WORDS_COMPUTER if vs_computer \
+	var full: Array = ["You", XoriaComputerLevels.character_name(level)] if vs_computer \
 		else SEAT_WORDS_ONLINE if is_online() else SEAT_WORDS_LOCAL
-	var words: Array = full
-	if vs_computer and _portrait:
-		words = SEAT_SHORT_COMPUTER
 	for seat in _seat_buttons.size():
-		_seat_buttons[seat].text = "     " + words[seat]
+		_seat_buttons[seat].text = "     " + full[seat]
 		_seat_buttons[seat].accessibility_name = full[seat]
 		_seat_buttons[seat].resized.emit() # re-centre the mark icon
 
@@ -694,7 +689,8 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	b.toggled.connect(func(on: bool) -> void:
 		XoriaUI.ease_value(b, "chosen", 1.0 if on else 0.0, paint)
 		if on:
-			level = lv)
+			level = lv
+			_set_vs_words())
 	b.set_meta("chosen", 1.0 if b.button_pressed else 0.0)
 	paint.call(b.button_pressed)
 	b.set_meta("paint", paint)

@@ -46,6 +46,6 @@ func test_text_reads_on_glass_in_both_themes() -> void:
 	for tokens in [XoriaThemeTokens.LIGHT, XoriaThemeTokens.DARK]:
 		# Glass over the screen's wash over the world: the wash stands in for it.
 		var glass := _over(tokens.GLASS, tokens.BACKDROP)
-		for key in ["CREAM", "SOFT", "MUTED", "DANGER"]:
+		for key in ["CREAM", "SOFT", "MUTED", "DANGER", "COMPUTER"]:
 			assert_gt(_wcag(tokens[key], glass), 4.5, "%s on glass" % key)
 		assert_gt(_wcag(tokens.INK, tokens.PRIMARY), 4.5, "text on a primary pill")

@@ -555,10 +555,10 @@ func show_scoreboard(sb: XoriaScoreboard) -> void:
 		bits.append("1 draw" if ties == 1 else "%d draws" % ties)
 		if key != XoriaScoreboard.LOCAL and e.best >= 2:
 			bits.append("best run %d" % e.best)
-		_score_row(who, " · ".join(bits), score)
+		_score_row(who, " · ".join(bits), score, kind == "Computer")
 
 
-func _score_row(who: String, sub: String, score: String) -> void:
+func _score_row(who: String, sub: String, score: String, computer := false) -> void:
 	var line := ColorRect.new()
 	line.color = XoriaPalette.DIVIDER
 	line.custom_minimum_size = Vector2(0, 1)
@@ -574,7 +574,8 @@ func _score_row(who: String, sub: String, score: String) -> void:
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 3)
-	words.add_child(XoriaUI.label(who, 16, XoriaPalette.CREAM, 600))
+	words.add_child(XoriaUI.label(who, 16,
+		XoriaPalette.COMPUTER if computer else XoriaPalette.CREAM, 600))
 	words.add_child(XoriaUI.label(sub, 14, XoriaPalette.MUTED))
 	row.add_child(words)
 	if not score.is_empty():
