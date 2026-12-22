@@ -1,8 +1,9 @@
 class_name XoriaMarks
 extends Node3D
 ## The marks on the board (issue #17 builds on this). Play mode 1 uses grey
-## marks made of pieces, with a thin seam of the player's colour between them
-## and a faint glow under them, so a mark reads at a glance from any height.
+## marks made of pieces, with a thin seam of the player's colour between them.
+## Every mark has a soft halo of light round it, so it reads at a glance from
+## any height.
 ## A land's own marks from the Land art epic replace the grey pieces where the
 ## land has art; they keep their natural colour (see docs/import-format.md).
 ##
@@ -15,6 +16,18 @@ const G = preload("res://game/world/board_geometry.gd")
 ## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
 const CROSS_COLOUR := Color("55c8ff")
 const RING_COLOUR := Color("ffa04d")
+## The halo round every mark: one light for both players, so shape alone still
+## tells cross from ring.
+const GLOW_COLOUR := Color("ffe6b0")
+## How strong the halo is: softer on a great mark, whose halo covers most of
+## its land.
+const GLOW_STRENGTH := 0.4
+const GREAT_GLOW_STRENGTH := 0.22
+const GLOW_SHADER := preload("res://game/marks/mark_glow.gdshader")
+## Half the side of the quad the halo is drawn on, in metres.
+const GLOW_HALF := 2.0
+## How high the halo lies over a field's top, clear of grass and pebbles.
+const GLOW_HEIGHT := 0.06
 const PIECE_GREY := Color(0.8, 0.78, 0.75)
 ## Placing a mark takes about a second (Game design, Placing a mark).
 const RISE_SECONDS := 1.0
@@ -25,6 +38,8 @@ var layout: XoriaFieldLayout
 static var _piece_mat: StandardMaterial3D
 static var _seam_mats := {}
 static var _ghost_mats := {}
+static var _glow_mats := {}
+static var _glow_quad: PlaneMesh
 
 
 static func colour_of(player: int) -> Color:
@@ -59,6 +74,34 @@ static func ghost_material(player: int) -> StandardMaterial3D:
 		m.no_depth_test = false
 		_ghost_mats[player] = m
 	return _ghost_mats[player]
+
+
+## The halo's material, shared by every mark of a player and size.
+static func glow_material(player: int, great: bool = false) -> ShaderMaterial:
+	var key := [player, great]
+	if not _glow_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = GLOW_SHADER
+		m.set_shader_parameter("glow_colour", GLOW_COLOUR)
+		m.set_shader_parameter("is_cross", player == R.CROSS)
+		m.set_shader_parameter("half_side", GLOW_HALF)
+		m.set_shader_parameter("strength", GREAT_GLOW_STRENGTH if great else GLOW_STRENGTH)
+		_glow_mats[key] = m
+	return _glow_mats[key]
+
+
+## The soft halo of light on the ground round a mark, following its shape.
+static func build_glow(player: int) -> MeshInstance3D:
+	if _glow_quad == null:
+		_glow_quad = PlaneMesh.new()
+		_glow_quad.size = Vector2.ONE * GLOW_HALF * 2.0
+	var glow := MeshInstance3D.new()
+	glow.name = "glow"
+	glow.mesh = _glow_quad
+	glow.position.y = GLOW_HEIGHT
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.material_override = glow_material(player)
+	return glow
 
 
 ## Builds one mark: pieces named piece_0.. each with its pivot at its base, a
@@ -134,24 +177,7 @@ static func build(player: int, ghost: bool = false, land: int = -1, look: int = 
 			seam.position.y = 0.2
 			seam.material_override = seam_material(player)
 			root.add_child(seam)
-		# A faint glow on the ground under the mark.
-		var glow := MeshInstance3D.new()
-		glow.name = "glow"
-		var disc := CylinderMesh.new()
-		disc.top_radius = 1.7
-		disc.bottom_radius = 1.7
-		disc.height = 0.01
-		disc.radial_segments = 32
-		glow.mesh = disc
-		glow.position.y = 0.02
-		var gm := StandardMaterial3D.new()
-		gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var gc := colour_of(player)
-		gc.a = 0.22
-		gm.albedo_color = gc
-		glow.material_override = gm
-		root.add_child(glow)
+		root.add_child(build_glow(player))
 	return root
 
 
@@ -168,6 +194,8 @@ static func _dress(art: Node3D, player: int, ghost: bool) -> Node3D:
 			(mesh as MeshInstance3D).material_override = ghost_material(player)
 		if art is MeshInstance3D:
 			(art as MeshInstance3D).material_override = ghost_material(player)
+	else:
+		art.add_child(build_glow(player))
 	return art
 
 
