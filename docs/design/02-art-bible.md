@@ -58,7 +58,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 
 ## What never changes between lands
 
-- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone; the game adds a subtle glow in the land's own light on the ground round every one, the same for both players. Where a player is shown by colour (logo, giants, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields.
+- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone; the game adds a subtle glow in the land's own light on the ground round every one, the same for both players. Where a player is shown by colour (logo, giants, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields. A computer player's name is violet instead, whichever mark it plays, so it never reads as a person's.
 - **Play signals.** The glow on the land to play in, and the see-through mark look the same everywhere.
 - **Fields.** Clearings stay open and evenly lit, so the 3 by 3 reads in every land.
 - **Giants.** Soft cloud in the sky above all lands.

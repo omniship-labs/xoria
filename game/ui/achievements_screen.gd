@@ -217,7 +217,8 @@ func _build_rates() -> void:
 		var words := VBoxContainer.new()
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.add_theme_constant_override("separation", 1)
-		words.add_child(XoriaUI.label(r[1], 16, XoriaPalette.CREAM, 600))
+		words.add_child(XoriaUI.label(r[1], 16,
+			XoriaPalette.CREAM if r[0] == "friends" else XoriaPalette.COMPUTER, 600))
 		if not str(r[2]).is_empty():
 			words.add_child(XoriaUI.label(r[2], 13, XoriaPalette.MUTED, 500))
 		top.add_child(words)

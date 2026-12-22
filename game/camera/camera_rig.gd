@@ -157,7 +157,9 @@ func bottom_share() -> float:
 	var band := portrait_bottom_px if aspect() < 0.8 else landscape_controls_px
 	if fold_bottom_px > 0.0:
 		return clampf(fold_bottom_px / maxf(h, 1.0), 0.0, 0.6)
-	return clampf(maxf(band, extra_bottom_px) / maxf(h, 1.0), 0.0, 0.5)
+	if extra_bottom_px > 0.0:
+		band = extra_bottom_px
+	return clampf(band / maxf(h, 1.0), 0.0, 0.5)
 
 
 ## The share of the screen height kept free at the top for the controls.
@@ -166,7 +168,9 @@ func top_share() -> float:
 	var band := portrait_top_px if aspect() < 0.8 else top_controls_px
 	if fold_bottom_px > 0.0:
 		return 0.04
-	return clampf(maxf(band, extra_top_px) / maxf(h, 1.0), 0.0, 0.4)
+	if extra_top_px > 0.0:
+		band = extra_top_px
+	return clampf(band / maxf(h, 1.0), 0.0, 0.4)
 
 
 ## The pose that looks down at the play slant on a square of the board, centred
@@ -257,9 +261,23 @@ func field_tops(l: int) -> PackedVector3Array:
 	return out
 
 
+## Under Game over's headline on an upright phone there is height to spare, so
+## the camera stands further back and shows the island whole.
+const PHONE_OVER_MARGIN := 1.42
+## With less room than this (height over width), as with the largest text on
+## a short phone, the lands come first and the island's rim may run under the
+## panel.
+const PHONE_OVER_ROOM := 0.75
+
+
 ## The pose that shows the whole world: the board from high above.
 func world_pose() -> Dictionary:
-	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, 1.04, world_pitch)
+	var margin := 1.04
+	# The free space between the bands, as height over width.
+	var room := (1.0 - top_share() - bottom_share()) / maxf(aspect(), 0.01)
+	if extra_top_px > 0.0 and aspect() < 0.8 and room > PHONE_OVER_ROOM:
+		margin = PHONE_OVER_MARGIN
+	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, margin, world_pitch)
 
 
 ## The title view, framed like the key art: a long lens from far off and low,
@@ -922,6 +940,19 @@ func _apply() -> void:
 	# Keep near/far sensible if a headset build scales the board.
 	camera.near = 0.3 * s
 	camera.far = 800.0 * s
+
+
+## Fits the whole-world view to new room at the top or bottom. A flight on its
+## way there carries on to the new view instead of cutting short.
+func refit_world() -> void:
+	if view != View.WORLD:
+		return
+	if _flying and not _skipping:
+		_to = world_pose()
+		_home_target = _to["target"]
+		_home_distance = _to["distance"]
+	else:
+		_go(world_pose(), true)
 
 
 ## Reframes the current view, such as when a fold opens or closes.

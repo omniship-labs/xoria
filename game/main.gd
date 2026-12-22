@@ -11,14 +11,9 @@ extends Node
 ## A photo was saved at path ("" for a download), or failed.
 signal photo_taken(path: String, ok: bool)
 
-## Height of the Game over panel and of its headline, with their margins, in
-## UI pixels.
-const GAME_OVER_PANEL_PX := 272.0
-const GAME_OVER_HEADLINE_PX := 230.0
-## Where an achievement toast sits on Game over: just under the headline, wide
-## screens and phone portrait.
-const GAME_OVER_TOAST_PX := 214.0
-const GAME_OVER_TOAST_PORTRAIT_PX := 190.0
+## Room between Game over's headline or panel and the world, and between the
+## headline and an achievement toast, in UI pixels.
+const GAME_OVER_GAP_PX := 8.0
 
 const R = preload("res://core/rules.gd")
 
@@ -137,6 +132,7 @@ func _ready() -> void:
 	play_view.undo_requested.connect(undo)
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
+	screens.game_over.room_changed.connect(_frame_game_over)
 	screens.game_over.menu_pressed.connect(show_title)
 	screens.game_over.play_far_pressed.connect(func() -> void:
 		show_title()
@@ -235,10 +231,12 @@ func apply_theme() -> void:
 	if settings.theme == XoriaSettings.ThemeChoice.SKY:
 		var sky := sky_now()
 		XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky), screens)
+		screens.game_over.recolour()
 		world.set_sky(sky)
 		return
 	var dark := XoriaThemeSwitch.is_dark(settings.theme)
 	XoriaUI.apply_theme(dark, screens)
+	screens.game_over.recolour()
 	world.set_night(dark)
 
 
@@ -635,9 +633,9 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 		XoriaRules.cells_of(b.lands_won_by(session.seat_marks[1])).size(),
 	]
 	var seat := -1 if winner == XoriaRules.TIED else session.seat_of(winner)
+	screens.game_over.computer_seat = session.computer_seat if session.is_vs_computer() else -1
 	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
-	screens.toast.top_px = GAME_OVER_TOAST_PORTRAIT_PX if screens.portrait else GAME_OVER_TOAST_PX
 	var key := count_game(winner)
 	if key.is_empty():
 		screens.game_over.show_tally({})
@@ -653,9 +651,29 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	screens.show_screen(screens.game_over)
 	# Fit the whole world between the headline and the Game over panel, so the
 	# winning lands and the light joining them stay in view.
-	rig.extra_bottom_px = GAME_OVER_PANEL_PX
-	rig.extra_top_px = GAME_OVER_HEADLINE_PX
+	_set_game_over_room()
 	rig.view_world()
+
+
+## Tells the camera how much of the screen Game over's headline and panel
+## take, notch and home bar included, and puts a toast under the headline.
+## Returns whether that changed.
+func _set_game_over_room() -> bool:
+	var top := screens.safe_insets.y + screens.game_over.header_px() + GAME_OVER_GAP_PX
+	var bottom := screens.safe_insets.w + screens.game_over.panel_px() + GAME_OVER_GAP_PX
+	screens.toast.top_px = screens.game_over.header_px() + GAME_OVER_GAP_PX
+	if is_equal_approx(top, rig.extra_top_px) and is_equal_approx(bottom, rig.extra_bottom_px):
+		return false
+	rig.extra_top_px = top
+	rig.extra_bottom_px = bottom
+	return true
+
+
+## The headline or the panel settled at another size, or the phone turned:
+## the world fits the new room, carrying on a flight that is under way.
+func _frame_game_over() -> void:
+	if screens.current == screens.game_over and _set_game_over_room():
+		rig.refit_world()
 
 
 ## Apple's Game Center badge shows only on the Achievements screen.

@@ -126,8 +126,8 @@ func show_game(session: XoriaGameSession) -> void:
 		subtitle.text = "You against %s. %s to move. Leaving keeps the game saved." % [
 			session.friend_name, mover]
 	elif session.is_vs_computer():
-		var lv: String = XoriaNewGameScreen.LEVELS[session.computer_level][0]
-		subtitle.text = "You against the computer (%s). %s to move." % [lv, mover]
+		subtitle.text = "You against %s. %s to move." % [
+			XoriaComputerLevels.character_name(session.computer_level), mover]
 	else:
 		subtitle.text = "Player 1 against Player 2. %s to move." % mover
 
