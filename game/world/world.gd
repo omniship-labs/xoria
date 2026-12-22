@@ -57,6 +57,8 @@ var use_baked_terrain := true
 ## Draw the many copies of a small prop in one call (XoriaPropBatch). Off to
 ## compare with the unbatched lands.
 var batch_props := true
+## Off to draw every prop of a land at any distance (see XoriaDetailRange).
+var detail_range := true
 ## The sun's shadows. Off in a phone's browser: there every material needs a
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
@@ -448,6 +450,8 @@ func _add_painted_land(land: int) -> void:
 	weather.add_land(land, node)
 	if batch_props:
 		XoriaPropBatch.batch(node)
+	if detail_range:
+		XoriaDetailRange.apply(node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
 	var plane := PlaneMesh.new()
