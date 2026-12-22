@@ -663,6 +663,14 @@ func weather_land() -> int:
 func _update_weather() -> void:
 	if world != null and world.is_inside_tree():
 		world.weather.set_active(weather_land())
+		world.detail.set_active(detail_land())
+
+
+## The land that keeps all its small props now (XoriaLandDetail).
+func detail_land() -> int:
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var xf := board_xf.affine_inverse() * camera.global_transform
+	return XoriaLandDetail.land_for(land, view == View.PLAY, xf.origin, -xf.basis.z.normalized())
 
 
 var _last_usec := 0

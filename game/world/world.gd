@@ -70,6 +70,8 @@ var use_baked_shade := true
 var _shade: XoriaBakedShade
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
+## Which lands draw their small props (XoriaLandDetail): phones only.
+var detail := XoriaLandDetail.new()
 ## How much of each prop is faded now (0 solid, 1 gone), by node.
 var _faded := {}
 var _fade_tween: Tween
@@ -217,6 +219,7 @@ func _on_node_added(node: Node) -> void:
 
 
 func _ready() -> void:
+	detail.enabled = XoriaPhoneTier.is_phone()
 	XoriaBootLog.mark("world")
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
@@ -452,6 +455,7 @@ func _add_painted_land(land: int) -> void:
 		XoriaPropBatch.batch(node)
 	if detail_range:
 		XoriaDetailRange.apply(node)
+	detail.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
 	var plane := PlaneMesh.new()
