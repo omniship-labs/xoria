@@ -135,6 +135,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 20 Dec | Whole-picture effects are allowed where each renderer draws them, replacing the earlier rule of none outside desktop Ultra: glow and a colour grade on every build, depth of field in photo mode on desktop and phones, lighter on phones and with battery saver, none in a headset until measured |
 | 22 Dec | The blossom hills cross is made of thick boughs, about as heavy as the ring; the earlier thin branches were hard to see on the gravel |
 | 22 Dec | The village green's fields are modelled, not painted: every crop stands in turned soil, plots have worn edges and the canals wander a little. The Bell Mill moves wholly inside the land so cliff falls no longer cuts into it |
+| 22 Dec | The standing stones' marks are always stone; the second look in heather is gone |
 
 ## Open questions
 
