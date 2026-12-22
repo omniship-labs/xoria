@@ -143,6 +143,9 @@ func _place_great(land: int, owner: int) -> Node3D:
 	# Resting on the land's field tops and leaning with their slope, so it stays
 	# over the middle of the land and raised fields don't swallow it.
 	great.transform = great_pose(land, owner).scaled_local(Vector3.ONE * GREAT_SCALE)
+	var glow := great.get_node_or_null("glow") as MeshInstance3D
+	if glow:
+		glow.material_override = XoriaMarks.glow_material(owner, land, true)
 	add_child(great)
 	_great[land] = great
 	return great
