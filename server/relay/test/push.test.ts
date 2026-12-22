@@ -150,3 +150,26 @@ test("Apple's refusals are read, and a network failure doesn't throw", async () 
   });
   assert.deepEqual(down, { ok: false, status: 0, reason: "network" });
 });
+
+test("Live Activity control messages: where it is reached, and the game to show", () => {
+  assert.deepEqual(readControl(JSON.stringify({ t: "_live", token: TOKEN, sandbox: true })), {
+    t: "_live",
+    address: { token: TOKEN, sandbox: true },
+  });
+  assert.deepEqual(readControl(JSON.stringify({ t: "_live", token: "" })), { t: "_live", address: null });
+  const state = { cells: "xo" + ".".repeat(79), lands: "x...t...o", last: 1, sent: -1, turn: "x", winner: "" };
+  assert.deepEqual(readControl(JSON.stringify({ t: "_state", state: { ...state, extra: "dropped" } })), { t: "_state", state });
+  for (const bad of [
+    { ...state, cells: "x".repeat(80) },
+    { ...state, cells: "z" + ".".repeat(80) },
+    { ...state, lands: "x...q...o" },
+    { ...state, last: 81 },
+    { ...state, last: 1.5 },
+    { ...state, sent: 9 },
+    { ...state, turn: "t" },
+    { ...state, winner: "y" },
+    null,
+  ]) {
+    assert.equal(readControl(JSON.stringify({ t: "_state", state: bad })), null, JSON.stringify(bad));
+  }
+});

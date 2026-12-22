@@ -5,7 +5,7 @@
 // who turned notifications on also leaves the push address their device got
 // from Apple, so Remind can reach them while they are away (push.ts).
 
-import { REMIND_GAP_MS, REMIND_TTL_S, TURN_GAP_MS, type PingKind, type PushAddress } from "./push.ts";
+import { LIVE_GAP_MS, REMIND_GAP_MS, REMIND_TTL_S, TURN_GAP_MS, type PingKind, type PushAddress } from "./push.ts";
 
 export const MAX_PLAYERS = 2;
 export const MAX_MESSAGE = 16384;
@@ -154,6 +154,32 @@ export class Room {
 
   async push(id: string): Promise<PushAddress | null> {
     return (await this.store.get<PushAddress | null>(`push:${id}`)) ?? null;
+  }
+
+  // Keeps where a player's Live Activity for this game is reached, or
+  // forgets it (null) when the activity ended.
+  async setLive(id: string, address: PushAddress | null): Promise<boolean> {
+    if (!(await this.players()).some((p) => p.id === id)) return false;
+    await this.store.put(`live:${id}`, address);
+    return true;
+  }
+
+  async live(id: string): Promise<PushAddress | null> {
+    return (await this.store.get<PushAddress | null>(`live:${id}`)) ?? null;
+  }
+
+  // The friend whose Live Activity a player's update is for, and where it is
+  // reached, or null when there is none or the last update was a moment ago.
+  async checkLive(from: string): Promise<{ to: string; address: PushAddress } | null> {
+    const players = await this.players();
+    const other = players.find((p) => p.id !== from);
+    if (!players.some((p) => p.id === from) || !other) return null;
+    const last = (await this.store.get<number>(`lived:${from}`)) ?? 0;
+    if (last && this.now() - last < LIVE_GAP_MS) return null;
+    const address = await this.live(other.id);
+    if (!address) return null;
+    await this.store.put(`lived:${from}`, this.now());
+    return { to: other.id, address };
   }
 
   // Whether a player can remind their friend now (or send a turn ping). The
