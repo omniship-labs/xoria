@@ -135,6 +135,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 20 Dec | Whole-picture effects are allowed where each renderer draws them, replacing the earlier rule of none outside desktop Ultra: glow and a colour grade on every build, depth of field in photo mode on desktop and phones, lighter on phones and with battery saver, none in a headset until measured |
 | 22 Dec | A computer player is always called by its character's name (Wisp, Mist, Nimbus, Thunderhead, Mirrow), never "the computer", wherever a game shows its players; New game keeps The computer as the choice against A friend |
 | 22 Dec | Computer players' names take a colour of their own, violet (token `COMPUTER`), whichever mark they play, so a computer is never mistaken for a person. People keep their mark's blue or amber, and the marks and maps keep blue and amber for both |
+| 22 Dec | The blossom hills cross is made of thick boughs, about as heavy as the ring; the earlier thin branches were hard to see on the gravel |
 
 ## Open questions
 

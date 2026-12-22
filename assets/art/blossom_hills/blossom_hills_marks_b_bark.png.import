@@ -2,24 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdh5jrw5fuywm"
-path="res://.godot/imported/blossom_hills_marks_b_branch_b.png-baf7d055ec87bf9a3610ff84e8d9fae3.ctex"
+uid="uid://2i8g0emj4h3b"
+path="res://.godot/imported/blossom_hills_marks_b_bark.png-db42b7b71c84071619ba0496f3fcd137.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "66598b3a5bcd3a99d615b57269b7cf01"
+"md5": "54415dd58841b513f160fffb0479b23d"
 }
 
 [deps]
 
-source_file="res://assets/art/blossom_hills/blossom_hills_marks_b_branch_b.png"
-dest_files=["res://.godot/imported/blossom_hills_marks_b_branch_b.png-baf7d055ec87bf9a3610ff84e8d9fae3.ctex"]
+source_file="res://assets/art/blossom_hills/blossom_hills_marks_b_bark.png"
+dest_files=["res://.godot/imported/blossom_hills_marks_b_bark.png-db42b7b71c84071619ba0496f3fcd137.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -28,6 +29,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0
