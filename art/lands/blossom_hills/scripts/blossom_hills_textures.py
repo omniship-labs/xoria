@@ -3,7 +3,7 @@
     python3 -I art/lands/blossom_hills/scripts/blossom_hills_textures.py   (needs Pillow and numpy)
 
 Cut from the piece pictures (Z-Image-Turbo, in ComfyUI's output folder, xoria/blossom_hills/):
-wreath*.png and branch*.png (the marks), gravel.png, blossom.png (a sakura spray, cut out of its green ground and paled so each tree's vertex colour
+wreath*.png and almond.png (the marks), gravel.png, blossom.png (a sakura spray, cut out of its green ground and paled so each tree's vertex colour
 tints it pink, white or red), bark.png, moss.png (the hills past the edges). ground.png is painted
 here: the 12 m land seen from above, with raked gravel fields, three moss and grass fields, moss
 lanes between them, the stream bed, dark wet earth along the north edge, and petals everywhere.
@@ -21,6 +21,27 @@ rng = random.Random(87)
 
 def pic(name):
     return Image.open(SRC / f"{name}_00001_.png").convert("RGB")
+
+
+def almond_flowers(first, second):
+    """Two flowers from 1024 px pictures, on a clear ground: the petals and the coloured heart inside an oval."""
+    sheet = Image.new("RGBA", (512, 256), (246, 242, 238, 0))
+    for k, (src, cx, cy, rx, ry) in enumerate(((first, 329, 330, 64, 64), (second, 255, 197, 56, 52))):
+        box = (cx - 66, cy - 66, cx + 66, cy + 66)
+        cut = src.crop(box).resize((256, 256), Image.LANCZOS)
+        px = np.asarray(cut).astype(int)
+        lo, hi = px.min(-1), px.max(-1)
+        petal = (lo > 214) & (hi - lo < 26)
+        yy, xx = np.mgrid[0:256, 0:256]
+        far = ((xx - 128) / (rx * 256 / 132)) ** 2 + ((yy - 128) / (ry * 256 / 132)) ** 2
+        heart = far < 0.3
+        mask = Image.fromarray((((petal & (far < 1)) | heart) * 255).astype(np.uint8))
+        mask = mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(1))
+        clear = Image.new("RGB", (256, 256), (246, 242, 238))
+        clear.paste(cut, (0, 0), mask)  # pale under the clear part, so no dark rim shows from far away
+        clear.putalpha(mask)
+        sheet.paste(clear, (k * 256, 0))
+    return sheet
 
 
 # --- Blossom: the spray cut out of its flat green ground.
@@ -121,14 +142,14 @@ for line in (-6, -2, 2, 6):  # drifts along the lanes
 img = Image.alpha_composite(img, petals)
 
 
-# --- Marks: the approved-to-be wreath and crossed branches, seen from straight above, in three looks.
-for v, ring_seed, cross_seed, flip, shade in (("", "s103", "s101", False, 1.0), ("_b", "s101", "s103", False, 1.0),
-                                              ("_c", "s103", "s101", True, 0.9)):
-    for name, src in (("wreath", f"bh-piece-ring_{ring_seed}"), ("branch", f"bh-piece-cross_{cross_seed}")):
-        im = pic(src)
-        if flip:
-            im = im.transpose(Image.FLIP_LEFT_RIGHT)
-        ImageEnhance.Brightness(im).enhance(shade).resize((1024, 1024)).save(OUT / f"{name}{v}.png")
+# --- Marks: the wreath seen from straight above, in three looks, and two open almond flowers cut out
+# of the crossed-branches pictures for the boughs of the cross (left and right half of almond.png).
+for v, ring_seed, flip, shade in (("", "s103", False, 1.0), ("_b", "s101", False, 1.0), ("_c", "s103", True, 0.9)):
+    im = pic(f"bh-piece-ring_{ring_seed}")
+    if flip:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    ImageEnhance.Brightness(im).enhance(shade).resize((1024, 1024)).save(OUT / f"wreath{v}.png")
+almond_flowers(pic("bh-piece-cross_s101"), pic("bh-piece-cross_s103")).save(OUT / "almond.png")
 gravel.save(OUT / "gravel.png")
 # petals.png: fallen petals, for the strip under each mark (its seam)
 pt = Image.new("RGBA", (256, 256), (236, 200, 206, 255))

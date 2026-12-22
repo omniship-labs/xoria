@@ -133,6 +133,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 20 Dec | The cloud sea under the island and the blanket of cloud that parted at launch are taken out of the code, not just switched off. Only the cloud banks round the island stay. The studio card opening stays in the code, still off |
 | 20 Dec | The air round the island (concept paintings: layered mist, pale far land, huge skies, light breaking through): the sky is painted in the engine with towering clouds round the horizon and thin high cloud; on drone flights, in Explore and at the title the haze comes in close enough to turn the snowy peaks and far lands pale blue-grey; low mist lies along the seams between lands and round the island's rim, and in those views drifts thinly over the lands too; soft shafts of light fall onto a few spots. At the play and whole-world views the haze stays past the board, the mist keeps to the seams and rim and the shafts are off, so the fields stay crisp. All of it is plain geometry or the engine's own haze, so every build shows it |
 | 20 Dec | Whole-picture effects are allowed where each renderer draws them, replacing the earlier rule of none outside desktop Ultra: glow and a colour grade on every build, depth of field in photo mode on desktop and phones, lighter on phones and with battery saver, none in a headset until measured |
+| 22 Dec | The blossom hills cross is made of thick boughs, about as heavy as the ring; the earlier thin branches were hard to see on the gravel |
 
 ## Open questions
 
