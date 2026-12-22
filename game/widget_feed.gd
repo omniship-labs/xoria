@@ -186,3 +186,27 @@ static func _mark_char(owner: int) -> String:
 		R.RING:
 			return "o"
 	return "."
+
+
+## What a widget tap asks the game to open, from the link it opened the app
+## with: {"open": "game", "id": ...} for xoria://game?id=..., {"open":
+## "achievements"} for xoria://achievements, else {"open": ""} (just the game,
+## or a link that isn't a widget's).
+static func parse_link(url: String) -> Dictionary:
+	if not url.begins_with("xoria://"):
+		return {"open": ""}
+	var rest := url.trim_prefix("xoria://")
+	var query := ""
+	var q := rest.find("?")
+	if q >= 0:
+		query = rest.substr(q + 1)
+		rest = rest.substr(0, q)
+	rest = rest.trim_suffix("/")
+	if rest == "achievements":
+		return {"open": "achievements"}
+	if rest == "game":
+		for pair in query.split("&", false):
+			var kv := pair.split("=", true, 1)
+			if kv.size() == 2 and kv[0] == "id" and not kv[1].is_empty():
+				return {"open": "game", "id": kv[1].uri_decode()}
+	return {"open": ""}

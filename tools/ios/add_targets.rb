@@ -62,7 +62,8 @@ def add_extension(project, app, export_dir, ext)
   FileUtils.rm_rf(dest)
   FileUtils.cp_r(source, dest)
   # Godot's import files and the editor's .uid files aren't Xcode's business.
-  Dir.glob(File.join(dest, "**", "*.{uid,import}")).each { |f| File.delete(f) }
+  # .gdignore keeps Godot from importing the widget pictures as game textures.
+  Dir.glob(File.join(dest, "**", "{*.uid,*.import,.gdignore}"), File::FNM_DOTMATCH).each { |f| File.delete(f) }
 
   target = project.new_target(:app_extension, ext[:name], :ios, ext[:deployment_target],
                               project.products_group, :swift)
@@ -72,6 +73,10 @@ def add_extension(project, app, export_dir, ext)
   fail!("#{ext[:name]} has no Swift files") if swift.empty?
   refs = swift.map { |path| group.new_reference(path.delete_prefix("#{dest}/")) }
   target.add_file_references(refs)
+
+  # Pictures (asset catalogs) are compiled into the extension's bundle.
+  catalogs = Dir.glob(File.join(dest, "*.xcassets")).sort
+  target.add_resources(catalogs.map { |path| group.new_reference(File.basename(path)) })
 
   plist = File.join(dest, "Info.plist")
   fail!("#{ext[:name]} has no Info.plist") unless File.file?(plist)
@@ -112,7 +117,7 @@ def add_extension(project, app, export_dir, ext)
   file = embed.add_file_reference(target.product_reference, true)
   file.settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
 
-  puts "add_targets: added #{ext[:name]} (#{ext[:bundle_id]}, iOS #{ext[:deployment_target]}+, #{swift.size} Swift files)"
+  puts "add_targets: added #{ext[:name]} (#{ext[:bundle_id]}, iOS #{ext[:deployment_target]}+, #{swift.size} Swift files, #{catalogs.size} asset catalogs)"
 end
 
 export_dir = ARGV[0] or fail!("usage: ruby tools/ios/add_targets.rb <folder holding Xoria.xcodeproj>")

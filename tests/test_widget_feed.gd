@@ -163,3 +163,48 @@ func test_the_native_side_reads_the_widgets_message() -> void:
 	assert_string_contains(src, "\"widgets\"")
 	assert_string_contains(src, "WidgetCenter.shared.reloadAllTimelines()")
 	assert_string_contains(src, "\"group.dev.omniship.xoria\"")
+
+
+func test_a_widget_link_names_the_game_to_open() -> void:
+	assert_eq(XoriaWidgetFeed.parse_link("xoria://game?id=g7"), {"open": "game", "id": "g7"})
+	assert_eq(XoriaWidgetFeed.parse_link("xoria://game/?id=a%20b&x=1"), {"open": "game", "id": "a b"})
+	assert_eq(XoriaWidgetFeed.parse_link("xoria://achievements"), {"open": "achievements"})
+
+
+func test_other_links_open_nothing_in_particular() -> void:
+	for url in ["xoria://", "xoria://game", "xoria://game?id=", "https://xoria.omniship.dev/?join=ABCDEF",
+			"xoria://elsewhere?id=g7", ""]:
+		assert_eq(XoriaWidgetFeed.parse_link(url), {"open": ""}, url)
+
+
+func test_widgets_open_the_game_through_its_own_link_scheme() -> void:
+	var swift := FileAccess.get_file_as_string("res://addons/xoria_native/ios/XoriaWidgets/XoriaWidgets.swift")
+	assert_string_contains(swift, "xoria://game?id=")
+	assert_string_contains(swift, "xoria://achievements")
+	var native_src := FileAccess.get_file_as_string("res://addons/xoria_native/ios/XoriaNative.swift")
+	assert_string_contains(native_src, "url.scheme == \"xoria\"")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	assert_string_contains(presets, "<key>CFBundleURLSchemes</key><array><string>xoria</string></array>")
+
+
+func test_the_widgets_never_show_place_names() -> void:
+	# Decision: place names are for the team only. Lands go by position.
+	var swift := FileAccess.get_file_as_string("res://addons/xoria_native/ios/XoriaWidgets/XoriaWidgets.swift")
+	for place in ["Pine wood", "Snowy ridge", "Cliff falls", "Rust wastes", "Village green",
+			"Pirate cove", "Blossom hills", "Jungle falls", "Standing stones"]:
+		assert_false(swift.contains("\"%s\"" % place), place)
+
+
+func test_every_picture_the_widgets_name_is_in_their_catalog() -> void:
+	const DIR := "res://addons/xoria_native/ios/XoriaWidgets/Assets.xcassets/"
+	var swift := FileAccess.get_file_as_string("res://addons/xoria_native/ios/XoriaWidgets/XoriaWidgets.swift")
+	var names := ["World", "LandPineWood", "LandSnowyRidge", "LandCliffFalls", "LandRustWastes",
+		"LandVillageGreen", "LandPirateCove", "LandBlossomHills", "LandJungleFalls", "LandStandingStones"]
+	for picture in names:
+		assert_string_contains(swift, "\"%s\"" % picture)
+		var set_dir: String = DIR + picture + ".imageset/"
+		assert_true(FileAccess.file_exists(set_dir + picture + ".png"), picture)
+		var contents: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(set_dir + "Contents.json"))
+		assert_eq(contents["images"][0]["filename"], picture + ".png")
+	# Godot must not import them as game textures.
+	assert_true(FileAccess.file_exists(DIR + ".gdignore"))
