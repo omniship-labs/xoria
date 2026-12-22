@@ -164,7 +164,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** the roar of the falls, near and far, wind in the ropes, creaking planks, slate clacking, swifts screaming, a whistle from Fenn.
 
-**Marks:** natural colours only, no paint or glow. A cross of two long slate slabs laid over each other, a ring of slate slabs stood on edge in a circle like a little drystone wall. Three variants each, picked at random. The great mark on a win is a tall cross or ring of stacked slate; the rope-walkers string ropes from it to the walls and the swifts land along them.
+**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground). A cross of two long slate slabs laid over each other, a ring of slate slabs stood on edge in a circle like a little drystone wall. Three variants each, picked at random. The great mark on a win is a tall cross or ring of stacked slate; the rope-walkers string ropes from it to the walls and the swifts land along them.
 
 **At ground level:** split slate with crisp edges and lichen, wet dark slate near the pool, moss and ferns in every crack, rope frayed and knotted, planks worn pale in the middle. **In Ultra on desktop:** light scattering through the spray, caustics on the pool floor, sharp sparkles on the falling water.
 
@@ -214,7 +214,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** hot wind, creaking metal, a far-off engine revving, welding hiss, scrap clanging, spanner wind chimes, a buggy horn, crows.
 
-**Marks:** natural colours only, no paint or glow. Decision (14 Dec, revised): a cross is one welded X-shaped junction of big rusted pipes, lying flat, with riveted open ends (as in the approved picture `rw-piece-cross_s101`); a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
+**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground). Decision (14 Dec, revised): a cross is one welded X-shaped junction of big rusted pipes, lying flat, with riveted open ends (as in the approved picture `rw-piece-cross_s101`); a ring is one big rusted gear wheel lying flat, its middle open. Three variants each, picked at random. The great mark on a win is a tall cross of pipes or a giant standing gear; the tinkerers bolt on a chimney and it puffs a smoke ring.
 
 **At ground level:** ripples in the red sand, cracked flagstones, flaking rust with bright metal showing through at worn edges, bolts and rivets, sun-bleached stone with old carvings, dry tufts of grass. **In Ultra on desktop:** heat shimmer over the sand, light scattering in the dust, glints on worn chrome.
 
@@ -262,7 +262,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** bees, breeze in the blossom, the small stream, lantern chimes, songbirds, the Festival Tree's bell (from the audio brief).
 
-**Marks:** natural colours only, no paint or glow; shape tells cross from ring. Decision (22 Dec): the cross is two thick almond boughs laid across each other and tied with twine, as heavy on the field as the ring; bark shows along all four arms, with small bunches of pink-white flowers and pale cut ends, so it reads as an X on the pale gravel from the play view. The ring is a woven wreath of sakura branches in blossom. Three looks each, picked at random. Marks touch the world (on the hook from #203): when a mark lands, the fallen petals scatter and settle round it, and the raked gravel bends into rings round it.
+**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. Decision (22 Dec): the cross is two thick almond boughs laid across each other and tied with twine, as heavy on the field as the ring; bark shows along all four arms, with small bunches of pink-white flowers and pale cut ends, so it reads as an X on the pale gravel from the play view. The ring is a woven wreath of sakura branches in blossom. Three looks each, picked at random. Marks touch the world (on the hook from #203): when a mark lands, the fallen petals scatter and settle round it, and the raked gravel bends into rings round it.
 
 **At ground level:** raked gravel with fine combed lines, moss and short grass, stepping stones worn smooth, petals in drifts and on the stream, rough bark with lichen, weathered stone lanterns, red lacquer worn at the bridge rails, crumpled paper lanterns. **In Ultra on desktop:** light glowing through the petals and lanterns, soft depth haze over the far hills.
 
@@ -316,7 +316,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** birds, chatter, slow water in the canals and river, the mill wheel creaking and splashing, sheep, a bakery door, the village bell for every land won.
 
-**Marks:** natural colours only, no paint or glow. A cross of two long fat bundles of golden hay and reeds tied with twine, one laid over the other on the grass; a ring of a thick reed bundle bent into a circle and tied, like a big wreath with an open middle, lying flat. Three variants each, picked at random. The great mark on a win is a tall cross or ring of bundled reeds, hung with bunting by the villagers, who dance round it.
+**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground). A cross of two long fat bundles of golden hay and reeds tied with twine, one laid over the other on the grass; a ring of a thick reed bundle bent into a circle and tied, like a big wreath with an open middle, lying flat. Three variants each, picked at random. The great mark on a win is a tall cross or ring of bundled reeds, hung with bunting by the villagers, who dance round it.
 
 **At ground level:** short soft grass with clover and daisies, reeds and lily pads, smooth river pebbles under clear water, worn planks with nail heads, whitewash flaking off stone, thatch with visible straw ends, rough iron on the lamps.
 
@@ -365,7 +365,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** falling water, dripping leaves, frogs and birds (from the audio brief).
 
-**Marks:** decision (15 Dec): natural colours only, no paint or glow; shape tells cross from ring. The cross is two old carved stone columns bound with lianas: one lies on the ground, the other has broken in two and fallen across it. The ring is a thick carved stone ring of worn blocks with moss and a small fern on top. Three looks each, picked at random. Marks touch the world: when a mark lands, frogs and butterflies scatter from the platform, the ferns at its edge bend away, and the nearest trees shake down a few drips and leaves (on the hook from #203). The marks lean with their platform's tilt.
+**Marks:** decision (15 Dec): natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. The cross is two old carved stone columns bound with lianas: one lies on the ground, the other has broken in two and fallen across it. The ring is a thick carved stone ring of worn blocks with moss and a small fern on top. Three looks each, picked at random. Marks touch the world: when a mark lands, frogs and butterflies scatter from the platform, the ferns at its edge bend away, and the nearest trees shake down a few drips and leaves (on the hook from #203). The marks lean with their platform's tilt.
 
 **Assets:** the slim mountain, the fall, the pool and its overflow fall; nine stone platforms with vine bridges between some of them; jungle trees, palms, tree ferns, giant leaves, ferns and hanging vines; the river branch; red and orange flowers; parrots, butterflies, frogs.
 
@@ -413,7 +413,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** waves lapping on barrels and sand, creaking rope and planks knocking, gulls, a squeezebox jig, a ship's bell, wind in the palms, the far roar of the stream pouring in.
 
-**Marks:** natural colours only, no paint or glow. Default, to confirm with pictures: a cross is two weathered ship planks laid over each other and lashed at the middle with tarred rope; a ring is a thick coil of tarred rope laid flat in a circle, its middle open. Three variants each, picked at random. Marks ride their raft. **With the land** (decision, 15 Dec: marks touch their land): when a mark lands, its raft dips under the weight, a ring of splash runs out over the water, the corner barrels bob and the gulls on that raft lift off and settle on the mark. A sailor ties the mark to the raft's cleats with a short rope; the plank cross's arms overhang the raft's edge a little and drip, the rope ring's frayed end trails into the water. Afterwards the mark creaks and rocks with its raft, small waves slosh over the deck round it and drain off, and Nell hangs a fishing line from the nearest arm. The great mark on a win is a tall cross of ship's timbers or a great rope ring; the raft folk hang lanterns on it and the gulls perch on top.
+**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground). Default, to confirm with pictures: a cross is two weathered ship planks laid over each other and lashed at the middle with tarred rope; a ring is a thick coil of tarred rope laid flat in a circle, its middle open. Three variants each, picked at random. Marks ride their raft. **With the land** (decision, 15 Dec: marks touch their land): when a mark lands, its raft dips under the weight, a ring of splash runs out over the water, the corner barrels bob and the gulls on that raft lift off and settle on the mark. A sailor ties the mark to the raft's cleats with a short rope; the plank cross's arms overhang the raft's edge a little and drip, the rope ring's frayed end trails into the water. Afterwards the mark creaks and rocks with its raft, small waves slosh over the deck round it and drain off, and Nell hangs a fishing line from the nearest arm. The great mark on a win is a tall cross of ship's timbers or a great rope ring; the raft folk hang lanterns on it and the gulls perch on top.
 
 **At ground level:** sea-worn planks bleached silver with dark knots, tarred rope with frayed ends, iron hoops on the barrels, wet sand with shells and ripple marks, clear water over pale sand with fish shadows. **In Ultra on desktop:** caustics on the sea floor, sun glitter on the waves, light through the water under the rafts.
 
@@ -459,7 +459,7 @@ Thin blue smoke rises from the camp.
 
 **Sound:** night insects and a low hum from the stones, wind in the heather (from the audio brief).
 
-**Marks:** natural colours only, no paint or glow; shape tells cross from ring. To pick from pictures. Marks touch the world: when a mark lands, fireflies lift from the heather round the field, the nearest stone's runes pulse, and sheep nearby look up and trot away (on the hook from #203).
+**Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. Decision (22 Dec): stone only, one look. The cross is two long flat-topped stones laid across each other, carved in old runes; the ring is a small circle of eight short standing stones. Marks touch the world: when a mark lands, fireflies lift from the heather round the field, the nearest stone's runes pulse, and sheep nearby look up and trot away (on the hook from #203).
 
 **Assets:** about a dozen standing stones in a few shapes (some carved, one or two fallen); fields; heather, gorse, bracken and tussock grass; the tarn and the burn; peat stacks; lanterns and a telescope on a tripod; sheep, hares, an owl, fireflies.
 

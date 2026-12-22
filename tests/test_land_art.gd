@@ -40,12 +40,39 @@ func test_a_painted_land_uses_its_own_marks() -> void:
 		var m := marks.place(R.move_of(0, field), player)
 		assert_not_null(m.get_node_or_null("piece_0"))
 		assert_not_null(m.get_node_or_null("seam"))
-		assert_null(m.get_node_or_null("glow"), "no player colour on a land's own mark")
+		var glow := m.get_node_or_null("glow") as MeshInstance3D
+		assert_not_null(glow, "a soft halo round every mark")
+		var light: Color = (glow.material_override as ShaderMaterial).get_shader_parameter("glow_colour")
+		assert_eq(light, XoriaMarks.GLOW_COLOURS[0], "the land's own light for both players")
+
+
+func test_every_land_has_its_own_glow() -> void:
+	assert_eq(XoriaMarks.GLOW_COLOURS.size(), 9)
+	var seen := {}
+	for land in 9:
+		var light := XoriaMarks.glow_colour(land)
+		seen[light] = true
+		for player in [R.CROSS, R.RING]:
+			assert_ne(light, XoriaMarks.colour_of(player), "never a player's colour")
+	assert_eq(seen.size(), 9, "no two lands share a light")
+
+
+## Decision (22 Dec): the standing stones' marks are only ever stone.
+func test_standing_stones_marks_are_always_stone() -> void:
+	for look in 12:
+		for cross in [true, false]:
+			var m := XoriaLandArt.mark(8, cross, look)
+			for mesh: MeshInstance3D in m.find_children("piece_*", "MeshInstance3D", true, false):
+				for i in mesh.mesh.get_surface_count():
+					var made_of := mesh.mesh.surface_get_material(i).resource_name
+					assert_true(made_of.begins_with("mark-stone") or made_of.begins_with("mark-runes"), made_of)
+			m.free()
 
 
 func test_painted_ghost_is_see_through() -> void:
 	var g := XoriaMarks.build(R.RING, true, 0, 0)
 	assert_null(g.get_node_or_null("seam"))
+	assert_null(g.get_node_or_null("glow"), "no halo until the mark is placed")
 	var piece := g.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	assert_eq(piece.material_override, XoriaMarks.ghost_material(R.RING))
 	g.free()

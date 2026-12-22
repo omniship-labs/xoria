@@ -82,7 +82,7 @@ One .glb per land holds one cross and one ring in that land's material. The game
 
 - Two root empties named `cross` and `ring`. Each one's origin is the mark's centre on the ground, with nothing else at the root.
 - Under each, the pieces, each a separate object named `piece_0`, `piece_1` and so on, with its **pivot at the centre of its base**. The game raises the pieces out of the ground one by one in that order, so number them in the order they should rise (the centre first reads well for the cross).
-- Under each, one thin strip running between the pieces, a little lower than them so it shows in the gaps, named `seam` with a material named `seam`. It keeps a plain natural colour: the game does not tint it or make it glow.
+- Under each, one thin strip running between the pieces, a little lower than them so it shows in the gaps, named `seam` with a material named `seam`. It keeps a plain natural colour: the game does not tint it or make it glow. The soft halo on the ground round a mark is added by the game (`game/marks/mark_glow.gdshaderinc`), so don't model one.
 - The same footprint in every land: the whole mark inside a circle about 3 m across, centred on its origin, so it fits a field with room around it. The cross reads as an X from straight above (two diagonal bars, not dots), the ring as a closed ring.
 - 50 to 150 triangles per piece. No animation: the rise, the dust and the ring of light are made in the engine and shared by every land.
 - Leave out the glow on the ground; the game adds it.

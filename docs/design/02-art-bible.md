@@ -54,11 +54,11 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 | Pirate cove | Turquoise water, pale sand, bright sails | Barrels, ropes and sails; the raft fields sway | Barrels and ship planks |
 | Blossom hills | Soft pinks and whites, a pale spring sky | Petals drifting and pooling on the paths, paper lanterns | Thick almond boughs and a sakura wreath |
 | Jungle falls | Deep greens, turquoise water and bright flower reds | Broad leaf shapes, soft mist and light falling in shafts | Vine-wrapped logs and mossy stones |
-| Standing stones | Dusk violet heath | Runes glowing pink and violet, with soft bloom on the runes only | Stones edged in glowing runes |
+| Standing stones | Dusk violet heath | Runes glowing pink and violet, with soft bloom on the runes only | Grey stones, the cross carved with plain runes |
 
 ## What never changes between lands
 
-- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone. Where a player is shown by colour (logo, giants, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields. A computer player's name is violet instead, whichever mark it plays, so it never reads as a person's.
+- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone; the game adds a subtle glow in the land's own light on the ground round every one, the same for both players. Where a player is shown by colour (logo, giants, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields. A computer player's name is violet instead, whichever mark it plays, so it never reads as a person's.
 - **Play signals.** The glow on the land to play in, and the see-through mark look the same everywhere.
 - **Fields.** Clearings stay open and evenly lit, so the 3 by 3 reads in every land.
 - **Giants.** Soft cloud in the sky above all lands.
