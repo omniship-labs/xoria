@@ -16,6 +16,7 @@
 //                    ble_send {link, data}    base64 bytes to one link
 //                    push_check               say whether notifications are on
 //                    push_ask                 ask the player (iOS asks once)
+//                    widgets {snapshot}       what the widgets show (game/widget_feed.gd)
 //   native -> game   ready {features}
 //                    link {url}               an invite link opened the app
 //                    shared {done}            the share sheet closed
@@ -33,6 +34,7 @@ import Foundation
 import ObjectiveC
 import UIKit
 import UserNotifications
+import WidgetKit
 
 @_cdecl("xoria_native_start")
 public func xoria_native_start() {
@@ -231,7 +233,11 @@ final class XoriaNative: NSObject {
 				return
 			}
 			greeted = true
-			send(["op": "ready", "features": ["share", "links", "ble", "push"]])
+			var features = ["share", "links", "ble", "push"]
+			if XoriaWidgetStore.available() {
+				features.append("widgets")
+			}
+			send(["op": "ready", "features": features])
 			if let url = pendingLink {
 				pendingLink = nil
 				send(["op": "link", "url": url])
@@ -252,6 +258,10 @@ final class XoriaNative: NSObject {
 			push.check(ask: false)
 		case "push_ask":
 			push.check(ask: true)
+		case "widgets":
+			if let snapshot = message["snapshot"] as? [String: Any] {
+				XoriaWidgetStore.write(snapshot)
+			}
 		case "ble_send":
 			if let link = message["link"] as? String, let text = message["data"] as? String,
 				let data = Data(base64Encoded: text)
@@ -1008,5 +1018,43 @@ final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDel
 
 	func peripheralManagerIsReady(toUpdateSubscribers pm: CBPeripheralManager) {
 		pumpNotify()
+	}
+}
+
+// MARK: Widgets
+
+/// What the widgets show (addons/xoria_native/ios/XoriaWidgets). The game
+/// sends a snapshot of its games and stats; this keeps it in the App Group
+/// the app and the widget extension share, then asks WidgetKit to redraw.
+/// Without the App Group (a build signed without it) nothing is kept.
+enum XoriaWidgetStore {
+	static let appGroup = "group.dev.omniship.xoria"
+	static let fileName = "widgets.json"
+
+	static func folder() -> URL? {
+		FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+	}
+
+	static func available() -> Bool {
+		folder() != nil
+	}
+
+	static func write(_ snapshot: [String: Any]) {
+		guard let dir = folder(),
+			JSONSerialization.isValidJSONObject(snapshot),
+			let data = try? JSONSerialization.data(withJSONObject: snapshot)
+		else {
+			return
+		}
+		let file = dir.appendingPathComponent(fileName)
+		if let old = try? Data(contentsOf: file), old == data {
+			return
+		}
+		do {
+			try data.write(to: file, options: .atomic)
+		} catch {
+			return
+		}
+		WidgetCenter.shared.reloadAllTimelines()
 	}
 }
