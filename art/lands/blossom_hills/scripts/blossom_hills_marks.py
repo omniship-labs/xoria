@@ -4,10 +4,10 @@
 
 VARIANT=_b or VARIANT=_c builds the other two looks, with the same node names. Natural colours only.
 Ring: a woven wreath of sakura branches in blossom lying flat (picture bh-piece-ring), in arcs that
-rise one by one. Cross: two almond branches in white blossom laid one across the other, tied with
-twine where they meet (picture bh-piece-cross); each half-branch is a piece, the knot rises last.
-Both pictures are mapped from straight above, so the painted blossom shows from the play view,
-and a few blossom cards give the branches some height.
+rise one by one, the picture mapped from straight above. Cross: two thick almond boughs in white
+blossom laid one across the other, tied with twine where they meet (after picture bh-piece-cross),
+modelled in bark with painted flowers; each half-bough is a piece, the twine rises last.
+ENGINE=CYCLES draws the preview on a machine without a display.
 """
 import json, math, os, random, re, struct, sys
 from pathlib import Path
@@ -16,7 +16,7 @@ from mathutils import Vector
 
 here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parents[2] / "snowy_ridge/scripts"))
-from kit import Shape, disc, linear  # noqa: E402
+from kit import Shape, disc, linear, tube  # noqa: E402
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
 art = os.path.join(repo, "art/lands/blossom_hills")
@@ -27,7 +27,7 @@ V = os.environ.get("VARIANT", "")
 rng = random.Random({"": 87, "_b": 137, "_c": 138}[V])
 
 
-def material(name, picture, cutout=False, vcol=True):
+def material(name, picture=None, cutout=False, vcol=True):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     m.use_backface_culling = not cutout
@@ -35,6 +35,11 @@ def material(name, picture, cutout=False, vcol=True):
     bsdf = n["Principled BSDF"]
     bsdf.inputs["Roughness"].default_value = 1
     bsdf.inputs["Specular IOR Level"].default_value = 0
+    if picture is None:
+        a = n.new("ShaderNodeVertexColor")
+        a.layer_name = "Col"
+        link(a.outputs["Color"], bsdf.inputs["Base Color"])
+        return m
     t = n.new("ShaderNodeTexImage")
     t.image = bpy.data.images.load(os.path.join(tex, picture))
     colour = t.outputs["Color"]
@@ -58,11 +63,11 @@ def material(name, picture, cutout=False, vcol=True):
 
 
 WREATH = material(f"wreath{V}-vcol", f"wreath{V}.png")
-BRANCH = material(f"branch{V}-vcol", f"branch{V}.png")
 BLOSSOM = material("blossom-vcol", "blossom.png", cutout=True)
+BLANK = material("plain-vcol")  # vertex colours alone
 SEAM = material("seam", "petals.png", vcol=False)  # the game keeps a seam's own material
 SAKURA = [linear((246, 198, 212)), linear((240, 186, 204))]
-ALMOND = [linear((248, 244, 238)), linear((240, 236, 230))]
+BLUSH = [linear((250, 206, 218)), linear((246, 190, 206))]
 PETALS = [linear((244, 196, 210)), linear((250, 220, 228))]
 WHITE = (1, 1, 1)
 
@@ -136,50 +141,106 @@ for i in range(COUNT * 3):
         disc(seam, (rad * math.cos(a), rad * math.sin(a), 0.006), rr, rr * 0.8, SEAM, WHITE, 7, 0.25, rng.randrange(999))
 node("seam", ring, seam.mesh("seam"))
 
-# Cross: two branches crossed as an X; each half is a piece rising from the knot outward, the knot last.
+# Cross: two thick almond boughs crossed as an X, as heavy on the field as the wreath (decision, 22 Dec).
+# Each half is a piece rising from the middle outward; the second bough bends over the first, and the
+# twine rises last. Bark shows along all four arms, with pink-white flowers in small bunches, so the X
+# reads on the pale gravel from the low play view; the near ends are pale cuts, as in the picture.
 cross = node("cross", None)
-L, R = 1.4, 0.1
-KC = 0.4 / L  # the picture's branch tips sit about 0.4 of its width from its middle
-CX, CY = 0.49, 0.47
-ANGLES = [a + rng.uniform(-4, 4) for a in (58, 122, 238, 302)]
-for k, deg in enumerate(ANGLES):
-    d = Vector((math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0))
+L, R = 1.42, 0.21
+BARK = material("bark-vcol", "bark.png")
+FLOWER = material("almond-vcol", "almond.png", cutout=True)
+CUT = linear((224, 204, 180))
+ANGLES = [a + rng.uniform(-3, 3) for a in (54, 126, 234, 306)]
+OVER = 0.09  # how far the second bough rises to pass over the first
+
+
+def bough(k, t):
+    """The middle line and radius of half-bough k, t from the crossing (0) to its end (1)."""
+    d = Vector((math.cos(math.radians(ANGLES[k])), math.sin(math.radians(ANGLES[k])), 0))
     side = Vector((-d.y, d.x, 0))
-    mid = d * L / 2
+    bend = 0.05 * math.sin(math.pi * t) * (1 if k in (0, 3) else -1)
+    r_ = R * (1 - 0.22 * t) if k < 2 else R * (1 + 0.06 * t)  # thinner towards the blossom, thicker at the cut
+    rise = OVER * max(0.0, 1 - (t * L / 0.75) ** 2) if k % 2 else 0.0
+    return d * L * t + side * bend + Vector((0, 0, r_ * 0.5 + rise)), side, r_
+
+
+def flower(s, at, size, up, tint, r):
+    """One open almond flower, a painted card looking along up."""
+    up = Vector(up).normalized()
+    x = up.orthogonal().normalized()
+    y = up.cross(x)
+    turn = r.uniform(0, 2 * math.pi)
+    x, y = x * math.cos(turn) + y * math.sin(turn), y * math.cos(turn) - x * math.sin(turn)
+    x, y = x * size / 2, y * size / 2
+    u = r.choice((0.0, 0.5))
+    s.face([at - x - y, at + x - y, at + x + y, at - x + y], FLOWER, tint, [(u, 0), (u + 0.5, 0), (u + 0.5, 1), (u, 1)])
+
+
+for k in range(4):
+    mid = bough(k, 0.5)[0] * 1.0
+    mid.z = 0
+    d = Vector((math.cos(math.radians(ANGLES[k])), math.sin(math.radians(ANGLES[k])), 0))
     s = Shape()
-    n = 6
-    steps = 8
+    n, steps = 7, 6
+    A0, A1 = math.radians(-35), math.radians(215)  # round the bough; the rest is under the ground
+    rows = []
+    for t in range(steps + 1):
+        c, side, r_ = bough(k, t / steps)
+        rows.append([c + side * math.cos(A0 + (A1 - A0) * i / n) * r_ * r2 + Vector((0, 0, math.sin(A0 + (A1 - A0) * i / n) * r_ * r2))
+                     for i in range(n + 1) for r2 in (1 + 0.06 * math.sin(i * 2.4 + t * 1.7 + k),)])
     for t in range(steps):
         for i in range(n):
-            pts = []
-            for tt, ii in ((t, i), (t + 1, i), (t + 1, i + 1), (t, i + 1)):
-                along = d * (0.1 + (L - 0.1) * tt / steps)
-                a = math.pi * ii / n  # the upper half of the branch; its underside sits in the gravel
-                r_ = R * (1 - 0.35 * tt / steps)
-                pts.append(along + side * math.cos(a) * r_ + Vector((0, 0, R * 0.7 + math.sin(a) * r_)))
-            uvs = [(CX + p.x * KC, CY + p.y * KC) for p in pts]
-            F(s, pts, BRANCH, WHITE, uvs, Vector((0, 0, 1)) + side * math.cos(math.pi * (i + 0.5) / n))
-    for j in range(3):  # blossom along the outer half
-        c = d * (L * (0.55 + 0.17 * j)) + side * rng.uniform(-0.12, 0.12) + Vector((0, 0, R * 1.4))
-        cards(s, c, 0.16, ALMOND, 2, rng.randrange(999))
+            up = math.sin(A0 + (A1 - A0) * (i + 0.5) / n)
+            tone = 0.62 + 0.5 * max(0.0, up)
+            pts = [rows[t][i], rows[t + 1][i], rows[t + 1][i + 1], rows[t][i + 1]]
+            uvs = [(ii / n * 0.9, (tt / steps + k) * 0.55) for tt, ii in ((t, i), (t + 1, i), (t + 1, i + 1), (t, i + 1))]
+            F(s, pts, BARK, (tone, tone, tone), uvs, sum(pts, Vector()) / 4 - (bough(k, (t + 0.5) / steps)[0]))
+    end, side, r_ = bough(k, 1)
+    if k >= 2:  # the cut end: a pale face with a darker heart
+        for i in range(n):
+            tri = [end + d * 0.02, rows[-1][i], rows[-1][i + 1]]
+            F(s, tri, BLANK, CUT, [(0, 0)] * 3, d)
+        F(s, [end + d * 0.02, rows[-1][n], rows[-1][0]], BLANK, CUT, [(0, 0)] * 3, d)
+    else:
+        for i in range(n):
+            F(s, [end + d * 0.12, rows[-1][i], rows[-1][i + 1]], BARK, (0.8, 0.8, 0.8), [(0.4, 0.5), (0.4, 0.6), (0.5, 0.6)], d + Vector((0, 0, 0.3)))
+    r = random.Random(rng.randrange(9999))
+    stubs = ((0.62, 1),) if k < 2 else ((0.5, 1), (0.76, -1))
+    for t, lr in stubs:  # short side twigs
+        c, side, r_ = bough(k, t)
+        a = c + side * lr * r_ * 0.7 + Vector((0, 0, r_ * 0.4))
+        b = a + side * lr * 0.16 + d * (0.1 if k < 2 else -0.1) + Vector((0, 0, 0.09))
+        tube(s, a, b, 0.05, 0.035, 5, BARK, (0.85, 0.8, 0.8))
+        if k >= 2:
+            flower(s, b + Vector((0, 0, 0.05)), 0.3, (0, -0.3, 1), r.choice(BLUSH), r)
+    bunches = ((0.52, 1), (0.74, -1), (0.97, 1)) if k < 2 else ((0.72, -1),)
+    for t, lr in bunches:  # flowers in bunches of three, to either side of the bark
+        for j in range(3):
+            c, side, r_ = bough(k, min(1.0, t + r.uniform(-0.07, 0.07)))
+            out = lr * (0.25 + 0.4 * j)
+            at = c + side * out * (r_ + 0.04) + Vector((0, 0, r_ * (1.05 - 0.4 * abs(out)) + 0.03 * j))
+            flower(s, at, r.uniform(0.3, 0.38), side * out * 0.6 + Vector((0, -0.45, 1)), r.choice(BLUSH), r)
     mesh = s.mesh(f"cross{k}")
     for v in mesh.vertices:
         v.co -= mid
-    node(f"piece_{k}", cross, mesh, (mid.x, mid.y, 0))
-s = Shape()  # the twine knot where the branches cross
-TWINE = linear((196, 170, 120))
-for a in (math.radians(ANGLES[0]), math.radians(ANGLES[1])):
-    d = Vector((math.cos(a), math.sin(a), 0)) * 0.2
-    side = Vector((-d.y, d.x, 0)).normalized() * 0.05
-    for z0, z1 in ((0.05, 0.24), (0.24, 0.26)):
-        s.face([-d - side + Vector((0, 0, z1)), d - side + Vector((0, 0, z1)), d + side + Vector((0, 0, z1)), -d + side + Vector((0, 0, z1))],
-               BRANCH, TWINE, [(CX, CY)] * 4)
+    node(f"piece_{k}", cross, mesh, mid)
+s = Shape()  # the twine: turns laid across the crossing, and a knot on top
+TWINE = linear((206, 180, 128))
+top = R * 1.5 + OVER
+for j, y in enumerate((-0.09, 0.0, 0.09)):
+    pts = [Vector((0.36 * math.cos(a), y * (1 + 0.6 * abs(math.cos(a))), 0.02 + (top + 0.02) * math.sin(a) ** 0.6))
+           for a in (math.pi * i / 6 for i in range(7))]
+    for p, q in zip(pts, pts[1:]):
+        tube(s, p, q, 0.036, 0.036, 4, BLANK, tuple(c * (1, 0.88, 0.95)[j] for c in TWINE))
+for sx in (1, -1):
+    tube(s, (0, -0.15 * sx, top + 0.05), (0.13 * sx, 0.17 * sx, top + 0.04), 0.04, 0.03, 4, BLANK, TWINE)
 node(f"piece_{len(ANGLES)}", cross, s.mesh("cross_knot"))
 seam = Shape()  # petals fallen along the branches
 for i in range(16):
     a = math.radians(rng.choice(ANGLES)) + rng.uniform(-0.08, 0.08)
     dd = rng.uniform(0.2, 1.45)
     rr = rng.uniform(0.07, 0.12)
+    dd = max(dd, 0.5)
     disc(seam, (math.cos(a) * dd, math.sin(a) * dd, 0.006), rr, rr * 0.75, SEAM, WHITE, 7, 0.25, rng.randrange(999))
 node("seam", cross, seam.mesh("seam"))
 
@@ -224,7 +285,8 @@ for li, uv in zip(range(4), ((0, 0), (1.6, 0), (1.6, 1), (0, 1))):
 gm = material("gravel", "gravel.png", vcol=False)
 g.materials.append(gm)
 scene.collection.objects.link(bpy.data.objects.new("g", g))
-scene.render.engine = "BLENDER_EEVEE"
+scene.render.engine = os.environ.get("ENGINE", "BLENDER_EEVEE")
+scene.cycles.samples = 24
 scene.view_settings.view_transform = "Standard"
 world = bpy.data.worlds.new("w")
 world.use_nodes = True
