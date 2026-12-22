@@ -27,14 +27,16 @@ const COMPAT_GLOW_THRESHOLD := 0.85
 ## A whisper of glow over everything: the soft haze of a painting.
 const BLOOM := 0.06
 
-## The grade: a little less saturation and contrast, as in the paintings.
-const SATURATION := 0.85
-const CONTRAST := 0.95
+## The grade: a touch less saturation, as in the paintings. Kept light: the
+## lands' own colours are already on the paintings' palette, and a stronger
+## grade on top turned the play view grey (tests/test_post_effects.gd).
+const SATURATION := 0.95
+const CONTRAST := 1.0
 ## Where black and white land after the grade: shadows lifted a touch and
 ## cool, the brightest light a warm cream instead of paper white.
-const SHADOW := Color(0.05, 0.055, 0.09)
-const MIDTONE := Color(0.52, 0.5, 0.47)
-const HIGHLIGHT := Color(0.99, 0.96, 0.88)
+const SHADOW := Color(0.015, 0.018, 0.035)
+const MIDTONE := Color(0.51, 0.5, 0.485)
+const HIGHLIGHT := Color(1.0, 0.985, 0.95)
 
 ## Photo mode focuses where the centre of the frame meets the ground, up to
 ## this far (metres); past it (the sky, the far haze) it focuses this far.

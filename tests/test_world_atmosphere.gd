@@ -16,14 +16,52 @@ const NEAR_LAND := Vector3(-6.0, 0.0, 14.0)
 
 
 func test_steep_views_are_the_play_look_and_level_ones_scenic() -> void:
-	assert_eq(A.scenic_for_pitch(-60.0), 0.0, "play view")
+	assert_eq(A.scenic_for_pitch(-30.0), 0.0, "the shallowest play view, and the launch's long lens")
+	assert_eq(A.scenic_for_pitch(-60.0), 0.0, "whole-world view")
 	assert_eq(A.scenic_for_pitch(-70.0), 0.0, "steepest play view")
 	assert_eq(A.scenic_for_pitch(-90.0), 0.0, "straight down")
-	assert_eq(A.scenic_for_pitch(-30.0), 1.0, "the launch's long lens")
 	assert_eq(A.scenic_for_pitch(-14.0), 1.0, "the title's drone shot")
 	assert_eq(A.scenic_for_pitch(0.0), 1.0, "a level drone flight")
-	var mid := A.scenic_for_pitch(-44.0)
+	var mid := A.scenic_for_pitch(-23.0)
 	assert_between(mid, 0.01, 0.99, "a flight blends between them")
+
+
+## The camera rig's own play views, on a phone held upright, in a phone's
+## browser and on a wide screen: every land gets the play look.
+func test_every_lands_real_play_view_is_the_play_look() -> void:
+	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
+	add_child_autofree(world)
+	var rig := (load("res://game/camera/camera_rig.tscn") as PackedScene).instantiate() as XoriaCameraRig
+	rig.world = world
+	add_child_autofree(rig)
+	await wait_process_frames(1)
+	for land in 9:
+		assert_eq(A.scenic_for_pitch(rig.land_pitch(land)), 0.0, "land %d before steepening" % land)
+		assert_eq(A.scenic_for_pitch(rig.land_pose(land)["pitch"]), 0.0, "land %d" % land)
+	assert_eq(A.scenic_for_pitch(rig.world_pose()["pitch"]), 0.0, "whole world")
+
+
+## Leaves are a picture times a vertex colour: near-black vertex colours turned
+## the pine wood's trees into silhouettes.
+func test_the_pine_woods_leaves_keep_their_colour() -> void:
+	var land := (load("res://assets/art/pine_wood/pine_wood.glb") as PackedScene).instantiate()
+	autofree(land)
+	var checked := 0
+	for found in land.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (found as MeshInstance3D).mesh
+		if mesh == null or not String(found.name).begins_with("edge_"):
+			continue
+		for s in mesh.get_surface_count():
+			var colours = mesh.surface_get_arrays(s)[Mesh.ARRAY_COLOR]
+			var mat := mesh.surface_get_material(s)
+			if colours == null or mat == null or not mat.resource_name.begins_with("tufts"):
+				continue
+			var sum := 0.0
+			for c in colours as PackedColorArray:
+				sum += c.get_luminance()
+			assert_gt(sum / colours.size(), 0.35, "leaves of %s" % found.name)
+			checked += 1
+	assert_gt(checked, 0, "found the trees round the edge")
 
 
 func test_the_play_look_keeps_the_haze_past_the_board() -> void:
@@ -124,7 +162,7 @@ func test_the_haze_follows_the_camera() -> void:
 	cam.make_current()
 	var env := world.atmosphere.env
 	# The play view over the middle land.
-	cam.global_transform = Transform3D(M.pose_basis(-60.0), M.pose_position(Vector3.ZERO, 30.0, -60.0))
+	cam.global_transform = Transform3D(M.pose_basis(-34.0), M.pose_position(Vector3.ZERO, 30.0, -34.0))
 	world.atmosphere.follow_camera(cam)
 	assert_eq(env.fog_depth_begin, XoriaWorld.HAZE_BEGIN, "crisp at the play view")
 	assert_eq(world.atmosphere.scenic, 0.0)

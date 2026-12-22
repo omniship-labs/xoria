@@ -96,12 +96,14 @@ CARDS = {NEEDLES, TUFTS, FERN}
 
 
 def average(m):
-    """A material's picture, averaged (linear)."""
+    """A material's picture, averaged (linear). Blender hands over an sRGB picture's pixels
+    as they are stored, so they are made linear here, like the palette's colours."""
     img = next(n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE")
     px = list(img.pixels)
     rgba = [px[i:i + 4] for i in range(0, len(px), 4 * 37)]
     rgba = [p for p in rgba if p[3] > 0.5]
-    return [sum(p[c] for p in rgba) / len(rgba) for c in range(3)]
+    rgb = [palette.linear([c * 255 for c in p[:3]]) for p in rgba]
+    return [sum(p[c] for p in rgb) / len(rgb) for c in range(3)]
 
 
 def tint(m, name):
@@ -110,9 +112,11 @@ def tint(m, name):
     return tuple(min(1.0, w / max(h, 1e-4)) for w, h in zip(want, have))
 
 
-# The pines go dark and teal, as in the paintings, and lighter towards their tips.
-NEEDLE_DEEP, NEEDLE_LIT = tint(TUFTS, "needle_deep"), tint(TUFTS, "needle")
-BUSH_TINT, FERN_TINT = tint(NEEDLES, "needle"), tint(FERN, "fern")
+# The pines are teal in their depths and olive where the light catches them, as in the
+# paintings. These are the leaves' own colours, before the game's light and shade darken
+# them, so they sit a step above the paintings' darkest greens (needle_deep goes black).
+NEEDLE_DEEP, NEEDLE_LIT = tint(TUFTS, "needle"), tint(TUFTS, "needle_lit")
+BUSH_TINT, FERN_TINT = tint(NEEDLES, "leaf"), tint(FERN, "leaf")
 
 
 class Shape:

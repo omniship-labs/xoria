@@ -81,6 +81,15 @@ func test_the_grade_cools_shadows_and_warms_highlights() -> void:
 	assert_almost_eq(mid.get_luminance(), 0.5, 0.03, "midtones keep their brightness")
 
 
+func test_the_grade_stays_light() -> void:
+	# A stronger grade turned the play view grey: the lands keep their colour.
+	assert_gte(P.SATURATION, 0.9)
+	assert_gte(P.CONTRAST, 0.98)
+	var g := P.grade_ramp().gradient
+	assert_lt(g.sample(0.0).get_luminance(), 0.03, "shadows stay dark")
+	assert_gt(g.sample(1.0).get_luminance(), 0.97, "light stays bright")
+
+
 func test_focus_meets_the_ground() -> void:
 	var flat := func(_x: float, _z: float) -> float: return 0.0
 	# 10 m up, looking 45 degrees down: the ground is about 14.1 m away.

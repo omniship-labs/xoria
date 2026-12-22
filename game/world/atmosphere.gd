@@ -21,9 +21,13 @@ const SHAFT_SHADER := preload("res://game/world/light_shafts.gdshader")
 const G = preload("res://game/world/board_geometry.gd")
 
 ## Looking down at least this steeply (degrees below level) is the play look.
-const PLAY_PITCH := 50.0
-## Looking down at most this steeply is the full scenic look.
-const SCENIC_PITCH := 38.0
+## No play view is shallower: the rig's play_pitch is 30 below level (which the
+## design docs count as 60 off straight down), and every land and tall screen
+## only looks further down from there (XoriaCameraRig.land_pose).
+const PLAY_PITCH := 30.0
+## Looking down at most this steeply is the full scenic look: a drone flight's
+## low stretch and the title's drone shot.
+const SCENIC_PITCH := 16.0
 
 ## The play look's haze (world.tscn and tests/test_world_haze.gd): it begins
 ## past the board's far corner from every play view.
