@@ -464,5 +464,6 @@ struct XoriaWidgets: WidgetBundle {
 	var body: some Widget {
 		XoriaTurnWidget()
 		XoriaRecordWidget()
+		XoriaLiveWidget()
 	}
 }

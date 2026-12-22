@@ -213,6 +213,18 @@ func ping_turn(friend_id: String) -> bool:
 	return _control(friend_id, {"t": "_turn"})
 
 
+## Tells the friend's code where this player's Live Activity for the game is
+## reached ("" when it ended). False when there's no open link to the code.
+func set_live(friend_id: String, token: String, sandbox: bool) -> bool:
+	return _control(friend_id, {"t": "_live", "token": token, "sandbox": sandbox})
+
+
+## Asks the relay to show the game on the friend's Live Activity (the state
+## as game/live_feed.gd makes it). False when there's no open link.
+func send_state(friend_id: String, state: Dictionary) -> bool:
+	return _control(friend_id, {"t": "_state", "state": state})
+
+
 func _control(friend_id: String, msg: Dictionary) -> bool:
 	var room := room_of(friend_id)
 	if room == null or not _is_open(room):

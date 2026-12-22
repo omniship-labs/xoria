@@ -17,6 +17,9 @@
 //                    push_check               say whether notifications are on
 //                    push_ask                 ask the player (iOS asks once)
 //                    widgets {snapshot}       what the widgets show (game/widget_feed.gd)
+//                    live {game, friend, mark, state}  start or update the
+//                                             game's Live Activity (game/live_feed.gd)
+//                    live_end {game, state, now}  end it (now: take it away at once)
 //   native -> game   ready {features}
 //                    link {url}               an invite or widget link opened the app
 //                    shared {done}            the share sheet closed
@@ -25,10 +28,13 @@
 //                    ble_data {link, data}    base64 bytes from one link
 //                    push_state {state}       allowed, denied or undecided
 //                    push_token {token, sandbox}  this device's push address
+//                    live_token {game, token, sandbox}  where Apple reaches
+//                                             the game's Live Activity
 //
 // Nothing here knows the game's messages: Bluetooth carries whole byte
 // strings, and the game says hello on each link (net/ble_transport.gd).
 
+import ActivityKit
 import CoreBluetooth
 import Foundation
 import ObjectiveC
@@ -62,6 +68,7 @@ final class XoriaNative: NSObject {
 	private var pendingLink: String?
 	lazy var ble = XoriaBle(native: self)
 	lazy var push = XoriaPush(native: self)
+	lazy var live = XoriaLive(native: self)
 
 	func start() {
 		if started {
@@ -237,6 +244,9 @@ final class XoriaNative: NSObject {
 			if XoriaWidgetStore.available() {
 				features.append("widgets")
 			}
+			if live.available() {
+				features.append("live")
+			}
 			send(["op": "ready", "features": features])
 			if let url = pendingLink {
 				pendingLink = nil
@@ -262,6 +272,10 @@ final class XoriaNative: NSObject {
 			if let snapshot = message["snapshot"] as? [String: Any] {
 				XoriaWidgetStore.write(snapshot)
 			}
+		case "live":
+			live.show(message)
+		case "live_end":
+			live.end(message)
 		case "ble_send":
 			if let link = message["link"] as? String, let text = message["data"] as? String,
 				let data = Data(base64Encoded: text)
@@ -1028,6 +1042,124 @@ final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDel
 /// sends a snapshot of its games and stats; this keeps it in the App Group
 /// the app and the widget extension share, then asks WidgetKit to redraw.
 /// Without the App Group (a build signed without it) nothing is kept.
+// MARK: Live Activity
+
+// BEGIN XoriaGameAttributes (kept the same in XoriaWidgets/XoriaLive.swift; a test checks)
+struct XoriaGameAttributes: ActivityAttributes {
+	public struct ContentState: Codable, Hashable {
+		/// 81 characters, land by land and field by field: "." "x" "o".
+		var cells: String
+		/// 9 characters for who holds each land: "." open, "x", "o", "t" a tie.
+		var lands: String
+		/// The last move (land * 9 + field), or -1.
+		var last: Int
+		/// The land the next move must be in, or -1 for anywhere or none.
+		var sent: Int
+		/// "x" or "o": whose move is next.
+		var turn: String
+		/// "" while the game goes on, then "x", "o" or "t" for a tie.
+		var winner: String
+	}
+
+	/// The game's id, for the link that opens it.
+	var game: String
+	/// The friend's name.
+	var friend: String
+	/// "x" or "o": the player's own mark.
+	var mark: String
+}
+// END XoriaGameAttributes
+
+/// The game's Live Activity (game/live_feed.gd): started and updated while
+/// the app runs, then by the relay's pushes while it is closed. One game at
+/// a time. Needs iOS 16.2; on older systems it does nothing.
+final class XoriaLive {
+	weak var native: XoriaNative?
+	/// Activities whose push address is already being passed on.
+	private var watched = Set<String>()
+
+	init(native: XoriaNative) {
+		self.native = native
+	}
+
+	func available() -> Bool {
+		if #available(iOS 16.2, *) {
+			return ActivityAuthorizationInfo().areActivitiesEnabled
+		}
+		return false
+	}
+
+	static func state(_ message: [String: Any]) -> XoriaGameAttributes.ContentState? {
+		guard let s = message["state"] as? [String: Any],
+			let cells = s["cells"] as? String, cells.count == 81,
+			let lands = s["lands"] as? String, lands.count == 9
+		else {
+			return nil
+		}
+		return XoriaGameAttributes.ContentState(cells: cells, lands: lands,
+			last: (s["last"] as? Int) ?? -1, sent: (s["sent"] as? Int) ?? -1,
+			turn: (s["turn"] as? String) == "o" ? "o" : "x",
+			winner: (s["winner"] as? String) ?? "")
+	}
+
+	func show(_ message: [String: Any]) {
+		guard #available(iOS 16.2, *), let state = XoriaLive.state(message),
+			let game = message["game"] as? String, !game.isEmpty
+		else {
+			return
+		}
+		let content = ActivityContent(state: state, staleDate: nil)
+		let all = Activity<XoriaGameAttributes>.activities
+		for other in all where other.attributes.game != game {
+			Task { await other.end(nil, dismissalPolicy: .immediate) }
+		}
+		if let current = all.first(where: { $0.attributes.game == game }) {
+			watch(current)
+			Task { await current.update(content) }
+			return
+		}
+		let attributes = XoriaGameAttributes(game: game,
+			friend: message["friend"] as? String ?? "",
+			mark: (message["mark"] as? String) == "o" ? "o" : "x")
+		do {
+			watch(try Activity.request(attributes: attributes, content: content, pushType: .token))
+		} catch {
+			// Live Activities are off for Xoria, or too many are running.
+		}
+	}
+
+	func end(_ message: [String: Any]) {
+		guard #available(iOS 16.2, *), let game = message["game"] as? String else {
+			return
+		}
+		let now = message["now"] as? Bool ?? false
+		let content = XoriaLive.state(message).map { ActivityContent(state: $0, staleDate: nil) }
+		for activity in Activity<XoriaGameAttributes>.activities where activity.attributes.game == game {
+			Task {
+				await activity.end(content,
+					dismissalPolicy: now ? .immediate : .after(Date().addingTimeInterval(60 * 60)))
+			}
+		}
+	}
+
+	/// Passes on where Apple reaches the activity, each time it changes.
+	@available(iOS 16.2, *)
+	private func watch(_ activity: Activity<XoriaGameAttributes>) {
+		guard !watched.contains(activity.id) else {
+			return
+		}
+		watched.insert(activity.id)
+		let game = activity.attributes.game
+		Task { @MainActor [weak self] in
+			for await data in activity.pushTokenUpdates {
+				let hex = data.map { String(format: "%02x", $0) }.joined()
+				self?.native?.send(["op": "live_token", "game": game, "token": hex,
+					"sandbox": XoriaPush.isSandbox()])
+			}
+		}
+	}
+}
+
 enum XoriaWidgetStore {
 	static let appGroup = "group.dev.omniship.xoria"
 	static let fileName = "widgets.json"
