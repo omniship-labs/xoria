@@ -7,9 +7,11 @@ assets/art/village_green/village_green.glb and previews in renders/.
 
 The picked concept is vg-farm-free s101 (decision, 15 Dec): nine farm plots between stone-edged
 canals, in the warmest gold light. The canals are the grid lines. Wheat with a standing fringe,
-vegetable rows and hay meadow, and one plot is the mill yard: the Bell Mill stands on its outer
-corner (north-east), where the snowmelt river splits (decision, 15 Dec): the main branch leaves
-east for the pirate cove and a smaller branch runs south along the east edge to the jungle falls.
+vegetable rows and hay meadow. Decision (22 Dec): the fields must look grown, not printed, so every
+plant is a model standing in turned soil, the plots have worn edges and the canals are dug by hand.
+The Bell Mill stands astride the river at the north-east corner, wholly inside the land so cliff
+falls' rock never cuts into it, where the snowmelt river splits (decision, 15 Dec): the main
+branch leaves east for the pirate cove and a smaller branch runs south along the east edge to the jungle falls.
 The snowmelt comes in from the snowy ridge at the north end of the west inner canal. Field
 middles stay flat at height 0 until fields can carry their own heights (#185).
 """
@@ -20,7 +22,9 @@ from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parents[2] / "snowy_ridge/scripts"))
-from kit import Shape, blob, box, disc, linear, material, tube  # noqa: E402
+sys.path.insert(0, str(here.parent))
+import village_green_plan as plan  # noqa: E402
+from kit import Shape, blob, box, linear, material, tube  # noqa: E402
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
 art = os.path.join(repo, "art/lands/village_green")
@@ -40,16 +44,16 @@ WHITE, WHITE_SHADE = linear((236, 228, 210)), linear((206, 196, 178))
 WOOD, WOOD_DARK, WOOD_PALE = linear((122, 86, 54)), linear((86, 60, 40)), linear((176, 140, 98))
 IRON = linear((44, 42, 40))
 STONE, STONE_DARK = linear((176, 166, 146)), linear((130, 122, 108))
-WHEAT = [linear((214, 170, 78)), linear((226, 186, 92)), linear((198, 150, 66))]
+WHEAT = [linear((214, 182, 104)), linear((226, 196, 118)), linear((202, 166, 90))]
 HAY = [linear((198, 170, 96)), linear((182, 154, 84))]
 LEAF = [linear((86, 132, 60)), linear((104, 148, 70)), linear((74, 118, 54))]
 CABBAGE = [linear((120, 168, 98)), linear((98, 150, 90))]
 BARLEY = [linear((224, 206, 150)), linear((210, 192, 136)), linear((232, 216, 166))]
-PUMPKIN = [linear((222, 120, 44)), linear((206, 104, 36))]
+PUMPKIN = [linear((236, 148, 52)), linear((226, 132, 44))]
 BERRY = linear((196, 40, 44))
 FLOWERS = [linear((210, 54, 48)), linear((90, 120, 200)), linear((244, 240, 230)), linear((240, 204, 60))]
 WOOL = linear((232, 226, 212))
-SILVER = linear((70, 190, 200))  # bright clear turquoise, as in cliff falls: a dark water colour only shows the warm sky
+SILVER = linear((92, 172, 172))  # clear river green-blue: a dark water colour only shows the warm sky
 BUNTING = [linear((196, 72, 56)), linear((236, 198, 90)), linear((232, 226, 212)), linear((92, 128, 168))]
 SACK = linear((206, 186, 150))
 
@@ -72,14 +76,10 @@ def smoothstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-CENTRES = [(x, y) for y in (4, 0, -4) for x in (-4, 0, 4)]
-# Decision (15 Dec): every plot a different crop. 0 wheat, 1 cabbage rows, 2 pumpkins;
-# 3 farmyard, 4 sheep meadow, 5 carrots; 6 strawberries, 7 wildflowers, 8 barley
-CROPS = ["wheat", "rows", "pumpkin", "yard", "meadow", "carrots", "berries", "flowers", "barley"]
+CENTRES, FIELDS, CROPS, HW = plan.CENTRES, plan.FIELDS, plan.CROPS, plan.HW
 FLAT = 1.75  # the clear circle in each field's middle stays at height 0
-HW = 0.32  # half the width of a canal
 # The board's rock island tops out at -0.05 under every land, so nothing below that shows:
-# the canals sit shallow, and the plots and stone lips rise round them instead.
+# the canals sit shallow, and the banks rise round them instead.
 WATER_Z, BED_Z = -0.03, -0.045
 
 
@@ -99,27 +99,18 @@ CANALS = canals()
 
 
 def canal_dist(x, y):
-    best = 9.0
-    for x0, y0, x1, y1 in CANALS:
-        (xa, xb), (ya, yb) = sorted((x0, x1)), sorted((y0, y1))
-        if xa == xb:
-            d = abs(x - xa) + max(0.0, ya - y, y - yb)
-        else:
-            d = abs(y - ya) + max(0.0, xa - x, x - xb)
-        best = min(best, d)
-    return best
+    return float(plan.canal_dist(x, y))
 
 
 def height(x, y):
     """Plots rise a little from their flat middles toward their edges; the canals cut down
-    between them with a stone lip either side."""
-    d = min(math.hypot(x - cx, y - cy) for cx, cy in CENTRES)
-    swell = smoothstep(FLAT, 2.5, d) * (0.14 + 0.05 * math.sin(0.9 * x + 0.4) * math.cos(0.7 * y))
+    between them, a low earth bank either side."""
+    d = min(math.hypot(x - cx, y - cy) for cx, cy in FIELDS)
+    swell = smoothstep(FLAT, 2.5, d) * (0.10 + 0.05 * math.sin(0.9 * x + 0.4) * math.cos(0.7 * y))
     c = canal_dist(x, y)
-    lip = 0.16 * math.exp(-((c - HW - 0.08) / 0.09) ** 2)
-    cut = 1 - smoothstep(HW - 0.06, HW + 0.02, c)
-    h = swell + lip
-    return h * (1 - cut) + BED_Z * cut
+    bank = (0.09 + 0.03 * math.sin(2.9 * x + 1.7 * y)) * math.exp(-((c - HW - 0.14) / 0.12) ** 2)
+    cut = 1 - smoothstep(HW - 0.08, HW + 0.05, c)
+    return (swell + bank) * (1 - cut) + BED_Z * cut
 
 
 def ground_mesh(name, x0, x1, y0, y1, step, mat, uv_of):
@@ -152,6 +143,8 @@ for i, (x, y) in enumerate(CENTRES):
         e.rotation_euler = (0, LEAN, 0)  # surface turned to face east, so its west edge rises against the wall
         e["field_offset"] = [0.35, 0.0]
         e["field_height"] = 1.5 * math.sin(LEAN)
+    if i == 2:  # clear of the Bell Mill on its outer corner
+        e["field_offset"] = [plan.MILL_SHIFT, plan.MILL_SHIFT]
     scene.collection.objects.link(e)
 
 # --- Ground: one painted picture over the whole 12 m land. ----------------------------------
@@ -173,13 +166,14 @@ place("canal_ends", edge.mesh("canal_ends"))
 
 # Water in every canal, a little below the banks.
 water = Shape()
+WW = HW + 0.12  # a little wider than the canals, so their wandering banks always meet water
 for x0, y0, x1, y1 in CANALS:
     if x0 == x1:
         lo, hi = sorted((y0, y1))
-        water.face([(x0 - HW, lo, WATER_Z), (x0 + HW, lo, WATER_Z), (x0 + HW, hi, WATER_Z), (x0 - HW, hi, WATER_Z)], WATER, SILVER)
+        water.face([(max(-6, x0 - WW), lo, WATER_Z), (min(6, x0 + WW), lo, WATER_Z), (min(6, x0 + WW), hi, WATER_Z), (max(-6, x0 - WW), hi, WATER_Z)], WATER, SILVER)
     else:
         lo, hi = sorted((x0, x1))
-        water.face([(lo, y0 - HW, WATER_Z), (hi, y0 - HW, WATER_Z), (hi, y0 + HW, WATER_Z), (lo, y0 + HW, WATER_Z)], WATER, SILVER)
+        water.face([(lo, max(-6, y0 - WW), WATER_Z), (hi, max(-6, y0 - WW), WATER_Z), (hi, min(6, y0 + WW), WATER_Z), (lo, min(6, y0 + WW), WATER_Z)], WATER, SILVER)
 place("water", water.mesh("water"))
 
 # The villagers' lanes: the west edge and the south edge, and the canal banks.
@@ -273,57 +267,300 @@ for k in range(n):
 place("bunting", bunting.mesh("bunting"))
 
 
-# --- Crops at the edges of their plots (the middles stay clear). ----------------------------
+# --- Plants: every one is modelled, leaf by leaf, and stands in its row. ---------------------
+class Plants:
+    """Leaves and stalks with a colour per corner (dark at the foot, bright at the tip) and
+    normals that lean to the sky, so a plant takes the light softly instead of in flat facets."""
+
+    def __init__(self):
+        self.verts, self.cols, self.normals, self.faces = [], [], [], []
+
+    def add(self, points, colours, normal):
+        first = len(self.verts)
+        self.verts += [tuple(p) for p in points]
+        self.cols += colours
+        n = (Vector(normal) + Vector((0, 0, 1.1))).normalized()
+        self.normals += [tuple(n)] * len(points)
+        a, b, c = (Vector(p) for p in points[:3])
+        ring = list(range(first, first + len(points)))
+        self.faces.append(ring if (b - a).cross(c - a).z >= 0 else ring[::-1])  # face the sky
+
+    def leaf(self, foot, turn, length, width, rise, droop, dark, light):
+        """One leaf: out and up to its widest, then out and down (droop) to its tip."""
+        out, side = Vector((math.cos(turn), math.sin(turn), 0)), Vector((-math.sin(turn), math.cos(turn), 0))
+        foot = Vector(foot)
+        mid = foot + out * length * 0.6 + Vector((0, 0, rise))
+        tip = foot + out * length + Vector((0, 0, rise - droop))
+        shade = tuple((a + b) / 2 for a, b in zip(dark, light))
+        n = out * -0.4
+        self.add([foot, mid + side * width / 2, mid], [dark, light, shade], n + side * 0.4)
+        self.add([foot, mid, mid - side * width / 2], [dark, shade, light], n - side * 0.4)
+        self.add([mid + side * width / 2, tip, mid - side * width / 2], [light, light, light], out * 0.5)
+
+    def blade(self, foot, top, width, dark, light, rng_):
+        """A stalk or a blade of grass, wide at the foot, facing any way."""
+        a = rng_.uniform(0, math.pi)
+        w = Vector((math.cos(a), math.sin(a), 0)) * width / 2
+        foot, top = Vector(foot), Vector(top)
+        self.add([foot - w, foot + w, top], [dark, dark, light], (top - foot).normalized())
+
+    def ear(self, at_, lean, length, width, colour, pale, rng_):
+        """A ripe ear: a slim diamond nodding downwind."""
+        a = rng_.uniform(0, math.pi)
+        w = Vector((math.cos(a), math.sin(a), 0)) * width / 2
+        at_, lean = Vector(at_), Vector(lean).normalized() * length
+        self.add([at_, at_ + lean * 0.45 + w, at_ + lean, at_ + lean * 0.45 - w], [colour, colour, pale, colour], (0, 0, 1))
+
+    def mesh(self, name):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(self.verts, [], self.faces)
+        me.materials.append(CROP)
+        col = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+        for f in me.polygons:
+            f.use_smooth = True
+            for li in f.loop_indices:
+                col.data[li].color = (*self.cols[me.loops[li].vertex_index], 1)
+        me.normals_split_custom_set_from_vertices(self.normals)
+        return me
+
+
+def tint(c, k):
+    return tuple(min(1.0, v * k) for v in c)
+
+
+def shift(c, r, by=0.12):
+    """The same colour, a little warmer, cooler, lighter or darker."""
+    k = r.uniform(1 - by, 1 + by)
+    return (min(1, c[0] * k * r.uniform(0.94, 1.08)), min(1, c[1] * k), min(1, c[2] * k * r.uniform(0.9, 1.08)))
+
+
+def in_plot(i, x, y, inset=0.05):
+    return float(plan.plot_edge(i, x, y)) < -inset
+
+
+def rows(i, along, r, jitter=0.03, miss=0.04, inset=0.05):
+    """Plant spots down plot i's rows: (x, y, distance from the middle). A few are missing."""
+    pitch = plan.PITCH[CROPS[i]]
+    n = int(1.75 / pitch) + 1
+    for k in range(-n, n + 1):
+        v = -1.75 + r.uniform(0, along)
+        while v < 1.75:
+            x, y = plan.from_rows(i, k * pitch + r.gauss(0, jitter), v)
+            v += along * r.uniform(0.82, 1.18)
+            if in_plot(i, x, y, inset) and r.random() > miss:
+                yield x, y, math.hypot(x - FIELDS[i][0], y - FIELDS[i][1])
+
+
 def ring_spots(cx, cy, r0, r1, count, seed):
-    """Spots in the band between the clear circle and the plot's edge."""
+    """Spots in the band between the clear circle and the canals."""
     r = random.Random(seed)
     out = []
     while len(out) < count:
         x, y = cx + r.uniform(-1.62, 1.62), cy + r.uniform(-1.62, 1.62)
-        d = math.hypot(x - cx, y - cy)
-        if r0 < d < r1 and canal_dist(x, y) > HW + 0.18:
+        if r0 < math.hypot(x - cx, y - cy) < r1 and canal_dist(x, y) > HW + 0.14:
             out.append((x, y))
     return out
 
 
-wheat = Shape()
-leaves = Shape()
-hay = Shape()
-for i, (cx, cy) in enumerate(CENTRES):
-    kind = CROPS[i]
-    if kind in ("wheat", "barley"):  # a fringe of standing grain round the stubble
-        golds = WHEAT if kind == "wheat" else BARLEY
-        for x, y in ring_spots(cx, cy, 1.85, 9, 70, 100 + i):
-            h = rng.uniform(0.38, 0.55) * (1 if kind == "wheat" else 0.8)
-            tube(wheat, (x, y, height(x, y) - 0.02), (x + rng.uniform(-0.04, 0.04), y, height(x, y) + h), 0.13, 0.09, 5, CROP, rng.choice(golds))
-        for x, y in ring_spots(cx, cy, 1.85, 2.2, 3, 400 + i):  # stooks of cut sheaves
-            tube(hay, (x, y, 0), (x, y, 0.5), 0.2, 0.05, 6, PLAIN, rng.choice(golds))
-    elif kind == "rows":  # cabbages along the plot's edge
-        for x, y in ring_spots(cx, cy, 1.8, 9, 46, 200 + i):
-            blob(leaves, (x, y, height(x, y) - 0.03), rng.uniform(0.09, 0.13), CROP, rng.choice(CABBAGE), 0.8, seed=rng.randrange(9999), rough=0.3)
-    elif kind == "carrots":  # feathery tops
-        for x, y in ring_spots(cx, cy, 1.8, 9, 60, 210 + i):
-            tube(leaves, (x, y, height(x, y) - 0.02), (x, y, height(x, y) + rng.uniform(0.16, 0.24)), 0.07, 0.02, 4, CROP, rng.choice(LEAF))
-    elif kind == "pumpkin":  # broad leaves and a few pumpkins
-        for x, y in ring_spots(cx, cy, 1.8, 9, 22, 220 + i):
-            blob(leaves, (x, y, height(x, y) - 0.04), rng.uniform(0.14, 0.2), CROP, rng.choice(LEAF), 0.5, seed=rng.randrange(9999), rough=0.35)
-        for x, y in ring_spots(cx, cy, 1.85, 9, 7, 230 + i):
-            blob(hay, (x, y, height(x, y) - 0.03), rng.uniform(0.12, 0.17), PLAIN, rng.choice(PUMPKIN), 0.75, seed=rng.randrange(9999), rough=0.1)
-    elif kind == "berries":  # low strawberry plants with a few red berries
-        for x, y in ring_spots(cx, cy, 1.8, 9, 40, 240 + i):
-            blob(leaves, (x, y, height(x, y) - 0.03), rng.uniform(0.07, 0.1), CROP, rng.choice(LEAF), 0.6, seed=rng.randrange(9999), rough=0.3)
-            if rng.random() < 0.5:
-                blob(hay, (x + 0.06, y, height(x, y) + 0.02), 0.03, PLAIN, BERRY, 0.9, seed=rng.randrange(9999), rough=0.1)
-    elif kind == "flowers":  # wildflowers in clumps round the edge
-        for x, y in ring_spots(cx, cy, 1.8, 9, 50, 250 + i):
-            tube(leaves, (x, y, height(x, y) - 0.02), (x, y, height(x, y) + 0.2), 0.05, 0.02, 4, CROP, rng.choice(LEAF))
-            blob(leaves, (x, y, height(x, y) + 0.18), 0.05, CROP, rng.choice(FLOWERS), 0.8, seed=rng.randrange(9999), rough=0.2)
-    elif kind == "meadow":  # haycocks at the corners
-        for x, y in ring_spots(cx, cy, 1.95, 9, 4, 300 + i):
-            tube(hay, (x, y, height(x, y) - 0.02), (x, y, 0.42), 0.26, 0.02, 8, PLAIN, rng.choice(HAY))
-place("standing_wheat", wheat.mesh("standing_wheat"))
-place("vegetables", leaves.mesh("vegetables"))
-place("haycocks", hay.mesh("haycocks"))
+# Low plants wear one mesh and tall grain another, so the wind bends each by its own height.
+# Nothing in a field's middle stands above about 0.2 m: the mark lies on the crop.
+low_plants, grain, solid = Plants(), Plants(), Shape()
+MARK = 1.5  # the mark's reach from the field's middle
+
+# Raised beds under the rows, carrying on the ground picture.
+beds = Shape()
+for i, crop in enumerate(CROPS):
+    if crop not in ("rows", "carrots", "berries"):
+        continue
+    pitch = plan.PITCH[crop]
+    n = int(1.75 / pitch) + 1
+    uv = lambda p: ((p[0] + 6) / 12, (p[1] + 6) / 12)
+    for k in range(-n, n + 1):
+        for t in range(18):
+            v0, v1 = -1.8 + 0.2 * t, -1.6 + 0.2 * t
+            line = []
+            for v in (v0, v1):
+                x, y = plan.from_rows(i, k * pitch, v)
+                up = 0.055 * smoothstep(0.0, 0.16, -float(plan.plot_edge(i, x, y)))
+                line.append([(*plan.from_rows(i, k * pitch + o * pitch * 0.4, v), z) for o, z in ((-1, 0.0), (-0.3, up), (0.3, up), (1, 0.0))])
+                line[-1] = [(x_, y_, z + height(x_, y_) + 0.002) for x_, y_, z in line[-1]]
+            if max(p[2] for q in line for p in q) < 0.02 or not in_plot(i, *line[0][1][:2], 0.0):
+                continue
+            for o in range(3):
+                q = [line[0][o], line[0][o + 1], line[1][o + 1], line[1][o]]
+                beds.face(q, GROUND, (1, 1, 1), [uv(p) for p in q])
+place("beds", beds.mesh("beds"))
+
+SOIL_GREEN = linear((84, 114, 50))
+for i, (cx, cy) in enumerate(FIELDS):
+    crop, r = CROPS[i], random.Random(900 + i)
+    if crop in ("wheat", "barley"):
+        # Cut in the middle, where the mark lies; still standing round it, thickest at the corners.
+        golds, foot = (WHEAT, linear((158, 128, 70))) if crop == "wheat" else (BARLEY, linear((164, 142, 92)))
+        tall = 0.46 if crop == "wheat" else 0.38
+        for x, y, d in rows(i, 0.085, r, 0.03, 0.02, -0.06):
+            z = height(x, y) - 0.01
+            if d < MARK - 0.03 + 0.05 * math.sin(5 * math.atan2(y - cy, x - cx)):  # stubble
+                for _ in range(2):
+                    a, b = r.gauss(0, 0.03), r.gauss(0, 0.03)
+                    low_plants.blade((x + a, y + b, z), (x + a * 1.6, y + b * 1.6, z + r.uniform(0.05, 0.1)), 0.035, foot, shift(golds[0], r), r)
+                continue
+            for _ in range(6):
+                a, b = r.gauss(0, 0.06), r.gauss(0, 0.05)
+                h = tall * r.uniform(0.8, 1.12)
+                gold = shift(r.choice(golds), r)
+                top = Vector((x + a * 1.5 + 0.05, y + b * 1.5 - 0.02, z + h))
+                grain.blade((x + a, y + b, z), top, 0.035, foot, gold, r)
+                grain.ear(top - Vector((0, 0, 0.05)), (0.5 + r.gauss(0, 0.3), r.gauss(-0.1, 0.3), 0.8), 0.17, 0.065, gold, tint(gold, 1.15), r)
+        for x, y in ring_spots(cx, cy, 1.72, 2.0, 2, 400 + i):  # sheaves stood together to dry
+            z = height(x, y)
+            for k in range(5):
+                a = 2 * math.pi * k / 5
+                p, q = Vector((x + 0.13 * math.cos(a), y + 0.13 * math.sin(a), z)), Vector((x + 0.03 * math.cos(a), y + 0.03 * math.sin(a), z + 0.3))
+                tube(solid, p, q, 0.075, 0.035, 5, PLAIN, shift(golds[2], r))
+                tube(solid, q, q + Vector((0.07 * math.cos(a), 0.07 * math.sin(a), 0.14)), 0.035, 0.075, 5, PLAIN, shift(golds[1], r))
+    elif crop == "rows":  # cabbages, with a row of lettuce here and there
+        pitch = plan.PITCH[crop]
+        for x, y, _ in rows(i, 0.34, r, 0.02):
+            across, _v = plan.to_rows(i, x, y)
+            lettuce = round(float(across) / pitch) % 3 == 0
+            dark, light = (linear((92, 132, 48)), linear((166, 192, 88))) if lettuce else (linear((62, 104, 72)), linear((142, 176, 128)))
+            size, z, a0 = r.uniform(0.8, 1.12), height(x, y) + 0.045, r.uniform(0, 6.28)
+            light = shift(light, r)
+            for k in range(6):
+                low_plants.leaf((x, y, z), a0 + k * 1.047 + r.gauss(0, 0.1), 0.17 * size, 0.15 * size, 0.05 * size, 0.015, dark, light)
+            for k in range(4):
+                low_plants.leaf((x, y, z + 0.02), a0 + 0.5 + k * 1.571, 0.10 * size, 0.12 * size, 0.085 * size, -0.01, light, tint(light, 1.12))
+    elif crop == "carrots":  # feathery tops, close in the row
+        for x, y, _ in rows(i, 0.16, r, 0.025):
+            z, a0, size = height(x, y) + 0.045, r.uniform(0, 6.28), r.uniform(0.9, 1.3)
+            for k in range(6):
+                light = shift(linear((132, 176, 76)), r)
+                low_plants.leaf((x, y, z), a0 + k * 1.047 + r.gauss(0, 0.2), r.uniform(0.11, 0.16) * size, 0.075, r.uniform(0.08, 0.13) * size, 0.02, linear((78, 118, 50)), light)
+    elif crop == "berries":  # strawberries: low mounds of leaves, white flowers and red fruit
+        for x, y, _ in rows(i, 0.24, r, 0.03):
+            z, a0, size = height(x, y) + 0.045, r.uniform(0, 6.28), r.uniform(1.05, 1.4)
+            for k in range(8):
+                a = a0 + k * 0.785 * 1.62
+                low_plants.leaf((x, y, z), a, r.uniform(0.08, 0.15) * size, 0.095 * size, r.uniform(0.035, 0.09) * size, 0.02, linear((62, 104, 48)), shift(linear((112, 160, 74)), r))
+            for k in range(r.choice((0, 1, 2, 2, 3))):
+                a, d = r.uniform(0, 6.28), r.uniform(0.14, 0.2)
+                p = Vector((x + d * math.cos(a), y + d * math.sin(a), z + 0.035))
+                tube(solid, p, p - Vector((0, 0, 0.045)), 0.028, 0.008, 5, PLAIN, shift(BERRY, r))
+                solid.face([p + Vector((0.028 * math.cos(t), 0.028 * math.sin(t), 0)) for t in (0, 1.26, 2.51, 3.77, 5.03)], PLAIN, linear((104, 140, 64)))
+            if r.random() < 0.35:
+                a = r.uniform(0, 6.28)
+                p = (x + 0.05 * math.cos(a), y + 0.05 * math.sin(a), z + 0.1)
+                for k in range(3):
+                    low_plants.leaf(p, a + k * 2.09, 0.035, 0.045, 0.006, 0, linear((236, 214, 130)), linear((246, 244, 236)))
+    elif crop == "pumpkin":  # vines sprawling from a few hills, big leaves, pumpkins between them
+        fruit = []
+        for x, y, _ in rows(i, 0.8, r, 0.12, 0.25):
+            fruit.append((x + r.gauss(0, 0.1), y + r.gauss(0, 0.1), r.uniform(0.09, 0.15)))
+        for x, y, size in fruit:
+            if not in_plot(i, x, y, 0.12):
+                continue
+            z, skin, a0 = height(x, y) - 0.015, shift(r.choice(PUMPKIN), r, 0.1), r.uniform(0, 6.28)
+            n = 14  # ribbed: every other point sits in a crease
+            ring = lambda k_, h: [Vector((x + size * k_ * w * math.cos(a0 + 6.2832 * t / n), y + size * k_ * w * math.sin(a0 + 6.2832 * t / n), z + size * h))
+                                  for t in range(n) for w in ((1.0, 0.86)[t % 2],)]
+            layers = [ring(0.6, 0.0), ring(1.0, 0.45), ring(0.86, 0.95), ring(0.3, 1.12)]
+            for lo, hi in zip(layers, layers[1:]):
+                for t in range(n):
+                    solid.face([lo[t], lo[(t + 1) % n], hi[(t + 1) % n], hi[t]], PLAIN, tint(skin, 0.86 if t % 2 else 1.04))
+            solid.face(layers[-1], PLAIN, tint(skin, 0.7))
+            tube(solid, (x, y, z + size * 1.05), (x + 0.03, y + 0.02, z + size * 1.05 + 0.07), 0.018, 0.012, 5, PLAIN, linear((108, 112, 58)))
+        for _ in range(13):  # each vine wanders, a leaf at every joint
+            x, y, a = cx + r.uniform(-1.4, 1.4), cy + r.uniform(-1.4, 1.4), r.uniform(0, 6.28)
+            for _k in range(13):
+                nx, ny = x + 0.16 * math.cos(a), y + 0.16 * math.sin(a)
+                if not in_plot(i, nx, ny, 0.02):
+                    a += 1.9
+                    continue
+                z = height(x, y)
+                tube(solid, (x, y, z + 0.015), (nx, ny, z + 0.015), 0.012, 0.012, 3, PLAIN, linear((92, 118, 52)))
+                if all(math.hypot(nx - fx, ny - fy) > fs + 0.05 for fx, fy, fs in fruit):
+                    light, b, size = shift(linear((126, 166, 80)), r, 0.16), a + r.choice((-1.3, 1.3)), r.uniform(0.8, 1.2)
+                    for k in range(5):  # five broad lobes round a stalk
+                        low_plants.leaf((nx, ny, z + 0.09), b + k * 1.257, 0.15 * size, 0.15 * size, 0.03, 0.045, linear((84, 124, 56)), light)
+                x, y, a = nx, ny, a + r.gauss(0, 0.45)
+    elif crop in ("meadow", "flowers"):
+        count = 560
+        for _ in range(count):  # tufts of grass, shorter where the mark lies
+            x, y = cx + r.uniform(-1.66, 1.66), cy + r.uniform(-1.66, 1.66)
+            if canal_dist(x, y) < HW + 0.1:
+                continue
+            tall = r.uniform(0.05, 0.11) if math.hypot(x - cx, y - cy) < MARK else r.uniform(0.12, 0.26)
+            z, light = height(x, y) - 0.01, shift(r.choice((linear((128, 158, 70)), linear((104, 142, 60)), linear((158, 168, 88)))), r)
+            for _k in range(4):
+                a, d = r.uniform(0, 6.28), r.uniform(0.03, 0.09)
+                low_plants.blade((x, y, z), (x + d * math.cos(a), y + d * math.sin(a), z + tall * r.uniform(0.7, 1.1)), 0.036, SOIL_GREEN, light, r)
+        drifts = [(cx + r.uniform(-1.5, 1.5), cy + r.uniform(-1.5, 1.5), r.choice(FLOWERS)) for _ in range(24 if crop == "flowers" else 8)]
+        for fx, fy, colour in drifts:  # flowers grow in drifts, one kind together
+            if crop == "meadow":
+                colour = FLOWERS[2]
+            for _ in range(20 if crop == "flowers" else 9):
+                x, y = fx + r.gauss(0, 0.2), fy + r.gauss(0, 0.2)
+                if max(abs(x - cx), abs(y - cy)) > 1.66 or canal_dist(x, y) < HW + 0.12:
+                    continue
+                h = r.uniform(0.09, 0.16) if math.hypot(x - cx, y - cy) < MARK else r.uniform(0.14, 0.26)
+                p, a = Vector((x, y, height(x, y) + h)), r.uniform(0, 6.28)
+                low_plants.blade((x, y, p.z - h), p, 0.015, SOIL_GREEN, LEAF[1], r)
+                petal, size = shift(colour, r), r.uniform(0.028, 0.045)
+                for k in range(4):
+                    low_plants.leaf(p, a + k * 1.571, size, size * 1.1, 0.008, 0.004, tint(petal, 0.7), petal)
+        if crop == "meadow":  # haycocks at two corners
+            for x, y in ring_spots(cx, cy, 1.85, 2.2, 2, 300):
+                z = height(x, y) - 0.02
+                blob(solid, (x, y, z), 0.24, PLAIN, HAY[0], 0.95, seed=311, rough=0.1)
+                tube(solid, (x, y, z + 0.2), (x, y, z + 0.42), 0.17, 0.02, 8, PLAIN, HAY[1])
+
+# --- The canal banks: rough stones set by hand, with gaps where grass and reeds have grown in.
+stones, r = Shape(), random.Random(61)
+for x0, y0, x1, y1 in CANALS:
+    upright = x0 == x1
+    line, (lo, hi) = (x0, sorted((y0, y1))) if upright else (y0, sorted((x0, x1)))
+    for side in (-1, 1):
+        t = lo + 0.05
+        while t < hi - 0.05:
+            size = r.uniform(0.1, 0.24)
+            t += size / 2
+            mid = line + (float(plan.bend(line, t, upright)) if abs(line) == 2.0 else 0.0)
+            off = mid + side * (HW + 0.05 + r.uniform(-0.015, 0.02))
+            x, y = (off, t) if upright else (t, off)
+            t += size / 2 + r.uniform(0.0, 0.03)
+            if max(abs(x), abs(y)) > 5.95 or canal_dist(x, y) < HW + 0.015 or (abs(x - 5.24) < 0.6 and abs(y - 5.28) < 0.6):
+                continue
+            z = height(x, y)
+            if math.sin(1.3 * t + 3 * line + side) + r.uniform(-0.7, 0.7) < -0.45:  # a gap, grown over
+                reedy = r.random() < 0.35
+                for _ in range(9 if reedy else 6):
+                    a, b = r.gauss(0, 0.05), r.gauss(0, 0.05)
+                    h = r.uniform(0.22, 0.38) if reedy else r.uniform(0.08, 0.18)
+                    (grain if reedy else low_plants).blade((x + a, y + b, z - 0.03), (x + a * 2, y + b * 2, z + h), 0.03, SOIL_GREEN, shift(LEAF[1], r), r)
+                continue
+            turn = Matrix.Rotation(r.gauss(0, 0.12) + (math.pi / 2 if upright else 0), 3, "Z")
+            colour = shift(r.choice((STONE, STONE, STONE_DARK, linear((150, 136, 112)), linear((166, 160, 150)))), r, 0.1)
+            box(stones, (x, y, z), (size, r.uniform(0.1, 0.16), r.uniform(0.1, 0.17)), PLAIN, colour, turn=turn, jitter=0.02, rng=r)
+place("bank_stones", stones.mesh("bank_stones"))
+
+# Tufts where the plots meet the grass, so no edge is a clean line.
+for i, (cx, cy) in enumerate(FIELDS):
+    if CROPS[i] in ("meadow", "flowers"):
+        continue
+    for _ in range(230):
+        x, y = cx + r.uniform(-1.8, 1.8), cy + r.uniform(-1.8, 1.8)
+        edge = float(plan.plot_edge(i, x, y))
+        if not 0.0 < edge < 0.2 or canal_dist(x, y) < HW + 0.1:
+            continue
+        z = height(x, y) - 0.01
+        for _k in range(4):
+            a, d = r.uniform(0, 6.28), r.uniform(0.02, 0.06)
+            low_plants.blade((x, y, z), (x + d * math.cos(a), y + d * math.sin(a), z + r.uniform(0.07, 0.16)), 0.028, SOIL_GREEN, shift(LEAF[1], r), r)
+
+place("standing_wheat", grain.mesh("standing_wheat"))
+place("vegetables", low_plants.mesh("vegetables"))
+place("haycocks", solid.mesh("haycocks"))
 
 
 # --- Sheep on the meadows, at the edges. ----------------------------------------------------
@@ -338,7 +575,7 @@ def sheep(name, x, y, turn, seed):
     return place(name, s.mesh(name), (x, y, height(x, y)), turn + r.uniform(-0.3, 0.3))
 
 
-for k, (x, y) in enumerate(ring_spots(0, 0, 1.9, 2.25, 4, 77)):
+for k, (x, y) in enumerate(ring_spots(0, 0, 1.62, 1.95, 4, 77)):
     sheep(f"sheep_{k}", x, y, rng.uniform(0, 6.28), 500 + k)
 
 
@@ -385,35 +622,46 @@ cottage("cottage", -5.8, -5.75, math.radians(12), 1.1, 0.8, 1.25, 0.7)
 # The farmhouse on field 3's west side, on the lane: the mark played on field 3 leans on its wall.
 cottage("farmhouse", -5.55, 0.0, math.radians(90), 1.7, 0.9, 1.35, 0.8, chimney=True)
 
-# The Bell Mill on the mill yard's outer corner, where the river splits.
-MX, MY = 6.15, 6.15
+# The Bell Mill: a small square tower astride the river where it splits, with an arch for each
+# branch and a tall cap of thatch. Its walls and eaves stay south and west of cliff falls'
+# nearest pillar, which comes down to (5.67, 5.67).
+MX, MY, MW, MD, wall_h, roof_h = 5.24, 5.28, 0.45, 0.43, 1.85, 0.95
 mill = Shape()
-rot = Matrix.Rotation(math.radians(45), 3, "Z")
-at = lambda v: Vector((MX, MY, 0)) + rot @ Vector(v)
-hw, hd, wall_h, roof_h = 0.8, 0.65, 1.6, 0.95
-corners = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
+low = [(MX - MW, MY - MD), (MX + MW, MY - MD), (MX + MW, MY + MD), (MX - MW, MY + MD)]
+high = [(MX + (x - MX) * 0.9, MY + (y - MY) * 0.9) for x, y in low]  # the walls lean in a little
 for k in range(4):
-    (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
-    mill.face([at((ax, ay, BED_Z)), at((bx, by, BED_Z)), at((bx, by, wall_h)), at((ax, ay, wall_h))], PLAIN, WHITE if k % 2 else WHITE_SHADE)
-both(mill, [at((-hw, -hd, wall_h)), at((-hw, hd, wall_h)), at((-hw, 0, wall_h + roof_h))], PLAIN, WHITE_SHADE)
-both(mill, [at((hw, hd, wall_h)), at((hw, -hd, wall_h)), at((hw, 0, wall_h + roof_h))], PLAIN, WHITE)
-for side in (-1, 1):
-    q = [at((-hw - 0.18, side * (hd + 0.18), wall_h - 0.12)), at((hw + 0.18, side * (hd + 0.18), wall_h - 0.12)),
-         at((hw + 0.18, 0, wall_h + roof_h + 0.05)), at((-hw - 0.18, 0, wall_h + roof_h + 0.05))]
-    both(mill, q, THATCH_T, (1, 1, 1), [(0, 0), (1.6, 0), (1.6, 1), (0, 1)] if side < 0 else [(0, 1), (1.6, 1), (1.6, 0), (0, 0)])
-# the bell cote on the ridge, with its bell
-bc = at((0.35, 0, wall_h + roof_h))
-for dx in (-0.12, 0.12):
-    for dy in (-0.12, 0.12):
-        tube(mill, bc + rot @ Vector((dx, dy, 0)), bc + rot @ Vector((dx, dy, 0.42)), 0.025, 0.025, 4, PLAIN, WOOD_DARK)
-box(mill, bc + Vector((0, 0, 0.47)), (0.32, 0.32, 0.06), PLAIN, WOOD_DARK, turn=rot)
-tube(mill, bc + Vector((0, 0, 0.14)), bc + Vector((0, 0, 0.34)), 0.1, 0.04, 8, PLAIN, linear((168, 132, 64)))
-box(mill, at((0, -hd - 0.01, 0.55)), (0.48, 0.04, 1.1), PLAIN, WOOD_DARK, turn=rot)  # door to the yard
+    (ax, ay), (bx, by) = low[k], low[(k + 1) % 4]
+    (cx, cy), (dx, dy) = high[(k + 1) % 4], high[k]
+    mill.face([(ax, ay, 0.3), (bx, by, 0.3), (cx, cy, wall_h), (dx, dy, wall_h)], PLAIN, (WHITE, WHITE_SHADE, WHITE_SHADE, WHITE)[k])
+box(mill, (MX, MY, 0.14), (2 * MW + 0.06, 2 * MD + 0.06, 0.4), PLAIN, STONE)  # stone footing
+over, z0 = 0.13, wall_h - 0.1
+eave = [(MX - MW * 0.9 - over, MY - MD * 0.9 - over), (MX + MW * 0.9 + over, MY - MD * 0.9 - over),
+        (MX + MW * 0.9 + over, MY + MD * 0.9 + over), (MX - MW * 0.9 - over, MY + MD * 0.9 + over)]
+ridge = [(MX - 0.14, MY), (MX + 0.14, MY)]
+top_z = wall_h + roof_h
+for k, tip in enumerate(((0, 1), (1,), (1, 0), (0,))):  # a hipped cap: two long sides, two hips
+    (ax, ay), (bx, by) = eave[k], eave[(k + 1) % 4]
+    up = [(*ridge[t], top_z) for t in tip[::-1]]
+    uv = [(0, 0), (1, 0), (0.62, 1), (0.38, 1)] if len(tip) == 2 else [(0, 0), (1, 0), (0.5, 1)]
+    both(mill, [(ax, ay, z0), (bx, by, z0), *up], THATCH_T, (1, 1, 1), uv)
+for dx in (-0.1, 0.1):  # the bell cote on the ridge, with its bell
+    for dy in (-0.1, 0.1):
+        tube(mill, (MX + dx, MY + dy, top_z - 0.16), (MX + dx, MY + dy, top_z + 0.3), 0.022, 0.022, 4, PLAIN, WOOD_DARK)
+box(mill, (MX, MY, top_z + 0.33), (0.3, 0.3, 0.06), PLAIN, WOOD_DARK)
+tube(mill, (MX, MY, top_z + 0.06), (MX, MY, top_z + 0.24), 0.08, 0.035, 8, PLAIN, linear((168, 132, 64)))
+DARK, PANE = linear((40, 44, 44)), linear((70, 82, 90))
+south = MY - MD - 0.045
+box(mill, (MX - 0.2, south, 0.6), (0.34, 0.04, 1.05), PLAIN, WOOD_DARK)  # door to the yard
+box(mill, (MX + 0.25, south, 0.1), (0.3, 0.05, 0.26), PLAIN, DARK)  # the south branch leaves under here
+box(mill, (MX, south + 0.06, 1.42), (0.22, 0.04, 0.24), PLAIN, PANE)
+box(mill, (MX - MW + 0.01, MY - 0.08, 1.3), (0.04, 0.2, 0.22), PLAIN, PANE)
+box(mill, (MX - MW - 0.045, MY + 0.2, 0.1), (0.05, 0.34, 0.26), PLAIN, DARK)  # the river runs in under the wall
+box(mill, (MX + MW + 0.045, MY + 0.1, 0.1), (0.05, 0.4, 0.26), PLAIN, DARK)  # and on east to the cove
 place("bell_mill", mill.mesh("bell_mill"))
 
-# The wheel turns in the north river, on the mill's west side.
+# The wheel turns in the north river, hung between two beams from the mill's west wall.
 wheel = Shape()
-WX, WY, WR = 5.05, 6.0 - HW, 0.62
+WX, WY, WR = 4.22, 6.0 - HW, 0.5
 axis = Vector((0, 1, 0))
 n = 16
 for k in range(n):
@@ -430,7 +678,10 @@ for k in range(4):
     a = math.pi * k / 4
     tube(wheel, (WX - math.cos(a) * WR * 0.86, WY, 0.12 - math.sin(a) * WR * 0.86), (WX + math.cos(a) * WR * 0.86, WY, 0.12 + math.sin(a) * WR * 0.86), 0.03, 0.03, 4, PLAIN, WOOD_DARK)
 axle = Shape()
-tube(axle, (WX, WY - 0.2, 0.12), (WX + 0.9, WY + 0.5, 0.12), 0.05, 0.05, 6, PLAIN, WOOD_DARK)  # the axle into the mill
+tube(axle, (WX, WY - 0.24, 0.12), (WX, WY + 0.24, 0.12), 0.04, 0.04, 6, PLAIN, WOOD_DARK)
+for side in (-0.2, 0.2):  # the beams that carry it, and a post in the river under each
+    box(axle, ((WX + MX - MW) / 2 - 0.05, WY + side, 0.12), (MX - MW - WX + 0.2, 0.07, 0.09), PLAIN, WOOD)
+    box(axle, (WX - 0.08, WY + side, 0.03), (0.08, 0.08, 0.2), PLAIN, WOOD_DARK)
 place("mill_axle", axle.mesh("mill_axle"))
 mesh = wheel.mesh("mill_wheel")
 for v in mesh.vertices:  # origin on the axle, so the game can turn the wheel round it
@@ -440,8 +691,8 @@ print("MILL_WHEEL_GODOT", (WX, 0.12, -WY))
 
 # By the mill: flour sacks and a hand cart at the edge of field 2; hens in the farmyard (field 3).
 yard = Shape()
-for k, (x, y) in enumerate(((5.55, 4.0), (5.6, 3.6), (5.45, 3.25), (4.2, 5.6))):
-    blob(yard, (x, y, 0.0), 0.16, PLAIN, SACK, 1.15, seed=600 + k, rough=0.12)
+for k, (x, y) in enumerate(((4.66, 5.02), (4.6, 5.22), (5.2, 4.72), (5.26, 3.1))):
+    blob(yard, (x, y, height(x, y) - 0.02), 0.13, PLAIN, SACK, 1.15, seed=600 + k, rough=0.12)
 cx_, cy_ = 2.65, 5.45  # the cart, by the bridge to the wheat
 box(yard, (cx_, cy_, 0.36), (0.7, 0.42, 0.06), PLAIN, WOOD)
 for side in (-0.24, 0.24):

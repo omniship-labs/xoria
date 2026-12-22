@@ -32,6 +32,20 @@ func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 
+## The village green's Bell Mill stands in the corner by cliff falls, whose rock
+## once cut through its roof and walls: it must keep to its own land.
+func test_the_bell_mill_stands_inside_its_own_land() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var land := world.lands.get_node("Land4") as Node3D
+	var mill := land.find_child("bell_mill", true, false) as MeshInstance3D
+	assert_not_null(mill)
+	var box := land.global_transform.affine_inverse() * mill.global_transform * mill.get_aabb()
+	var half := G.LAND_SIZE / 2.0
+	assert_lt(box.end.x, half, "clear of the pirate cove")
+	assert_gt(box.position.z, -half, "clear of the snowy ridge and cliff falls")
+
+
 func test_a_painted_land_uses_its_own_marks() -> void:
 	var marks := XoriaMarks.new()
 	add_child_autofree(marks)

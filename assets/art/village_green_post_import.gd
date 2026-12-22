@@ -47,8 +47,10 @@ func _post_import(scene: Node) -> Object:
 				mesh.surface_set_material(i, rippling)
 			elif plants and name.begins_with("fern"):
 				var swaying := _swaying(from)
-				swaying.set_shader_parameter("top", maxf(mesh.get_aabb().end.y, 0.2))
-				swaying.set_shader_parameter("sway", 0.1)
+				var top := maxf(mesh.get_aabb().end.y, 0.2)
+				swaying.set_shader_parameter("top", top)
+				# Low crops only stir; the grain and the trees bend.
+				swaying.set_shader_parameter("sway", minf(0.1, top * 0.15))
 				swaying.set_shader_parameter("sheen", 0.3)
 				mesh.surface_set_material(i, swaying)
 	var smoke := _chimney(_soft_dot())
