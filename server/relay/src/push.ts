@@ -23,6 +23,14 @@ export const TURN_GAP_MS = 20 * 1000;
 export const CLEAR_TTL_S = 24 * 60 * 60;
 // The app's bundle id, which APNs calls the topic.
 export const TOPIC = "dev.omniship.xoria";
+// Live Activity updates go to the same app under this topic.
+export const LIVE_TOPIC = `${TOPIC}.push-type.liveactivity`;
+// How long Apple keeps trying to deliver a Live Activity update.
+export const LIVE_TTL_S = 60 * 60;
+// A game that ended stays on the Lock Screen this long, then leaves.
+export const LIVE_END_SHOW_S = 60 * 60;
+// One update per player per code this often, against a broken or hostile game.
+export const LIVE_GAP_MS = 1000;
 // Apple asks for a fresh signing token at most every 20 minutes and at least
 // every 60.
 export const JWT_REFRESH_MS = 50 * 60 * 1000;
@@ -44,10 +52,26 @@ export interface ApnsConfig {
   topic: string;
 }
 
+// What a game's Live Activity shows, from the side of whoever reads it:
+// the 81 fields and nine lands ("x", "o", "." and "t" for a tied land), the
+// last field played and the land the next move goes to (-1 for none or
+// anywhere), whose mark moves next, and the winner ("" while going on, "t"
+// for a tie). The relay checks every field and builds the update from them.
+export interface LiveState {
+  cells: string;
+  lands: string;
+  last: number;
+  sent: number;
+  turn: "x" | "o";
+  winner: "" | "x" | "o" | "t";
+}
+
 // The messages a game sends the relay itself (they start with "_", so the
 // relay never passes them on).
 export type Control =
   | { t: "_push"; address: PushAddress | null }
+  | { t: "_live"; address: PushAddress | null }
+  | { t: "_state"; state: LiveState }
   | { t: "_remind" }
   | { t: "_turn" };
 
@@ -58,9 +82,23 @@ export function validToken(token: unknown): token is string {
   return typeof token === "string" && /^[0-9a-f]{64,200}$/.test(token);
 }
 
+export function validState(state: unknown): state is LiveState {
+  if (typeof state !== "object" || state === null || Array.isArray(state)) return false;
+  const s = state as Record<string, unknown>;
+  return typeof s.cells === "string" && /^[xo.]{81}$/.test(s.cells) &&
+    typeof s.lands === "string" && /^[xot.]{9}$/.test(s.lands) &&
+    Number.isInteger(s.last) && (s.last as number) >= -1 && (s.last as number) <= 80 &&
+    Number.isInteger(s.sent) && (s.sent as number) >= -1 && (s.sent as number) <= 8 &&
+    (s.turn === "x" || s.turn === "o") &&
+    (s.winner === "" || s.winner === "x" || s.winner === "o" || s.winner === "t");
+}
+
 // {"t":"_push","token":"<hex>","sandbox":false} gives this code a push
-// address, {"t":"_push","token":""} takes it away, {"t":"_remind"} asks for a
-// reminder and {"t":"_turn"} for a turn ping. Anything else is null.
+// address, {"t":"_push","token":""} takes it away, and _live does the same
+// for the player's Live Activity of this game. {"t":"_state","state":{...}}
+// asks for the friend's Live Activity to show the game (LiveState),
+// {"t":"_remind"} asks for a reminder and {"t":"_turn"} for a turn ping.
+// Anything else is null.
 export function readControl(text: string): Control | null {
   if (text.length > 1024) return null;
   let msg: unknown;
@@ -70,14 +108,19 @@ export function readControl(text: string): Control | null {
     return null;
   }
   if (typeof msg !== "object" || msg === null || Array.isArray(msg)) return null;
-  const m = msg as { t?: unknown; token?: unknown; sandbox?: unknown };
+  const m = msg as { t?: unknown; token?: unknown; sandbox?: unknown; state?: unknown };
   if (m.t === "_remind") return { t: "_remind" };
   if (m.t === "_turn") return { t: "_turn" };
-  if (m.t !== "_push") return null;
-  if (m.token === "" || m.token === null) return { t: "_push", address: null };
+  if (m.t === "_state") {
+    if (!validState(m.state)) return null;
+    const { cells, lands, last, sent, turn, winner } = m.state;
+    return { t: "_state", state: { cells, lands, last, sent, turn, winner } };
+  }
+  if (m.t !== "_push" && m.t !== "_live") return null;
+  if (m.token === "" || m.token === null) return { t: m.t, address: null };
   const token = typeof m.token === "string" ? m.token.toLowerCase() : m.token;
   if (!validToken(token)) return null;
-  return { t: "_push", address: { token, sandbox: m.sandbox === true } };
+  return { t: m.t, address: { token, sandbox: m.sandbox === true } };
 }
 
 // The Apple push key from the Worker's secrets, or null while it isn't there.
@@ -107,6 +150,15 @@ export function remindPayload(fromName: string, code: string, kind: PingKind = "
     },
     xoria: { remind: code },
   };
+}
+
+// A Live Activity update: the game as the friend sees it, or the end of the
+// activity once the game has a winner (it stays a while, then leaves).
+export function livePayload(state: LiveState, nowS: number): object {
+  const t = Math.floor(nowS);
+  const aps: Record<string, unknown> = { timestamp: t, event: state.winner ? "end" : "update", "content-state": state };
+  if (state.winner) aps["dismissal-date"] = t + LIVE_END_SHOW_S;
+  return { aps };
 }
 
 // The silent push that asks the phone to take the reminder for code away.
@@ -158,7 +210,9 @@ export async function signToken(cfg: ApnsConfig, nowS: number, subtle: SubtleCry
 export interface Push {
   address: PushAddress;
   payload: object;
-  kind: "alert" | "background";
+  kind: "alert" | "background" | "liveactivity";
+  // APNs topic, when not the app's own (Live Activities have their own).
+  topic?: string;
   // Unix seconds: Apple stops trying after this.
   expires: number;
   collapse?: string;
@@ -178,10 +232,10 @@ export async function sendPush(cfg: ApnsConfig, push: Push, token: string, fetch
   const headers: Record<string, string> = {
     authorization: `bearer ${token}`,
     "apns-push-type": push.kind,
-    "apns-topic": cfg.topic,
+    "apns-topic": push.topic ?? cfg.topic,
     "apns-expiration": String(Math.floor(push.expires)),
     // Background pushes must go at priority 5.
-    "apns-priority": push.kind === "alert" ? "10" : "5",
+    "apns-priority": push.kind === "background" ? "5" : "10",
   };
   if (push.collapse) headers["apns-collapse-id"] = push.collapse;
   try {
