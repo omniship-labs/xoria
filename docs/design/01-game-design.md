@@ -27,13 +27,15 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 **Winning the game.** Three won small boards in a row on the big board wins.
 
-**Draw.** If every small board is closed and nobody has three in a row, the game is a draw.
+**Draw.** If every small board is closed and nobody has three in a row, the game is a draw. With early draw on (the default), the game ends as soon as neither player can still make three lands in a row, instead of being played out.
 
 **Rule toggles for later, off by default:**
 
 - Most boards wins: on a draw, the player with more won small boards wins.
 - Open won boards: a won small board stays playable until it is full.
 - Swap rule: after X's first move, O may choose to switch sides, since moving first is a known advantage.
+
+**Early draw, on by default:** a land is still live for a player while they own it, or while nobody has won it and some line in it has no opponent mark. Once neither player has three live lands in a row, the game is a draw and ends there. With most boards wins on, it ends only once the land count can no longer change who is ahead (or that it is level), and whoever is ahead wins. The result is always the one playing on would have given. It can be turned off with the other rules, in New game and Settings.
 
 ## 2. Game modes
 

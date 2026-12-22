@@ -24,8 +24,9 @@ var winning_lands: int = 0
 ## Every move played so far, in order.
 var moves: PackedInt32Array
 
-## Rule toggles (Game design, section 1; issue #9), all off by default and
-## fixed for the whole game.
+## Rule toggles (Game design, section 1; issue #9), fixed for the whole game.
+## All off here, so a record from before a toggle existed replays as it was
+## played; the player's defaults are in XoriaSettings.
 ## Most boards wins: on a draw, the player with more won lands wins.
 var most_boards_wins := false
 ## Open won boards: a won land stays playable until it is full. Its owner
@@ -33,6 +34,9 @@ var most_boards_wins := false
 var open_won_boards := false
 ## Swap rule: after cross's first move, ring may choose to switch sides.
 var swap_rule := false
+## Early draw: the game ends as soon as neither player can still make three
+## lands in a row (with most boards wins, once the land count is settled too).
+var early_draw := false
 ## The players switched sides after the first move. The marks on the board
 ## stay as they are; only who plays which mark changes (the session's seats).
 var swapped := false
@@ -51,6 +55,7 @@ static func new_game(toggles: Dictionary = {}) -> XoriaBoard:
 	b.most_boards_wins = bool(toggles.get("most_boards_wins", false))
 	b.open_won_boards = bool(toggles.get("open_won_boards", false))
 	b.swap_rule = bool(toggles.get("swap_rule", false))
+	b.early_draw = bool(toggles.get("early_draw", false))
 	return b
 
 
@@ -67,6 +72,7 @@ func duplicate_board() -> XoriaBoard:
 	b.most_boards_wins = most_boards_wins
 	b.open_won_boards = open_won_boards
 	b.swap_rule = swap_rule
+	b.early_draw = early_draw
 	b.swapped = swapped
 	return b
 
@@ -145,6 +151,24 @@ func lands_won_by(player: int) -> int:
 	return bits
 
 
+## The pattern of lands a player owns or can still win: a land nobody has won
+## yet counts while some line in it has no opponent mark.
+func live_lands(player: int) -> int:
+	var bits := 0
+	for land in 9:
+		var theirs: int = ring_bits[land] if player == R.CROSS else cross_bits[land]
+		if land_owner[land] == player \
+				or (land_owner[land] == R.NONE and R.can_still_line(theirs)):
+			bits |= 1 << land
+	return bits
+
+
+## Whether the game ended by early draw, with lands still open to play in and
+## no three lands in a row.
+func ended_early() -> bool:
+	return is_over() and winning_lands == 0 and not _all_lands_closed()
+
+
 ## The line of three fields that won a land, as a 9-bit pattern, or 0.
 func winning_line_in(land: int) -> int:
 	var owner := land_owner[land]
@@ -206,6 +230,9 @@ func _apply(move: int) -> void:
 		winning_lands = R.line_in(won)
 	elif _all_lands_closed():
 		winner = _draw_winner()
+	elif early_draw:
+		winner = R.settled_winner(lands_won_by(R.CROSS), lands_won_by(R.RING),
+			live_lands(R.CROSS), live_lands(R.RING), most_boards_wins)
 
 	# The field played picks the land the opponent is sent to. A closed land
 	# frees them to play in any open land.

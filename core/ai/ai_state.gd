@@ -23,10 +23,14 @@ var closed_lands: int = 0
 ## Lands nobody may play in any more: the closed lands, or with open won
 ## boards, the full ones.
 var shut_lands: int = 0
+## Lands each player owns or can still win (XoriaBoard.live_lands).
+var cross_live: int = R.FULL
+var ring_live: int = R.FULL
 ## Rule toggles (XoriaBoard): a won land stays playable until it is full, and
-## a draw goes to whoever won more lands.
+## a draw goes to whoever won more lands, and the game ends once it is settled.
 var open_won_boards := false
 var most_boards_wins := false
+var early_draw := false
 var sent_to: int = R.ANY_LAND
 var to_move: int = R.CROSS
 var winner: int = R.NONE
@@ -92,6 +96,9 @@ static func from_board(board: XoriaBoard) -> XoriaAIState:
 			s.shut_lands |= 1 << land
 	s.open_won_boards = board.open_won_boards
 	s.most_boards_wins = board.most_boards_wins
+	s.early_draw = board.early_draw
+	s.cross_live = board.live_lands(R.CROSS)
+	s.ring_live = board.live_lands(R.RING)
 	s.sent_to = board.sent_to
 	s.to_move = board.to_move
 	s.winner = board.winner
@@ -109,6 +116,9 @@ func copy() -> XoriaAIState:
 	s.shut_lands = shut_lands
 	s.open_won_boards = open_won_boards
 	s.most_boards_wins = most_boards_wins
+	s.early_draw = early_draw
+	s.cross_live = cross_live
+	s.ring_live = ring_live
 	s.sent_to = sent_to
 	s.to_move = to_move
 	s.winner = winner
@@ -171,6 +181,7 @@ func make(move: int) -> void:
 	_undo.append(move)
 	_undo.append(sent_to)
 	_undo.append(winner)
+	_undo.append(cross_live | (ring_live << 9))
 	_undo.append(shut_lands)
 	_undo.append(land_owner[land])
 	var player := to_move
@@ -189,15 +200,24 @@ func make(move: int) -> void:
 			closed_lands |= 1 << land
 			if player == R.CROSS:
 				cross_lands |= 1 << land
+				ring_live &= ~(1 << land)
 				if R.has_line(cross_lands):
 					winner = R.CROSS
 			else:
 				ring_lands |= 1 << land
+				cross_live &= ~(1 << land)
 				if R.has_line(ring_lands):
 					winner = R.RING
 		elif full:
 			land_owner[land] = R.TIED
 			closed_lands |= 1 << land
+			cross_live &= ~(1 << land)
+			ring_live &= ~(1 << land)
+		elif not R.can_still_line(mine):
+			if player == R.CROSS:
+				ring_live &= ~(1 << land)
+			else:
+				cross_live &= ~(1 << land)
 	if open_won_boards:
 		if full:
 			shut_lands |= 1 << land
@@ -205,6 +225,8 @@ func make(move: int) -> void:
 		shut_lands = closed_lands
 	if winner == R.NONE and shut_lands == R.FULL:
 		winner = _draw_winner()
+	if early_draw and winner == R.NONE:
+		winner = R.settled_winner(cross_lands, ring_lands, cross_live, ring_live, most_boards_wins)
 	if winner != R.NONE or shut_lands & bit:
 		sent_to = R.ANY_LAND
 	else:
@@ -218,10 +240,11 @@ func unmake() -> void:
 	var n := _undo.size()
 	var prev_owner := _undo[n - 1]
 	var prev_shut := _undo[n - 2]
-	var prev_winner := _undo[n - 3]
-	var prev_sent := _undo[n - 4]
-	var move := _undo[n - 5]
-	_undo.resize(n - 5)
+	var prev_live := _undo[n - 3]
+	var prev_winner := _undo[n - 4]
+	var prev_sent := _undo[n - 5]
+	var move := _undo[n - 6]
+	_undo.resize(n - 6)
 	var land := move / 9
 	var bit := 1 << (move % 9)
 	var player := R.other(to_move)
@@ -236,6 +259,8 @@ func unmake() -> void:
 		cross_lands &= lbit
 		ring_lands &= lbit
 	shut_lands = prev_shut
+	cross_live = prev_live & R.FULL
+	ring_live = prev_live >> 9
 	winner = prev_winner
 	sent_to = prev_sent
 	to_move = player

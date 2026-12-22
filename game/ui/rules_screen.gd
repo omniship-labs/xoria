@@ -11,7 +11,7 @@ const STEPS := [
 	"The field you play picks the land the other player must play in next.",
 	"A won land shows your mark big. A full land with no line counts for nobody.",
 	"Sent to a land that is won or full? Play in any open land. They all light up.",
-	"Win three lands in a row to win the game. If every land closes first, it's a draw.",
+	"Win three lands in a row to win the game. If nobody can, it's a draw.",
 ]
 
 var step := 0

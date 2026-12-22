@@ -13,12 +13,14 @@ const VERSION := 1
 ## What undo() returns when it takes back a swap of sides (swap rule).
 const SWAP := -2
 
-## Rule toggles, all off by default (Game design, section 1). The boards play
-## them (issue #9); set them with new_game(), before the first move.
+## Rule toggles (Game design, section 1). The boards play them (issue #9); set
+## them with new_game(), before the first move. One a saved record doesn't name
+## is off, so older games replay as they were played.
 var toggles := {
 	"most_boards_wins": false,
 	"open_won_boards": false,
 	"swap_rule": false,
+	"early_draw": false,
 }
 
 var _boards: Array[XoriaBoard] = [XoriaBoard.new_game()]
@@ -33,6 +35,13 @@ static func new_game(p_toggles: Dictionary = {}) -> XoriaRecord:
 	rec._boards.clear()
 	rec._boards.append(XoriaBoard.new_game(rec.toggles))
 	return rec
+
+
+## The same moves with early draw off, for a friend whose game doesn't know it.
+func without_early_draw() -> XoriaRecord:
+	var data := to_dict()
+	data["toggles"]["early_draw"] = false
+	return from_dict(data)
 
 
 ## The current position.

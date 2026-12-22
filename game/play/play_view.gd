@@ -157,7 +157,7 @@ func _on_land_closed(land: int, owner: int, line: int, b: XoriaBoard) -> void:
 
 ## The game ended (issue #19). A win: the last land's win plays, the camera
 ## rises to the whole world and the winning three lands are joined by light.
-## A draw: the last land fades to grey. Then Game over shows.
+## A draw: the last land fades to grey, or its win plays. Then Game over shows.
 func _on_game_ended(winner: int, winning_lands: int, b: XoriaBoard) -> void:
 	set_locked(true)
 	_pending_turn = null
@@ -168,6 +168,9 @@ func _on_game_ended(winner: int, winning_lands: int, b: XoriaBoard) -> void:
 	if winner == R.TIED:
 		if b.land_owner[land] == R.TIED:
 			land_results.play_tie(land)
+		elif b.land_owner[land] != R.NONE:
+			# Winning a land can settle the game as a draw: let that win play out.
+			seconds = XoriaLandResults.WIN_SECONDS
 	else:
 		if b.land_owner[land] == winner:
 			land_results.play_win(land, winner, b.winning_line_in(land))
