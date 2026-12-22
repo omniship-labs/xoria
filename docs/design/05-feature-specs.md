@@ -5,7 +5,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 1. Rules core
 
 - **Player gets:** ultimate tic-tac-toe that always plays by the rules in section 1 of the Game design tab.
-- **Rules:** sending, winning and tying lands, being sent to a closed land, winning and drawing the game, and the three rule toggles, all off by default.
+- **Rules:** sending, winning and tying lands, being sent to a closed land, winning and drawing the game, and the rule toggles: three off by default, and early draw on.
 - **Edge cases:** the very first move; a move that wins a land and sends to a closed land in the same turn; the last open field on the board; a game won while lands are still open.
 - **Depends on:** nothing.
 - **Done when:** every edge case has a test and the headless test run passes in CI.

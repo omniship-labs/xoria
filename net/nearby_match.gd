@@ -111,7 +111,7 @@ func _setup(p_transport: XoriaTransport, p_friend_id: String, p_game_id: String)
 func accept() -> void:
 	if state != State.INVITED:
 		return
-	transport.send(friend_id, M.accept(game_id))
+	transport.send(friend_id, M.accept(game_id, record.toggles["early_draw"]))
 	var base := record.move_count() - _resend.size()
 	for i in _resend.size():
 		transport.send(friend_id, M.move(game_id, base + i, _resend[i]))
@@ -166,6 +166,8 @@ func _on_message(peer_id: String, msg: Dictionary) -> void:
 	match msg["t"]:
 		M.ACCEPT:
 			if is_host and state == State.INVITING:
+				if record.toggles["early_draw"] and msg.get("early_draw") != true:
+					record = record.without_early_draw()
 				_start()
 		M.DECLINE:
 			if state == State.INVITING:

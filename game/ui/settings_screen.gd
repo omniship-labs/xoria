@@ -305,8 +305,8 @@ func card(column: VBoxContainer, heading: String) -> VBoxContainer:
 
 
 ## A row under a faint line: a name, a line saying what it does, and a switch.
-func switch_row(rows: VBoxContainer, title_text: String, sub: String) -> XoriaSwitch:
-	var row := _row(rows)
+func switch_row(rows: VBoxContainer, title_text: String, sub: String, room: int = 12) -> XoriaSwitch:
+	var row := _row(rows, room)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 3)
@@ -319,15 +319,15 @@ func switch_row(rows: VBoxContainer, title_text: String, sub: String) -> XoriaSw
 	return sw
 
 
-func _row(rows: VBoxContainer) -> HBoxContainer:
+func _row(rows: VBoxContainer, room: int = 12) -> HBoxContainer:
 	var line := ColorRect.new()
 	line.color = XoriaPalette.DIVIDER
 	line.custom_minimum_size = Vector2(0, 1)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rows.add_child(line)
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_top", 12)
-	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_theme_constant_override("margin_top", room)
+	pad.add_theme_constant_override("margin_bottom", room)
 	rows.add_child(pad)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
@@ -427,8 +427,7 @@ func _build_access() -> void:
 	high_contrast_switch.toggled.connect(func(on: bool) -> void: _change("high_contrast", on))
 
 
-## The rule toggles for new games (between two people; against the computer
-## they stay off for now).
+## The rule toggles for new games, between two people and against the computer.
 func _build_rules() -> void:
 	var rows := card(_right, "Rules for new games")
 	# How to play shows on its own once, before the first game; here it can be
@@ -452,7 +451,8 @@ func _build_rules() -> void:
 	row.add_child(how_to_play_button)
 	for r in XoriaNewGameScreen.RULES:
 		var key: String = r[2]
-		var sw := switch_row(rows, r[0], r[1])
+		# A little closer together, so all four fit a small phone unscrolled.
+		var sw := switch_row(rows, r[0], r[1], 10)
 		sw.toggled.connect(func(on: bool) -> void: _change(key, on))
 		rule_switches[key] = sw
 

@@ -12,6 +12,10 @@ const TOGGLE_SETS := [
 	{"open_won_boards": true},
 	{"most_boards_wins": true},
 	{"open_won_boards": true, "most_boards_wins": true},
+	{"early_draw": true},
+	{"early_draw": true, "open_won_boards": true},
+	{"early_draw": true, "most_boards_wins": true},
+	{"early_draw": true, "open_won_boards": true, "most_boards_wins": true},
 ]
 
 
@@ -25,6 +29,8 @@ func same(s: XoriaAIState, b: XoriaBoard) -> bool:
 		and s.to_move == b.to_move and s.winner == b.winner \
 		and s.cross_lands == b.lands_won_by(R.CROSS) \
 		and s.ring_lands == b.lands_won_by(R.RING) \
+		and s.cross_live == b.live_lands(R.CROSS) \
+		and s.ring_live == b.live_lands(R.RING) \
 		and s.shut_lands == shut
 
 

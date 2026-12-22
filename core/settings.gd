@@ -30,11 +30,13 @@ var vibration := true
 ## Draw at most 30 frames a second instead of the screen's full rate, to save
 ## battery on phones and tablets.
 var battery_saver := false
-## The rule toggles for new games (Game design, section 1), all off for a
-## classic game. Named as in XoriaRecord.toggles.
+## The rule toggles for new games (Game design, section 1). Named as in
+## XoriaRecord.toggles. The first three change the classic game and start off;
+## early draw only saves playing out a game nobody can win, and starts on.
 var most_boards_wins := false
 var open_won_boards := false
 var swap_rule := false
+var early_draw := true
 ## What friends nearby see (UX spec, First open). Empty until the player picks
 ## one, which is how the game knows to ask.
 var player_name := ""
@@ -58,9 +60,9 @@ const TEXT_SCALES := [1.0, 1.15, 1.3]
 var path := DEFAULT_PATH
 
 const KEYS := ["theme", "camera_flight", "reduced_motion", "sound", "music", "vibration", "battery_saver",
-	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id", "rules_seen",
+	"most_boards_wins", "open_won_boards", "swap_rule", "early_draw", "player_name", "player_id", "rules_seen",
 	"text_size", "high_contrast"]
-const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule"]
+const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule", "early_draw"]
 
 
 ## How much bigger the interface draws for the chosen text size.

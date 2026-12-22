@@ -113,7 +113,7 @@ The protocol:
 
 - **Presence:** while A friend nearby is open (and while a nearby game is open), each app advertises its player's name and a stable random player id on every link it can use. No device names are read.
 - **Transport:** advertise, discover, connect to a peer or a code, send, receive and peer-left, with one adapter per link above.
-- **Messages:** hello (game version, player id and name), invite (new game or a game id to resume, rule toggles, seats), accept, decline, move, ack, resign, rematch and ping. The device that sent the invite hosts that game and checks every move against core, so a bad message can't break a game; on resume the same device hosts again.
+- **Messages:** hello (game version, player id and name), invite (new game or a game id to resume, rule toggles, seats), accept (which says whether that app knows early draw; the host plays without it otherwise), decline, move, ack, resign, rematch and ping. The device that sent the invite hosts that game and checks every move against core, so a bad message can't break a game; on resume the same device hosts again.
 - **Games:** each nearby game has a game id and is saved on both devices with its game record and the friend's player id, so several can be in progress at once.
 - **Versions:** if the two devices run different rule versions, the older one is asked to update.
 - **Codes:** behind "Can't find them?", a 4-character code of letters and digits, such as K7RM, that stands for the device's local address, and a QR code holding a link to the game served by the app, with the code in it.

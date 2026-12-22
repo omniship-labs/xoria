@@ -303,6 +303,8 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 	if winner == R.TIED:
 		_rest_part = "A draw"
 		detail_label.text = "Every land is full, no three in a row"
+		if board != null and board.ended_early():
+			detail_label.text = "Nobody can make three lands in a row"
 		if lands_won.size() == 2 and (lands_won[0] > 0 or lands_won[1] > 0):
 			detail_label.text += "\nLands won: %d to %d" % [lands_won[0], lands_won[1]]
 	else:
@@ -315,6 +317,9 @@ func show_result(winner: int, seat: int, lands_won: Array[int], board: XoriaBoar
 		if board != null:
 			where = LINES.get(board.winning_lands, "")
 		detail_label.text = "Three lands in a row%s" % (", " + where if where != "" else "")
+		if board != null and board.is_over() and board.winning_lands == 0:
+			# Most boards wins: ahead on lands, with no line of them.
+			detail_label.text = "Most lands won: %d to %d" % [lands_won[seat], lands_won[1 - seat]]
 	var first: String = seat_names[next_seat]
 	note_label.text = "%s %s next time" % [first, "start" if first == "You" else "starts"]
 	_fit_head()
