@@ -16,14 +16,30 @@ const G = preload("res://game/world/board_geometry.gd")
 ## Cross a bright sky blue, ring an amber-orange (mockups on MJ's canvas).
 const CROSS_COLOUR := Color("55c8ff")
 const RING_COLOUR := Color("ffa04d")
-## The halo round every mark: one light for both players, so shape alone still
-## tells cross from ring.
-const GLOW_COLOUR := Color("ffe6b0")
+## The halo round every mark is the light of its land (docs/design/09-land-sheets.md),
+## the same for both players, so shape alone still tells cross from ring.
+## Index = land.
+const GLOW_COLOURS: Array[Color] = [
+	Color(1.0, 0.7, 0.22), # pine wood: gold shafts through the trees
+	Color(1.0, 0.56, 0.3), # snowy ridge: warm ice lanterns
+	Color(1.0, 0.95, 0.72), # cliff falls: clear sun through the spray
+	Color(1.0, 0.55, 0.2), # rust wastes: embers and dusty sun
+	Color(1.0, 0.76, 0.3), # village green: the warmest gold
+	Color(0.4, 1.0, 0.86), # pirate cove: glitter on the lagoon
+	Color(1.0, 0.55, 0.75), # blossom hills: light through petals
+	Color(0.7, 1.0, 0.42), # jungle falls: green light under the canopy
+	Color(1.0, 0.5, 0.82), # standing stones: the runes' pink
+]
+## Lands whose fields are nearly white: blossom hills and standing stones.
+const PALE_LANDS: Array[int] = [6, 8]
+## A grey mark that belongs to no land.
+const PLAIN_GLOW := Color("ffe6b0")
 ## How strong the halo is: softer on a great mark, whose halo covers most of
 ## its land.
 const GLOW_STRENGTH := 0.4
 const GREAT_GLOW_STRENGTH := 0.22
 const GLOW_SHADER := preload("res://game/marks/mark_glow.gdshader")
+const PALE_GLOW_SHADER := preload("res://game/marks/mark_glow_pale.gdshader")
 ## Half the side of the quad the halo is drawn on, in metres.
 const GLOW_HALF := 2.0
 ## How high the halo lies over a field's top, clear of grass and pebbles.
@@ -76,13 +92,17 @@ static func ghost_material(player: int) -> StandardMaterial3D:
 	return _ghost_mats[player]
 
 
-## The halo's material, shared by every mark of a player and size.
-static func glow_material(player: int, great: bool = false) -> ShaderMaterial:
-	var key := [player, great]
+static func glow_colour(land: int) -> Color:
+	return GLOW_COLOURS[land] if land >= 0 and land < GLOW_COLOURS.size() else PLAIN_GLOW
+
+
+## The halo's material, shared by every mark of a player and size on a land.
+static func glow_material(player: int, land: int, great: bool = false) -> ShaderMaterial:
+	var key := [player, land, great]
 	if not _glow_mats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = GLOW_SHADER
-		m.set_shader_parameter("glow_colour", GLOW_COLOUR)
+		m.shader = PALE_GLOW_SHADER if land in PALE_LANDS else GLOW_SHADER
+		m.set_shader_parameter("glow_colour", glow_colour(land))
 		m.set_shader_parameter("is_cross", player == R.CROSS)
 		m.set_shader_parameter("half_side", GLOW_HALF)
 		m.set_shader_parameter("strength", GREAT_GLOW_STRENGTH if great else GLOW_STRENGTH)
@@ -91,7 +111,7 @@ static func glow_material(player: int, great: bool = false) -> ShaderMaterial:
 
 
 ## The soft halo of light on the ground round a mark, following its shape.
-static func build_glow(player: int) -> MeshInstance3D:
+static func build_glow(player: int, land: int) -> MeshInstance3D:
 	if _glow_quad == null:
 		_glow_quad = PlaneMesh.new()
 		_glow_quad.size = Vector2.ONE * GLOW_HALF * 2.0
@@ -100,7 +120,7 @@ static func build_glow(player: int) -> MeshInstance3D:
 	glow.mesh = _glow_quad
 	glow.position.y = GLOW_HEIGHT
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glow.material_override = glow_material(player)
+	glow.material_override = glow_material(player, land)
 	return glow
 
 
@@ -110,7 +130,7 @@ static func build_glow(player: int) -> MeshInstance3D:
 static func build(player: int, ghost: bool = false, land: int = -1, look: int = 0) -> Node3D:
 	var art := XoriaLandArt.mark(land, player == R.CROSS, look)
 	if art:
-		return _dress(art, player, ghost)
+		return _dress(art, player, ghost, land)
 	var root := Node3D.new()
 	root.name = "Cross" if player == R.CROSS else "Ring"
 	var mat: Material = ghost_material(player) if ghost else piece_material()
@@ -177,13 +197,13 @@ static func build(player: int, ghost: bool = false, land: int = -1, look: int = 
 			seam.position.y = 0.2
 			seam.material_override = seam_material(player)
 			root.add_child(seam)
-		root.add_child(build_glow(player))
+		root.add_child(build_glow(player, land))
 	return root
 
 
 ## A land's own mark under the names the rest of the game expects. A ghost is
 ## the same shape, see-through in the player's colour and without the seam.
-static func _dress(art: Node3D, player: int, ghost: bool) -> Node3D:
+static func _dress(art: Node3D, player: int, ghost: bool, land: int) -> Node3D:
 	art.name = "Cross" if player == R.CROSS else "Ring"
 	if ghost:
 		var seam := art.get_node_or_null("seam")
@@ -195,7 +215,7 @@ static func _dress(art: Node3D, player: int, ghost: bool) -> Node3D:
 		if art is MeshInstance3D:
 			(art as MeshInstance3D).material_override = ghost_material(player)
 	else:
-		art.add_child(build_glow(player))
+		art.add_child(build_glow(player, land))
 	return art
 
 

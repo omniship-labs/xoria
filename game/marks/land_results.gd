@@ -145,7 +145,7 @@ func _place_great(land: int, owner: int) -> Node3D:
 	great.transform = great_pose(land, owner).scaled_local(Vector3.ONE * GREAT_SCALE)
 	var glow := great.get_node_or_null("glow") as MeshInstance3D
 	if glow:
-		glow.material_override = XoriaMarks.glow_material(owner, true)
+		glow.material_override = XoriaMarks.glow_material(owner, land, true)
 	add_child(great)
 	_great[land] = great
 	return great
