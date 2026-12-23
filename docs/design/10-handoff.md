@@ -146,6 +146,8 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 22 Dec | Every mark on the board, small and great, has a subtle glow on the ground round it, in the light of its own land: gold in the pine wood, ember orange in the rust wastes, turquoise in the cove, rune pink at the standing stones and so on (`GLOW_COLOURS` in `game/marks/marks.gd`). It is the same for both players, so marks keep their natural colour and shape alone still tells cross from ring (revises the no-glow part of the 13 Dec decision) (MJ) |
 | 22 Dec | The play view is clear and in full colour again: no scenic haze or drifting mist at any play angle (only on flights, in Explore and at the title), a lighter colour grade on every build, and the pine wood's leaves back to teal and olive greens from near-black |
 | 23 Dec | The line under XORIA on the title screen is set in Inter Bold, the same as the wordmark on the website and in the README. Almendra stays for XORIA itself and for titles |
+| 23 Dec | New players learn by playing. The first game starts by itself before the name is asked: a short lesson on one land, then the whole world against Wisp. How to play no longer shows by itself (replaces the 16 Dec decision) |
+| 23 Dec | Characters may speak. Wisp tells a little of the backstory and teaches the rules in a few short lines around the first game, and one line of help each turn shows in a player's first three games. This replaces the rule that nothing is explained in words during play |
 
 ## Open questions
 

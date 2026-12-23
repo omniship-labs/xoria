@@ -19,9 +19,10 @@
  * screen the next shot expects (Escape goes back from Settings, Achievements
  * and Explore).
  *
- * A fresh browser opens on First open (the player's name); Enter presses its
+ * A fresh browser opens on the first game, with Wisp talking over the title
+ * view; Escape skips it to First open (the player's name), where Enter presses
  * Play, which has focus, and goes on to the title. Routes after the first
- * start with that Enter.
+ * start with that Escape and Enter.
  */
 // How long to wait after a tap or key before the next step. Screens fade in
 // and choices slide over a fifth of a second, and CI draws a frame only every
@@ -33,17 +34,22 @@ const TROPHY = { desktop: [0.604, 0.89], phone: [0.74, 0.905] };
 const GEAR = { desktop: [0.654, 0.89], phone: [0.867, 0.905] };
 const NEARBY = { desktop: [0.694, 0.362], phone: [0.488, 0.379] };
 
-// From First open to the title at the start of a route. The wait stands in
+// From the first game to the title at the start of a route. The wait stands in
 // for the minute or so the title shot used to take before the next click,
 // while the title settles in CI's software renderer.
-const TO_TITLE = [{ key: 'Enter' }, { wait: 15000 }];
+const TO_TITLE = [{ key: 'Escape' }, { wait: SETTLE }, { key: 'Enter' }, { wait: 15000 }];
 
 export const ROUTES = [
   [
     {
+      name: 'first-game',
+      about: 'The first game: Wisp says hello over the title view',
+      steps: [{ wait: SETTLE }],
+    },
+    {
       name: 'first-open',
-      about: 'First open: what should friends call you?',
-      steps: [{ wait: 3000 }],
+      about: 'First open, after skipping the first game: what should friends call you?',
+      steps: [{ key: 'Escape' }, { wait: SETTLE }],
     },
     {
       name: 'title',

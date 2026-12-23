@@ -86,7 +86,7 @@ test('the visual tests run one capture job per route', async () => {
   const names = SHOTS.map((s) => s.name);
   assert.equal(new Set(names).size, names.length, 'shot names are unique');
   for (const route of ROUTES.slice(1)) {
-    assert.deepEqual(route[0].steps[0], { key: 'Enter' }, 'later routes start by leaving First open');
+    assert.deepEqual(route[0].steps[0], { key: 'Escape' }, 'later routes start by skipping the first game');
   }
 });
 
