@@ -1,6 +1,6 @@
 # Security policy
 
-Xoria has no accounts or servers, but nearby play opens local network connections, so security reports matter.
+Xoria has no accounts, but playing a friend connects devices: over the local network or Bluetooth when they are close by, and through a small relay server (`server/relay`, at xoria-relay.omniship.dev) when they are not. Reports about the game, the relay, invite links and the website are all welcome.
 
 ## Reporting a problem
 

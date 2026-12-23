@@ -55,7 +55,7 @@ func test_two_people_count_from_player_1s_side() -> void:
 	assert_eq([t.wins, t.losses, t.ties], [2, 1, 1])
 	var go: XoriaGameOverScreen = main.screens.game_over
 	assert_eq(main.screens.current, go)
-	assert_eq(go.tally_label.text, "Player 1 2 – 1 Player 2")
+	assert_eq(go.tally_label.get_parsed_text(), "Player 1 2 – 1 Player 2")
 	assert_eq(go.tally_note.text, "1 draw")
 
 
@@ -64,11 +64,11 @@ func test_against_the_computer_counts_per_level_with_a_run() -> void:
 	play_to(R.CROSS)
 	play_to(R.CROSS)
 	var go: XoriaGameOverScreen = main.screens.game_over
-	assert_eq(go.tally_label.text, "You 2 – 0 Mist")
+	assert_eq(go.tally_label.get_parsed_text(), "You 2 – 0 Mist")
 	assert_eq(go.tally_note.text, "0 draws · 2 wins in a row")
 	main.session.set_computer(XoriaComputerLevels.Level.EXPERT)
 	play_to(R.RING)
-	assert_eq(go.tally_label.text, "You 0 – 1 Thunderhead", "Thunderhead keeps its own tally")
+	assert_eq(go.tally_label.get_parsed_text(), "You 0 – 1 Thunderhead", "Thunderhead keeps its own tally")
 	assert_eq(main.scoreboard.tally("computer:casual").wins, 2)
 
 

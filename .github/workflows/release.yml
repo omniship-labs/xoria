@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   prepare:
+    name: Check the version tag
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -67,6 +68,7 @@ jobs:
           fi
 
   build:
+    name: Build and test
     needs: prepare
     uses: ./.github/workflows/build-xoria.yml
     with:
@@ -86,6 +88,7 @@ jobs:
     secrets: inherit
 
   notarize:
+    name: Mac download
     needs: [prepare, build]
     # Signs the Mac zip for the Releases page with Developer ID and has Apple
     # notarize it (mac-notarize.yml). Without its secrets it does nothing and
@@ -99,6 +102,7 @@ jobs:
     secrets: inherit
 
   testflight:
+    name: TestFlight
     needs: [prepare, build]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
@@ -112,6 +116,7 @@ jobs:
     secrets: inherit
 
   google-play:
+    name: Google Play
     needs: [prepare, build]
     # Like testflight: once the bundle is built and every test passed. It
     # uploads only a bundle signed with the release key.
@@ -125,6 +130,7 @@ jobs:
     secrets: inherit
 
   publish:
+    name: Draft the GitHub release
     needs: [prepare, build, notarize]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and

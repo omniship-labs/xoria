@@ -357,7 +357,10 @@ func test_new_game_offers_the_computer() -> void:
 	assert_eq(ng.level, L.MIRROW)
 	ng.level_cards[2].button_pressed = true
 	assert_string_contains(ng._seat_buttons[0].text, "You")
-	assert_string_contains(ng._seat_buttons[1].text, "The computer")
+	assert_string_contains(ng._seat_buttons[1].text,
+		XoriaComputerLevels.character_name(ng.level), "the chosen character by name")
+	ng.set_level(L.EXPERT)
+	assert_string_contains(ng._seat_buttons[1].text, "Thunderhead", "and it follows the choice")
 	ng.level_cards[0].button_pressed = true
 	assert_eq(ng.level, L.BEGINNER)
 	ng.set_vs_computer(false)
@@ -370,7 +373,10 @@ func test_a_game_against_the_computer() -> void:
 	assert_true(main.session.is_vs_computer())
 	assert_eq(main.session.computer_level, L.CASUAL)
 	assert_eq(hud.turn_text(), "You")
-	assert_eq(hud.chips[1].name_label.text, "The computer")
+	assert_eq(hud.chips[1].name_label.text, "Mist", "the character's name")
+	assert_eq(hud.chips[1].name_label.get_theme_color("font_color"), XoriaPalette.COMPUTER,
+		"in the computers' colour")
+	assert_eq(hud.chips[0].name_label.get_theme_color("font_color"), XoriaPalette.CREAM)
 	main.computer.min_think_ms = 60000 # hold its move while we look
 	main.session.play(R.move_of(4, 4))
 	main.play_view.release_hold()
@@ -425,7 +431,7 @@ func test_a_whole_game_to_game_over() -> void:
 			var legal: PackedInt32Array = main.session.board().legal_moves()
 			main.session.play(legal[rng.randi() % legal.size()])
 	assert_true(main.session.board().is_over())
-	assert_true(main.screens.hud.turn_text() in ["You win", "The computer wins", "Draw"])
+	assert_true(main.screens.hud.turn_text() in ["You win", "Wisp wins", "Draw"])
 
 
 func test_leaving_drops_the_search() -> void:

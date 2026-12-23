@@ -5,14 +5,14 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 1. Rules core
 
 - **Player gets:** ultimate tic-tac-toe that always plays by the rules in section 1 of the Game design tab.
-- **Rules:** sending, winning and tying lands, being sent to a closed land, winning and drawing the game, and the three rule toggles, all off by default.
+- **Rules:** sending, winning and tying lands, being sent to a closed land, winning and drawing the game, and the rule toggles: three off by default, and early draw on.
 - **Edge cases:** the very first move; a move that wins a land and sends to a closed land in the same turn; the last open field on the board; a game won while lands are still open.
 - **Depends on:** nothing.
 - **Done when:** every edge case has a test and the headless test run passes in CI.
 
 ## 2. Play view and choosing a field
 
-- **Player gets:** the land to play in seen from just off straight above, glowing in their colour, with fields easy to tap on a phone.
+- **Player gets:** the land to play in seen at a slant, glowing in their colour, with fields easy to tap on a phone.
 - **Rules:** a hover (or the keyboard cursor) shows a see-through mark and lights the land it would send the other player to; a click, tap or Enter places it at once, with no confirm step. The view holds on the new mark for 2 seconds before the next turn. When the player may play anywhere, every open land glows.
 - **States:** your turn, their turn, the computer thinking, play anywhere, input locked during animations.
 - **Edge cases:** tapping a closed or full field does nothing and gives a soft shake; hovering a different field moves the preview there.
@@ -21,8 +21,8 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 3. Drone flight between turns
 
-- **Player gets:** a flight to the next land at villager eye height, about 3 seconds between neighbours and 4 corner to corner, that shows where the game is going and what the lands look like from the ground.
-- **Rules:** it dips down while turning to face the next land, flies level at about 2 to 3 m over the low border, then rises over the next land and turns back to the play view, north up. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
+- **Player gets:** a bird's flight to the next land, low over the ground, about 3 to 5 seconds between neighbours and up to 6 corner to corner, that shows where the game is going and what the lands look like from the ground.
+- **Rules:** it swoops down while it turns to face the next land and lifts its gaze to the horizon, follows the land closely (about 1 m over the roofs, trees and hills in its way, sinking back after them), then climbs over the next land and turns back into the play view, north up. It always faces the way it flies. It swerves round a tall rock when that keeps the view clear. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
 - **Camera touch:** the drone touches the world on the way, as section 3 of the Game design tab describes; the Technical design tab's Camera section has the build.
 - **Edge cases:** the first move of the game, or a send to any land (the camera rises to show the whole world and the player picks a land); the next land is the same land; reduced motion is on (a fade instead of a flight, no dips).
 - **Depends on:** 2.
@@ -31,7 +31,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 4. Placing a mark
 
 - **Player gets:** a mark built from the land's own material, rising out of the ground in about a second, with villagers cheering.
-- **Rules:** the player's colour seam stays visible on every material, so a mark reads at a glance.
+- **Rules:** marks keep their land's natural colour, and shape alone tells cross from ring; a soft glow on the ground round every mark, the same for both players, helps it read at a glance.
 - **Depends on:** 2. Play mode 1 uses grey marks; each land's own marks come with its issue in the Land art epic.
 - **Done when:** the grey cross and ring read from the play view in play mode 1, and then, per land through the Land art epic, every land has its cross and ring and both read from the play view on a phone.
 
@@ -45,7 +45,8 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 6. Game over
 
-- **Player gets:** the winning three lands joined by light, the giants reacting, and Rematch and Menu. A Replay button appears only once replay exists (feature 11).
+- **Player gets:** the winning three lands joined by light, and Rematch and Menu. A Replay button appears only once replay exists (feature 11).
+- **Layout:** the headline and its line always fit the screen's width: smaller first, then the name on a line of its own. The world is framed in the space really left between them and the panel, and an upright phone shows the whole island where there is room.
 - **Edge cases:** a draw; the other player goes away during nearby play (the game is saved, not ended).
 - **Depends on:** 5.
 - **Done when:** each ending reaches this screen and Rematch starts a clean game with the other player first.
@@ -59,8 +60,8 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 8. Computer opponents
 
-- **Player gets:** Beginner, Casual, Strong and Expert, from learning the rules to hard to beat.
-- **Rules:** methods and feel as in section 6 of the Game design tab. The giant shows the computer thinking.
+- **Player gets:** Wisp (Beginner), Mist (Casual), Nimbus (Strong) and Thunderhead (Expert, shown as Impossible), from learning the rules to hard to beat.
+- **Rules:** methods and feel as in section 6 of the Game design tab. The computer player's card says Thinking while it thinks.
 - **Edge cases:** the player undoes during the computer's turn (undo takes back both moves); the app goes to the background mid-think (thinking resumes on return).
 - **Depends on:** 1.
 - **Done when:** each level beats the one below most of the time in seeded matches, and Expert answers within its time budget on a mid-range phone.
@@ -77,7 +78,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 10. Nearby play
 
 - **Player gets:** two devices near each other play with no account and no internet, in two taps: tap a friend's name, the friend taps Play.
-- **Rules:** no Host or Join choice and no technical words on screen. Each player has a name chosen on first open. Friends close by are listed by name; tapping one sends an invite the friend accepts or puts off. The inviting device checks every move. Several nearby games can be in progress; a game with a friend who goes away is saved and resumes when they return. A player can ping a friend close by to pick up a shared game or start a new one. A code and QR code sit behind "Can't find them?".
+- **Rules:** no Host or Join choice and no technical words on screen. Each player has a name chosen on first open. Friends close by are listed by name; tapping one sends an invite the friend accepts or puts off. The inviting device checks every move. Several nearby games can be in progress; a game with a friend who goes away is saved and resumes when they return. A player can ping a friend close by to pick up a shared game or start a new one. A code and QR code sit behind "Have a code?".
 - **States:** looking, a friend wants to play, connected, reconnecting, friend away, versions differ.
 - **Edge cases:** a short drop reconnects on its own; a friend away for hours (the game waits, the player plays other games); a friend without the app scans the QR code and plays in a browser; iOS asks for local network access; two friends invite each other at the same time (one invite wins).
 - **Depends on:** 1 to 7.
@@ -122,8 +123,8 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 13b. Achievements and stats
 
-- **Player gets:** achievements and win rates on every platform, an unlock toast and an Achievements screen; on Apple devices the same in Game Center, on Android in Google Play Games, with leaderboards.
-- **The list:** First win (win a game); Far and away (win a game against a friend online, on the same network or not); All nine lands (win each land at least once, across games); Beat Wisp, Beat Mist, Beat Nimbus and Beat Thunderhead (the four cloud levels); Beat Mirrow; Not a single land (win without losing a land); Ten friends (play 10 different friends); Nobody's land (a tie); and Humble pie (lose to Wisp, the Beginner), hidden and shown only once earned. Each is earned once and never reset.
+- **Player gets:** achievements and win rates on every platform, an unlock toast and an Achievements screen; on Apple devices the same in Game Center, later on Android in Google Play Games, with leaderboards.
+- **The list:** First win (win a game); Far and away (win a game against a friend online, on the same network or not); All nine lands (win each land at least once, across games); Wisp away, Through the mist, Head in the clouds and Stormbreaker (beat Wisp, Mist, Nimbus and Thunderhead); Beat Mirrow; Not a single land (win without losing a land); The whole world (win all nine lands in one game); Empty-handed (finish a game without winning a land); Ten friends (play 10 different friends); Nobody's land (a tie); Weathering the storm (a tie with Thunderhead); and Humble pie (lose to Wisp, the Beginner), hidden and shown only once earned. Each is earned once and never reset. `core/achievements.gd` holds the list the game uses.
 - **Stats:** win rate against friends and against each computer level, built on the scoreboard (13a).
 - **Leaderboards:** online wins; online win rate; win rate against each computer level and Mirrow; fewest moves to beat Expert. A win-rate board lists a player only after 10 games against that opponent. Each board also has a weekly version.
 - **Rules:** unlocks are kept on the device first and sent to the store when signed in, so nothing is lost offline. Undo or leaving a game partway earns nothing.
@@ -138,7 +139,7 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 15. Pirate cove rafts
 
-- **Player gets:** a cove whose raft fields rise and tilt on the waves, and a sea that calms when a giant wins it.
+- **Player gets:** a cove whose raft fields rise and tilt on the waves, and a sea that calms when a player wins it.
 - **Rules:** the camera rides the shared swell, the hovered field steadies, and taps are matched to where each raft is now (see Rafts that sway in section 4 of the Game design tab).
 - **Edge cases:** reduced motion stills the waves; a tap at the moment a raft moves still picks the field under the finger.
 - **Depends on:** 2 and 4.

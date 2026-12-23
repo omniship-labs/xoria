@@ -9,6 +9,8 @@ uniform sampler2D albedo : source_color, filter_linear_mipmap;
 
 varying vec3 world;
 
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

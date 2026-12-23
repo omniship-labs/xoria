@@ -64,16 +64,18 @@ var fold_bottom_px := 0.0
 ## pillar or a tree crown, and how far round it looks for them, in metres.
 @export var terrain_clearance := 1.2
 @export var terrain_radius := 1.0
-## How steeply the drone climbs to get over them (metres up per metre on), so
-## it starts rising well before it gets there and comes back down after.
-@export var terrain_climb := 0.3
-## How far the view leans toward the next land on the way, in degrees (0
-## keeps it facing straight up the board).
-@export_range(0.0, 60.0, 1.0) var flight_lean := XoriaFlightPath.YAW_LIMIT
-## How far in from the board's edge the top of the picture stays on the way,
-## in metres: more keeps the view further onto the lands (and looking
-## further down).
-@export_range(0.0, 8.0, 0.5) var flight_lands_margin := XoriaFlightPath.LANDS_MARGIN
+## How fast the drone climbs to get over them, in metres a second, so it
+## starts rising well before it gets there and comes back down after.
+@export var terrain_climb := 5.0
+## The furthest the view turns from north to face the way it flies, in degrees
+## (180 always faces forward, 0 keeps facing straight up the board).
+@export_range(0.0, 180.0, 5.0) var flight_turn := XoriaFlightPath.TURN_LIMIT
+## Where the view looks on the level part of a flight, in degrees (0 is level,
+## negative is down): the horizon shows near the top of the picture.
+@export_range(-60.0, 0.0, 1.0) var flight_look := XoriaFlightPath.LOOK_PITCH
+## How low the level part lies, as a share of the lower play view's height
+## (never below eye_height).
+@export_range(0.0, 1.0, 0.01) var flight_low_share := XoriaFlightPath.LOW_SHARE
 ## A tap, click or key eases the flight into its stop over this long.
 @export var skip_seconds := 0.3
 @export var fade_seconds := 0.22
@@ -157,7 +159,9 @@ func bottom_share() -> float:
 	var band := portrait_bottom_px if aspect() < 0.8 else landscape_controls_px
 	if fold_bottom_px > 0.0:
 		return clampf(fold_bottom_px / maxf(h, 1.0), 0.0, 0.6)
-	return clampf(maxf(band, extra_bottom_px) / maxf(h, 1.0), 0.0, 0.5)
+	if extra_bottom_px > 0.0:
+		band = extra_bottom_px
+	return clampf(band / maxf(h, 1.0), 0.0, 0.5)
 
 
 ## The share of the screen height kept free at the top for the controls.
@@ -166,7 +170,9 @@ func top_share() -> float:
 	var band := portrait_top_px if aspect() < 0.8 else top_controls_px
 	if fold_bottom_px > 0.0:
 		return 0.04
-	return clampf(maxf(band, extra_top_px) / maxf(h, 1.0), 0.0, 0.4)
+	if extra_top_px > 0.0:
+		band = extra_top_px
+	return clampf(band / maxf(h, 1.0), 0.0, 0.4)
 
 
 ## The pose that looks down at the play slant on a square of the board, centred
@@ -183,6 +189,11 @@ func _fit_pose(center: Vector3, side: float, margin: float, pitch_deg: float = N
 ## centred between the top bar and the controls.
 func land_pose(l: int) -> Dictionary:
 	var corners := land_corners(l)
+	# Worked out once per land and screen shape: a turn asks for it more than
+	# once, and on a tall screen the search below takes many tries.
+	var asked := [corners, land_pitch(l), vfov, aspect(), bottom_share(), top_share()]
+	if _land_poses.has(l) and _land_poses[l][0] == asked:
+		return (_land_poses[l][1] as Dictionary).duplicate()
 	var pitch_deg := land_pitch(l)
 	var pose := M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), pitch_deg)
 	# On a tall screen (phone portrait) a land seen at a low slant is a thin
@@ -193,7 +204,13 @@ func land_pose(l: int) -> Dictionary:
 		pitch_deg = maxf(pitch_deg - 2.5, STEEPEST_PLAY_PITCH)
 		pose = M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), pitch_deg)
 	pose["land"] = l
+	_land_poses[l] = [asked, pose.duplicate()]
 	return pose
+
+
+## The last play view worked out for each land: land -> [what it was worked
+## out from, pose].
+var _land_poses := {}
 
 
 ## Extra degrees down for each land's play view, on top of play_pitch: lands
@@ -252,14 +269,30 @@ func field_tops(l: int) -> PackedVector3Array:
 		for field in 9:
 			out.append(G.field_center(R.move_of(l, field)))
 		return out
-	for c in world.field_centres(l):
+	for field in 9:
+		# At rest, so the view doesn't depend on where the swell is just now.
+		var c := world.fields.rest_pose(R.move_of(l, field)).origin
 		out.append(Vector3(c.x, maxf(c.y, world.terrain.height_at(c.x, c.z)), c.z))
 	return out
 
 
+## Under Game over's headline on an upright phone there is height to spare, so
+## the camera stands further back and shows the island whole.
+const PHONE_OVER_MARGIN := 1.42
+## With less room than this (height over width), as with the largest text on
+## a short phone, the lands come first and the island's rim may run under the
+## panel.
+const PHONE_OVER_ROOM := 0.75
+
+
 ## The pose that shows the whole world: the board from high above.
 func world_pose() -> Dictionary:
-	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, 1.04, world_pitch)
+	var margin := 1.04
+	# The free space between the bands, as height over width.
+	var room := (1.0 - top_share() - bottom_share()) / maxf(aspect(), 0.01)
+	if extra_top_px > 0.0 and aspect() < 0.8 and room > PHONE_OVER_ROOM:
+		margin = PHONE_OVER_MARGIN
+	return _fit_pose(Vector3.ZERO, G.BOARD_SIZE, margin, world_pitch)
 
 
 ## The title view, framed like the key art: a long lens from far off and low,
@@ -521,20 +554,43 @@ func flight_length(from: Dictionary, to: Dictionary) -> float:
 		return 0.0
 	if not _is_level(from, to):
 		return clampf(flight_seconds * 0.45, 0.6, flight_seconds)
-	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45)
+	# A long way down and up again (a phone's high play views) or a wide turn
+	# takes a little longer, whichever asks for more, so it stays unhurried.
+	var h := minf(_pose_height(from), _pose_height(to))
+	var drop := h * (1.0 - flight_low_share)
+	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45) \
+		+ maxf(clampf((drop - LONG_DROP) * LONG_DROP_SECONDS, 0.0, 1.3), _turn_seconds(from, to))
+
+
+## Turning to face the way and back again takes this much longer for a flight
+## straight back south, less for a smaller turn.
+const TURN_SECONDS := 2.2
+
+
+func _turn_seconds(from: Dictionary, to: Dictionary) -> float:
+	var a := M.pose_position(from["target"], from["distance"], from["pitch"])
+	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
+	var turn := absf(XoriaFlightPath.heading_of(Vector2(b.x - a.x, b.z - a.z)))
+	return TURN_SECONDS * minf(turn, deg_to_rad(flight_turn)) / PI
+
+
+## Sinking further than this (metres) lengthens a flight, by this many seconds
+## per metre more.
+const LONG_DROP := 10.0
+const LONG_DROP_SECONDS := 0.08
+
+
+static func _pose_height(pose: Dictionary) -> float:
+	return M.pose_position(pose["target"], pose["distance"], pose["pitch"]).y
 
 
 ## A level flight goes from one land's play view to another's; anything to or
 ## from the whole world rises or drops straight.
 func _is_level(from: Dictionary, to: Dictionary) -> bool:
 	var travel: float = (from["target"] as Vector3).distance_to(to["target"])
-	var d0: float = from["distance"]
-	var d1: float = to["distance"]
-	# Both ends are play views (each land has its own slant, and the flight
-	# eases from one to the next), about the same distance off (a land with
-	# raised fields sits a little further off).
-	return travel >= 0.5 and from.has("land") and to.has("land") \
-		and maxf(d0, d1) / maxf(minf(d0, d1), 0.01) < 2.0
+	# Both ends are play views. Each land has its own slant and distance, and
+	# the flight eases from one to the next, however different they are.
+	return travel >= 0.5 and from.has("land") and to.has("land")
 
 
 func _start_flight(pose: Dictionary) -> void:
@@ -645,6 +701,14 @@ func weather_land() -> int:
 func _update_weather() -> void:
 	if world != null and world.is_inside_tree():
 		world.weather.set_active(weather_land())
+		world.detail.set_active(detail_land())
+
+
+## The land that keeps all its small props now (XoriaLandDetail).
+func detail_land() -> int:
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var xf := board_xf.affine_inverse() * camera.global_transform
+	return XoriaLandDetail.land_for(land, view == View.PLAY, xf.origin, -xf.basis.z.normalized())
 
 
 var _last_usec := 0
@@ -804,12 +868,11 @@ func _end_flight_state() -> void:
 
 
 ## The drone's flight between two play views (decision 12 Dec, made calm on
-## 16 Dec): it dips from above the land just played, turning toward the next
-## land, flies low so you see the land as the people living there do, rises
-## over whatever stands in its way, and rises into the next play view, north
-## up, at one steady speed that eases in and out (XoriaFlightPath). To or from
-## the whole world it pulls back or closes in (_pull_frame), easing the same
-## way.
+## 16 Dec, a bird's flight since 23 Dec): it swoops down from above the land
+## just played, faces the way it flies, follows the land closely, and climbs and
+## turns back into the next play view, north up, at one steady speed over the
+## ground that eases in and out (XoriaFlightPath). To or from the whole world it
+## pulls back or closes in (_pull_frame), easing the same way.
 func _apply_flight(t: float) -> void:
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var xf: Transform3D
@@ -853,7 +916,7 @@ static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform
 func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
 		world.terrain if world else null, eye_height, terrain_clearance, terrain_radius,
-		terrain_climb, vfov, G.BOARD_SIZE * 0.5, flight_lean, flight_lands_margin)
+		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share)
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing
@@ -922,6 +985,19 @@ func _apply() -> void:
 	# Keep near/far sensible if a headset build scales the board.
 	camera.near = 0.3 * s
 	camera.far = 800.0 * s
+
+
+## Fits the whole-world view to new room at the top or bottom. A flight on its
+## way there carries on to the new view instead of cutting short.
+func refit_world() -> void:
+	if view != View.WORLD:
+		return
+	if _flying and not _skipping:
+		_to = world_pose()
+		_home_target = _to["target"]
+		_home_distance = _to["distance"]
+	else:
+		_go(world_pose(), true)
 
 
 ## Reframes the current view, such as when a fold opens or closes.

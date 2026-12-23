@@ -32,6 +32,45 @@ func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 
+## The village green's Bell Mill stands in the corner by cliff falls, whose rock
+## once cut through its roof and walls: it must keep to its own land.
+func test_the_bell_mill_stands_inside_its_own_land() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var land := world.lands.get_node("Land4") as Node3D
+	var mill := land.find_child("bell_mill", true, false) as MeshInstance3D
+	assert_not_null(mill)
+	var box := land.global_transform.affine_inverse() * mill.global_transform * mill.get_aabb()
+	var half := G.LAND_SIZE / 2.0
+	assert_lt(box.end.x, half, "clear of the pirate cove")
+	assert_gt(box.position.z, -half, "clear of the snowy ridge and cliff falls")
+
+
+## Cliff falls' meadows are modelled: in the middle of every field the turf is
+## level with the top a mark stands on, and what grows there stays low, so
+## the mark lies on it.
+func test_the_cliff_meadows_leave_the_marks_clear() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var land := world.lands.get_node("Land2") as Node3D
+	for part in [["field_turf", -0.03, 0.02], ["field_stones", -0.12, 0.1], ["field_meadow", -0.05, 0.2]]:
+		var mi := land.find_child(part[0], true, false) as MeshInstance3D
+		assert_not_null(mi, part[0])
+		var points := mi.mesh.get_faces()
+		for field in 9:
+			var middle := world.fields.rest_pose(R.move_of(2, field)).origin
+			var lowest := INF
+			var highest := -INF
+			for p in points:
+				var at := mi.global_transform * p - middle
+				if _flat(at).length() < 1.2:
+					lowest = minf(lowest, at.y)
+					highest = maxf(highest, at.y)
+			assert_lt(highest, part[2], "%s on field %d stays under the mark" % [part[0], field])
+			if highest > -INF:
+				assert_gt(lowest, part[1], "%s on field %d sits on its stack" % [part[0], field])
+
+
 func test_a_painted_land_uses_its_own_marks() -> void:
 	var marks := XoriaMarks.new()
 	add_child_autofree(marks)
@@ -40,12 +79,39 @@ func test_a_painted_land_uses_its_own_marks() -> void:
 		var m := marks.place(R.move_of(0, field), player)
 		assert_not_null(m.get_node_or_null("piece_0"))
 		assert_not_null(m.get_node_or_null("seam"))
-		assert_null(m.get_node_or_null("glow"), "no player colour on a land's own mark")
+		var glow := m.get_node_or_null("glow") as MeshInstance3D
+		assert_not_null(glow, "a soft halo round every mark")
+		var light: Color = (glow.material_override as ShaderMaterial).get_shader_parameter("glow_colour")
+		assert_eq(light, XoriaMarks.GLOW_COLOURS[0], "the land's own light for both players")
+
+
+func test_every_land_has_its_own_glow() -> void:
+	assert_eq(XoriaMarks.GLOW_COLOURS.size(), 9)
+	var seen := {}
+	for land in 9:
+		var light := XoriaMarks.glow_colour(land)
+		seen[light] = true
+		for player in [R.CROSS, R.RING]:
+			assert_ne(light, XoriaMarks.colour_of(player), "never a player's colour")
+	assert_eq(seen.size(), 9, "no two lands share a light")
+
+
+## Decision (22 Dec): the standing stones' marks are only ever stone.
+func test_standing_stones_marks_are_always_stone() -> void:
+	for look in 12:
+		for cross in [true, false]:
+			var m := XoriaLandArt.mark(8, cross, look)
+			for mesh: MeshInstance3D in m.find_children("piece_*", "MeshInstance3D", true, false):
+				for i in mesh.mesh.get_surface_count():
+					var made_of := mesh.mesh.surface_get_material(i).resource_name
+					assert_true(made_of.begins_with("mark-stone") or made_of.begins_with("mark-runes"), made_of)
+			m.free()
 
 
 func test_painted_ghost_is_see_through() -> void:
 	var g := XoriaMarks.build(R.RING, true, 0, 0)
 	assert_null(g.get_node_or_null("seam"))
+	assert_null(g.get_node_or_null("glow"), "no halo until the mark is placed")
 	var piece := g.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	assert_eq(piece.material_override, XoriaMarks.ghost_material(R.RING))
 	g.free()

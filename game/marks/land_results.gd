@@ -16,6 +16,18 @@ const WIN_SECONDS := 2.5
 const TIE_SECONDS := 1.0
 ## The great mark spans most of the 12 m land.
 const GREAT_SCALE := 3.2
+## How far the great mark reaches from its middle, in metres (a mark is about
+## 3 m across).
+const GREAT_REACH := 1.5 * GREAT_SCALE
+## The open middle of a great ring, and how much of its lift it beds into the
+## tallest fields: a ring is a metre thick, while a cross has thin arms and
+## lies on the middle field, so it isn't bedded.
+const GREAT_RING_HOLE := 0.8 * GREAT_SCALE
+const GREAT_RING_BED := 0.4
+## How far a streak runs on past its first and last points, in metres.
+const STREAK_OVERRUN := 1.5
+## How high a streak floats over the points it joins, in metres.
+const STREAK_HEIGHT := 0.9
 
 @export var world: XoriaWorld
 @export var marks: XoriaMarks
@@ -30,9 +42,10 @@ func play_win(land: int, owner: int, line: int) -> float:
 	world.set_land_owner(land, owner)
 	var fields := R.cells_of(line)
 	if fields.size() == 3:
-		var a := world.fields.center(R.move_of(land, fields[0]))
-		var b := world.fields.center(R.move_of(land, fields[2]))
-		_streak(a, b, XoriaMarks.colour_of(owner), 0.0, 1.4)
+		var points := PackedVector3Array()
+		for f in fields:
+			points.append(world.fields.center(R.move_of(land, f)))
+		_streak(points, XoriaMarks.colour_of(owner), 0.0, 1.4)
 		for f in fields:
 			var m := marks.mark_at(R.move_of(land, f))
 			if m:
@@ -72,11 +85,15 @@ func play_tie(land: int) -> float:
 
 
 ## The winning three lands of the game, joined by light (used by Game over).
+## The light passes through the middle of each great mark, however high its
+## land stands, and shows over whatever is in the way (cliffs, peaks, trees).
 func play_game_line(winning_lands: int, owner: int) -> void:
 	var lands := R.cells_of(winning_lands)
 	if lands.size() == 3:
-		_streak(G.land_center(lands[0]), G.land_center(lands[2]),
-			XoriaMarks.colour_of(owner), 0.2, 3.0, 1.2)
+		var points := PackedVector3Array()
+		for land in lands:
+			points.append(great_pose(land, owner).origin)
+		_streak(points, XoriaMarks.colour_of(owner), 0.2, 3.0, 1.2, true)
 
 
 ## Makes the land results match a board exactly, with no animation: after
@@ -112,13 +129,23 @@ func great_mark(land: int) -> Node3D:
 	return _great.get(land)
 
 
+## Where a land's great mark stands, before its scale.
+func great_pose(land: int, owner: int) -> Transform3D:
+	if owner == R.RING:
+		return world.fields.great_pose(land, GREAT_REACH, GREAT_RING_HOLE, GREAT_RING_BED)
+	return world.fields.great_pose(land, GREAT_REACH)
+
+
 func _place_great(land: int, owner: int) -> Node3D:
 	var great := XoriaMarks.build(owner, false, land, land)
 	great.name = "Great%d" % land
 	great.set_meta("player", owner)
-	# Over the land's highest field, so raised fields don't swallow it.
-	great.position = G.land_center(land) + Vector3(0, maxf(world.fields.land_top(land), 0.0), 0)
-	great.scale = Vector3.ONE * GREAT_SCALE
+	# Resting on the land's field tops and leaning with their slope, so it stays
+	# over the middle of the land and raised fields don't swallow it.
+	great.transform = great_pose(land, owner).scaled_local(Vector3.ONE * GREAT_SCALE)
+	var glow := great.get_node_or_null("glow") as MeshInstance3D
+	if glow:
+		glow.material_override = XoriaMarks.glow_material(owner, land, true)
 	add_child(great)
 	_great[land] = great
 	return great
@@ -132,21 +159,25 @@ func _unshaded(colour: Color) -> StandardMaterial3D:
 	return m
 
 
-## A streak of light along the ground from a to b that grows, holds and fades.
-func _streak(a: Vector3, b: Vector3, colour: Color, delay: float, hold: float, width: float = 0.5) -> void:
+## A streak of light through the points, bending at each to follow their
+## heights, that grows, holds and fades. On top, it shows over everything.
+func _streak(points: PackedVector3Array, colour: Color, delay: float, hold: float,
+		width: float = 0.5, on_top: bool = false) -> void:
+	var first := points[0]
+	var last := points[points.size() - 1]
 	var bar := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	var length := a.distance_to(b) + 3.0
-	box.size = Vector3(width, 0.25, length)
-	bar.mesh = box
+	bar.name = "Streak"
 	var mat := _unshaded(Color(colour.r, colour.g, colour.b, 0.0))
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # a flat ribbon, seen from either side
+	if on_top:
+		mat.no_depth_test = true
+		mat.render_priority = 10
 	bar.material_override = mat
-	bar.position = (a + b) * 0.5 + Vector3(0, 0.9, 0)
-	var dir := b - a
-	# Along the line, sloping with it when the fields stand at different heights.
-	if Vector2(dir.x, dir.z).length() > 0.001:
-		bar.basis = Basis.looking_at(dir.normalized(), Vector3.UP)
-	bar.scale = Vector3(1, 1, 0.01)
+	# The bar's own z runs along the line, so growing it is one scale.
+	var frame := Transform3D(Basis.looking_at((last - first).normalized(), Vector3.UP),
+		(first + last) * 0.5 + Vector3(0, STREAK_HEIGHT, 0))
+	bar.mesh = streak_mesh(points, width, frame)
+	bar.transform = frame.scaled_local(Vector3(1, 1, 0.01))
 	add_child(bar)
 	var t := bar.create_tween()
 	t.tween_interval(delay)
@@ -156,6 +187,29 @@ func _streak(a: Vector3, b: Vector3, colour: Color, delay: float, hold: float, w
 	t.chain().tween_interval(hold)
 	t.chain().tween_property(mat, "albedo_color:a", 0.0, 0.4)
 	t.chain().tween_callback(bar.queue_free)
+
+
+## A flat ribbon through the points, running on a little past both ends, with
+## its points in the frame's own space.
+static func streak_mesh(points: PackedVector3Array, width: float, frame: Transform3D) -> ArrayMesh:
+	var path := points.duplicate()
+	var n := path.size()
+	path[0] += (points[0] - points[1]).normalized() * STREAK_OVERRUN
+	path[n - 1] += (points[n - 1] - points[n - 2]).normalized() * STREAK_OVERRUN
+	var into := frame.affine_inverse()
+	var verts := PackedVector3Array()
+	for i in n:
+		var along := path[mini(i + 1, n - 1)] - path[maxi(i - 1, 0)]
+		var side := along.cross(Vector3.UP).normalized() * width * 0.5
+		var at := path[i] + Vector3(0, STREAK_HEIGHT, 0)
+		verts.append(into * (at - side))
+		verts.append(into * (at + side))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
+	return mesh
 
 
 func _flash(mark: Node3D, colour: Color) -> void:

@@ -8,6 +8,7 @@ const WORLD := preload("res://game/world/world.tscn")
 func test_baked_heights_match_the_lands() -> void:
 	var fresh: XoriaWorld = WORLD.instantiate()
 	fresh.use_baked_terrain = false
+	fresh.batch_props = false
 	add_child_autofree(fresh)
 	var baked: XoriaWorld = WORLD.instantiate()
 	add_child_autofree(baked)

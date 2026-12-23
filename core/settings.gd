@@ -30,20 +30,26 @@ var vibration := true
 ## Draw at most 30 frames a second instead of the screen's full rate, to save
 ## battery on phones and tablets.
 var battery_saver := false
-## The rule toggles for new games (Game design, section 1), all off for a
-## classic game. Named as in XoriaRecord.toggles.
+## The rule toggles for new games (Game design, section 1). Named as in
+## XoriaRecord.toggles. The first three change the classic game and start off;
+## early draw only saves playing out a game nobody can win, and starts on.
 var most_boards_wins := false
 var open_won_boards := false
 var swap_rule := false
+var early_draw := true
 ## What friends nearby see (UX spec, First open). Empty until the player picks
 ## one, which is how the game knows to ask.
 var player_name := ""
 ## A random id that stays the same for this player, so friends recognise them
 ## and saved nearby games know whose they are. Made on first load.
 var player_id := ""
-## True once How to play has been shown before a first game, so it shows only
-## once on its own. It can still be opened from Settings and the menu.
+## True once the player has had, or skipped, the guided first game, so it runs
+## only once.
 var rules_seen := false
+## Games finished with a line of help each turn (XoriaTurnHelp). The line
+## stops after HELPED_GAMES.
+const HELPED_GAMES := 3
+var helped_games := 0
 
 ## Text size: 0 Normal, 1 Large, 2 Largest. The whole interface grows with
 ## it (Accessibility, decision 17 Dec).
@@ -58,9 +64,9 @@ const TEXT_SCALES := [1.0, 1.15, 1.3]
 var path := DEFAULT_PATH
 
 const KEYS := ["theme", "camera_flight", "reduced_motion", "sound", "music", "vibration", "battery_saver",
-	"most_boards_wins", "open_won_boards", "swap_rule", "player_name", "player_id", "rules_seen",
+	"most_boards_wins", "open_won_boards", "swap_rule", "early_draw", "player_name", "player_id", "rules_seen", "helped_games",
 	"text_size", "high_contrast"]
-const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule"]
+const RULE_KEYS := ["most_boards_wins", "open_won_boards", "swap_rule", "early_draw"]
 
 
 ## How much bigger the interface draws for the chosen text size.
@@ -120,6 +126,9 @@ static func load_from(p: String = DEFAULT_PATH) -> XoriaSettings:
 			var v: Variant = cfg.get_value(SECTION, k)
 			if _type_ok(k, v, s.get(k)):
 				s.set(k, _clean(k, v))
+	# Someone who has played since before the help existed doesn't need it.
+	if s.rules_seen and not cfg.has_section_key(SECTION, "helped_games"):
+		s.helped_games = HELPED_GAMES
 	if int(cfg.get_value(SECTION, "version", 1)) < VERSION and s.theme == ThemeChoice.SYSTEM:
 		s.theme = ThemeChoice.LIGHT
 	if s.player_id.is_empty():
@@ -144,6 +153,8 @@ static func _clean(key: String, v: Variant) -> Variant:
 			return clampi(int(v), ThemeChoice.SYSTEM, ThemeChoice.SKY)
 		"text_size":
 			return clampi(int(v), 0, TEXT_SCALES.size() - 1)
+		"helped_games":
+			return clampi(int(v), 0, HELPED_GAMES)
 		"sound", "music":
 			return clampf(float(v), 0.0, 1.0)
 		"player_name":

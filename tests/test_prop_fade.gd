@@ -113,3 +113,28 @@ func test_fields_are_tested_where_their_markers_are() -> void:
 	assert_eq(centres.size(), 9)
 	for f in 9:
 		assert_lt(centres[f].distance_to(G.field_center(R.move_of(0, f))), 0.05)
+
+
+## in_the_way rules props out by their box first; it must agree with the full
+## test of every prop's points, on every land.
+func test_the_quick_box_test_never_changes_which_props_fade() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var rig: XoriaCameraRig = preload("res://game/camera/camera_rig.tscn").instantiate()
+	rig.world = world
+	add_child_autofree(rig)
+	var hidden := 0
+	for land in 9:
+		var pose := rig.land_pose(land)
+		var eye := M.pose_position(pose["target"], pose["distance"], pose["pitch"])
+		var basis := M.pose_basis(pose["pitch"])
+		var centres := world.field_centres(land)
+		var found := world.prop_fade.in_the_way(centres, pose)
+		for prop in world.prop_fade.props:
+			var c: Vector3 = prop["centre"]
+			if Vector2(c.x - pose["target"].x, c.z - pose["target"].z).length() > 16.0:
+				continue
+			var full := XoriaPropFade.hides(prop["points"], centres, eye, basis)
+			hidden += int(full)
+			assert_eq(found.has(prop["node"]), full, "land %d %s" % [land, prop["node"].name])
+	assert_gt(hidden, 0, "some props do hide a field")

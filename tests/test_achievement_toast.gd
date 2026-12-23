@@ -112,6 +112,7 @@ func test_winning_against_beginner_toasts_at_game_over_and_rematch_clears_it() -
 	assert_true(toast.visible)
 	assert_eq(toast.showing, "first_win")
 	assert_true("beat_beginner" in toast.queue)
-	assert_eq(toast.top_px, main.GAME_OVER_TOAST_PX, "under the Game over headline")
+	assert_almost_eq(toast.top_px, main.screens.game_over.header_px() + main.GAME_OVER_GAP_PX, 0.5,
+		"under the Game over headline")
 	main.rematch()
 	assert_false(toast.visible, "play starts with the top clear")

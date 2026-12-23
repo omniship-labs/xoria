@@ -11,10 +11,12 @@
 // Two messages on the socket are for the relay itself (push.ts): _push gives
 // the code this player's push address, _remind asks for a reminder to the
 // friend, answered with _reminded, and _turn asks for a turn ping (no answer).
+// _live gives the code where this player's Live Activity is reached, and
+// _state asks for the friend's Live Activity to show the game.
 
 import { clean } from "./codes.ts";
 import { configFrom, JWT_REFRESH_MS, readControl, type ApnsConfig } from "./push.ts";
-import { pullBack, remind, remindedMessage, Signer, type RemindDeps } from "./remind.ts";
+import { liveUpdate, pullBack, remind, remindedMessage, Signer, type RemindDeps } from "./remind.ts";
 import { peerMessage, Room, type Store } from "./room.ts";
 
 interface DurableObjectState {
@@ -155,6 +157,14 @@ export class RoomObject {
     const control = readControl(message);
     if (control?.t === "_push") {
       await this.room.setPush(from, control.address);
+      return;
+    }
+    if (control?.t === "_live") {
+      await this.room.setLive(from, control.address);
+      return;
+    }
+    if (control?.t === "_state") {
+      await liveUpdate(this.room, from, control.state, this.deps());
       return;
     }
     if (control?.t === "_remind") {

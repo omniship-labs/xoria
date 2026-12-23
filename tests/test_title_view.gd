@@ -1,7 +1,7 @@
 extends GutTest
 ## The title view (key art framing): the board under the title through a long
-## lens, a snowy range behind it and the clouds round the island, opened by a
-## blanket of cloud that parts. Leaving the title puts the play lens back.
+## lens, a snowy range behind it and the clouds round the island, opened by
+## the studio card. Leaving the title puts the play lens back.
 
 const MAIN := preload("res://game/main.tscn")
 const PATH := "user://test_title_view.cfg"
@@ -79,19 +79,17 @@ func test_reduced_motion_holds_the_clouds_still() -> void:
 	assert_true(main.world.clouds.still)
 
 
-func test_the_start_parts_the_clouds_then_shows_the_title() -> void:
+func test_the_start_shows_the_studio_card_then_the_title() -> void:
 	var main := _main(true)
 	await wait_frames(2)
 	assert_true(main.is_opening(), "the opening plays at launch")
-	assert_lt(main.world.clouds.get_part(), 0.1, "the blanket starts closed")
 	assert_lt(main.screens.modulate.a, 0.1, "no title yet")
-	assert_not_null(main.studio_card, "the studio card on the first cloud")
+	assert_not_null(main.studio_card, "the studio card first")
 	assert_gt(main.studio_card.modulate.a, 0.9, "already up, carrying on from the boot splash")
 	await wait_seconds(main.OPENING_HOLD * 0.5)
 	assert_gt(main.studio_card.modulate.a, 0.9, "OmniShip Labs presents")
-	assert_lt(main.world.clouds.get_part(), 0.1, "the clouds wait for the card")
+	assert_lt(main.screens.modulate.a, 0.1, "the title waits for the card")
 	await wait_seconds(main.OPENING_TITLE_AT + main.OPENING_TITLE_FADE - main.OPENING_HOLD * 0.5)
-	assert_almost_eq(main.world.clouds.get_part(), 1.0, 0.001, "parted")
 	assert_almost_eq(main.screens.modulate.a, 1.0, 0.001, "title shown")
 	assert_false(main.is_opening())
 	assert_null(main.studio_card, "the card is gone")
@@ -105,7 +103,6 @@ func test_a_tap_finishes_the_opening() -> void:
 	tap.pressed = true
 	main._input(tap)
 	assert_false(main.is_opening())
-	assert_eq(main.world.clouds.get_part(), 1.0)
 	assert_eq(main.screens.modulate.a, 1.0)
 	assert_null(main.studio_card)
 
@@ -115,7 +112,7 @@ func test_the_opening_plays_once_per_launch() -> void:
 	await wait_frames(2)
 	main.finish_opening()
 	main.show_title()
-	assert_false(main.is_opening(), "back to the title: no clouds over it again")
+	assert_false(main.is_opening(), "back to the title: no studio card over it again")
 
 
 func test_launch_goes_straight_to_the_title() -> void:
@@ -123,7 +120,6 @@ func test_launch_goes_straight_to_the_title() -> void:
 	await wait_frames(2)
 	assert_false(main.is_opening(), "no opening at launch (decision, 19 Dec)")
 	assert_null(main.studio_card, "no studio card over the world")
-	assert_eq(main.world.clouds.get_part(), 1.0, "the clouds are already open")
 	assert_eq(main.screens.modulate.a, 1.0, "the title is there")
 
 
@@ -136,7 +132,7 @@ func test_the_boot_splash_is_the_studio_card() -> void:
 	var splash: Texture2D = load(path)
 	assert_eq(splash.get_size(), Vector2(2560, 1440))
 	assert_eq(int(ProjectSettings.get_setting("application/boot_splash/stretch_mode")), 1)
-	# The same light grey as the blanket of cloud the card then sits on.
+	# A light grey, close to the clouds of the world behind the card.
 	var bg: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
 	assert_gt(bg.v, 0.85)
 

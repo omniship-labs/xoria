@@ -54,13 +54,30 @@ var prop_fade := XoriaPropFade.new()
 var terrain := XoriaTerrainHeights.new()
 ## Off to work the heights out from the lands at launch, as the bake tool does.
 var use_baked_terrain := true
+## Draw the many copies of a small prop in one call (XoriaPropBatch). Off to
+## compare with the unbatched lands.
+var batch_props := true
+## Off to draw every prop of a land at any distance (see XoriaDetailRange).
+var detail_range := true
 ## The sun's shadows. Off in a phone's browser: there every material needs a
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
 var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
+## Cheaper sun shadows, for phones (XoriaPhoneTier).
+var light_shadows := XoriaPhoneTier.is_phone()
+## With light shadows, one simple shape casts for each land's still props
+## (XoriaShadowShapes). Off only while the shapes are baked.
+var use_shadow_shapes := true
 var _terrain_baked := false
+## The soft shade baked into the painted lands (XoriaLandShade). Off for the
+## bake tool itself and for before-and-after pictures.
+var use_baked_shade := true
+var _shade: XoriaBakedShade
+var _shadow_shapes: XoriaShadowShapes
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
+## Which lands draw their small props (XoriaLandDetail): phones only.
+var detail := XoriaLandDetail.new()
 ## How much of each prop is faded now (0 solid, 1 gone), by node.
 var _faded := {}
 var _fade_tween: Tween
@@ -91,11 +108,12 @@ const MORNING := {
 	"sky_horizon": Color(1.0, 0.87, 0.74),
 	"ground_horizon": Color(0.8, 0.87, 0.96),
 	"ground_bottom": Color(0.55, 0.7, 0.9),
-	"ambient": Color(0.9, 0.88, 0.86),
+	"ambient": Color(0.8, 0.85, 0.96),
 	"ambient_energy": 0.32,
 	"fog": Color(0.86, 0.86, 0.88),
 	"cloud": Color(0.98, 0.97, 0.95),
 	"cloud_shade": Color(0.5, 0.55, 0.68),
+	"shade": Color(0.42, 0.56, 0.95, 0.55),
 }
 const NIGHT := {
 	"light_rotation": Vector3(-40.0, -140.0, 0.0),
@@ -110,6 +128,7 @@ const NIGHT := {
 	"fog": Color(0.17, 0.21, 0.35),
 	"cloud": Color(0.5, 0.56, 0.74),
 	"cloud_shade": Color(0.14, 0.17, 0.28),
+	"shade": Color(0.3, 0.4, 0.85, 0.3),
 }
 
 ## A low golden sun, for the hour after sunrise and before sunset in the Sky
@@ -126,7 +145,13 @@ const GOLDEN := {
 	"fog": Color(0.8, 0.74, 0.7),
 	"cloud": Color(1.0, 0.92, 0.84),
 	"cloud_shade": Color(0.55, 0.52, 0.62),
+	"shade": Color(0.52, 0.48, 0.92, 0.6),
 }
+## In each look, "shade" is the colour the shadows lean to, the sky's cool
+## light (painted_light.gdshaderinc), with its alpha saying how strongly: a
+## blue fill by morning, a violet one in the golden hour, a faint one at night
+## when the moon's own light is already blue.
+
 ## The web build draws with Godot's Compatibility renderer, which has no
 ## soft fill from the sky and clips bright light hard: the morning came out
 ## blown out there, with snow, stone and sand burnt to white. There the sun
@@ -140,8 +165,10 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
-## The clouds round the board: the cloud sea, the banks and the opening blanket.
+## The cloud banks round the island.
 var clouds: XoriaSkyClouds
+## The haze, the low mist and the shafts of light (atmosphere.gd).
+var atmosphere: XoriaAtmosphere
 
 
 ## The villagers' navigation map, this world's own (see _keep_own_nav_map).
@@ -198,20 +225,33 @@ func _on_node_added(node: Node) -> void:
 
 
 func _ready() -> void:
+	detail.enabled = XoriaPhoneTier.is_phone()
 	XoriaBootLog.mark("world")
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
 		sun.shadow_enabled = sun_shadows
+		if light_shadows:
+			XoriaPhoneTier.lighten_sun(sun)
 	set_night(night)
 	_land_state.resize(9)
 	_land_map = make_land_map()
 	_build_ground()
 	_terrain_baked = use_baked_terrain and terrain.load_baked(BAKED_TERRAIN)
+	if use_baked_shade and ResourceLoader.exists(XoriaLandShade.BAKED):
+		_shade = load(XoriaLandShade.BAKED) as XoriaBakedShade
+	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
+		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
 	_build_placeholder_lands()
 	XoriaBootLog.mark("lands built")
 	_build_island()
 	clouds = XoriaSkyClouds.new()
 	add_child(clouds)
+	atmosphere = XoriaAtmosphere.new()
+	atmosphere.env = (get_node_or_null("WorldEnvironment") as WorldEnvironment).environment \
+		if has_node("WorldEnvironment") else null
+	if atmosphere.env and atmosphere.env.sky:
+		atmosphere.sky_mat = atmosphere.env.sky.sky_material as ShaderMaterial
+	add_child(atmosphere)
 	_apply_look(NIGHT if night else MORNING)
 	_build_curtains()
 	_push_state()
@@ -220,15 +260,39 @@ func _ready() -> void:
 ## Lights the world for the night (Dark) or the morning (Light).
 func set_night(on: bool) -> void:
 	night = on
+	_lit_by = []
 	_apply_look(NIGHT if on else MORNING)
 
 
 ## Lights the world from the real sky (the Sky theme): the sun moves with the
 ## clock and casts its shadows by day, the moon by night, as bright as its
 ## phase. Called again as time passes.
+## Every change of light makes the engine rebuild the sky's reflections over
+## the next several frames, so a sky that has barely moved changes nothing.
 func set_sky(sky: XoriaSkyClock) -> void:
+	var now := [sky.sun_elevation, sky.sun_azimuth, sky.moon_elevation, sky.moon_azimuth]
+	if night == (not sky.is_day()) and _same_sky(now):
+		return
+	_lit_by = now
 	night = not sky.is_day()
 	_apply_look(sky_look(sky))
+
+
+## How far the sun or the moon moves, in degrees, before the light follows:
+## about every 24 seconds, a step too small to see.
+const SKY_MOVES := 0.1
+## Where the sun and moon stood when they last lit the world (empty when the
+## light doesn't come from the real sky).
+var _lit_by: Array = []
+
+
+func _same_sky(now: Array) -> bool:
+	if _lit_by.is_empty():
+		return false
+	for i in now.size():
+		if absf(angle_difference(deg_to_rad(_lit_by[i]), deg_to_rad(now[i]))) >= deg_to_rad(SKY_MOVES):
+			return false
+	return true
 
 
 ## The light for a moment of the real sky: night blends to the golden hour and
@@ -296,6 +360,13 @@ func _apply_look(look: Dictionary) -> void:
 			sun.light_energy *= COMPAT_DAY_SUN
 	if clouds:
 		clouds.set_colours(look.cloud, look.cloud_shade)
+	if atmosphere:
+		var forward := -sun.basis.z if sun else Vector3(0, -1, 0)
+		atmosphere.set_light(look.light_colour, sun.light_energy if sun else 1.0, forward, night)
+		atmosphere.set_colours(look.fog, look.cloud, look.cloud_shade)
+	var shade: Color = look.get("shade", MORNING.shade)
+	RenderingServer.global_shader_parameter_set(&"xoria_shade",
+		Vector4(shade.r, shade.g, shade.b, shade.a))
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node == null or env_node.environment == null:
 		return
@@ -305,12 +376,14 @@ func _apply_look(look: Dictionary) -> void:
 	env.ambient_light_color = look.ambient
 	env.ambient_light_energy = look.ambient_energy
 	env.fog_light_color = look.fog
-	var sky := env.sky.sky_material as ProceduralSkyMaterial if env.sky else null
+	var sky := env.sky.sky_material as ShaderMaterial if env.sky else null
 	if sky:
-		sky.sky_top_color = look.sky_top
-		sky.sky_horizon_color = look.sky_horizon
-		sky.ground_horizon_color = look.ground_horizon
-		sky.ground_bottom_color = look.ground_bottom
+		sky.set_shader_parameter("sky_top", look.sky_top)
+		sky.set_shader_parameter("sky_horizon", look.sky_horizon)
+		sky.set_shader_parameter("ground_horizon", look.ground_horizon)
+		sky.set_shader_parameter("ground_bottom", look.ground_bottom)
+		sky.set_shader_parameter("cloud_lit", look.cloud)
+		sky.set_shader_parameter("cloud_shade", look.cloud_shade)
 
 
 ## The land map: one pixel per metre over the board, red = land / 8. The art
@@ -342,6 +415,9 @@ func _build_ground() -> void:
 	ground.name = "Ground"
 	ground.mesh = mesh
 	ground.material_override = _ground_material
+	# Under every land at once: more decals than a mesh takes, and the
+	# lands' own ground covers it where it shows.
+	ground.layers = XoriaLandShade.KEEP_OUT_LAYER
 	board.add_child(ground)
 	board.move_child(ground, 0)
 
@@ -393,17 +469,31 @@ func _add_painted_land(land: int) -> void:
 	var node := XoriaLandArt.scene(land).instantiate() as Node3D
 	node.name = "Land%d" % land
 	node.position = G.land_center(land)
+	XoriaPaintedMaterial.apply(node)
 	lands.add_child(node)
 	XoriaRoundIsland.shape(land, node)
 	var lights := XoriaLandNight.make(XoriaLandArt.LANDS[land])
 	if lights:
+		XoriaPaintedMaterial.apply(lights)
 		node.add_child(lights)
+	XoriaLandShade.keep_out(node)
+	if _shade:
+		XoriaLandShade.add_decals(node, _shade, land)
 	fields.read_land(land, node, lands.transform * node.transform)
 	_find_rafts(land, node)
 	prop_fade.add_land(node, board.global_transform.affine_inverse())
 	if not _terrain_baked:
 		terrain.add_node(node, board.global_transform.affine_inverse())
 	weather.add_land(land, node)
+	if batch_props:
+		XoriaPropBatch.batch(node)
+	if detail_range:
+		XoriaDetailRange.apply(node)
+	if light_shadows:
+		XoriaPhoneTier.trim_shadows(node)
+		if _shadow_shapes:
+			_shadow_shapes.apply(land, node)
+	detail.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
 	var plane := PlaneMesh.new()
@@ -419,6 +509,7 @@ func _add_painted_land(land: int) -> void:
 	mat.render_priority = 1
 	overlay.material_override = mat
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	overlay.layers = XoriaLandShade.KEEP_OUT_LAYER
 	overlay.position = G.land_center(land) + Vector3(0, 0.07, 0)  # above its paths
 	lands.add_child(overlay)
 	_overlays.append(mat)
@@ -436,6 +527,7 @@ func _build_island() -> void:
 		for m: GeometryInstance3D in island.find_children("*", "GeometryInstance3D", true, false):
 			# It only throws shadow down into the clouds, where nothing shows it.
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		XoriaPaintedMaterial.apply(island)
 		add_child(island)
 		return
 	var rock := MeshInstance3D.new()
@@ -486,6 +578,7 @@ func _build_curtains() -> void:
 		curtain.name = "Curtain%d" % land
 		curtain.mesh = mesh
 		curtain.material_override = mat
+		curtain.layers = XoriaLandShade.KEEP_OUT_LAYER
 		curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		curtain.position = G.land_center(land)
 		effects.add_child(curtain)
@@ -684,6 +777,8 @@ func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
 	if clouds:
 		clouds.still = on
+	if atmosphere:
+		atmosphere.still = on
 	for mat in _signal_materials():
 		mat.set_shader_parameter("time_scale", 0.0 if on else 1.0)
 
@@ -752,39 +847,23 @@ func _find_rafts(land: int, node: Node3D) -> void:
 			"to_board": to_board})
 
 
-## The haze starts this far from the camera (world.tscn), so the board is
-## clear from every play and world view (tests/test_world_haze.gd).
-const HAZE_BEGIN := 115.0
-const HAZE_END := 300.0
-## A camera farther than this from the board's centre pushes the haze out by
-## the extra distance: about where the wide-screen title stands. The title on
-## a tall phone stands about 340 m back to fit the board's width, and there
-## the haze turned the whole island white.
-const HAZE_FREE_DISTANCE := 80.0
-var _haze_push := 0.0
+## The haze at the play view starts this far from the camera (world.tscn),
+## so the board is clear from every play and world view
+## (tests/test_world_haze.gd). Flights, Explore and the title bring it nearer
+## (atmosphere.gd).
+const HAZE_BEGIN := XoriaAtmosphere.PLAY_HAZE_BEGIN
+const HAZE_END := XoriaAtmosphere.PLAY_HAZE_END
+## A camera farther than this from the board's centre pushes the play haze
+## out by the extra distance.
+const HAZE_FREE_DISTANCE := XoriaAtmosphere.HAZE_FREE_DISTANCE
 
 
-## How far the haze moves out for a camera this far from the board's centre.
+## How far the play haze moves out for a camera this far from the board's centre.
 static func haze_push(camera_distance: float) -> float:
-	return maxf(0.0, camera_distance - HAZE_FREE_DISTANCE)
-
-
-func _keep_haze_behind_board() -> void:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam == null:
-		return
-	var push := haze_push(cam.global_position.distance_to(global_position))
-	if absf(push - _haze_push) < 0.5:
-		return
-	_haze_push = push
-	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if env_node and env_node.environment:
-		env_node.environment.fog_depth_begin = HAZE_BEGIN + push
-		env_node.environment.fog_depth_end = HAZE_END + push
+	return XoriaAtmosphere.haze_push(camera_distance)
 
 
 func _process(delta: float) -> void:
-	_keep_haze_behind_board()
 	if not fields.has_swell():
 		return
 	if not _reduced_motion:

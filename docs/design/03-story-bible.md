@@ -1,6 +1,6 @@
 # Story bible
 
-The world, its people, its tone and the names we use. Owner: MJ. Nothing here is shown as text during play: the story lives on the title screen, the store pages and in how the world behaves.
+The world, its people, its tone and the names we use. Owner: MJ. The story lives on the title screen, the store pages and in how the world behaves. It is told in words only once, in a few lines from Wisp around a new player's first game; no other play shows story text.
 
 **Tone.** Warm, curious and light, a fable more than an epic. Nobody is evil and nobody gets hurt; the rivalry is friendly.
 
@@ -37,6 +37,10 @@ Every mark gives its land light. When a player wins a land, its people build the
 The marks still fall one at a time, and the players are the ones placing them. Mirrow, the computer that learns from your games, is the Watcher: it has watched every game played over Xoria, studying how people play. Ask it to play, and it plays the way you do, only a little better.
 
 The world has no giants. Earlier drafts had two cloud giants as the players; they were dropped from the game and the story.
+
+## Wisp's words
+
+Wisp is the first to meet a new player: a small cloud, friendly, a little unsure and pleased to have company. It speaks in short, plain sentences a child can follow, talks about itself as I, and is never cross at losing. Its lines are in `game/first_game.gd` (the story and the first lesson) and `game/turn_help.gd` (where to play next).
 
 ## Words we use
 

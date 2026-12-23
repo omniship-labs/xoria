@@ -137,7 +137,7 @@ jobs:
   # slowest shard, not the whole suite, sets how long the tests take. The slow
   # AI ladder test always runs here, as it does on main.
   gut:
-    name: gut (shard ${{ matrix.shard }})
+    name: GUT tests (shard ${{ matrix.shard }})
     if: inputs.run-tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -159,6 +159,7 @@ jobs:
 
   # The same quick non-Godot checks as build.yml's checks job.
   checks:
+    name: Other checks
     if: inputs.run-tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -180,6 +181,7 @@ jobs:
 
   # Passes, and sets the tested output, only when every shard and check passed.
   test:
+    name: All tests passed
     needs: [gut, checks]
     if: ${{ !cancelled() && inputs.run-tests }}
     runs-on: ubuntu-latest
@@ -200,6 +202,7 @@ jobs:
   # Runs alongside the tests, as the pull request builds do; callers wait for
   # the tested output before publishing anything.
   export:
+    name: Export every platform
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The deployment environments hold the signing secrets (as in eyeread's
@@ -414,6 +417,14 @@ jobs:
               || { echo "::error::Export iOS left out the native code (addons/xoria_native)"; exit 1; }
             grep -q "xoria_native_start" build/ios/Xoria/dummy.cpp \
               || { echo "::error::Export iOS doesn't start the native code (addons/xoria_native)"; exit 1; }
+            # Widgets are an app extension, which Godot can't make: add it to
+            # the exported project (tools/ios/add_targets.rb, issue #297).
+            echo "::group::Add the widget extension"
+            sudo gem install --no-document xcodeproj -v 1.28.1 > /dev/null
+            ruby tools/ios/add_targets.rb build/ios
+            echo "::endgroup::"
+            grep -q "dev.omniship.xoria.widgets" build/ios/Xoria.xcodeproj/project.pbxproj \
+              || { echo "::error::The widget extension isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
           fi
 
       - name: Signing
@@ -509,6 +520,7 @@ jobs:
         run: echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
   ios-check:
+    name: Compile the iPhone project
     # Compiles the exported Xcode project for iPhone, unsigned, so a broken iOS
     # export shows up here and not first in Xcode on a Mac. (Godot's simulator
     # library is Intel only, so the check builds for real devices.)

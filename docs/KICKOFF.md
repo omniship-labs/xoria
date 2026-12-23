@@ -1,5 +1,7 @@
 # Kickoff prompts for Claude Code
 
+> **Kept as a record.** These prompts started the project on 12 Dec 2026, and the setup they describe is done. To work on Xoria today, start with [`AGENTS.md`](../AGENTS.md) and [`CONTRIBUTING.md`](../CONTRIBUTING.md). Versions and plans below are as they were then.
+
 The work runs in four tracks, each in its own Claude Code session (`08-production-plan.md`). The first session only organises and sets up the work; no game code is written until it's done. Then start the Game session. You need only Claude Code to begin: the setup session installs everything else. Open each session in the same folder or repo and paste its prompt.
 
 ## 0. Setup (first, before any code)

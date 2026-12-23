@@ -6,8 +6,8 @@ How a land or a set of marks made in Blender goes into the game. The Game track 
 
 | What | Source (Godot skips it) | Export the game loads |
 | --- | --- | --- |
-| A land | `art/<land>/<land>.blend` | `assets/art/<land>/<land>.glb` |
-| A land's marks | `art/<land>/<land>_marks.blend` (or inside the land's .blend) | `assets/art/<land>/<land>_marks.glb` |
+| A land | `art/lands/<land>/models/<land>.blend` | `assets/art/<land>/<land>.glb` |
+| A land's marks | `art/lands/<land>/models/<land>_marks.blend` (or inside the land's .blend) | `assets/art/<land>/<land>_marks.glb` |
 
 `<land>` is one of these keys, numbered as the rules core numbers lands (top left to bottom right). **Default, to confirm.**
 
@@ -33,7 +33,7 @@ The keys are for files and the team only; the game never shows place names.
 
 ## A land
 
-The game builds the world under one node, `World/Board`, in metres. Each land sits under `Board/Lands` as a node named `Land0` to `Land8`, placed at the land's centre. In play mode 1 every `LandN` is a grey placeholder built in code (`game/world/world.gd`) with nine empties named `field_0` to `field_8`. A land's .glb replaces that placeholder: the game puts the .glb's root where `LandN` was, under the same name. A land is loaded once it is listed in `game/world/land_art.gd`; the loader relies on everything below. A land's marks may also come in further looks, `<land>_marks_b.glb` and `_c.glb`, with the same node names.
+The game builds the world under one node, `World/Board`, in metres. Each land sits under `Board/Lands` as a node named `Land0` to `Land8`, placed at the land's centre. Without a model, a `LandN` is a grey placeholder built in code (`game/world/world.gd`) with nine empties named `field_0` to `field_8`. A land's .glb replaces that placeholder: the game puts the .glb's root where `LandN` was, under the same name. A land is loaded once it is listed in `game/world/land_art.gd`; the loader relies on everything below. A land's marks may also come in further looks, `<land>_marks_b.glb` and `_c.glb`, with the same node names.
 
 **Origin.** The land's origin is its centre, on the ground at height 0. Keep everything that belongs to the land inside the 12 m by 12 m square around it (x and y from -6 to 6 in Blender). The exceptions are scenery past the board's outer edge, such as the snowy ridge's north rim (its hall, lake and peaks), and a border blend that reaches up to 1.2 m over a neighbour's edge, short of its fields.
 
@@ -82,7 +82,7 @@ One .glb per land holds one cross and one ring in that land's material. The game
 
 - Two root empties named `cross` and `ring`. Each one's origin is the mark's centre on the ground, with nothing else at the root.
 - Under each, the pieces, each a separate object named `piece_0`, `piece_1` and so on, with its **pivot at the centre of its base**. The game raises the pieces out of the ground one by one in that order, so number them in the order they should rise (the centre first reads well for the cross).
-- Under each, one thin strip running between the pieces, a little lower than them so it shows in the gaps, named `seam` with a material named `seam`. It keeps a plain natural colour: the game does not tint it or make it glow.
+- Under each, one thin strip running between the pieces, a little lower than them so it shows in the gaps, named `seam` with a material named `seam`. It keeps a plain natural colour: the game does not tint it or make it glow. The soft halo on the ground round a mark is added by the game (`game/marks/mark_glow.gdshaderinc`), so don't model one.
 - The same footprint in every land: the whole mark inside a circle about 3 m across, centred on its origin, so it fits a field with room around it. The cross reads as an X from straight above (two diagonal bars, not dots), the ring as a closed ring.
 - 50 to 150 triangles per piece. No animation: the rise, the dust and the ring of light are made in the engine and shared by every land.
 - Leave out the glow on the ground; the game adds it.
@@ -96,6 +96,7 @@ The grey marks in play mode 1 (`game/marks/marks.gd`) follow these same names, s
 - Godot builds the lower-detail versions on import; don't model them for lands.
 - Godot pulls each .glb's pictures out as `<land>_<name>.png` beside it. Set each one to **Lossy** compression at quality 0.8 in its import settings (the web build downloads every land before the title shows, and lossless pictures were most of its size). `tests/test_land_art.gd` checks this.
 - Never fix things in the imported scene in Godot. Fix them in Blender and export again.
+- After exporting a land again, rebake the terrain heights, the soft shade and the phones' shadow shapes: `godot --headless --path . -s tools/world/bake_terrain.gd`, then the same with `tools/world/bake_shade.gd` and `tools/world/bake_shadows.gd` (about half a minute). `tests/test_terrain_bake.gd`, `tests/test_land_shade.gd` and `tests/test_shadow_shapes.gd` fail until you do.
 
 ## Checking a land before its pull request
 

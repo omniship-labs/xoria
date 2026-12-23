@@ -3,21 +3,42 @@
     Blender -b -P art/lands/pine_wood/scripts/pine_wood_land.py
 
 Needs art/lands/pine_wood/textures/ (pine_wood_textures.py). Writes art/lands/pine_wood/models/pine_wood.blend,
-assets/art/pine_wood/pine_wood.glb and previews in art/lands/pine_wood/paintings/concepts/.
+assets/art/pine_wood/pine_wood.glb and previews in art/lands/pine_wood/renders/.
+Add --no-previews to skip the painted previews (they take a while).
+
+Every colour and texture goes through the shared palette (art/tools/palette.py), solid
+things are welded and shaded smooth, the rim peaks are soft rounded mountains, and the
+wood has its animals (art/tools/animals.py).
 """
-import math, os, random
-import bmesh, bpy
+import math, os, random, sys
+import bpy
+import bmesh
 from mathutils import Matrix, Vector
 
 repo = next(p for p in map(str, __import__("pathlib").Path(__file__).resolve().parents) if os.path.exists(os.path.join(p, "project.godot")))
-tex = os.path.join(repo, "art/lands/pine_wood/textures")
+sys.path.insert(0, os.path.join(repo, "art/tools"))
+import animals  # noqa: E402
+import palette  # noqa: E402
+
+LAND = "pine_wood"
+PREVIEWS = "--no-previews" not in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 rng = random.Random(21)
 
+# The textures cut from the paintings, pulled onto the shared palette. The graded copies
+# are what the .glb carries; Godot takes its pine_wood_*.png from the .glb on import.
+source = os.path.join(repo, "art/lands/pine_wood/textures")
+tex = os.path.join(source, "graded")
+os.makedirs(tex, exist_ok=True)
+for f in sorted(os.listdir(source)):
+    if f.endswith(".png"):
+        palette.grade_image(os.path.join(source, f), os.path.join(tex, f), LAND)
+
 
 def linear(rgb):
-    return tuple(((c / 255 + 0.055) / 1.055) ** 2.4 for c in rgb)
+    """Every colour picked in this script, pulled onto the shared palette."""
+    return palette.linear(palette.grade(rgb, LAND))
 
 
 # Colours sampled from the approved pine picture (piece-pine, seed 101).
@@ -71,6 +92,31 @@ LOGS = [material(f"log{v}-vcol", f"log{v}.png") for v in ("", "_b", "_c")]
 ROUNDS = [material(f"round{v}-vcol", f"round{v}.png") for v in ("", "_b", "_c")]
 FERN = material("fern-vcol", "fern.png", cutout=True, culling=False)
 PLAIN = material("plain-vcol")
+CARDS = {NEEDLES, TUFTS, FERN}
+
+
+def average(m):
+    """A material's picture, averaged (linear). Blender hands over an sRGB picture's pixels
+    as they are stored, so they are made linear here, like the palette's colours."""
+    img = next(n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE")
+    px = list(img.pixels)
+    rgba = [px[i:i + 4] for i in range(0, len(px), 4 * 37)]
+    rgba = [p for p in rgba if p[3] > 0.5]
+    rgb = [palette.linear([c * 255 for c in p[:3]]) for p in rgba]
+    return [sum(p[c] for p in rgb) / len(rgb) for c in range(3)]
+
+
+def tint(m, name):
+    """Vertex colour that turns a material's picture into the palette's colour `name`."""
+    have, want = average(m), palette.colour(name, LAND)
+    return tuple(min(1.0, w / max(h, 1e-4)) for w, h in zip(want, have))
+
+
+# The pines are teal in their depths and olive where the light catches them, as in the
+# paintings. These are the leaves' own colours, before the game's light and shade darken
+# them, so they sit a step above the paintings' darkest greens (needle_deep goes black).
+NEEDLE_DEEP, NEEDLE_LIT = tint(TUFTS, "needle"), tint(TUFTS, "needle_lit")
+BUSH_TINT, FERN_TINT = tint(NEEDLES, "leaf"), tint(FERN, "leaf")
 
 
 class Shape:
@@ -91,8 +137,25 @@ class Shape:
         self.normals.append(normals)
 
     def mesh(self, name):
+        # Solid faces share corners where they meet, so they shade smooth; cards (needle
+        # fans, ferns, tufts) keep their own corners and the normals given for them.
+        verts, faces, seen = [], [], {}
+        for f, m in zip(self.faces, self.mats):
+            out = []
+            for i in f:
+                p = self.verts[i]
+                if m in CARDS:
+                    verts.append(p)
+                    out.append(len(verts) - 1)
+                    continue
+                key = tuple(round(c, 5) for c in p)
+                if key not in seen:
+                    seen[key] = len(verts)
+                    verts.append(p)
+                out.append(seen[key])
+            faces.append(tuple(out))
         me = bpy.data.meshes.new(name)
-        me.from_pydata(self.verts, [], self.faces)
+        me.from_pydata(verts, [], faces)
         used = list(dict.fromkeys(self.mats))
         for m in used:
             me.materials.append(m)
@@ -103,10 +166,13 @@ class Shape:
             for k, li in enumerate(f.loop_indices):
                 col.data[li].color = (*cols[k], 1)
                 uv[li].uv = uvs[k]
+        for poly in me.polygons:
+            poly.use_smooth = True
+        me.set_sharp_from_angle(angle=math.radians(50))  # boxes and cut ends keep their edges
         if any(self.normals):
             me.update()
             auto = [v.normal.copy() for v in me.vertices]
-            for f, given in zip(self.faces, self.normals):
+            for f, given in zip(faces, self.normals):
                 if given:
                     for i, nrm in zip(f, given):
                         auto[i] = nrm
@@ -155,7 +221,7 @@ def pine(seed, limbs=13, fans=15):
         tube(s, out * 0.2 + Vector((0, 0, 0.3)), out * r.uniform(0.9, 1.25) + Vector((0, 0, -0.02)),
              0.13, 0.02, 3, PINEBARK, white, white)
 
-    def fan(centre, facing, size, tone):
+    def fan(centre, facing, size, tone, shade=NEEDLE_LIT):
         n = facing.normalized()
         side = n.orthogonal().normalized()
         side = Matrix.Rotation(r.uniform(0, 6.28), 3, n) @ side
@@ -164,7 +230,7 @@ def pine(seed, limbs=13, fans=15):
         k = r.randrange(4)
         u, v = 0.5 * (k % 2), 0.5 * (1 - k // 2)
         axis = at(centre.z - 1.2)
-        s.face(pts, TUFTS, (tone, tone, tone), [(u, v), (u + 0.5, v), (u + 0.5, v + 0.5), (u, v + 0.5)],
+        s.face(pts, TUFTS, tuple(c * tone for c in shade), [(u, v), (u + 0.5, v), (u + 0.5, v + 0.5), (u, v + 0.5)],
                [(p - axis).normalized() for p in pts])
 
     def reach_at(z):  # half the crown's width at each height, measured on the picture
@@ -192,7 +258,8 @@ def pine(seed, limbs=13, fans=15):
             spread = (0.42 * reach * (1.15 - t) + 0.22) * (1 if k % 2 else -1) * r.uniform(0.25, 1.0)
             c = at(z) + out * reach * t + side * spread + Vector((0, 0, r.uniform(-0.18, 0.38)))
             facing = Vector((0, 0, r.uniform(0.35, 1.0))) + out * r.uniform(0.3, 1.0) + side * r.uniform(-0.8, 0.8)
-            fan(c, facing, r.uniform(1.05, 1.4) * (1.05 - 0.3 * f), r.uniform(0.9, 1.0) * (0.9 + 0.1 * f))
+            fan(c, facing, r.uniform(1.3, 1.7) * (1.05 - 0.3 * f), r.uniform(0.9, 1.0) * (0.9 + 0.1 * f),
+                palette.mix(NEEDLE_DEEP, NEEDLE_LIT, min(1.0, 0.25 + 0.75 * k / fans)))
         if i % 2 == 0:  # a cone hanging under the fans
             c = at(z) + out * reach * 0.8 + side * r.uniform(-0.25, 0.25) + Vector((0, 0, -0.12))
             ring = [c + Vector((math.cos(t) * 0.09, math.sin(t) * 0.09, 0)) for t in (0, 2.09, 4.19)]
@@ -422,7 +489,7 @@ def frond_clump(seed, n=7):
         tip = out * length + Vector((0, 0, length * r.uniform(0.15, 0.35)))
         w = length * 0.24
         tone = r.uniform(0.8, 1.1)
-        t = (tone, tone, tone)
+        t = tuple(min(1.0, c * tone) for c in FERN_TINT)
         up = [Vector((0, 0, 1))] * 4
         s.face([side * w * 0.3, -side * w * 0.3, mid - side * w, mid + side * w], FERN, t,
                [(0.65, 0), (0.35, 0), (0, 0.55), (1, 0.55)], up)
@@ -446,7 +513,7 @@ def bush(seed, cards=22):
         pts = [base + side * size * 0.5, base - side * size * 0.5, base - side * size * 0.5 + down * size,
                base + side * size * 0.5 + down * size]
         tone = r.uniform(0.6, 1.0)
-        s.face(pts, NEEDLES, (tone, tone, tone * 0.85), [(1, 1), (0, 1), (0, 0), (1, 0)],
+        s.face(pts, NEEDLES, tuple(c * tone for c in BUSH_TINT), [(1, 1), (0, 1), (0, 0), (1, 0)],
                [(p + Vector((0, 0, 0.2))).normalized() for p in pts])
     return s.mesh(f"bush{seed}")
 
@@ -573,34 +640,54 @@ for x0, y0, x1, y1 in ((-12.5, -6, -6, 6), (-12.5, 6, 6, 12.6)):
 place("beyond_ground", beyond.mesh("beyond_ground"))
 
 
-def peak(sh, x, y, height, radius, seed):
-    r = random.Random(seed)
-    n = 9
-    rings = []
-    for z, k in ((0.0, 1.0), (0.42, 0.66), (0.72, 0.36)):
-        ring = []
-        for i in range(n):
-            a = 2 * math.pi * (i + 0.5 * len(rings)) / n
-            d = radius * k * r.uniform(0.75, 1.2)
-            ring.append(Vector((x + math.cos(a) * d, y + math.sin(a) * d * 0.62, height * z * r.uniform(0.85, 1.15))))
-        rings.append(ring)
-    tip = Vector((x + r.uniform(-0.3, 0.3), y, height))
-    snow, shade, slate = linear((244, 247, 252)), linear((206, 218, 238)), linear((92, 100, 116))
-    for low, high in zip(rings, rings[1:]):
-        for i in range(n):
-            j = (i + 1) % n
-            for tri in ((low[i], low[j], high[j]), (low[i], high[j], high[i])):
-                tone = r.uniform(0.75, 1.15)
-                sh.face(list(tri), PLAIN, shade if r.random() < 0.16 else tuple(c * tone for c in slate))
-    for i in range(n):
-        sh.face([rings[-1][i], rings[-1][(i + 1) % n], tip], PLAIN, snow if i % 3 else linear((246, 222, 218)))
+# As tall as the snowy ridge's peaks next door, so the north rim reads as one range (#202).
+RIM = ((-10.8, 10.8, 8.0, 3.0, 11), (-7.4, 11.4, 9.8, 3.4, 12), (-3.6, 11.9, 8.2, 3.0, 13),
+       (0.2, 11.3, 10.8, 3.4, 14), (3.0, 11.9, 9.0, 2.9, 15))
+
+
+def range_height(x, y):
+    """One soft mountain range along the north rim: each peak a rounded cone with a few
+    ridges running down it, joined by saddles, with gentle painted lumps."""
+    top = 0.0
+    for px, py, h, rr, seed in RIM:
+        dx, dy = x - px, (y - py) / 0.62
+        d = math.hypot(dx, dy) / (rr * 1.25)
+        if d >= 1:
+            continue
+        a = math.atan2(dy, dx)
+        ridge = 0.16 * math.cos(3 * a + seed) + 0.1 * math.cos(5 * a + 2 * seed)
+        top = max(top, h * (1 - d) ** (1.25 - ridge))
+    lumps = 0.35 * math.sin(x * 0.9 + 1.3) * math.cos(y * 1.1) + 0.2 * math.sin(x * 2.3 + y * 1.7)
+    return max(0.0, top + lumps * min(1.0, top / 2))
 
 
 rim_peaks = Shape()
-# As tall as the snowy ridge's peaks next door, so the north rim reads as one range (#202).
-for x, y, h, rr, seed in ((-10.8, 10.8, 8.0, 3.0, 11), (-7.4, 11.4, 9.8, 3.4, 12), (-3.6, 11.9, 8.2, 3.0, 13),
-                          (0.2, 11.3, 10.8, 3.4, 14), (3.0, 11.9, 9.0, 2.9, 15)):
-    peak(rim_peaks, x, y, h, rr, seed)
+snow, shade = palette.colour("snow", LAND), palette.colour("snow_shade", LAND)
+rock, rock_dark, rock_lit = (palette.colour(k, LAND) for k in ("rock", "rock_shade", "rock_lit"))
+X0, X1, Y0, Y1, STEP = -15.0, 7.0, 8.6, 14.2, 0.36
+nx, ny = int((X1 - X0) / STEP), int((Y1 - Y0) / STEP)
+hts = [[range_height(X0 + i * STEP, Y0 + j * STEP) for i in range(nx + 1)] for j in range(ny + 1)]
+
+
+def rim_tone(i, j):
+    x, y, z = X0 + i * STEP, Y0 + j * STEP, hts[j][i]
+    gx = (hts[j][min(i + 1, nx)] - hts[j][max(i - 1, 0)]) / (2 * STEP)
+    gy = (hts[min(j + 1, ny)][i] - hts[max(j - 1, 0)][i]) / (2 * STEP)
+    up = 1 / math.sqrt(1 + gx * gx + gy * gy)  # 1 on the flat, small on cliffs
+    line = 5.0 + 0.6 * math.sin(x * 1.9) + 0.5 * math.sin(y * 2.7 + x)
+    lit = max(0.0, min(1.0, 0.5 - 0.35 * gx + 0.25 * gy))  # light from the south-west
+    if z > line and up > 0.22:
+        return palette.mix(shade, snow, lit)
+    if z < 0.4:
+        return palette.colour("needle_deep", LAND)
+    return palette.mix(rock_dark, rock_lit if z > 3 else rock, lit)
+
+
+for j in range(ny):
+    for i in range(nx):
+        quad = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+        rim_peaks.face([(X0 + a * STEP, Y0 + b * STEP, hts[b][a] - 0.05) for a, b in quad], PLAIN,
+                       [rim_tone(a, b) for a, b in quad])
 place("peaks", rim_peaks.mesh("peaks"))
 
 edge_rng = random.Random(33)
@@ -617,6 +704,16 @@ while len(stood) < 46:  # thickest by the board's edge, thinning into the hills
     place(f"edge_{len(stood)}", kinds[len(stood) % 3], (x, y, -0.02), edge_rng.uniform(0, 6.28),
           (k, k, k * edge_rng.uniform(0.95, 1.2)))
 
+# The wood's animals (land sheet): deer in the mist past the north-west edge, a fox asleep
+# by a log, a squirrel on top of an easel, and jays in the Old Pine and on the line post.
+deer = [animals.deer(LAND, stag=True), animals.deer(LAND), animals.deer(LAND, grazing=True)]
+for i, (x, y, turn) in enumerate(((-7.6, 7.4, -0.5), (-8.6, 6.5, -1.1), (-6.9, 8.6, 0.6))):
+    place(f"deer_{i}", deer[i], (x, y, 0.0), turn)
+place("fox", animals.fox(LAND, curled=True), (2.0, -5.35, height(2.0, -5.35)), 2.2)
+place("squirrel", animals.squirrel(LAND), (-2.75, 1.72, 0.63), -0.4)
+jay = animals.bird(LAND)
+for i, (x, y, z, turn) in enumerate(((-1.45, 2.6, 0.72, 0.3), (4.25, 2.0, 0.3, -1.4), (-5.85, 4.85, 0.0, 2.0))):
+    place(f"jay_{i}", jay, (x, y, z), turn)
 
 bpy.context.view_layer.update()
 total = 0
@@ -634,6 +731,13 @@ bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True, relative_remap=True)
 bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_yup=True, export_apply=True,
                           export_animations=False, export_cameras=False, export_lights=False)
+# Godot takes the land's pictures out of the .glb as pine_wood_<name>.png; keep those in step.
+import shutil  # noqa: E402
+for f in sorted(os.listdir(tex)):
+    if os.path.exists(os.path.join(repo, "assets/art/pine_wood", "pine_wood_" + f)):
+        shutil.copyfile(os.path.join(tex, f), os.path.join(repo, "assets/art/pine_wood", "pine_wood_" + f))
+if not PREVIEWS:
+    raise SystemExit(0)
 
 # Previews: the play view from straight above with a few marks placed, and a low slant.
 nav_object.hide_render = True

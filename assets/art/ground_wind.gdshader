@@ -10,6 +10,8 @@ uniform float cut = 0.0;
 
 varying vec3 world;
 
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

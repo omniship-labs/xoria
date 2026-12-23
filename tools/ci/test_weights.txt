@@ -29,7 +29,7 @@
 1 tests/test_field_picker.gd
 1 tests/test_fields_in_view.gd
 6 tests/test_first_open.gd
-9 tests/test_first_rules.gd
+15 tests/test_first_game.gd
 16 tests/test_flight.gd
 6 tests/test_flight_terrain.gd
 1 tests/test_frame_meter.gd

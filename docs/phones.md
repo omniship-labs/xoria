@@ -41,13 +41,15 @@ Set up once, by the Apple Developer account holder:
 
 5. Run the nightly by hand (Actions, Release nightly, Run workflow) to try it.
 
+Once the team's `APPLE_APP_STORE_CERTIFICATE` secrets are set (see "Mac through TestFlight"), the iPhone build signs with that Apple Distribution certificate and an App Store profile that fastlane fetches or makes. Without them Xcode's automatic signing makes a new Apple Development certificate on every run, because the runner forgets its key each time, and Apple stops signing once the team holds too many. Old certificates made that way ("Created via API" under Certificates) can be revoked; nothing uses them after the run that made them.
+
 Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag (0.1.0 until there is one).
 
 ## Mac through TestFlight
 
 The same nightly and stable runs also send the Mac app to TestFlight (`testflight.yml`, job `mac`), once the iPhone secrets above and the two below are set. Testers install Apple's TestFlight app on their Mac (macOS 13 or later on Apple silicon, 11 or later on Intel) and see Xoria there beside the iPhone build.
 
-The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may use the network as a client and a server (online play, nearby play, and serving the web build to a friend) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
+The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may use the network as a client and a server (online play, nearby play, and serving the web build to a friend) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Godot names the Pictures access `com.apple.security.files.pictures.*`, which App Store Connect refuses, so the signing step swaps it for Apple's `com.apple.security.assets.pictures.*` (and the same for Music and Movies). Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
 
 The two secrets belong to the Apple team, not to Xoria, so they can be organization secrets that every app of the team uses. The app's own Mac App Store provisioning profile needs no secret: fastlane (already on GitHub's Mac runners) fetches it with the App Store Connect API key, and makes one on the first run when none fits. The profile carries the App ID's capabilities, so it includes Game Center (on for the App ID already, for the iPhone build); the signing step stops if it doesn't. The scripts take the bundle ID and app name from the job's `env`, so another Godot app can use the same job.
 
@@ -91,16 +93,30 @@ With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), C
 
 A Personal Team can't sign the Associated Domains capability, which lets invite links open the app. With one, remove Associated Domains under Signing & Capabilities before pressing Run: invite links then open the web game instead.
 
+## Widgets (iPhone and iPad)
+
+Widgets are an app extension (`addons/xoria_native/ios/XoriaWidgets`, SwiftUI and WidgetKit, iOS 17 and later; the game itself still runs on iOS 15). Godot can't make an extension, so right after the iPhone export CI runs `tools/ios/add_targets.rb`, which copies the folder into the Xcode project, adds the `XoriaWidgets` target with the bundle ID `dev.omniship.xoria.widgets`, and embeds it in the app. The extension takes the app's team, version and build number. The game and its widgets share the App Group `group.dev.omniship.xoria`, where the game leaves what the widgets show.
+
+For TestFlight the extension needs its own App Store profile: `testflight.yml` fetches one for `dev.omniship.xoria.widgets` next to the app's, and `tools/ios/set_profiles.rb` gives each target its own.
+
+Set up once, by the Apple Developer account holder, on developer.apple.com under Certificates, Identifiers & Profiles:
+
+1. Identifiers, the + button, App Groups: register `group.dev.omniship.xoria`.
+2. Identifiers, App IDs, `dev.omniship.xoria`: tick App Groups, Configure, pick `group.dev.omniship.xoria`, Save. Apple marks the app's profiles invalid; the next TestFlight run makes a new one.
+3. Identifiers, the + button, App IDs, App: register `dev.omniship.xoria.widgets` (description "Xoria widgets"), tick App Groups and pick the same group.
+
+Until then the nightly's TestFlight upload fails at signing. Building from Xcode with a Personal Team: if Xcode can't sign the App Groups capability, remove it under Signing & Capabilities from both the Xoria and XoriaWidgets targets (or delete the XoriaWidgets target); the game works without widgets.
+
 ## What CI checks
 
 - The Android APK and the Xcode project are exported on Linux for every pull request, and the Play bundle when something the Android build depends on changed.
-- A macOS runner compiles the Xcode project for iPhone, unsigned.
+- A macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added.
 - How it feels on a real phone is only known once someone has played it there.
 
 ## Nearby play on phones
 
 - Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
-- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Can't find them?) working.
+- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Have a code?) working.
 - Finding friends by broadcast on iPhone also needs Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, iPhones find each other over Bluetooth, or join by code.
 - Bluetooth (iPhone and iPad): the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
 - Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
@@ -119,6 +135,6 @@ The game copies the player's own achievements and scores to Game Center once sig
 
 Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden). Titles and texts are in `core/achievements.gd`.
 
-Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_expert` (lowest first).
+Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` (lowest first). The weekly boards `online_wins.weekly` and `wins_expert.weekly` exist in App Store Connect but the game does not send to them yet (a weekly board needs a count that restarts each week).
 
-Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approved by Apple): `online_wins`, `wins_expert` and `fewest_moves_expert` make good ones. The Achievements screen shows Apple's Game Center badge, which opens the dashboard with achievements, leaderboards and challenges.
+Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approved by Apple): one per `fewest_moves_*` board is set up. The Achievements screen shows Apple's Game Center badge, which opens the dashboard with achievements, leaderboards and challenges.

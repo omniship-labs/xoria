@@ -318,7 +318,8 @@ func _add_aurora(centre: Vector3, width: float) -> void:
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+// No haze on it: on added light the haze fills the whole ribbon's rectangle.
 uniform float strength = 1.0;
 void vertex() {
 	VERTEX.z += sin(VERTEX.x * 0.35 + TIME * 0.25) * 1.2 + sin(VERTEX.x * 0.9 - TIME * 0.4) * 0.4;

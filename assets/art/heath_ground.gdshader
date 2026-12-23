@@ -15,6 +15,9 @@ uniform float day = 1.0;
 
 varying vec3 world;
 
+#define PAINTED_OWN_LIGHT
+#include "res://assets/art/painted_light.gdshaderinc"
+
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -47,7 +50,7 @@ void fragment() {
 
 void light() {
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	DIFFUSE_LIGHT += facing * ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += painted_diffuse(NORMAL, VIEW, LIGHT, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL);
 	// Only the sun's shadows on ground that faces it: the night inside them.
 	float shade = (1.0 - ATTENUATION) * smoothstep(0.05, 0.3, facing) * day;
 	if (shade > 0.001) {

@@ -33,7 +33,7 @@ What the key art and flights aim for:
 
 **Chosen by MJ on 11 Dec:** Almendra for the logo and the display type. The canvas's Brand tab shows the logo, the app icon and the reading font.
 
-- **Wordmark:** XORIA in capitals, with the X drawn as the cross mark in the cool blue and the O as the ring mark in the warm amber, the other letters in a warm cream or deep ink. Under it, smaller and widely spaced: ULTIMATE TIC TAC TOE.
+- **Wordmark:** XORIA in capitals, with the X drawn as the cross mark in the cool blue and the O as the ring mark in the warm amber, the other letters in a warm cream or deep ink. Under it, smaller and widely spaced in Inter Bold: ULTIMATE TIC TAC TOE, the same in the game as on the website and in the README.
 - **Logo files (14 Dec):** `assets/ui/logo/`, built by `art/brand/make_logo.py` from vector shapes and the repo's fonts, with every letter turned into outlines. The X and O are drawn as the game's cross and ring, not set as Almendra letters. On light grounds the marks use the deeper pair, cross #1f8fd6 and ring #e0782a, so they keep their contrast on cream.
 - **App icon (14 Dec):** for now, the ring and the cross on warm dark glass, which stays sharp down to 16 px; `icon-small.svg` is the heavier cut for favicons. Once the painted lands are finished, a painted version of the floating island (the nine lands on the cliff island from the key art, with a cross and a ring) can replace it as the app icon, keeping the marks icon as the favicon.
 - **Display font:** Almendra, a calligraphic storybook face, for the logo, the title screen, screen titles and the big moments (a land won, the game won). It is free under the SIL Open Font Licence, so it can ship inside the game.
@@ -52,16 +52,15 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 | Rust wastes | Red dust, rust, hazy orange sky | Scrap and chrome props, dust devils and blowing dust | Salvaged stone and welded scrap |
 | Village green | Warm gold light, silver water; the base look | Light glinting on the slow river between grassy islands | Bundles of hay and reeds |
 | Pirate cove | Turquoise water, pale sand, bright sails | Barrels, ropes and sails; the raft fields sway | Barrels and ship planks |
-| Blossom hills | Soft pinks and whites, a pale spring sky | Petals drifting and pooling on the paths, paper lanterns | Piles of blossom petals |
+| Blossom hills | Soft pinks and whites, a pale spring sky | Petals drifting and pooling on the paths, paper lanterns | Thick almond boughs and a sakura wreath |
 | Jungle falls | Deep greens, turquoise water and bright flower reds | Broad leaf shapes, soft mist and light falling in shafts | Vine-wrapped logs and mossy stones |
-| Standing stones | Dusk violet heath | Runes glowing pink and violet, with soft bloom on the runes only | Stones edged in glowing runes |
+| Standing stones | Dusk violet heath | Runes glowing pink and violet, with soft bloom on the runes only | Grey stones, the cross carved with plain runes |
 
 ## What never changes between lands
 
-- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone. Where a player is shown by colour (logo, giants, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields.
+- **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone; the game adds a subtle glow in the land's own light on the ground round every one, the same for both players. Where a player is shown by colour (logo, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields. A computer player's name is violet instead, whichever mark it plays, so it never reads as a person's.
 - **Play signals.** The glow on the land to play in, and the see-through mark look the same everywhere.
 - **Fields.** Clearings stay open and evenly lit, so the 3 by 3 reads in every land.
-- **Giants.** Soft cloud in the sky above all lands.
 - **Villagers.** One shared look and rig; their clothes and props take a touch of their home land's colours.
 
 ## How the borders blend
@@ -75,7 +74,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 
 **Default, to confirm:** keep .blend files as the source and commit exported .glb files, so teammates and CI don't need Blender.
 
-1. **Set up.** An official Blender release. Sources in `art/` with an empty `.gdignore` so Godot skips it, exports into `assets/art/<land>/`. One .blend per land, plus shared files for marks, villagers, giants and props.
+1. **Set up.** An official Blender release. Sources in `art/` with an empty `.gdignore` so Godot skips it, exports into `assets/art/<land>/`. One .blend per land, plus shared files for marks, villagers and props.
 2. **Scale.** 1 Blender unit is 1 metre, as in Godot. A field is 4 m across, a land 12 m, the whole board 36 m, a villager 1 m tall and a mark about 3 m wide; every other prop follows the scale reference below. Apply rotation and scale before every export. A prop's origin sits at the centre of its base, a land's at its centre.
 3. **Look.** Soft rounded shapes, coloured with vertex colours or one shared palette texture, not a large texture per object. A material name ending in `-vcol` makes Godot use its vertex colours. Switch backface culling on in each material before export. Only the marks' seams and the rune stones glow.
 4. **Triangle budgets.** A tree 300 to 800, a rock 50 to 200, a cottage 1,000 to 2,000, a villager 500 to 1,000, a mark piece 50 to 150. Grass, flowers and falling leaves are scattered in the engine, not modelled. Godot builds the lower-detail versions on import.
@@ -83,9 +82,8 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 6. **Paths for villagers.** A flat mesh over the lanes named with `-navmesh` becomes the navigation mesh. Lands need no collision meshes, since fields are picked by position.
 7. **Marks.** For each land, the pieces of one cross and one ring in its material, with the same footprint everywhere. Each piece is a separate object with its pivot at its base so the engine can raise them one by one, plus a thin seam strip with a material named `seam`, in a plain natural colour that the game leaves alone. The animations are made in the engine.
 8. **Villagers.** One rig for all, with different hats, colours and things they carry. Actions named `walk_loop`, `idle_loop`, `wave`, `point_up`, `cheer`, `sit` and `dance_loop`, plus each land's work and goofing loops and the quirk actions, each on an NLA track. Godot loops any action whose name starts or ends with `loop` or `cycle`.
-9. **Giants.** One soft figure with only a hint of a face, and shape keys for `reach` and `arms_folded`. The cloud look, colour and beam are added in the engine.
-10. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
-11. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
+9. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
+10. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
 
 ### Scale reference
 
@@ -117,7 +115,7 @@ Painters whose work is free to use (MJ, 11 Dec 2026). Use their pictures for moo
 
 | Painter | Take from them | Good for |
 | --- | --- | --- |
-| J. M. W. Turner (1775 to 1851) | Glowing light through mist and spray | The sky, the giants, cliff falls |
+| J. M. W. Turner (1775 to 1851) | Glowing light through mist and spray | The sky, cliff falls |
 | John Constable (1776 to 1837) | Towering clouds, fresh greens | Village green, big skies |
 | Caspar David Friedrich (1774 to 1840) | Layered mist, small figures against huge views | Snowy ridge, drone flights |
 | Thomas Cole (1801 to 1848) and Albert Bierstadt (1830 to 1902) | Vast valleys, golden haze, epic scale | The world from high above, key art |
@@ -145,13 +143,13 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 - **The whole world:** The nine lands from high above, joined into one square map and blending at their seams through rivers with small bridges, hedgerows, a forest belt and low foothills. Tall snowy peaks only along the north rim, rolling hills and forest far beyond in golden haze, tiny villagers on the paths.
 - **Marks:** A cross and a ring, each about as wide as a cottage, built from the land's own material, resting in a clearing, in its natural colours, with a plain binding between the pieces and no coloured light.
 - **Villagers:** Small, friendly villagers about knee-high to a cottage door, rounded and simple, faces only suggested, in bright single-colour tunics and hats, each with a look and manner of their own.
-- **The two giants:** Two huge figures of soft cloud at the edge of the sky, faces only suggested, one cool blue and one warm amber. The blue one reaches down and a beam of light falls from its hand onto one field; the amber one waits with arms folded.
 
 ## Asset specs
 
 **Default, to confirm**, for the art lead to settle:
 
 - **Budget:** about 30,000 triangles per land on screen on phones and 80,000 on desktop; textures 1024 px at most, one shared atlas for the world plus a small one per land. Phones get fewer grass blades, a coarser ground and lower resolution.
+- **Lightening:** after a land's script writes its model, run `art/tools/lighten_land.py <land>`. It drops the triangles no camera can see and simplifies the rest to within a few millimetres (less than a pixel at the closest play view on a phone), so the land looks the same with about a quarter fewer triangles. Then import and rerun the height and shade bakes. `tests/test_land_triangles.gd` holds each land to its own budget.
 - **Names:** land, thing and variant, such as `wastes_scrap_tower_a` or `grove_tree_b`.
 - **Readable from above:** every asset uses the shared material and its land's palette, and passes a top-down check that fields and marks stay readable at the play zoom.
 - **Ground level and high above:** Explore mode flies just above the ground, so every land is finished up close: dense ground cover, close-up detail textures, props finished on every side, no bare terrain or seams. For the high view each land has a distance version, and a far backdrop sits past the outer ring. The level artist signs off each land at both heights.
@@ -161,5 +159,5 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 
 - **Brand tab:** the Xoria logo in Almendra, the app icon and the reading font.
 - **One style, nine flavours:** the whole map in the shared style, each land's flavour and a close-up of the pirate cove. Style direction from renders, not final art.
-- **Layout sketches:** each land seen from above to settle its layout, landmarks and light, and a sketch of the sky with the giants and Mirrow. Sketches for a concept artist to start from, not final art.
+- **Layout sketches:** each land seen from above to settle its layout, landmarks and light, and a sketch of the sky with Mirrow. Sketches for a concept artist to start from, not final art.
 - **One board per land:** its concept sketch, story and four villagers, matching its land sheet. Lands without a sheet yet show their layout sketch until the sheet is written.

@@ -10,7 +10,7 @@
   <a href="https://github.com/omniship-labs/xoria/releases">Download</a> ·
   <a href="docs/design/01-game-design.md">Design</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
-  <a href="https://xoria.omniship.dev/about/">Press kit</a>
+  <a href="https://xoria.omniship.dev/about/">About and press kit</a>
 </p>
 
 <p align="center">
@@ -22,34 +22,34 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Code licence: AGPL-3.0"></a>
 </p>
 
-Xoria is ultimate tic-tac-toe played on a 3D world of nine lands. Each small board is a land, a drone camera flies you between them, and the world reacts to every move.
+Xoria is ultimate tic-tac-toe played on a 3D world of nine lands. Each small board is a land, a drone camera flies you between them, and every move decides where the other player goes next.
 
 <p align="center">
-  <img src="site/screens/title-desktop.png" alt="Xoria title screen: the nine lands seen from above, with Play, Explore, Achievements and Settings" width="860">
+  <img src="site/screens/play-desktop.jpg" alt="A game in progress: a cross and a ring made of hay lie on the fields of a farm village, and a small map shows the next move goes to the top left land" width="860">
 </p>
 
 <table align="center">
   <tr>
-    <td align="center"><img src="site/screens/explore-desktop.png" alt="Explore mode on desktop: flying the drone low over the lands" width="420"><br><sub>Explore and photo mode</sub></td>
-    <td align="center"><img src="site/screens/title-phone.png" alt="The title screen on a phone" width="150"><br><sub>On a phone</sub></td>
-    <td align="center"><img src="site/screens/explore-phone.png" alt="Explore mode on a phone" width="150"><br><sub>Explore on a phone</sub></td>
+    <td align="center"><img src="site/screens/title-desktop.jpg" alt="Xoria title screen over the nine lands, with Play, Explore, Achievements and Settings" width="330"><br><sub>Title screen</sub></td>
+    <td align="center"><img src="site/screens/explore-desktop.jpg" alt="Explore mode: flying the drone over the lands" width="330"><br><sub>Explore and photo mode</sub></td>
+    <td align="center"><img src="site/screens/play-phone.jpg" alt="A game on a phone, with the map of nine lands at the top" width="96"><br><sub>On a phone</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>Screenshots of the current web build. The lands are first models; the painted art is still to come.</sub></p>
+<p align="center"><sub>Screenshots of the web build, 22 December 2026. The villagers are stand-ins, and there is no sound or music yet.</sub></p>
 
 > **Status: early access, not released yet.** You can play the latest build of main in your browser at https://xoria.omniship.dev/. Nightly builds for web, macOS, Windows, Linux, Android and iPhone are on the [Releases page](https://github.com/omniship-labs/xoria/releases), and iPhone builds also go to TestFlight. Nothing is in an app store yet.
 
 ## The game
 
-Nine small tic-tac-toe boards sit inside one big board. The cell you play in a small board decides which small board your opponent must play in next. Win three small boards in a row to win the game. The full rules are in [`docs/design/01-game-design.md`](docs/design/01-game-design.md).
+Nine small tic-tac-toe boards, the lands, sit inside one big board. Three in a row wins a land. The field you play inside a land decides which land your opponent must play in next; if that one is won or full, they may play in any open land. Win three lands in a row to win the game. The full rules are in [`docs/design/01-game-design.md`](docs/design/01-game-design.md).
 
 - **One painted world:** nine lands, each with its own flavour, its own marks and its own way of showing a win. A drone camera flies you from land to land between turns, and a mini map shows the last move.
 - **Play your way:** against the computer, or with a friend, Offline on one device or Online on their own device. Online finds a friend close by over Wi-Fi or Bluetooth, or reaches one far away through an invite link or a 6-letter code, and picks the way by itself. A game waits while a friend is away, so it can be played a turn a day.
-- **Five computer opponents:** Beginner, Casual, Strong, Expert and Mirrow, which learns from your games.
+- **Five computer opponents:** Wisp, Mist, Nimbus and Thunderhead, from easy to very hard, and Mirrow, which learns from your games.
 - **Explore and photo mode:** fly the world freely and take pictures.
-- **Achievements and win rates,** a Light and a Dark theme, and settings for sound, text size, high contrast and motion.
-- **Phones first-class:** safe areas, foldables, compact menus on small screens and a battery saver. On iPhone: Game Center achievements and leaderboards, the share sheet, and invite links that open the app.
+- **Achievements and win rates,** a Light and a Dark theme and one that follows the real sky, and settings for text size, high contrast and motion.
+- **Phones first-class:** safe areas, foldables, compact menus on small screens and a battery saver. On iPhone: Game Center achievements and leaderboards, the share sheet, invite links that open the app, and a notification when it's your turn.
 
 ## Roadmap
 
@@ -60,8 +60,8 @@ Work is planned as play modes, each a [milestone](https://github.com/omniship-la
 | M1 Local play on one device | Built |
 | M2 Against the computer | Built: all five opponents, Mirrow included |
 | M3 Explore and photo mode | Built, still being polished |
-| M4 Nearby play | Built, Bluetooth included; to be tested on more real devices |
-| M6 Online play | Friends far away through the relay server; screens and invite links are in, still being finished |
+| M4 Nearby play | Built, with Bluetooth on iPhone and iPad; to be tested on more real devices |
+| M6 Online play | Built: friends far away through the relay server, invite links and achievements. Still to come: Google Play Games and turn alerts on Android |
 | M5 Headsets | After the first release: Meta Quest, then Apple Vision Pro |
 
 Players see nearby and online play as one choice, Online. Online play comes before headsets.
@@ -100,8 +100,9 @@ Export settings for web, macOS, Windows, Linux, Android and iOS are in `export_p
 | `art/` | Source art: prompts, paintings, Blender files and the scripts that build them |
 | `tests/` | GUT tests and visual screenshot tests (`tests/visual/`) |
 | `docs/design/` | Design documents: rules, art bible, story, technical design, UX and audio |
-| `docs/` | Also: putting a build on your phone (`phones.md`), the App Store listing (`store/`) and the land import format |
-| `site/` | The info site, privacy page and install banner |
+| `docs/` | Also: putting a build on your phone (`phones.md`), signing the Mac download (`signing.md`), the App Store listing (`store/`) and the land import format |
+| `site/` | The about page, privacy page and install banner |
+| `addons/` | The test framework and the native code for iPhone and iPad |
 | `.github/` | CI workflows and templates |
 
 ## Builds and releases

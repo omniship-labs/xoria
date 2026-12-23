@@ -9,7 +9,7 @@ For people and coding agents working in this repo. Xoria: Ultimate Tic Tac Toe i
 | Rules, modes, camera, the world | `01-game-design.md` |
 | The look, logo, type, art pipeline, asset specs | `02-art-bible.md`, `11-art-prompts.md` |
 | Story, the lands' people, names we use | `03-story-bible.md`, `09-land-sheets.md` |
-| Engine, architecture, repo layout, nearby play, budgets, headsets, licence | `04-technical-design.md` |
+| Engine, architecture, repo layout, nearby and online play, budgets, headsets, licence | `04-technical-design.md` |
 | One brief per feature, with acceptance checks | `05-feature-specs.md` |
 | Every screen and flow | `06-ux-spec.md` |
 | Sound and music | `07-audio-brief.md` |
@@ -35,7 +35,7 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 
 - Work on the highest-priority open issue of your track whose dependencies are merged.
 - Need another track's code or interface changed? Open an issue on that track and wait; don't edit its folders.
-- Play modes come in order: 1 local play on one device, 2 against the computer, 3 Explore and photo mode, 4 nearby play, 5 headsets after the first release. Don't start a mode's issues before the one it depends on works.
+- Play modes come in order: 1 local play on one device, 2 against the computer, 3 Explore and photo mode, 4 nearby play, then online play (milestone M6), and headsets (M5) after the first release. Don't start a mode's issues before the one it depends on works.
 
 ## Rules for every change
 
@@ -49,18 +49,18 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 ## Decisions already made (don't reopen without MJ)
 
 - Godot 4.8, GDScript (not C#). Rust through godot-rust only if a measurement says the computer players are too slow on the web.
-- Three layers: `core/` (rules and computer players), `game/` (scenes), `net/` (nearby play behind one transport). Each calls only the layer below.
+- Three layers: `core/` (rules and computer players), `game/` (scenes), `net/` (nearby and online play behind one transport). Each calls only the layer below.
 - Play camera looks down on one land at a slant (60 degrees off straight down; the whole-world view 30); a drone flight carries it to the next land between turns. Explore mode is drone flight only, no walking, with a photo mode.
-- One shared painterly style with a light flavour per land. No full-screen effects (desktop Ultra is the one exception). The look must work in the Compatibility renderer first, since the web build is seen first.
-- The marks on the board keep their land's natural colour: shape alone tells cross from ring (MJ, 13 Dec). Where a player is shown by colour (logo, giants, interface), cross is cool blue and ring warm amber. Place names are for the team only; the game never shows them.
+- One shared painterly style with a light flavour per land. Whole-picture effects go where each renderer draws them: glow and a colour grade on every build, depth of field in photo mode on desktop and phones, none in a headset yet (`game/world/post_effects.gd`). The look must work in the Compatibility renderer first, since the web build is seen first.
+- The marks on the board keep their land's natural colour: shape alone tells cross from ring (MJ, 13 Dec). Where a player is shown by colour (logo, interface), cross is cool blue and ring warm amber; a computer player's name is violet. Place names are for the team only; the game never shows them.
 - Headset-ready from the first sprint: the world is one real-scale scene, the game never moves the camera, and input arrives as a ray. A pull request that breaks these isn't merged.
 - Code is AGPL-3.0. The web build uses the export without threads.
 - UI colours and reading font come from `@omniship-labs/design-beacon` tokens, never raw values. Almendra is only for the logo, titles and big moments, at 24 px or above.
-- Free tools only. **Every asset is MJ's or no one's:** outputs of open models MJ runs (Z-Image-Turbo for pictures, TRELLIS.2 for 3D starting shapes, ACE-Step for sound and music), CC0 or public domain. No chat or cloud generators such as ChatGPT, Gemini, Cloudflare or Stable Audio. Nothing under CC BY, NC or terms where someone else keeps rights. Models run on MJ's Mac only in model mode (other apps closed, 20 GB cap). Record each asset's source and licence in `LICENSING.md`. Fonts are the exception: open source fonts (such as SIL OFL) or fonts free to use with attribution, credited in `LICENSING.md`.
+- Free tools only. **Every asset is MJ's or no one's:** outputs of open models MJ runs (Z-Image-Turbo for pictures, TRELLIS.2 for 3D starting shapes, ACE-Step for sound and music), CC0 or public domain. No chat or cloud generators such as ChatGPT, Gemini, Cloudflare or Stable Audio. Nothing under CC BY, NC or terms where someone else keeps rights. Models run on MJ's Mac only in model mode (other apps closed, 12 GB cap). Record each asset's source and licence in `LICENSING.md`. Fonts are the exception: open source fonts (such as SIL OFL) or fonts free to use with attribution, credited in `LICENSING.md`.
 
 ## Things that will trip you up
 
 - The web build has no threads: the computer players think in small slices each frame there.
-- A browser can't search the local network, so it always joins nearby play by code, QR code or Bluetooth.
+- A browser can't search the local network, so it always joins a friend by code, QR code or invite link.
 - Pirate cove rafts sway: field picking uses the same wave function as the water shader, so taps still land.
 - UI colours come from `game/ui/theme_tokens.gd`, which `tools/theme/export_theme.mjs` writes from design-beacon's public repository: never edit it by hand, and run the export after changing `tools/theme/xoria.css`.

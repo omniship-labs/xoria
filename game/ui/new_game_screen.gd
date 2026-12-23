@@ -17,7 +17,8 @@ signal online_pressed
 const RULES := [
 	["Most boards wins", "On a draw, whoever won more lands wins", "most_boards_wins"],
 	["Open won boards", "A won land stays open until it is full", "open_won_boards"],
-	["Swap rule", "After the first cross, the other player may swap sides", "swap_rule"],
+	["Swap rule", "Sides may be swapped after the first cross", "swap_rule"],
+	["Early draw", "A draw is called once nobody can win", "early_draw"],
 ]
 
 ## The level cards: the character's name, a line about how it plays, and
@@ -33,7 +34,6 @@ const LEVELS := [
 ## Room kept on each side of a level's name inside its card, in UI pixels.
 const LEVEL_NAME_ROOM := 4.0
 const SEAT_WORDS_LOCAL := ["Player 1", "Player 2"]
-const SEAT_WORDS_COMPUTER := ["You", "The computer"]
 ## With a friend online: you on this device, your friend on theirs.
 const SEAT_WORDS_ONLINE := ["You", "Your friend"]
 ## Who are you playing, in full and in the short words a phone's row fits.
@@ -46,7 +46,6 @@ const HOW := [
 ]
 ## Start's words with a friend online.
 const FIND_WORDS := "Find a friend"
-const SEAT_SHORT_COMPUTER := ["You", "Computer"]
 
 ## 0 or 1 for that player, or -1 to toss a coin.
 var _first_seat := 0
@@ -135,7 +134,7 @@ func _init() -> void:
 	for side in ["left", "right", "bottom"]:
 		_scroll_box.add_theme_constant_override("margin_" + side, 12)
 	_scroll.add_child(_scroll_box)
-	var panel := XoriaUI.glass_panel(28, 30, 36)
+	var panel := XoriaUI.glass_panel(28, 22, 36)
 	_panel = panel
 	panel.custom_minimum_size = Vector2(820, 0)
 	centre.add_child(panel)
@@ -210,7 +209,7 @@ func _init() -> void:
 	var rules_head := HBoxContainer.new()
 	rules_head.add_theme_constant_override("separation", 10)
 	rules_head.add_child(XoriaUI.section("Rules"))
-	var note := XoriaUI.label("(all off for a classic game)", 13, XoriaPalette.MUTED)
+	var note := XoriaUI.label("(classic with the first three off)", 13, XoriaPalette.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_OFF
 	rules_head.add_child(note)
 	col.add_child(rules_head)
@@ -220,7 +219,7 @@ func _init() -> void:
 	col.add_child(rules_row)
 	var grid := GridContainer.new()
 	_grid = grid
-	grid.columns = 3
+	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 22)
 	grid.add_theme_constant_override("v_separation", 0)
 	for r in RULES:
@@ -296,7 +295,7 @@ func _build_rules_sheet() -> void:
 	_rules_sheet_box.add_theme_constant_override("separation", 12)
 	panel.add_child(_rules_sheet_box)
 	_rules_sheet_box.add_child(XoriaUI.title("Rules", 28))
-	var note := XoriaUI.label("All off for a classic game", 14, XoriaPalette.MUTED)
+	var note := XoriaUI.label("Classic with the first three off", 14, XoriaPalette.MUTED)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rules_sheet_box.add_child(note)
 	_rules_done = XoriaUI.button("Done", true, true, 52)
@@ -317,11 +316,12 @@ func close_rules_sheet() -> void:
 		rules_change_button.grab_focus()
 
 
-## "Classic" when every rule is off, else the rules that are on.
+## "Classic" when every rule that changes the game is off, else the ones that
+## are on. Early draw isn't named: it ends a game sooner but is no other game.
 func rules_summary_text() -> String:
 	var on: Array[String] = []
 	for r in RULES:
-		if rule_switches.has(r[2]) and (rule_switches[r[2]] as XoriaSwitch).on:
+		if r[2] != "early_draw" and rule_switches.has(r[2]) and (rule_switches[r[2]] as XoriaSwitch).on:
 			on.append(r[0])
 	if on.is_empty():
 		return "Classic"
@@ -397,8 +397,8 @@ func _apply_compact() -> void:
 	if box:
 		box.content_margin_left = 16 if on else 36
 		box.content_margin_right = 16 if on else 36
-		box.content_margin_top = 18 if on else 12 if compact else 30
-		box.content_margin_bottom = 18 if on else 12 if compact else 30
+		box.content_margin_top = 18 if on else 12 if compact else 22
+		box.content_margin_bottom = 18 if on else 12 if compact else 22
 	_col.add_theme_constant_override("separation", 6 if _short and not on else 10)
 	_title.add_theme_font_size_override("font_size", 32 if compact else 44)
 	var who_words: Array = WHO_SHORT if on else WHO_WORDS
@@ -418,7 +418,7 @@ func _apply_compact() -> void:
 		_compact_card(card, compact)
 	_set_vs_words()
 	fit_text()
-	# The rules: one row and a sheet on a phone, the grid of three otherwise.
+	# The rules: one row and a sheet on a phone, a grid otherwise.
 	_grid.get_parent().remove_child(_grid)
 	if compact:
 		_rules_sheet_box.add_child(_grid)
@@ -430,7 +430,7 @@ func _apply_compact() -> void:
 	_rules_head.visible = not compact
 	rules_row.visible = compact
 	_show_rules_summary()
-	_grid.columns = 1 if on else 3
+	_grid.columns = 1 if on else 2
 	_grid.add_theme_constant_override("v_separation", 8 if on else 0)
 	# Sideways, Back and Start share the rules row, which saves a row.
 	if not on:
@@ -618,13 +618,10 @@ func _how_card(name_text: String, line: String, icon_kind: int, is_online: bool,
 
 
 func _set_vs_words() -> void:
-	var full: Array = SEAT_WORDS_COMPUTER if vs_computer \
+	var full: Array = ["You", XoriaComputerLevels.character_name(level)] if vs_computer \
 		else SEAT_WORDS_ONLINE if is_online() else SEAT_WORDS_LOCAL
-	var words: Array = full
-	if vs_computer and _portrait:
-		words = SEAT_SHORT_COMPUTER
 	for seat in _seat_buttons.size():
-		_seat_buttons[seat].text = "     " + words[seat]
+		_seat_buttons[seat].text = "     " + full[seat]
 		_seat_buttons[seat].accessibility_name = full[seat]
 		_seat_buttons[seat].resized.emit() # re-centre the mark icon
 
@@ -694,7 +691,8 @@ func _level_card(name_text: String, line: String, lv: int, group: ButtonGroup) -
 	b.toggled.connect(func(on: bool) -> void:
 		XoriaUI.ease_value(b, "chosen", 1.0 if on else 0.0, paint)
 		if on:
-			level = lv)
+			level = lv
+			_set_vs_words())
 	b.set_meta("chosen", 1.0 if b.button_pressed else 0.0)
 	paint.call(b.button_pressed)
 	b.set_meta("paint", paint)

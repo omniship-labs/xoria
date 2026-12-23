@@ -57,6 +57,7 @@ export const TOKENS = {
   MAP_TIED: "--xoria-map-tied",
   CROSS: "--xoria-cross",
   RING: "--xoria-ring",
+  COMPUTER: "--xoria-computer",
 };
 
 // Every `selector { --name: value; }` block, comments removed.

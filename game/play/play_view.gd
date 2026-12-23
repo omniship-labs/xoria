@@ -157,7 +157,7 @@ func _on_land_closed(land: int, owner: int, line: int, b: XoriaBoard) -> void:
 
 ## The game ended (issue #19). A win: the last land's win plays, the camera
 ## rises to the whole world and the winning three lands are joined by light.
-## A draw: the last land fades to grey. Then Game over shows.
+## A draw: the last land fades to grey, or its win plays. Then Game over shows.
 func _on_game_ended(winner: int, winning_lands: int, b: XoriaBoard) -> void:
 	set_locked(true)
 	_pending_turn = null
@@ -168,6 +168,9 @@ func _on_game_ended(winner: int, winning_lands: int, b: XoriaBoard) -> void:
 	if winner == R.TIED:
 		if b.land_owner[land] == R.TIED:
 			land_results.play_tie(land)
+		elif b.land_owner[land] != R.NONE:
+			# Winning a land can settle the game as a draw: let that win play out.
+			seconds = XoriaLandResults.WIN_SECONDS
 	else:
 		if b.land_owner[land] == winner:
 			land_results.play_win(land, winner, b.winning_line_in(land))
@@ -232,6 +235,9 @@ func _on_undone(_move: int, b: XoriaBoard) -> void:
 
 
 func _on_turn_changed(b: XoriaBoard) -> void:
+	# The next land's marks are read while the last mark settles and the drone flies.
+	if not b.may_play_anywhere():
+		XoriaLandArt.warm_marks(b.sent_to)
 	if _hold > 0.0:
 		_pending_turn = b
 		return
@@ -492,6 +498,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Flies to a land (number keys, a tap on the overview map). A land the
 ## player may play in is ready to play; any other is only looked at.
 func zoom_to_land(land: int) -> void:
+	XoriaLandArt.warm_marks(land)
 	rig.view_land(land)
 	cursor_cell = G.grid_cell(R.move_of(land, 4))
 	var b := board() if session else null

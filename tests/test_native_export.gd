@@ -82,3 +82,27 @@ func test_the_iphone_build_asks_for_bluetooth_and_opens_invite_links() -> void:
 		"applinks:" + XoriaInviteLink.BASE.trim_prefix("https://").trim_suffix("/"))
 	var enabled: PackedStringArray = ProjectSettings.get_setting("editor_plugins/enabled", PackedStringArray())
 	assert_true(enabled.has("res://addons/xoria_native/plugin.cfg"), "the export step is on")
+
+
+func test_the_app_and_its_widgets_share_one_app_group() -> void:
+	# The widgets read what the game writes to the App Group, so the app's
+	# entitlement, the extension's and the Swift constant must name the same
+	# group (issue #297).
+	const GROUP := "group.dev.omniship.xoria"
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load("res://export_presets.cfg"), OK)
+	var additional := ""
+	for section in cfg.get_sections():
+		if section.ends_with(".options") or not cfg.has_section_key(section, "platform"):
+			continue
+		if cfg.get_value(section, "platform") == "iOS":
+			additional = str(cfg.get_value(section + ".options", "entitlements/additional", ""))
+	assert_string_contains(additional, "com.apple.security.application-groups")
+	assert_string_contains(additional, GROUP)
+	var dir := "res://addons/xoria_native/ios/XoriaWidgets/"
+	assert_string_contains(FileAccess.get_file_as_string(dir + "XoriaWidgets.entitlements"), GROUP)
+	assert_string_contains(FileAccess.get_file_as_string(dir + "XoriaWidgets.swift"), "\"%s\"" % GROUP)
+	assert_string_contains(FileAccess.get_file_as_string(dir + "Info.plist"), "com.apple.widgetkit-extension")
+	var script := FileAccess.get_file_as_string("res://tools/ios/add_targets.rb")
+	assert_string_contains(script, "dev.omniship.xoria.widgets")
+	assert_string_contains(script, "dir: \"XoriaWidgets\"")

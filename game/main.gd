@@ -11,14 +11,9 @@ extends Node
 ## A photo was saved at path ("" for a download), or failed.
 signal photo_taken(path: String, ok: bool)
 
-## Height of the Game over panel and of its headline, with their margins, in
-## UI pixels.
-const GAME_OVER_PANEL_PX := 272.0
-const GAME_OVER_HEADLINE_PX := 230.0
-## Where an achievement toast sits on Game over: just under the headline, wide
-## screens and phone portrait.
-const GAME_OVER_TOAST_PX := 214.0
-const GAME_OVER_TOAST_PORTRAIT_PX := 190.0
+## Room between Game over's headline or panel and the world, and between the
+## headline and an achievement toast, in UI pixels.
+const GAME_OVER_GAP_PX := 8.0
 
 const R = preload("res://core/rules.gd")
 
@@ -44,8 +39,10 @@ var in_game := false
 ## Ask for the player's name on first open (tests that aren't about it turn
 ## this off before _ready).
 var ask_name := true
-## Show How to play once, before the player's first game (tests that aren't
-## about it turn this off before _ready).
+## A new player's first game while Wisp leads it (XoriaFirstGame), else null.
+var first_game: XoriaFirstGame
+## Start the guided first game for a new player (tests that aren't about it
+## turn it off).
 var ask_rules := true
 ## How this device reaches friends close by (play mode 4): the same Wi-Fi in
 ## the apps, nothing yet in a browser. Tests put a fake link here before _ready.
@@ -130,13 +127,18 @@ func _ready() -> void:
 	screens.new_game.start_pressed.connect(start_from_new_game)
 	screens.menu.resume_pressed.connect(close_menu)
 	screens.menu.restart_pressed.connect(func() -> void:
-		start_game(session.first_seat, session.toggles))
+		if first_game:
+			close_menu()
+			first_game.restart()
+		else:
+			start_game(session.first_seat, session.toggles))
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
 	screens.menu.leave_pressed.connect(show_title)
 	play_view.menu_requested.connect(open_menu)
 	play_view.undo_requested.connect(undo)
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
+	screens.game_over.room_changed.connect(_frame_game_over)
 	screens.game_over.menu_pressed.connect(show_title)
 	screens.game_over.play_far_pressed.connect(func() -> void:
 		show_title()
@@ -160,6 +162,13 @@ func _ready() -> void:
 	session.move_played.connect(_send_nearby_move)
 	for sig in ["started", "turn_changed", "move_played", "undone", "game_ended", "sides_swapped"]:
 		session.connect(sig, func(_a = null, _b = null, _c = null) -> void: refresh_hud())
+	session.lesson_ended.connect(func(owner: int, _b: XoriaBoard) -> void:
+		if first_game:
+			first_game.lesson_ended(owner))
+	screens.speech.next_pressed.connect(func() -> void:
+		if first_game:
+			first_game.next())
+	screens.speech.skip_pressed.connect(leave_first_game)
 	play_view.lock_changed.connect(func(_on: bool) -> void: refresh_hud())
 	computer.thinking_changed.connect(func(_on: bool) -> void: refresh_hud())
 	show_title()
@@ -171,6 +180,11 @@ const SKY_STEP := 1.0
 ## Tests and screenshots set a moment of the sky here; null follows the clock.
 var fixed_sky: XoriaSkyClock
 var _sky_wait := 0.0
+## The whole-picture effects this run uses (XoriaPostEffects.settings_for).
+var effects := {}
+## Photo mode's depth of field while it is open, and where it focuses (metres).
+var _photo_dof: CameraAttributesPractical
+var _photo_focus := 0.0
 
 
 ## The computer thinks a little every frame and moves once the flight and the
@@ -188,12 +202,15 @@ func _process(delta: float) -> void:
 	lobby.poll()
 	_update_reconnect(delta)
 	_update_far_turn()
+	screens.speech.allowed = not screens.far_turn.visible and (screens.current == null
+		or (first_game != null and first_game.is_opening() and screens.current == screens.title))
 	# Another screen opened over Explore (an invite, say): the drone lets go.
 	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
 		explore_controls.active = false
 		Engine.time_scale = 1.0
+	_update_photo_focus()
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
-		or (session.is_nearby() and lobby.away))
+		or (session.is_nearby() and lobby.away) or screens.speech.waits())
 	if not in_game:
 		return
 	computer.update(screens.current == null and not play_view.locked and not rig.is_flying())
@@ -210,6 +227,9 @@ func apply_settings() -> void:
 	screens.toast.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
+	effects = XoriaPostEffects.settings_for(XoriaPostEffects.current_renderer(),
+		XoriaPhoneTier.is_phone(), settings.battery_saver, XoriaPostEffects.in_headset())
+	XoriaPostEffects.apply_to_world(world, effects)
 	XoriaAudioLevels.apply(settings)
 	screens.text_scale = settings.text_scale()
 	XoriaUI.apply_contrast(settings.high_contrast, screens)
@@ -226,10 +246,12 @@ func apply_theme() -> void:
 	if settings.theme == XoriaSettings.ThemeChoice.SKY:
 		var sky := sky_now()
 		XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky), screens)
+		screens.game_over.recolour()
 		world.set_sky(sky)
 		return
 	var dark := XoriaThemeSwitch.is_dark(settings.theme)
 	XoriaUI.apply_theme(dark, screens)
+	screens.game_over.recolour()
 	world.set_night(dark)
 
 
@@ -267,24 +289,21 @@ func tap() -> void:
 	Input.vibrate_handheld(TAP_MS, 0.4)
 
 
-## The start: a white blanket of cloud lies over the world with the studio
-## card on it (OmniShip Labs presents); the card fades, the blanket parts
-## from the middle to show the board, and the title and its buttons fade in
-## once the clouds are nearly gone. Plays once per launch. Any key, click or
-## touch finishes it at once (and still does what it does). With reduced
-## motion the card shows briefly and the clouds just fade. The card is already
-## up at the first frame: the boot splash is the same card, so it carries on
-## from it without blinking out and back.
+## The start: the studio card (OmniShip Labs presents) over the world fades,
+## and the title and its buttons fade in after it. Plays once per launch. Any
+## key, click or touch finishes it at once (and still does what it does). With
+## reduced motion the card shows briefly. The card is already up at the first
+## frame: the boot splash is the same card, so it carries on from it without
+## blinking out and back.
 const OPENING_CARD_FADE := 0.5
 const OPENING_CARD_HOLD := 1.0
 const OPENING_HOLD := 1.0
-const OPENING_PART := 2.4
 const OPENING_TITLE_AT := 2.7
 const OPENING_TITLE_FADE := 0.6
 
 var _opened := false
-## The studio card and the parting clouds at launch. Off for now (decision,
-## 19 Dec): the game goes from the launch screen straight to the title.
+## The studio card at launch. Off for now (decision, 19 Dec): the game goes
+## from the launch screen straight to the title.
 ## Tests of the opening turn it on before _ready.
 var opening_at_launch := false
 var _opening: Tween
@@ -294,7 +313,6 @@ var studio_card: XoriaStudioCard
 func play_opening() -> void:
 	if _opening:
 		_opening.kill()
-	world.clouds.set_part(0.0)
 	screens.modulate.a = 0.0
 	if studio_card == null:
 		studio_card = XoriaStudioCard.new()
@@ -305,8 +323,6 @@ func play_opening() -> void:
 	var hold := card_out + OPENING_CARD_FADE * 0.6 if quick else OPENING_HOLD
 	_opening = create_tween().set_parallel(true)
 	_opening.tween_property(studio_card, "modulate:a", 0.0, OPENING_CARD_FADE).set_delay(card_out)
-	_opening.tween_method(world.clouds.set_part, 0.0, 1.0, 0.6 if quick else OPENING_PART) \
-		.set_delay(hold).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_opening.tween_property(screens, "modulate:a", 1.0, OPENING_TITLE_FADE) \
 		.set_delay(hold + 0.3 if quick else OPENING_TITLE_AT)
 	_opening.finished.connect(_end_opening)
@@ -319,7 +335,6 @@ func is_opening() -> bool:
 func finish_opening() -> void:
 	if _opening:
 		_opening.kill()
-	world.clouds.set_part(1.0)
 	screens.modulate.a = 1.0
 	_end_opening()
 
@@ -399,6 +414,10 @@ func finish_launch_glide() -> void:
 
 
 func show_title() -> void:
+	# Leaving the first game part way counts as having had it.
+	if first_game:
+		first_game = null
+		settings.set_value("rules_seen", true)
 	# Back from Explore or a game the camera glides to the title shot.
 	var glide_back := rig.is_free() or is_exploring() or is_photo_mode() or in_game
 	explore_controls.active = false
@@ -419,6 +438,7 @@ func show_title() -> void:
 	villagers.set_chosen(-1)
 	play_view.marks.clear()
 	play_view.land_results.sync_to(XoriaBoard.new_game())
+	screens.speech.hush()
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	var launch := not _opened
@@ -426,9 +446,8 @@ func show_title() -> void:
 		_opened = true
 		if opening_at_launch:
 			play_opening()
-		else:
-			world.clouds.set_part(1.0)
-	if launch and not opening_at_launch and rig.has_title_glide():
+	var first := launch and _wants_first_game()
+	if launch and not first and not opening_at_launch and rig.has_title_glide():
 		# The launch glide (phones): start on the title view as it was, and
 		# glide once the world is drawn (see _start_launch_glide).
 		rig.view_title_start()
@@ -439,6 +458,9 @@ func show_title() -> void:
 			rig.glide_to_title(rig.title_return_seconds)
 		else:
 			rig.view_title()
+	if first:
+		_start_first_game()
+		return
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
@@ -451,6 +473,46 @@ func show_title() -> void:
 		screens.title.set_reveal(0.0, 0.0)
 	_title_shown = true
 	_show_link_invite()
+
+
+## Someone new starts playing at once, and gives their name afterwards. A
+## friend's invite comes first: they give their name and join the friend.
+func _wants_first_game() -> bool:
+	if not (ask_name and ask_rules and settings.needs_name() and not settings.rules_seen):
+		return false
+	_read_link()
+	return not _nearby_first and (opened_link.get("code", "") as String).is_empty()
+
+
+func _start_first_game() -> void:
+	first_game = XoriaFirstGame.new(self)
+	screens.show_screen(screens.title)
+	screens.title.set_reveal(1.0, 0.0)
+	screens.speech.allowed = true
+	first_game.begin()
+
+
+## Skip, while Wisp talks: on to the name and the title.
+func leave_first_game() -> void:
+	if first_game:
+		show_title()
+
+
+## The one-land lesson against Wisp, straight from the title view.
+func start_lesson(land: int) -> void:
+	session.set_computer(XoriaComputerLevels.Level.BEGINNER)
+	_enter_play()
+	session.start_lesson(land)
+	computer.new_game()
+	refresh_hud()
+
+
+## The lesson is done: a real game against Wisp, on all nine lands.
+func start_real_first_game() -> void:
+	first_game = null
+	settings.set_value("rules_seen", true)
+	session.set_computer(XoriaComputerLevels.Level.BEGINNER)
+	start_game(0, rule_toggles())
 
 
 ## Explore (play mode 3): from the title, the camera glides down to the
@@ -501,6 +563,29 @@ func is_photo_mode() -> bool:
 	return screens.current == screens.photo
 
 
+## Photo mode's depth of field, where the renderer has it: focuses where the
+## middle of the frame meets the ground, following the drone as it frames
+## the shot (each frame, since the world's time is paused), and goes when
+## photo mode does.
+func _update_photo_focus() -> void:
+	var cam := rig.camera
+	if not (is_photo_mode() and effects.get("photo_dof", false)):
+		if _photo_dof:
+			if cam.attributes == _photo_dof:
+				cam.attributes = null
+			_photo_dof = null
+		return
+	var xf := world.board.global_transform.affine_inverse() * cam.global_transform
+	var focus := XoriaPostEffects.focus_distance(xf.origin, -xf.basis.z, world.terrain.height_at)
+	if _photo_dof == null:
+		_photo_focus = focus
+		_photo_dof = XoriaPostEffects.photo_attributes(focus)
+		cam.attributes = _photo_dof
+		return
+	_photo_focus = lerpf(_photo_focus, focus, XoriaPostEffects.FOCUS_EASE)
+	XoriaPostEffects.set_focus(_photo_dof, _photo_focus)
+
+
 ## Takes the shot: hides every button and line for one frame, saves what the
 ## camera sees, and says where it went.
 func take_photo() -> void:
@@ -543,23 +628,23 @@ func rule_toggles() -> Dictionary:
 	return settings.rule_toggles()
 
 
-## Start on New game: against the computer or two people on this device. The
-## first time, How to play comes first, and the game starts when it closes.
+## Start on New game: against the computer or two people on this device.
 func start_from_new_game(first_seat: int) -> void:
 	if screens.new_game.vs_computer:
 		session.set_computer(screens.new_game.level)
 	else:
 		session.set_local()
-	var toggles := rule_toggles()
-	if ask_rules and not settings.rules_seen:
-		screens.show_first_rules(func() -> void:
-			settings.set_value("rules_seen", true)
-			start_game(first_seat, toggles))
-		return
-	start_game(first_seat, toggles)
+	start_game(first_seat, rule_toggles())
 
 
 func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
+	_enter_play()
+	computer.new_game()
+	session.start(first_seat, toggles)
+
+
+## From any screen to the board, ready for a game to start.
+func _enter_play() -> void:
 	finish_launch_glide()
 	# The chips take the top of the screen in play.
 	screens.toast.clear()
@@ -570,8 +655,7 @@ func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 	ray_input.set_process_unhandled_input(true)
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
-	computer.new_game()
-	session.start(first_seat, toggles)
+	screens.title.set_reveal(1.0, 1.0)
 
 
 ## When the phone switches to another app, a game on this device stops on the
@@ -612,10 +696,12 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 		XoriaRules.cells_of(b.lands_won_by(session.seat_marks[1])).size(),
 	]
 	var seat := -1 if winner == XoriaRules.TIED else session.seat_of(winner)
+	screens.game_over.computer_seat = session.computer_seat if session.is_vs_computer() else -1
 	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
-	screens.toast.top_px = GAME_OVER_TOAST_PORTRAIT_PX if screens.portrait else GAME_OVER_TOAST_PX
 	var key := count_game(winner)
+	if settings.helped_games < XoriaSettings.HELPED_GAMES:
+		settings.set_value("helped_games", settings.helped_games + 1)
 	if key.is_empty():
 		screens.game_over.show_tally({})
 	else:
@@ -630,9 +716,29 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	screens.show_screen(screens.game_over)
 	# Fit the whole world between the headline and the Game over panel, so the
 	# winning lands and the light joining them stay in view.
-	rig.extra_bottom_px = GAME_OVER_PANEL_PX
-	rig.extra_top_px = GAME_OVER_HEADLINE_PX
+	_set_game_over_room()
 	rig.view_world()
+
+
+## Tells the camera how much of the screen Game over's headline and panel
+## take, notch and home bar included, and puts a toast under the headline.
+## Returns whether that changed.
+func _set_game_over_room() -> bool:
+	var top := screens.safe_insets.y + screens.game_over.header_px() + GAME_OVER_GAP_PX
+	var bottom := screens.safe_insets.w + screens.game_over.panel_px() + GAME_OVER_GAP_PX
+	screens.toast.top_px = screens.game_over.header_px() + GAME_OVER_GAP_PX
+	if is_equal_approx(top, rig.extra_top_px) and is_equal_approx(bottom, rig.extra_bottom_px):
+		return false
+	rig.extra_top_px = top
+	rig.extra_bottom_px = bottom
+	return true
+
+
+## The headline or the panel settled at another size, or the phone turned:
+## the world fits the new room, carrying on a flight that is under way.
+func _frame_game_over() -> void:
+	if screens.current == screens.game_over and _set_game_over_room():
+		rig.refit_world()
 
 
 ## Apple's Game Center badge shows only on the Achievements screen.
@@ -713,8 +819,24 @@ func rematch() -> void:
 
 
 func refresh_hud() -> void:
-	play_view.picks_blocked = in_game and session.is_computer_turn()
+	play_view.picks_blocked = in_game and (session.is_computer_turn() or screens.speech.waits())
 	screens.hud.refresh(session, play_view.locked, computer.is_thinking())
+	_refresh_help()
+
+
+## A line each turn that says where to play and why, in the first few games.
+func _refresh_help() -> void:
+	if first_game:
+		first_game.refresh()
+		return
+	var line := ""
+	if in_game and settings.helped_games < XoriaSettings.HELPED_GAMES:
+		line = XoriaTurnHelp.line(session)
+	# Swap sides sits in the same place.
+	if line.is_empty() or screens.hud.swap_button.visible:
+		screens.speech.hush()
+	else:
+		screens.speech.say(XoriaTurnHelp.speaker(session), line)
 
 
 ## Undo takes back one move in a local game. Against the computer it goes back
@@ -1298,10 +1420,7 @@ var _title_shown := false
 ## Opened from a friend's invite link: once the player has a name, the title
 ## shows the friend's banner, and Play joins their game.
 func _show_link_invite() -> void:
-	if not _link_read:
-		_link_read = true
-		if opened_link.is_empty():
-			opened_link = XoriaInviteLink.parse(XoriaInviteLink.opened_with())
+	_read_link()
 	var code: String = opened_link.get("code", "")
 	if code.is_empty() or far_transport == null:
 		return
@@ -1309,6 +1428,14 @@ func _show_link_invite() -> void:
 	opened_link = {}
 	screens.invite.show_invite(LINK_INVITE + code, who if not who.is_empty() else "A friend",
 		false, true)
+
+
+func _read_link() -> void:
+	if _link_read:
+		return
+	_link_read = true
+	if opened_link.is_empty():
+		opened_link = XoriaInviteLink.parse(XoriaInviteLink.opened_with())
 
 
 ## An invite link opened the app on iPhone or iPad (it was closed, or open in
@@ -1320,7 +1447,10 @@ func _on_native_link(url: String) -> void:
 		return
 	opened_link = link
 	_link_read = true
-	if _title_shown:
+	if first_game:
+		# The friend is waiting: the first game gives way to the invite.
+		leave_first_game()
+	elif _title_shown:
 		_show_link_invite()
 
 

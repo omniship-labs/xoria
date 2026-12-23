@@ -43,8 +43,14 @@ static func invite(game_id: String, toggles: Dictionary, inviter_mark: int,
 		"mark": inviter_mark, "record": record.duplicate(true)}
 
 
-static func accept(game_id: String) -> Dictionary:
-	return {"t": ACCEPT, "game": game_id}
+## early_draw says this side plays the game's early draw. An app from before
+## early draw never says so, and then the host plays without it (see
+## XoriaNearbyMatch), so both boards always end together.
+static func accept(game_id: String, early_draw: bool = false) -> Dictionary:
+	var msg := {"t": ACCEPT, "game": game_id}
+	if early_draw:
+		msg["early_draw"] = true
+	return msg
 
 
 ## Later on the banner, or the game is gone on this device.

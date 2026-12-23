@@ -11,9 +11,13 @@
 #   APPSTORE_API_ISSUER_ID      its issuer ID
 #   APPSTORE_API_KEY_P8         the .p8 key file's text
 #
-# Signing is automatic: xcodebuild uses the API key to fetch or make the
-# certificate and profile it needs (cloud-managed signing), so no certificate
-# or profile is kept in the repo or in secrets.
+# Signing: with the APPLE_APP_STORE_CERTIFICATE secrets below (the team's
+# Apple Distribution certificate covers iPhone too), the iPhone build signs
+# with that certificate and an App Store profile that fastlane fetches or
+# makes with the API key. Without them xcodebuild's automatic signing fetches
+# or makes what it needs, but it makes a new Apple Development certificate on
+# every run (the runner forgets its key), and Apple refuses once the team has
+# too many (seen 20 Dec: "maximum number of certificates").
 #
 # Without the secrets it still compiles the project for iPhone, unsigned, so
 # nightly and stable (which skip build-xoria.yml's separate iOS check) always
@@ -63,20 +67,41 @@ permissions:
 
 jobs:
   upload:
+    name: iPhone and iPad
     runs-on: macos-latest
     timeout-minutes: 45
     environment: ${{ inputs.environment }}
+    env:
+      BUNDLE_ID: dev.omniship.xoria
+      WIDGETS_ID: dev.omniship.xoria.widgets
     steps:
-      - name: Check for App Store Connect secrets
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            tools/ci
+            tools/ios
+
+      - name: Check for the iPhone signing secrets
         id: secrets
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
           KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          CERTS_P12: ${{ secrets.APPLE_APP_STORE_CERTIFICATE }}
+          CERTS_PASSWORD: ${{ secrets.APPLE_APP_STORE_CERTIFICATE_PASSWORD }}
         run: |
           if [ -n "$TEAM_ID" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$KEY_P8" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
+            # With the team's distribution certificate the build signs with
+            # it and an App Store profile from fastlane. Without it Xcode's
+            # automatic signing makes a new development certificate on every
+            # run, and Apple stops it once the team has too many.
+            if [ -n "$CERTS_P12" ] && [ -n "$CERTS_PASSWORD" ]; then
+              echo "manual=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::No APPLE_APP_STORE_CERTIFICATE secrets: signing with Xcode's automatic signing, which makes a new development certificate on every run (docs/phones.md)."
+            fi
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "::notice::No App Store Connect secrets in the ${{ inputs.environment }} environment, so nothing goes to TestFlight; the Xcode project is only compiled, unsigned. See docs/phones.md."
@@ -95,12 +120,12 @@ jobs:
           name: ${{ inputs.artifact }}
           path: dist
 
-      - name: Unpack the Xcode project
+      - name: Unpack the iPhone Xcode project
         run: |
           mkdir ios
           unzip -q dist/xoria-*-ios-xcode.zip -d ios
 
-      - name: Build for iPhone, unsigned (no secrets)
+      - name: Build for iPhone, unsigned (no secrets, nothing uploaded)
         if: steps.secrets.outputs.ready != 'true'
         working-directory: ios
         run: |
@@ -120,23 +145,71 @@ jobs:
           printf '%s\n' "$KEY_P8" > "$KEY_PATH"
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
-      - name: Archive, signed for the App Store
+      - name: Set up the signing keychain
+        if: steps.secrets.outputs.manual == 'true'
+        env:
+          CERTS_P12: ${{ secrets.APPLE_APP_STORE_CERTIFICATE }}
+          CERTS_PASSWORD: ${{ secrets.APPLE_APP_STORE_CERTIFICATE_PASSWORD }}
+        run: bash tools/ci/signing_keychain.sh setup
+
+      - name: Get the iPhone App Store profile
+        if: steps.secrets.outputs.manual == 'true'
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          # fastlane sigh downloads the app's App Store profile for the
+          # certificate in the keychain (making one when none fits) and
+          # installs it where Xcode looks.
+          command -v fastlane > /dev/null || brew install fastlane
+          # fastlane's key file holds the key's text itself (field "key"); it
+          # refuses a path to the .p8.
+          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --rawfile key "$KEY_PATH" \
+            '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/asc_api_key.json"
+          fastlane run get_provisioning_profile \
+            app_identifier:"$BUNDLE_ID" platform:ios \
+            api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
+            output_path:"$RUNNER_TEMP" filename:ios.mobileprovision
+          security cms -D -i "$RUNNER_TEMP/ios.mobileprovision" > "$RUNNER_TEMP/ios-profile.plist"
+          echo "PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/ios-profile.plist")" >> "$GITHUB_ENV"
+          # The widget extension (tools/ios/add_targets.rb) has its own bundle
+          # id, so its own profile.
+          fastlane run get_provisioning_profile \
+            app_identifier:"$WIDGETS_ID" platform:ios \
+            api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
+            output_path:"$RUNNER_TEMP" filename:widgets.mobileprovision
+          security cms -D -i "$RUNNER_TEMP/widgets.mobileprovision" > "$RUNNER_TEMP/widgets-profile.plist"
+          echo "WIDGETS_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/widgets-profile.plist")" >> "$GITHUB_ENV"
+
+      - name: Give each target its profile
+        if: steps.secrets.outputs.manual == 'true'
+        run: |
+          gem install --user-install --no-document xcodeproj -v 1.28.1 > /dev/null
+          ruby tools/ios/set_profiles.rb ios \
+            "$BUNDLE_ID=$PROFILE_NAME" "$WIDGETS_ID=$WIDGETS_PROFILE_NAME"
+
+      - name: Archive the iPhone app, signed for the App Store
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          MANUAL: ${{ steps.secrets.outputs.manual }}
         run: |
           xcodebuild -version
+          if [ "$MANUAL" = "true" ]; then
+            SIGNING=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution"
+              OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN")
+          else
+            SIGNING=(-allowProvisioningUpdates
+              -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+              CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development")
+          fi
           xcodebuild -project Xoria.xcodeproj -scheme Xoria -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Xoria.xcarchive" archive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
+            DEVELOPMENT_TEAM="$TEAM_ID" "${SIGNING[@]}" \
             DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             | tail -n 60
           exit "${PIPESTATUS[0]}"
@@ -145,7 +218,7 @@ jobs:
       # until it is matched with this build's symbols, so each build's dSYMs
       # are kept, named by the build number the crash log shows
       # ("build_version"). llvm-symbolizer or atos reads them.
-      - name: Keep the symbols for crash logs
+      - name: Keep the iPhone symbols for crash logs
         id: dsyms
         if: steps.secrets.outputs.ready == 'true'
         run: |
@@ -164,13 +237,21 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
 
-      - name: Upload to App Store Connect
+      - name: Upload the iPhone build to TestFlight
         if: steps.secrets.outputs.ready == 'true'
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          MANUAL: ${{ steps.secrets.outputs.manual }}
         run: |
+          if [ "$MANUAL" = "true" ]; then
+            SIGNING_KEYS="<key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>${BUNDLE_ID}</key><string>${PROFILE_NAME}</string><key>${WIDGETS_ID}</key><string>${WIDGETS_PROFILE_NAME}</string></dict>"
+          else
+            SIGNING_KEYS="<key>signingStyle</key><string>automatic</string>"
+          fi
           cat > "$RUNNER_TEMP/export.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -178,7 +259,7 @@ jobs:
           <dict>
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
-            <key>signingStyle</key><string>automatic</string>
+            ${SIGNING_KEYS}
             <key>teamID</key><string>${TEAM_ID}</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict>
@@ -195,15 +276,18 @@ jobs:
             | tail -n 40
           exit "${PIPESTATUS[0]}"
 
-      - name: Summary
+      - name: Say where the iPhone build went
         if: steps.secrets.outputs.ready == 'true'
         run: echo "Uploaded to App Store Connect. It shows in TestFlight once Apple has processed it (usually 5 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Remove the API key
+      - name: Remove the API key and keychain
         if: always()
-        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+        run: |
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/asc_api_key.json"
+          if [ -f tools/ci/signing_keychain.sh ]; then bash tools/ci/signing_keychain.sh cleanup; fi
 
   mac:
+    name: Mac
     if: inputs.mac-artifact != ''
     runs-on: macos-latest
     timeout-minutes: 30
@@ -244,7 +328,7 @@ jobs:
           name: ${{ inputs.mac-artifact }}
           path: dist
 
-      - name: Unpack and check the app
+      - name: Unpack and check the Mac app
         run: |
           mkdir mac
           # ditto keeps the bundle's symlinks and permissions.
@@ -260,20 +344,7 @@ jobs:
         env:
           CERTS_P12: ${{ secrets.APPLE_APP_STORE_CERTIFICATE }}
           CERTS_PASSWORD: ${{ secrets.APPLE_APP_STORE_CERTIFICATE_PASSWORD }}
-        run: |
-          KEYCHAIN="$RUNNER_TEMP/app-store-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
-          echo "::add-mask::$KEYCHAIN_PASSWORD"
-          printf '%s' "$CERTS_P12" | base64 -D > "$RUNNER_TEMP/certs.p12"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 3600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security import "$RUNNER_TEMP/certs.p12" -k "$KEYCHAIN" -P "$CERTS_PASSWORD" \
-            -T /usr/bin/codesign -T /usr/bin/productbuild
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
-          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          rm -f "$RUNNER_TEMP/certs.p12"
-          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+        run: bash tools/ci/signing_keychain.sh setup
 
       - name: Write the API key
         if: steps.secrets.outputs.ready == 'true'
@@ -296,15 +367,19 @@ jobs:
           # fastlane sigh downloads the app's Mac App Store profile, or makes
           # one with the team's distribution certificate when none fits.
           command -v fastlane > /dev/null || brew install fastlane
-          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --arg path "$KEY_PATH" \
-            '{key_id: $id, issuer_id: $issuer, key_filepath: $path}' > "$RUNNER_TEMP/asc_api_key.json"
+          # fastlane's key file holds the key's text itself (field "key"); it
+          # refuses a path to the .p8.
+          jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --rawfile key "$KEY_PATH" \
+            '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/asc_api_key.json"
           fastlane run get_provisioning_profile \
             app_identifier:"$BUNDLE_ID" platform:macos \
             api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
-            output_path:"$RUNNER_TEMP" filename:app.provisionprofile
-          echo "PROFILE_PATH=$RUNNER_TEMP/app.provisionprofile" >> "$GITHUB_ENV"
+            output_path:"$RUNNER_TEMP" filename:app.mobileprovision
+          # fastlane names every profile .mobileprovision, Mac ones too; the
+          # signing script embeds it as Contents/embedded.provisionprofile.
+          echo "PROFILE_PATH=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
 
-      - name: Sign and package for the Mac App Store
+      - name: Sign and package the Mac app for the App Store
         if: steps.secrets.outputs.ready == 'true'
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -314,7 +389,7 @@ jobs:
           SHORT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "mac/$APP_NAME.app/Contents/Info.plist")
           echo "Mac build: version $SHORT, build number $BUILD" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Validate and upload to App Store Connect
+      - name: Upload the Mac build to TestFlight
         if: steps.secrets.outputs.ready == 'true'
         env:
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
@@ -328,8 +403,8 @@ jobs:
             --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
           echo "Uploaded the Mac build to App Store Connect. It shows in TestFlight once Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Remove the keys
+      - name: Remove the API key and keychain
         if: always()
         run: |
-          rm -f ~/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP/asc_api_key.json" "$RUNNER_TEMP/app.provisionprofile" "$RUNNER_TEMP/certs.p12"
-          if [ -n "${KEYCHAIN:-}" ]; then security delete-keychain "$KEYCHAIN" || true; fi
+          rm -f ~/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP/asc_api_key.json" "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/certs.p12"
+          bash tools/ci/signing_keychain.sh cleanup
