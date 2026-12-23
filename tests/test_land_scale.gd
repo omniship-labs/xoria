@@ -64,6 +64,7 @@ const PROPS := {
 	],
 	"jungle_falls": [
 		{"kind": "tree", "name": "^jungle_tree_"},
+		{"kind": "landmark_tree", "name": "^kapok_"},
 		{"kind": "rim", "name": "^mountain"},
 	],
 	"standing_stones": [

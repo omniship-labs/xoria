@@ -157,6 +157,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 23 Dec | No screen clips or runs off at any text size: choices and button rows that do not fit slim down or stack, and the Who starts pill keeps more room round its mark and word |
 | 23 Dec | Villagers are little people: a big round head with a simple face, a tunic, short legs and real arms, each with a hat, colours and a tool of their own (picked from four looks). Every land has its four named villagers, plus a child and a helper where the device shows six. They are posed in the shader instead of on a rig, so each one is a single draw |
 | 23 Dec | Every villager has a mind of their own, run by simple rules on the device: needs, mood, a friend, two quirks, a side they take and a memory of the last five games in their land, kept between games. No AI model and no internet. Someone let down three games running changes sides, except a true fan (**Default, to confirm**) |
+| 23 Dec | Jungle falls is rebuilt as an Amazon jungle, without palms (replaces the stone ruin of 15 Dec): nine moss-topped slabs lifted by roots over a jade river, at clearly different heights and tilts; a flat-topped red-brown mountain on the west side with the tall fall in the play view; kapoks with buttress roots. Its marks are two pale kapok limbs lashed with lianas, and a ring of two twisted lianas. Leaves are solid shapes, for phones |
 
 ## Open questions
 

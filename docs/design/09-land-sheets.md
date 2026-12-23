@@ -295,7 +295,7 @@ Thin blue smoke rises from the camp.
 - North-east, to cliff falls: grassy terraces climb toward the plateau, with a rope bridge or two from the cliff falls side landing on the green's lanes.
 - West, to the rust wastes: hedges along the lanes slowly turn into low scrap fences, grass gives way to red dust, and a small villager ties a flower to the last piece of scrap.
 - East, to the pirate cove: the river's main branch leaves here, widening over pale sand and pebbles into the cove's lagoon, with a jetty where barges meet the rafts.
-- South, to the jungle falls: the meadow grows thick and tall, ferns and broad leaves crowd the banks, and the river's south branch slips into the jungle toward the pool under the tall fall.
+- South, to the jungle falls: the meadow grows thick and tall, ferns and broad leaves crowd the banks, and the river's south branch slips into the jungle and spreads out under its slabs.
 
 **What the camera touches:**
 
@@ -325,35 +325,34 @@ Thin blue smoke rises from the camp.
 **For headsets and phones:** the river is one scrolling water surface with a cheap reflection; the mill wheel is one animated mesh; reeds and grass are cards; phones keep fewer sheep and ducks and one barge.
 ## Jungle falls (bottom centre)
 
-**Mood:** a warm, humid late morning deep in the jungle, light falling in soft shafts through the mist, everything dripping and growing. Lush and a little secret: an old ruin the jungle has nearly taken back, kept open by the vine weavers. Decision (15 Dec): the chosen look is `jf-concept-ruins_s103`, old mossy stone platforms lifted and tilted by roots.
+**Mood:** a warm, humid late morning deep in an Amazon jungle, sun on wet leaves, everything dripping and growing. Lush and a little secret, kept open by the vine weavers. Decision (23 Dec): no palms and no ruin; mossy slabs that roots have lifted over a jade river, at clearly different heights and tilts. This replaces the stone platforms of 15 Dec (`jf-concept-ruins_s103`), whose unevenness it keeps.
 
 **Concept sketch and villagers:**
 
 - **Lead villager, Tamsa, the eldest vine weaver:** small and wiry, a hat of folded broad leaves, a coil of liana over one shoulder and a long hooked knife for cutting lanes. On each placed mark she whistles and a parrot drops a red flower on it (Default, to confirm). On a land win she pulls a vine and every hanging bridge in the land unrolls at once, with flowers falling from them over the winning line. The other three are Obi, who climbs to the top of the fall to watch the weather; Reni, who keeps the ruins swept and talks to the frogs; and Lio, the youngest, who swings everywhere on vines instead of walking.
-- **Concept sketch:** from the north over the platforms, the slim mountain behind them in the mist with the tall fall dropping into the turquoise pool, vine bridges between the platforms, Tamsa cutting back a fern from a lane, Reni sweeping a platform, Lio mid-swing, parrots and butterflies.
-- **Story:** long before the first game, someone built a terrace of stone platforms at the foot of the mountain. The jungle took them back. When the marks came, they landed on the old platforms exactly, and the vine weavers have kept them clear ever since.
+- **Concept sketch:** from the south over the slabs, the flat-topped mountain on the left with the tall fall dropping into the river, kapoks towering at the sides, Tamsa cutting back a leaf from a root, Reni sweeping a slab, Lio mid-swing, parrots and butterflies.
+- **Story:** long before the first game, the kapoks' roots took hold of nine slabs of the mountain that had fallen in the river, and lifted them out a little more each year. When the marks came, they landed on the slabs exactly, and the vine weavers have kept them clear ever since.
 
-**Signature place, the Hidden Fall:** one tall, thin waterfall that drops from high on the slim jungle mountain in the land's south-east corner (the board floats, so the mountain stands on the island, not past its edge) into a clear turquoise pool at its north foot. The pool overflows round the mountain's foot and pours over the island's cliff at the south border into the clouds. It must stay apart from cliff falls' Bright Fall: here the fall is thin, half hidden in green and mist, and the rock is warm brown under moss, not open grey slate.
+**Signature place, the Hidden Fall:** one tall, thin waterfall that drops from the notch in the top of a slim, flat-topped mountain on the land's west side, about 6 m high, into a small pool at its foot. It faces the play view, so it is seen while playing (decision, 23 Dec; the first mountain stood behind the camera). It must stay apart from cliff falls' Bright Fall: here the fall is thin, half hidden in green, and the rock is warm red-brown, not open grey slate.
 
-**Light:** warm, hazy and green, from high in the south-east, falling in shafts through the mist and the canopy. When a field is chosen, a shaft of light opens over it.
+**Light:** warm, bright and green, from high in the south-east.
 
-**Fields:** decision (15 Dec): nine old square stone platforms, worn and covered in moss, a little west of the land's middle (to leave the east side for the river and the mountain), loosely spaced with gaps, each at its own height and a little tilted where roots have lifted it. Their tops are flat and open, bare earth and moss in the middle for the marks; roots and vines creep over their edges. Lanes of trodden earth run between them, cut through the growth. Trees and giant leaves crowd round the platforms but never cover a top.
+**Fields:** decision (23 Dec): nine rounded slabs of honey-coloured stone under thick moss, each held up by its own mass of roots, standing in the river. No two neighbours lie level: tops run from 0.5 m to 2.4 m high and lean 8 to 11 degrees, in different directions. Down a column a slab stands at most about 0.6 m over the one north of it, so none hides another in the play view. The tops are flat and open for the marks; thick roots curl up over the rims and tufts of leaves grow in their crooks.
 
-**Water:** the village green's river sends its smaller branch south into the jungle along the east side, to the pool at the foot of the fall (decision, 15 Dec). The fall has its own source up the mountain. The pool's overflow runs round the mountain's west foot and over the island's edge as a second, smaller fall (decision, 15 Dec).
+**Water:** the village green's river sends its smaller branch south into the jungle at the east side of the north edge (decision, 15 Dec), where it spreads out into a jade river under and between all nine slabs. The fall runs into it from the west. Leafy banks close it in, and mossy islets stand where the lanes cross.
 
 **Borders:**
 
 - North, to the village green: the meadow grows thick and tall, ferns and broad leaves crowd in, and the river's south branch slips into the jungle on the east side.
 - West, to the blossom hills: the jungle thins into wild tangled trees, ferns and hanging vines, then the garden's clipped pines and sakura.
 - North-east corner, toward the pirate cove: a lane runs out toward the cove's palms and mangroves.
-- East, to the standing stones: the jungle runs on round the foot of the mountain (to settle when the standing stones are built).
-- South: the outer edge of the board, which is the floating island's cliff (decision, 15 Dec: the land has a south border). Ferns, giant leaves and palms lean out over the drop, roots and vines hang down the rock, and the pool's overflow pours over the edge into the clouds.
+- East, to the standing stones: a kapok and smaller trees on a narrow leafy bank, then the dry-stone wall.
+- South: a low mossy bank, then the round island's own jungle, the same trees on the same moss, out to the rim.
 
 **What the camera touches:**
 
 - A low pass through the canopy shakes down drips and a few leaves, and sends parrots up squawking.
 - Flying through the fall's spray wets the lens for a moment.
-- Brushing a vine bridge sets it swinging.
 
 **Life:**
 
@@ -361,15 +360,15 @@ Thin blue smoke rises from the camp.
 - **Goofing off:** Lio swinging on vines; one weaver asleep in a hammock; two splashing in the pool.
 - **Animals:** parrots, butterflies, frogs on the platforms, a small monkey or two in the trees.
 
-**Weather:** warm haze and mist by default, with drifting mist near the fall. Now and then a short warm shower, then steam rising off the stones. The mist stays inside the land.
+**Weather:** clear and warm by default. The land has no mist of its own (decision, 23 Dec: see-through layers are what phones pay most for); spray rises where the fall lands. Now and then a short warm shower.
 
 **Sound:** falling water, dripping leaves, frogs and birds (from the audio brief).
 
-**Marks:** decision (15 Dec): natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. The cross is two old carved stone columns bound with lianas: one lies on the ground, the other has broken in two and fallen across it. The ring is a thick carved stone ring of worn blocks with moss and a small fern on top. Three looks each, picked at random. Marks touch the world: when a mark lands, frogs and butterflies scatter from the platform, the ferns at its edge bend away, and the nearest trees shake down a few drips and leaves (on the hook from #203). The marks lean with their platform's tilt.
+**Marks:** decision (23 Dec, with the new land): natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. The cross is two pale kapok limbs with the tree's stubby thorns, one lying on the moss and one fallen across it, lashed with green lianas. The ring is a thick coil of two pale lianas twisted round each other. Broad leaves sprout from both. Three looks each, picked at random: plain, mossier, and one with red bromeliads. Marks touch the world: when a mark lands, frogs and butterflies scatter from the slab, the leaves at its edge bend away, and the nearest trees shake down a few drips and leaves (on the hook from #203). The marks lean with their slab's tilt.
 
-**Assets:** the slim mountain, the fall, the pool and its overflow fall; nine stone platforms with vine bridges between some of them; jungle trees, palms, tree ferns, giant leaves, ferns and hanging vines; the river branch; red and orange flowers; parrots, butterflies, frogs.
+**Assets:** the flat-topped mountain and its fall; nine mossy slabs on their roots; two kapoks with buttress roots, flat crowns and hanging lianas; smaller broad-leaved trees; broad low leaves and red heliconias; the river, mossy stones; parrots, butterflies, frogs.
 
-**For headsets and phones:** leaves and crowns are painted cards, the fall a scrolling material, mist a few soft particles.
+**For headsets and phones:** leaves are solid shapes, never cut-out cards; all the low plants are one mesh, and a tree is one mesh with two materials; the fall is a scrolling material; no mist; nothing reads the scene's depth.
 
 ## Pirate cove (middle right)
 
@@ -444,7 +443,7 @@ Thin blue smoke rises from the camp.
 **Borders:**
 
 - North, to the pirate cove: the heath runs down through dune grass to a purplish beach, sand stained by the heather (decision, 15 Dec), then the cove's sand. The path off the cove's south bridge (near x 0.6) comes up onto the heath, and the burn runs out across the beach into the bay.
-- West, to the jungle falls: the jungle runs on round the foot of its slim mountain, which stands just past this land's west edge at the south; here it thins to gorse, bracken and a few twisted trees, then heather. Decision (15 Dec): a low dry-stone wall runs along this border, and the jungle comes over it: creepers with leaves and jungle flowers drape across its top, and the vine weavers have woven an arch of vines over the one gap, a gate between the two lands.
+- West, to the jungle falls: the jungle's leafy bank and a tall kapok stand just past this land's west edge; here it thins to gorse, bracken and a few twisted trees, then heather. Decision (15 Dec): a low dry-stone wall runs along this border, and the jungle comes over it: creepers with leaves and jungle flowers drape across its top, and the vine weavers have woven an arch of vines over the one gap, a gate between the two lands.
 - East and south: the outer edge of the board, the floating island's cliff. Decision (15 Dec): the cliff is round columns of grey rock in narrowing drums, with turfed ledges. Heather and turf curl over a rocky lip; a few stones lean out over the drop. Decision (15 Dec): the edge follows day and night too. By day it is bare rock and short turf. At dusk the bushes grow up along the lip, the leaning stones' runes wake first, and a soft mist spills slowly over the edge like a quiet waterfall into the clouds; at dawn it thins away.
 
 **What the camera touches:** a low pass sets the runes flickering on the nearest stones and sends fireflies up in a swirl; brushing the heather sends a hare running; flying low over the tarn ripples the moon's reflection.

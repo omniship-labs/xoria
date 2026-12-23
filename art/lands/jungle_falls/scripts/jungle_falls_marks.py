@@ -3,11 +3,11 @@
     Blender -b -P art/lands/jungle_falls/scripts/jungle_falls_marks.py
 
 VARIANT=_b or VARIANT=_c builds the other two looks, with the same node names, for the game to pick
-from; each uses its own stone picture (textures/mark_stone, mark_stone_b, mark_stone_c, made by
-jungle_falls_textures.py). Natural colours only (decision, 15 Dec: the vine-bound columns and the
-carved stone ring). Cross: one old carved column lying on the ground and a second one, broken in two,
-fallen across it, both bound with lianas. Ring: a thick carved stone ring in worn blocks, moss and a
-fern on top. Shape alone tells them apart.
+from. Natural colours only, all from the jungle itself (decision, 23 Dec: the marks go with the new
+land). Cross: two pale kapok limbs with the tree's stubby thorns, one lying on the moss and one fallen
+across it, lashed together with green lianas. Ring: a thick coil of two pale lianas twisted round each
+other. Broad leaves sprout from both; one look is mossier, one wears red bromeliads. Shape alone tells
+them apart.
 """
 import json, math, os, random, re, struct, sys
 from pathlib import Path
@@ -52,13 +52,16 @@ def material(name, picture=None):
     return m
 
 
-STONE = material(f"mark-stone{V}-vcol", os.path.join(art, f"textures/mark_stone{V}.png"))
+BARK = material(f"mark-bark{V}-vcol", os.path.join(art, "textures/bark.png"))
 PLANT = material("mark-plant-vcol")
 SEAM = material("seam")
 MOSS = [linear((96, 128, 58)), linear((122, 146, 70)), linear((78, 108, 52))]
-VINES = [linear((74, 116, 50)), linear((92, 132, 58)), linear((62, 100, 46))]
-LEAVES = [linear((96, 150, 70)), linear((80, 136, 62)), linear((112, 160, 78))]
-MOSSY = {"": 0.25, "_b": 0.45, "_c": 0.15}[V]  # how much of the stone is green with moss
+VINES = [linear((104, 156, 66)), linear((122, 170, 74)), linear((88, 140, 60))]
+LEAVES = [linear((150, 206, 88)), linear((124, 188, 80)), linear((172, 216, 100))]
+RED, ORANGE = linear((214, 48, 38)), linear((240, 132, 52))
+HEART = linear((236, 206, 160))  # the wood inside, at a limb's ends
+MOSSY = {"": 0.15, "_b": 0.42, "_c": 0.08}[V]  # how much of the wood is green with moss
+PALE = {"": linear((255, 246, 228)), "_b": linear((240, 228, 204)), "_c": linear((255, 238, 212))}[V]
 
 
 def node(name, parent, mesh=None, at=(0, 0, 0)):
@@ -68,64 +71,63 @@ def node(name, parent, mesh=None, at=(0, 0, 0)):
     return o
 
 
-def stone_tint(p, up):
+def wood_tint(p, up):
     """Pale where the light falls, mossy in patches on top, darker underneath."""
-    light = 0.72 + 0.28 * max(0.0, up)
-    if up > 0.3 and (math.sin(p.x * 5.1 + p.y * 3.7) * 0.5 + 0.5) < MOSSY:
-        g = rng.choice(MOSS)
-        return tuple(c * 2.4 * light for c in g)
-    return (light, light * 0.98, light * 0.93)
+    light = 0.62 + 0.38 * max(0.0, up)
+    if up > 0.2 and math.sin(p.x * 4.1 + p.y * 3.3 + 1) * 0.5 + 0.5 < MOSSY:
+        return tuple(min(1.0, c * 4.5) * light for c in rng.choice(MOSS))
+    return tuple(c * light for c in PALE)
 
 
-def column(s, a, b, r, drum, drum_len, n=6, broken_end=False):
-    """A carved column from a to b: a shaft and a wider drum at each end (or a jagged break at b).
-    UVs wrap the stone picture round it."""
-    a, b = Vector(a), Vector(b)
-    z = (b - a).normalized()
-    x = z.orthogonal().normalized()
-    if x.z < 0:
-        x = -x
-    y = z.cross(x)
-    length = (b - a).length
-
-    def ring(t, rad, jag=0.0):
-        c = a + z * t
-        return [c + (x * math.cos(2 * math.pi * i / n) + y * math.sin(2 * math.pi * i / n)) * rad
-                + z * (jag * rng.uniform(-1, 1)) for i in range(n)]
-
-    def band(r0, r1, t0, t1):
+def tube(s, points, radii, n=6, along=0.6):
+    """Bark through the points, the picture wrapped round it. Returns its rings."""
+    points = [Vector(p) for p in points]
+    rings, side = [], None
+    for k, p in enumerate(points):
+        d = (points[min(k + 1, len(points) - 1)] - points[max(k - 1, 0)]).normalized()
+        side = (side - d * side.dot(d)).normalized() if side else Vector((0, 0, 1)).cross(d).normalized()
+        over = d.cross(side)
+        rings.append([p + (side * math.cos(2 * math.pi * i / n) + over * math.sin(2 * math.pi * i / n)) * radii[k] for i in range(n)])
+    run = 0.0
+    for k in range(len(points) - 1):
+        step = (points[k + 1] - points[k]).length * along
         for i in range(n):
             j = (i + 1) % n
-            up = (x * math.cos(2 * math.pi * (i + 0.5) / n) + y * math.sin(2 * math.pi * (i + 0.5) / n)).z
-            mid = (r0[i] + r1[j]) / 2
-            s.face([r0[i], r0[j], r1[j], r1[i]], STONE, stone_tint(mid, up),
-                   [(i / n, t0 / 2), ((i + 1) / n, t0 / 2), ((i + 1) / n, t1 / 2), (i / n, t1 / 2)])
+            mid = (rings[k][i] + rings[k + 1][j]) / 2
+            up = (mid - (points[k] + points[k + 1]) / 2).normalized().z
+            s.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], BARK, wood_tint(mid, up),
+                   [(i / n, run), ((i + 1) / n, run), ((i + 1) / n, run + step), (i / n, run + step)])
+        run += step
+    return rings
 
-    def cap(pts, outward):
-        c = sum(pts, Vector()) / len(pts)
-        order = pts if (pts[1] - pts[0]).cross(pts[2] - pts[1]).dot(outward) > 0 else pts[::-1]
-        s.face(order, STONE, (0.82, 0.8, 0.75),
-               [(0.5 + 0.5 * math.cos(2 * math.pi * i / n), 0.5 + 0.5 * math.sin(2 * math.pi * i / n)) for i in range(n)])
-        return c
 
-    d0 = ring(0.0, drum)
-    d1 = ring(drum_len, drum)
-    s0 = ring(drum_len, r)
-    cap(d0, -z)
-    band(d0, d1, 0.0, drum_len)
-    band(d1, s0, drum_len, drum_len)  # the step from drum to shaft
-    if broken_end:
-        e = ring(length, r, jag=0.06)
-        band(s0, e, drum_len, length)
-        cap(e, z)
-    else:
-        s1 = ring(length - drum_len, r)
-        e0 = ring(length - drum_len, drum)
-        e1 = ring(length, drum)
-        band(s0, s1, drum_len, length - drum_len)
-        band(s1, e0, length - drum_len, length - drum_len)
-        band(e0, e1, length - drum_len, length)
-        cap(e1, z)
+def end(s, ring, outward):
+    """A limb's cut end, showing the pale wood."""
+    order = ring if (ring[1] - ring[0]).cross(ring[2] - ring[1]).dot(outward) > 0 else ring[::-1]
+    s.face(order, PLANT, HEART)
+
+
+def limb(s, a, b, r0, r1, thorns=5):
+    """A kapok limb from a (its thick end) to b, a little crooked, with stubby thorns."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    side = Vector((-d.y, d.x, 0)).normalized()
+    bends = [0, rng.uniform(-0.07, 0.07), rng.uniform(-0.07, 0.07), rng.uniform(-0.05, 0.05), 0]
+    pts = [a.lerp(b, k / 4) + side * bends[k] for k in range(5)]
+    rings = tube(s, pts, [r0 + (r1 - r0) * k / 4 + (0.03 if k == 0 else 0) for k in range(5)], 7)
+    end(s, rings[0], -d)
+    end(s, rings[-1], d)
+    for k in range(thorns):
+        t = (k + 0.7) / (thorns + 0.4)
+        ang = rng.uniform(0.15, 0.85) * math.pi
+        out = (side * math.cos(ang) + Vector((0, 0, 1)) * math.sin(ang)).normalized()
+        c = a.lerp(b, t) + side * bends[min(4, round(t * 4))] + out * (r0 + (r1 - r0) * t) * 0.85
+        x = d * 0.055
+        y = out.cross(x)
+        base = [c + x, c + y, c - x, c - y]
+        for i in range(4):
+            s.face([base[i], base[(i + 1) % 4], c + out * 0.12], PLANT, tuple(v * (0.6 + 0.14 * i) for v in HEART))
+    return pts
 
 
 def wrap(s, a, b, at, r, turns=1.0, n=6):
@@ -150,6 +152,17 @@ def wrap(s, a, b, at, r, turns=1.0, n=6):
     leaf(s, leaf_at, rng.uniform(0, 2 * math.pi))
 
 
+def flower(s, base, size=0.24):
+    """A red bromeliad: a star of stiff leaves, orange at its heart."""
+    base = Vector(base)
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        d = Vector((math.cos(a), math.sin(a), 0.75))
+        w = Vector((-math.sin(a), math.cos(a), 0)) * size * 0.2
+        s.face([base - w * 0.5, base + w * 0.5, base + d * size], PLANT, RED if i % 2 else ORANGE)
+        s.face([base + w * 0.5, base - w * 0.5, base + d * size], PLANT, RED)
+
+
 def leaf(s, base, angle, size=0.22):
     """One flat leaf, two triangles each side of the midrib, lifted a little at the tip."""
     d = Vector((math.cos(angle), math.sin(angle), 0.25)).normalized()
@@ -160,31 +173,35 @@ def leaf(s, base, angle, size=0.22):
     s.face([base, tip, mid + side], PLANT, colour)
 
 
-# Cross: the first column lies on the ground along one diagonal, its drums resting on the turf. The
-# second, broken at its middle, has fallen across it: each half rests its break on the first column
-# and its drum on the ground, so the X reads from above with both bars about as long.
+# Cross: the first limb lies along one diagonal. The second has fallen across it in two halves, so the
+# mark can drop in piece by piece: each half rests on the first at the middle and on the moss at its end.
 cross = node("cross", None)
-R, DRUM, DL = 0.22, 0.3, 0.24
-HALF = {"": 1.28, "_b": 1.22, "_c": 1.3}[V]
+R = 0.23
+HALF = {"": 1.3, "_b": 1.26, "_c": 1.32}[V]
 a0 = math.radians(45 + rng.uniform(-4, 4))
 d0 = Vector((math.cos(a0), math.sin(a0), 0))
 s = Shape()
-p, q = -d0 * HALF + Vector((0, 0, DRUM)), d0 * HALF + Vector((0, 0, DRUM))
-column(s, p, q, R, DRUM, DL)
-for at in (0.3, 0.68):
-    wrap(s, p, q, at + rng.uniform(-0.04, 0.04), R)
+p, q = -d0 * HALF + Vector((0, 0, R)), d0 * HALF + Vector((0, 0, R))
+limb(s, p, q, R + 0.03, R - 0.03)
+leaf(s, q - d0 * 0.3 + Vector((0, 0, R * 0.8)), a0 + 0.9, 0.36)
+leaf(s, q - d0 * 0.3 + Vector((0, 0, R * 0.8)), a0 - 0.6, 0.3)
 node("piece_0", cross, s.mesh("cross0"))
 a1 = math.radians(135 + rng.uniform(-4, 4))
 d1 = Vector((math.cos(a1), math.sin(a1), 0))
-top = DRUM + R + R * 0.9  # where a broken half rests on the first column
 for i, sign in enumerate((1, -1)):
     s = Shape()
-    outer = d1 * sign * HALF + Vector((0, 0, DRUM))
-    inner = d1 * sign * rng.uniform(0.04, 0.1) + Vector((0, 0, top))
-    column(s, outer, inner, R, DRUM, DL, broken_end=True)
-    wrap(s, outer, inner, rng.uniform(0.45, 0.6), R)
+    outer = d1 * sign * HALF + Vector((0, 0, R - 0.02))
+    inner = d1 * sign * -0.02 + Vector((0, 0, R * 2.55))
+    limb(s, outer, inner, R + (0.02 if i else -0.02), R, 3)
+    wrap(s, outer, inner, 0.8 - 0.1 * i, R + 0.01, n=7)
+    base = outer.lerp(inner, 0.35) + Vector((0, 0, R * 0.8))
+    if V == "_c" and i:
+        flower(s, base, 0.3)
+    else:
+        leaf(s, base, a1 + (0.8 if i else 2.4), 0.38)
+        leaf(s, base, a1 + (2.3 if i else 0.7), 0.3)
     node(f"piece_{i + 1}", cross, s.mesh(f"cross{i + 1}"))
-seam = Shape()  # moss and earth where the stone meets the ground
+seam = Shape()  # moss pressed up where the wood lies on it
 for i in range(16):
     ang = rng.choice((a0, a0 + math.pi, a1, a1 + math.pi)) + rng.uniform(-0.06, 0.06)
     dist = rng.uniform(0.2, HALF)
@@ -192,45 +209,37 @@ for i in range(16):
     disc(seam, (math.cos(ang) * dist, math.sin(ang) * dist, 0.006), r, r * 0.7, SEAM, rng.choice(MOSS), 7, 0.25, rng.randrange(999))
 node("seam", cross, seam.mesh("seam"))
 
-# Ring: a thick carved ring of worn stone blocks with narrow joints, its top bevelled, moss and a
-# small fern on one or two blocks.
+# Ring: two pale lianas twisted round each other into a closed coil, in lengths that drop in one by one.
 ring = node("ring", None)
-COUNT = {"": 6, "_b": 7, "_c": 5}[V]
-RO, RI, H = 1.3, 0.82, 0.36
+COUNT = 6
+MID, OFF, THICK = 1.05, 0.125, {"": 0.155, "_b": 0.165, "_c": 0.15}[V]
+TWISTS = {"": 6, "_b": 5, "_c": 7}[V]
+
+
+def strand(which, a):
+    turn = TWISTS * a + which * math.pi
+    r = MID + math.cos(turn) * OFF
+    return Vector((math.cos(a) * r, math.sin(a) * r, THICK + OFF * 0.75 + math.sin(turn) * OFF * 0.75))
+
+
 for i in range(COUNT):
     s = Shape()
-    gap = 0.035
-    a_lo = 2 * math.pi * i / COUNT + gap / RO + math.pi / 2
-    a_hi = 2 * math.pi * (i + 1) / COUNT - gap / RO + math.pi / 2
-    h = H * rng.uniform(0.88, 1.06)
-    sink = rng.uniform(-0.03, 0.02)
-    # the block's cross-section, from the inner foot round over the top to the outer foot
-    prof = [(RI, 0.0), (RI, h - 0.07), (RI + 0.07, h), (RO - 0.08, h), (RO, h - 0.08), (RO, 0.0)]
-    steps = 4
-    rings = []
-    for k in range(steps + 1):
-        ang = a_lo + (a_hi - a_lo) * k / steps
-        wear = rng.uniform(-0.025, 0.02)
-        rings.append([Vector((math.cos(ang) * (r + (wear if 0 < j < 5 else 0)),
-                              math.sin(ang) * (r + (wear if 0 < j < 5 else 0)),
-                              z + sink + (wear if j in (2, 3) else 0))) for j, (r, z) in enumerate(prof)])
-    for k in range(steps):
-        for j in range(len(prof) - 1):
-            pa, pb, pc, pd = rings[k][j], rings[k + 1][j], rings[k + 1][j + 1], rings[k][j + 1]
-            up = (pc - pa).cross(pb - pa).normalized().z * -1
-            s.face([pa, pd, pc, pb], STONE, stone_tint((pa + pc) / 2, up),
-                   [(k / steps, j / 5), (k / steps, (j + 1) / 5), ((k + 1) / steps, (j + 1) / 5), ((k + 1) / steps, j / 5)])
-    for end, flip in ((rings[0], True), (rings[-1], False)):  # the block's ends, in the joints
-        pts = end[::-1] if flip else end
-        s.face(pts, STONE, (0.62, 0.6, 0.56), [(r / RO, z / H) for r, z in prof])
-    if rng.random() < {"": 0.34, "_b": 0.6, "_c": 0.2}[V] or i == 0:  # a tuft of fern on top
-        mid = (a_lo + a_hi) / 2 + rng.uniform(-0.15, 0.15)
-        base = Vector((math.cos(mid) * (RI + RO) / 2, math.sin(mid) * (RI + RO) / 2, h + sink - 0.01))
-        for k in range(4):
-            leaf(s, base, mid + math.pi / 2 * k + rng.uniform(-0.4, 0.4), rng.uniform(0.2, 0.3))
+    lo, hi = 2 * math.pi * i / COUNT, 2 * math.pi * (i + 1) / COUNT
+    for which in (0, 1):
+        steps = 5
+        # a hair past each end, so the joints never show daylight
+        pts = [strand(which, lo - 0.012 + (hi - lo + 0.024) * k / steps) for k in range(steps + 1)]
+        tube(s, pts, [THICK] * (steps + 1), 6, 0.5)
+    mid = (lo + hi) / 2 + rng.uniform(-0.2, 0.2)
+    base = Vector((math.cos(mid) * MID, math.sin(mid) * MID, THICK * 2 + OFF))
+    if V == "_c" and i % 2 == 0:
+        flower(s, base, 0.27)
+    elif i % 2 == 0 or V == "_b":
+        for k in range(3):
+            leaf(s, base, mid + (k - 1) * 1.1 + rng.uniform(-0.3, 0.3), rng.uniform(0.26, 0.36))
     node(f"piece_{i}", ring, s.mesh(f"ring{i}"))
 seam = Shape()
-for i in range(COUNT * 2):  # moss in the joints and along the foot
+for i in range(COUNT * 2):  # moss along the foot
     ang = 2 * math.pi * i / (COUNT * 2) + math.pi / 2
     r = rng.uniform(0.1, 0.16)
     disc(seam, (1.06 * math.cos(ang), 1.06 * math.sin(ang), 0.006), r, r * 0.8, SEAM, rng.choice(MOSS), 7, 0.25,

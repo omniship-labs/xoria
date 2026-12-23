@@ -90,7 +90,7 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 | Centre | Village green | Cottages on grassy islands in a slow braided river, plank bridges, a water mill, the warmest light in the world |
 | Middle right | Pirate cove | A sheltered bay whose fields are rafts swaying on the waves, a beached ship and a lookout post |
 | Bottom left | Blossom hills | Terraced orchards of pink cherry and white almond, drifting petals, beehives and paper lanterns |
-| Bottom centre | Jungle falls | A dense jungle of giant leaves, vines and ferns with a tall mountain and one tall, thin waterfall dropping from it |
+| Bottom centre | Jungle falls | An Amazon jungle: mossy slabs lifted by roots over a jade river, tall kapoks, and one tall, thin waterfall dropping from a flat-topped mountain |
 | Bottom right | Standing stones | A ring of stones with glowing runes on a heath at dusk, fireflies |
 
 **One continuous world.** The lands blend at every seam: ground colour, grass, trees, height and even the colour of the paths change gradually, so the ridge rises out of the pine wood and the green slopes down to the sand of the cove. Past the board, hills and forest roll on for several times its width to snowy mountains on the horizon, so the world feels far bigger than the game.

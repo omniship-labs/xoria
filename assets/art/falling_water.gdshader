@@ -7,6 +7,9 @@ render_mode specular_disabled, cull_disabled, depth_prepass_alpha;
 
 uniform sampler2D albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform float speed = 0.9;
+// How far the game has faded the cliff it runs down out of the way of the
+// fields in play (0 solid, 1 gone), as in painted.gdshader.
+uniform float fade = 0.0;
 
 varying vec3 world;
 
@@ -23,7 +26,7 @@ void fragment() {
 	// Feathered, flickering edges: sheets of falling water are never ruler-straight.
 	float edge = min(UV.x, 1.0 - UV.x);
 	float flicker = 0.06 * sin(UV.y * 23.0 + TIME * 7.0) + 0.04 * sin(UV.y * 51.0 - TIME * 11.0);
-	ALPHA = smoothstep(0.0, 0.2 + flicker, edge) * 0.92;
+	ALPHA = smoothstep(0.0, 0.2 + flicker, edge) * 0.92 * (1.0 - fade);
 	// Whiter where the water is broken up: at the edges and as it nears the bottom.
 	float white = clamp(0.5 - edge * 2.0, 0.0, 1.0) * 0.35;
 	ALBEDO = mix(mix(a, b, 0.35), vec3(0.95, 0.97, 1.0), white) * (1.05 + 0.12 * gust);
