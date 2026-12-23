@@ -139,6 +139,9 @@ func _ready() -> void:
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
 	screens.menu.leave_pressed.connect(show_title)
 	play_view.menu_requested.connect(open_menu)
+	screens.frame_meter.can_test = can_speed_test
+	screens.frame_meter.speed_test_pressed.connect(start_speed_test)
+	screens.speed_test.closed.connect(close_menu)
 	play_view.undo_requested.connect(undo)
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
@@ -708,6 +711,22 @@ func open_menu() -> void:
 	ray_input.set_process_unhandled_input(false)
 	screens.menu.show_game(session)
 	screens.show_screen(screens.menu)
+
+
+## The speed test runs over a game on this device, so no friend waits for it,
+## and only between turns' flights.
+func can_speed_test() -> bool:
+	return in_game and screens.current == null and not session.is_nearby() and not rig.is_flying()
+
+
+## Times what each part of the picture costs (speed_test.gd). The game waits
+## under it as it does under the menu.
+func start_speed_test() -> void:
+	if not can_speed_test():
+		return
+	open_menu()
+	screens.show_screen(screens.speed_test)
+	screens.speed_test.run(world, rig, villagers)
 
 
 func close_menu() -> void:
