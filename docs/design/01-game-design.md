@@ -56,9 +56,9 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 **The play view.** While you play, the camera looks down on the land you must play in at a slant, 60 degrees off straight down, so the land fills the screen and looks like a place while every field stays easy to read and tap. The whole-world view looks down at 30 degrees off straight down, so all nine lands stay in view.
 
-**The drone flight.** Between turns the camera flies like a drone at the height of the people living there: it dips down from above the land just played, levelling out and turning to face the next land, flies level at villager eye height (about 2 to 3 m) across the land and over the low border, then rises over the next land and turns back to the play view, north up. You see each land from the ground, as its villagers do.
+**The drone flight.** Between turns the camera flies like a bird: it swoops down from above the land just played while it turns to face the next land and lifts its gaze to the horizon, follows the land closely (just over the roofs, trees and hills, sinking back after them), then climbs over the next land and turns back into the play view, north up. It always faces the way it flies. It comes down just as low on a phone held upright, whose play views stand near 30 m.
 
-- About 3 seconds between neighbouring lands and about 4 seconds corner to corner. The flight is one smooth curve that slows to rest exactly on the play view, with nothing snapping on arrival. A tap or click during the flight eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight to the next land.
+- About 3 to 5 seconds between neighbouring lands and up to about 6 seconds corner to corner: turning round to fly south takes the longest, and a phone held upright has further to come down. The flight is one smooth curve that slows to rest exactly on the play view, with nothing snapping on arrival. A tap or click during the flight eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight to the next land.
 - Today the drone flies a straight line between the lands. Once the land models exist, a land can give its own route in and out, along its lanes, rivers or over its bridges (the Import format in the repo's docs has the format).
 - When the next player may play anywhere, including the first move of a game, the camera rises to show the whole world instead of flying to one land.
 - The game itself never moves the camera: it says the turn changed, and the camera rig flies.
@@ -75,7 +75,7 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 **Around the board.** Whose turn it is, undo (local and computer games only), move history, restart and settings.
 
-**Teaching without pop-ups.** No rule is ever explained in a pop-up: the glow and the preview of where a move sends do the teaching, and the menu's How to play shows the rules in five illustrated steps. The UX spec has the wording rules.
+**Teaching by playing.** A new player's first game starts by itself and teaches the rules in three steps: three in a row on one land, which most people know already; then all nine lands and three lands in a row; then, as it happens, how the field you play sends the other player. Wisp explains in short spoken lines, never more than one at a time, and one line of help each turn stays for the first three games. The glow and the preview of where a move sends carry on teaching after that, and How to play, in the menu and Settings, keeps the rules in five illustrated steps. In the one-land lesson Wisp leaves the player's row open and doesn't finish its own, so the first win comes easily, and nothing about the lesson is counted.
 
 ## 4. The world
 

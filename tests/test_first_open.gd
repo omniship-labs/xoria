@@ -1,5 +1,5 @@
 extends GutTest
-## First open (issue #157): the game asks what friends should call you, with a
+## First open (issue #157): after the first game, the game asks what friends should call you, with a
 ## playful default, a shuffle and Play; the name is kept and not asked again.
 
 const MAIN := preload("res://game/main.tscn")
@@ -21,6 +21,7 @@ func after_each() -> void:
 func _main() -> Node:
 	main = MAIN.instantiate()
 	main.settings_path = PATH
+	main.ask_rules = false # the guided first game has its own tests
 	add_child_autofree(main)
 	return main
 
