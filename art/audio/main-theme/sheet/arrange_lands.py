@@ -20,7 +20,7 @@ import pretty_midi as pm
 from build_theme import parse, CHORDS, HERE
 
 EIGHTH = None  # set from the sheet's tempo
-DRUM = {"kick": 36, "rim": 37, "clap": 39, "tom": 45, "shaker": 70, "wood": 76, "bell": 81, "metal": 56, "frame": 41, "conga": 63, "conga_lo": 64}
+DRUM = {"cowbell": 56, "kick": 36, "rim": 37, "clap": 39, "tom": 45, "shaker": 70, "wood": 76, "bell": 81, "metal": 56, "frame": 41, "conga": 63, "conga_lo": 64}
 
 # How each land re-colours a pitch (MIDI number) of the C major tune.
 def minor(p):
@@ -59,10 +59,10 @@ LANDS = {
         tracks={"Bamboo flute melody": 77, "Koto": 107, "Soft bass": 32, "Wind chimes": None},
         melody=dict(octave=0, colour="pentatonic", grace=True), chord_kind="open5",
         pattern="koto", perc=[(0, "bell")]),
-    "village_green": dict(
-        tracks={"Tin whistle melody": 78, "Accordion": 21, "Oom-pah bass": 58, "Claps and bell": None},
+    "village_green": dict(  # cheerful farm: whistle, banjo picking, fiddle, bouncy bass, claps and cowbell
+        tracks={"Whistle melody": 78, "Banjo picking": 105, "Bouncy bass": 32, "Fiddle": 110, "Claps, cowbell and bell": None},
         melody=dict(octave=12, staccato=True), chord_kind="triad",
-        pattern="oompah", perc=[(2, "clap"), (4, "clap")]),
+        pattern="banjo", fiddle=True, perc=[(2, "clap"), (4, "clap"), (0, "cowbell")]),
     "pirate_cove": dict(
         tracks={"Concertina melody": 23, "Fiddle answers": 110, "Stomping bass": 32, "Barrel drum": None},
         melody=dict(octave=0, sway=True), chord_kind="triad",
@@ -160,6 +160,10 @@ def arrange(land, spec, bars, chords, eighth):
             for k in (2, 3, 4, 5):
                 for p in (r, r + 7):
                     note(acc, 82 if k % 2 == 0 else 70, p, start + k, start + k + 0.45)
+        elif pat == "banjo":  # rolling eighths: root, third, fifth, octave, fifth, third
+            v = voice(pcs, 55)
+            for k, p in enumerate([v[0], v[1], v[2], v[0] + 12, v[2], v[1]]):
+                note(acc, 78 if k in (0, 3) else 60, p, start + k, start + k + 0.6)
         elif pat == "pad":  # one held chord a bar
             for p in voice(pcs, 55):
                 note(acc, 45, p, start, start + 6, gap=0)
@@ -204,8 +208,10 @@ def arrange(land, spec, bars, chords, eighth):
             if pat in ("shuffle", "shanty"):
                 note(bass, 80, r, start, start + 2.5)
                 note(bass, 66, r + 7 if r + 7 < 55 else r - 5, start + 3, start + 5.5)
-            elif pat == "oompah":
+            elif pat in ("oompah", "banjo"):
                 note(bass, 84, r, start, start + 1.6)
+                if pat == "banjo":
+                    note(bass, 66, r + 7 if r + 7 < 55 else r - 5, start + 4, start + 5.4)
             elif pat == "chug":
                 for k in range(6):
                     note(bass, 90 if k == 0 else 74, r, start + k, start + k + 0.8)
@@ -239,6 +245,15 @@ def arrange(land, spec, bars, chords, eighth):
                 note(d, 100, 49, start, start + 2, gap=0)
             if b % 2 == 1:
                 note(d, 70, DRUM["metal"], start + 5, start + 5.5, gap=0)
+        if spec.get("fiddle"):  # fiddle double-stops on two and three, a run where the tune rests
+            if rest_bar:
+                v = voice(pcs, 67)
+                for k, p in enumerate([v[0], v[1], v[2], v[0] + 12, v[2], v[0] + 12]):
+                    note(insts["Fiddle"], 74, p, start + k, start + k + 0.9)
+            else:
+                for k in (2, 4):
+                    for p in voice(pcs, 62)[1:]:
+                        note(insts["Fiddle"], 54, p, start + k, start + k + 0.7)
         if spec.get("choir"):  # low "ooh" holding the chord all bar
             for p in voice(pcs, 48):
                 note(insts["Low choir"], 44, p, start, start + 6, gap=0)
