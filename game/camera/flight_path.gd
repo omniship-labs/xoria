@@ -119,8 +119,12 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		# Step round anything tall in the way rather than over it, when a
 		# small swerve to one side does it.
 		var best := INF
-		for k in range(-BOW_STEPS, BOW_STEPS + 1):
+		for i in 2 * BOW_STEPS + 1:
+			# The straight way first, then each wider swerve to either side.
+			var k := (i + 1) / 2 * (-1 if i % 2 == 1 else 1)
 			var bow := float(k) * BOW_STEP
+			if absf(bow) * BOW_COST >= best - 0.001:
+				break  # the swerve alone costs more than the best way so far
 			var tried := _bowed(line, bow) if k != 0 else line
 			var base := _base_heights(tried, a.y, b.y, eye)
 			var cost := _worst_lift(tried, base, terrain, eye, clearance, radius) \
