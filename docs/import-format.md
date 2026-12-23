@@ -96,7 +96,7 @@ The grey marks in play mode 1 (`game/marks/marks.gd`) follow these same names, s
 - Godot builds the lower-detail versions on import; don't model them for lands.
 - Godot pulls each .glb's pictures out as `<land>_<name>.png` beside it. Set each one to **Lossy** compression at quality 0.8 in its import settings (the web build downloads every land before the title shows, and lossless pictures were most of its size). `tests/test_land_art.gd` checks this.
 - Never fix things in the imported scene in Godot. Fix them in Blender and export again.
-- After exporting a land again, rebake the terrain heights and the soft shade: `godot --headless --path . -s tools/world/bake_terrain.gd` and `godot --headless --path . -s tools/world/bake_shade.gd` (about half a minute). `tests/test_terrain_bake.gd` and `tests/test_land_shade.gd` fail until you do.
+- After exporting a land again, rebake the terrain heights, the soft shade and the phones' shadow shapes: `godot --headless --path . -s tools/world/bake_terrain.gd`, then the same with `tools/world/bake_shade.gd` and `tools/world/bake_shadows.gd` (about half a minute). `tests/test_terrain_bake.gd`, `tests/test_land_shade.gd` and `tests/test_shadow_shapes.gd` fail until you do.
 
 ## Checking a land before its pull request
 
