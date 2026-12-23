@@ -407,6 +407,16 @@ static func overlay(parent: Control, alpha: float = 0.55) -> ColorRect:
 	return bg
 
 
+## A scroll cuts off whatever reaches past it, a panel's soft shadow too, in
+## a hard line that shows as a pale bar beside the panel. This one cuts only
+## when there is something to scroll.
+static func clip_only_to_scroll(scroll: ScrollContainer) -> void:
+	var bar := scroll.get_v_scroll_bar()
+	var fit := func() -> void: scroll.clip_contents = bar.max_value > bar.page + 0.5
+	bar.changed.connect(fit)
+	fit.call()
+
+
 ## A centred glass panel holding a column, for Rules.
 static func centred_panel(parent: Control, min_width: float = 380) -> VBoxContainer:
 	var centre := CenterContainer.new()

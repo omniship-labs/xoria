@@ -95,6 +95,7 @@ func _init() -> void:
 	XoriaUI.overlay(self, 0.6)
 
 	var scroll := ScrollContainer.new()
+	XoriaUI.clip_only_to_scroll(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)

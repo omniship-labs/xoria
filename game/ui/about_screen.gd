@@ -50,6 +50,7 @@ func _init() -> void:
 	# Where the screen is too short for the panel (a phone held sideways) it
 	# scrolls, by a drag of the finger too.
 	var scroll := ScrollContainer.new()
+	XoriaUI.clip_only_to_scroll(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 12

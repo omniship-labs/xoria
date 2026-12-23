@@ -181,6 +181,8 @@ The display font, Almendra, and the logo are game assets in `assets/ui/`, as the
 | Time to the title screen | 5 s | 8 s | 10 s |  |
 | Download | Under 300 MB | Under 150 MB | Under 40 MB to start |  |
 
+**Menus on a phone:** a menu with a dimmed background holds the world still. The world is drawn once into a picture (`game/world/still_world.gd`), its own drawing stops, and the menu runs at 60 frames a second instead of the game's 30 (30 with Battery saver on). A setting redraws the light only when it changes the light.
+
 The speed test beside the frame meter shows what each part of the picture costs on a real device ([how to run it](../phones.md#finding-what-slows-a-phone-down)).
 
 ## Testing and CI

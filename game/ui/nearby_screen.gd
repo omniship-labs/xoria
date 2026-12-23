@@ -69,6 +69,7 @@ func _init() -> void:
 
 	# Larger text may make it taller than a small phone: then it scrolls.
 	var scroll := ScrollContainer.new()
+	XoriaUI.clip_only_to_scroll(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.offset_top = 72
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

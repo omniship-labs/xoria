@@ -169,6 +169,8 @@ var text_scale := 1.0:
 				s.fit_text()
 ## The fold moved, opened or closed: the camera reframes the world.
 signal fold_changed
+## Another screen is about to show; dimmed when a wash covers the world.
+signal screen_changing(dimmed: bool)
 var _vignette: Control
 
 
@@ -293,6 +295,7 @@ func _stretch_backdrops() -> void:
 
 ## Shows one screen (or none, for the play view).
 func show_screen(screen: Control) -> void:
+	screen_changing.emit(screen != null and _backdrop_of(screen) != null)
 	var was := current
 	for s in all_screens():
 		s.visible = s == screen

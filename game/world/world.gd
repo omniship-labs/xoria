@@ -254,7 +254,12 @@ func _ready() -> void:
 
 
 ## Lights the world for the night (Dark) or the morning (Light).
+## The menus ask again whenever any setting changes, a rule switch included,
+## so the same light again does nothing (see set_sky()).
 func set_night(on: bool) -> void:
+	if _lit and night == on and _lit_by.is_empty():
+		return
+	_lit = true
 	night = on
 	_lit_by = []
 	_apply_look(NIGHT if on else MORNING)
@@ -280,6 +285,10 @@ const SKY_MOVES := 0.1
 ## Where the sun and moon stood when they last lit the world (empty when the
 ## light doesn't come from the real sky).
 var _lit_by: Array = []
+## The light changed.
+signal relit
+## The world has been lit once.
+var _lit := false
 
 
 func _same_sky(now: Array) -> bool:
@@ -346,6 +355,7 @@ static func is_compatibility() -> bool:
 
 
 func _apply_look(look: Dictionary) -> void:
+	relit.emit()
 	var compat := is_compatibility()
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
