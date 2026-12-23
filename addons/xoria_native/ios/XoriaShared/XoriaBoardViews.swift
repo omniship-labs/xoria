@@ -12,6 +12,9 @@ enum XoriaLands {
 		"bottom left", "bottom", "bottom right"]
 	static let pictures = ["LandPineWood", "LandSnowyRidge", "LandCliffFalls", "LandRustWastes",
 		"LandVillageGreen", "LandPirateCove", "LandBlossomHills", "LandJungleFalls", "LandStandingStones"]
+	/// Each land up close, a square piece of the joined world, for the land
+	/// view (tools/widgets/make_pictures.py).
+	static let closeUps = pictures.map { "Close" + $0.dropFirst(4) }
 }
 
 enum XoriaColors {
@@ -134,29 +137,40 @@ struct XoriaLandView: View {
 	var body: some View {
 		GeometryReader { geo in
 			let side = min(geo.size.width, geo.size.height)
-			let f = side * 0.84 / 3
+			// The nine fields sit in a 3x3 grid inside the picture's edge.
+			let inset = side * 0.06
+			let cell = (side - inset * 2) / 3
+			let d = cell * 0.74
 			ZStack(alignment: .topLeading) {
-				Image(XoriaLands.pictures[land]).resizable().scaledToFill()
+				Image(XoriaLands.closeUps[land]).resizable().scaledToFill()
 					.frame(width: side, height: side)
-					.clipShape(RoundedRectangle(cornerRadius: side * 0.1))
 				ForEach(0..<9, id: \.self) { i in
 					let move = land * 9 + i
 					let owner = move == picked ? board.toMove : board.fieldOwner(land: land, field: i)
 					let open = canPlay && board.isLegal(move)
 					ZStack {
-						Circle().fill(XoriaColors.cream.opacity(owner != .none ? 0.9 : (open ? 0.35 : 0.12)))
-						if owner != .none {
-							XoriaMarkView(mark: owner, faint: move == picked).padding(f * 0.12)
+						Circle().fill(XoriaColors.cream.opacity(owner != .none ? 0.92 : (open ? 0.38 : 0.2)))
+						if owner == .none {
+							// A thin dark edge round the cream one, so the field shows on snow too.
+							Circle().stroke(Color(red: 0.16, green: 0.12, blue: 0.08).opacity(0.22), lineWidth: 1)
+							Circle().strokeBorder(XoriaColors.cream.opacity(open ? 0.9 : 0.55), lineWidth: 1.5)
+						} else {
+							XoriaMarkView(mark: owner, faint: move == picked).padding(d * 0.2)
+						}
+						if move == board.lastMove {
+							Circle().strokeBorder(XoriaColors.label, lineWidth: 2.5)
 						}
 					}
-					.frame(width: f * 0.78, height: f * 0.78)
-					.overlay(Circle().strokeBorder(move == board.lastMove ? XoriaColors.cream : .clear, lineWidth: 2))
-					.offset(x: side * 0.08 + CGFloat(i % 3) * f + f * 0.11, y: side * 0.08 + CGFloat(i / 3) * f + f * 0.11)
+					.frame(width: d, height: d)
+					.shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+					.offset(x: inset + CGFloat(i % 3) * cell + (cell - d) / 2,
+						y: inset + CGFloat(i / 3) * cell + (cell - d) / 2)
 					.onTapGesture { onField(move) }
 					.accessibilityLabel(fieldLabel(i, owner))
 				}
 			}
 			.frame(width: side, height: side)
+			.clipShape(RoundedRectangle(cornerRadius: side * 0.1))
 			.frame(maxWidth: .infinity, maxHeight: .infinity)
 		}
 		.aspectRatio(1, contentMode: .fit)
