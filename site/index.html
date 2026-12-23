@@ -4,108 +4,208 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xoria: Ultimate Tic Tac Toe</title>
-<meta name="description" content="Ultimate tic-tac-toe across nine lands of one living, painted 3D world. Free and open source.">
+<meta name="description" content="Tic-tac-toe, but every square is a whole world. Outthink a friend or the computer across nine lands of one living 3D world. Free and open source.">
+<link rel="canonical" href="https://xoria.omniship.dev/about/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xoria.omniship.dev/about/">
 <meta property="og:title" content="Xoria: Ultimate Tic Tac Toe">
-<meta property="og:description" content="Ultimate tic-tac-toe across nine lands of one living, painted 3D world. Free and open source.">
-<meta property="og:image" content="screens/title-desktop.png">
+<meta property="og:description" content="Tic-tac-toe, but every square is a whole world. Outthink a friend or the computer across nine lands.">
+<meta property="og:image" content="https://xoria.omniship.dev/about/screens/title-desktop.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="Xoria's title screen over its island of nine lands">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <style>
-  :root { --ink: #2E2620; --muted: #6B5E52; --cream: #FFF6EA; --blue: #1E7BFF; --orange: #FF7A1A; --glass: rgba(255,255,255,.62); }
+  :root { --ink: #2E2620; --muted: #6B5E52; --blue: #1E7BFF; --link: #0B5FD6; --cross: #1E8FD0; --ring: #E07A1F; --line: rgba(46,38,32,.14); --glass: rgba(255,255,255,.62); }
   * { box-sizing: border-box; }
   html { background: #F3E6D3; }
   body { margin: 0; min-height: 100vh; color: var(--ink); background: linear-gradient(180deg, #FFF6EA 0%, #F3E6D3 100%);
          font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55; }
-  main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; }
-  header { display: flex; align-items: center; gap: 16px; }
-  header img { width: 64px; height: 64px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px; }
+  a { color: var(--link); }
+  a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+  img { max-width: 100%; }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; }
   h1 { margin: 0; line-height: 0; }
   /* The flat light wordmark from the Brand tab: XORIA in Almendra with the X and O
      drawn as the cross and ring, ULTIMATE TIC TAC TOE spaced under it. */
-  h1 .wordmark { width: clamp(220px, 40vw, 340px); height: auto; margin: -12px 0 -6px -12px; }
-  .pitch { font-size: 1.25rem; max-width: 46rem; margin: 32px 0 24px; }
+  h1 .wordmark { width: clamp(220px, 40vw, 320px); height: auto; margin: -12px 0 -6px -12px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  nav a { color: var(--ink); text-decoration: none; padding: 8px 0; }
+  nav a:hover { text-decoration: underline; }
+  h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+  section { margin-top: 72px; }
+  section > p { max-width: 42rem; margin: 0 0 16px; }
+  .pitch { font-size: 1.35rem; line-height: 1.45; max-width: 40rem; margin: 32px 0 24px; text-wrap: pretty; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px; }
   .btn { display: inline-block; padding: .75rem 1.5rem; border-radius: 999px; font-weight: 600; text-decoration: none; }
-  .btn.primary { background: var(--blue); color: #fff; }
-  .btn.ghost { background: var(--glass); color: var(--ink); border: 1px solid rgba(46,38,32,.15); }
-  .shots { display: grid; grid-template-columns: 3.4fr 1fr; gap: 16px; align-items: end; }
-  .shots .hero { grid-column: 1 / -1; }
-  .shots figure { margin: 0; }
-  .shots img { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 12px 40px rgba(46,38,32,.18); display: block; }
-  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 48px 0; }
-  .card { background: var(--glass); border: 1px solid rgba(46,38,32,.08); border-radius: 20px; padding: 20px; backdrop-filter: blur(8px); }
-  .card h2 { font-size: 1.05rem; margin: 0 0 6px; }
-  .card p { margin: 0; color: var(--muted); }
-  .press { margin: 0 0 40px; }
-  .press h2 { font-size: 1.3rem; }
-  .press dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0 0 12px; }
-  .press dt { font-weight: 600; } .press dd { margin: 0; color: var(--muted); }
-  .press a { color: var(--blue); }
-  footer { color: var(--muted); font-size: .9rem; border-top: 1px solid rgba(46,38,32,.12); padding-top: 20px; }
+  .btn:focus-visible { border-radius: 999px; }
+  .btn.primary { background: var(--ink); color: #FFF6EA; }
+  .btn.ghost { background: var(--glass); color: var(--ink); border: 1px solid var(--line); }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 12px 40px rgba(46,38,32,.18); display: block; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+  .rules { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px 48px; align-items: center; }
+  .rules ol { margin: 0; padding-left: 1.4rem; }
+  .rules li { margin-bottom: 12px; padding-left: 4px; }
+  .rules svg { width: 100%; height: auto; display: block; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .shots { display: grid; grid-template-columns: minmax(0, 3.46fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; margin: 0 0 16px; }
+  dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
+  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 72px; }
   footer a { color: inherit; }
-  @media (max-width: 720px) { .shots { grid-template-columns: 1fr; } }
+  .studio { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .studio img { width: 32px; height: 32px; }
+  .studio b { font-weight: 600; } .studio b span { color: #B93A12; }
+  .studio small { display: block; margin-top: 2px; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  @media (max-width: 720px) {
+    main { padding: 28px 18px 48px; }
+    section { margin-top: 56px; }
+    .pitch { font-size: 1.2rem; }
+    .rules, .pair { grid-template-columns: minmax(0, 1fr); }
+    .rules svg { max-width: 320px; }
+    .shots { grid-template-columns: minmax(0, 1fr); }
+    .shots .phone { max-width: 240px; }
+  }
+  @media (max-width: 480px) { dl { grid-template-columns: minmax(0, 1fr); gap: 0; } dd { margin-bottom: 12px; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <img src="mark.svg" alt="">
-    <div>
-      <h1><img class="wordmark" src="wordmark.svg" alt="Xoria: Ultimate Tic Tac Toe" width="707" height="265"></h1>
-    </div>
+    <h1><img class="wordmark" src="wordmark.svg" alt="Xoria: Ultimate Tic Tac Toe" width="707" height="265"></h1>
+    <nav aria-label="On this page">
+      <a href="#rules">How to play</a>
+      <a href="#get">Get Xoria</a>
+      <a href="#press">Press kit</a>
+    </nav>
   </header>
 
-  <p class="pitch">Ultimate tic-tac-toe played across nine lands of one living 3D world, painted in one style with a flavour for each land, with two cloud giants as the players. Free, open source, and it plays anywhere, offline.</p>
+  <p class="pitch">Tic-tac-toe, but every square is a whole world. Outthink a friend or the computer across nine lands of one living 3D island, where every move sends the other player somewhere new.</p>
 
   <div class="actions">
     <a class="btn primary" href="../">Play in your browser</a>
-    <a class="btn ghost" href="https://github.com/omniship-labs/xoria/releases">Download from Releases</a>
-    <a class="btn ghost" href="https://github.com/omniship-labs/xoria">Source on GitHub</a>
+    <a class="btn ghost" href="#get">Get the app</a>
   </div>
 
-  <section class="shots" aria-label="Screenshots">
-    <figure class="hero">
-      <img src="screens/title-desktop.png" alt="Xoria title screen: the nine lands seen from above, with Play, Explore, Achievements and Settings" loading="lazy" width="1280" height="800">
-      <figcaption>Title screen</figcaption>
-    </figure>
-    <figure>
-      <img src="screens/explore-desktop.png" alt="Explore mode: flying the drone low over the lands, with the photo button" loading="lazy" width="1280" height="800">
-      <figcaption>Explore</figcaption>
-    </figure>
-    <figure>
-      <img src="screens/title-phone.png" alt="Xoria title screen on a phone" loading="lazy" width="780" height="1688">
-      <figcaption>On a phone</figcaption>
-    </figure>
+  <figure>
+    <img src="screens/play-desktop.jpg" alt="A game in progress: a cross and a ring made of hay lie on the fields of a farm village, and a small map shows the next move goes to the top left land" width="1280" height="800">
+    <figcaption>Every land builds its crosses and rings from what it has. In the village, that is hay.</figcaption>
+  </figure>
+
+  <section id="rules">
+    <h2>Where you play decides where they play</h2>
+    <div class="rules">
+      <ol>
+        <li>Nine lands, each a small board. Three of your marks in a row inside a land wins it.</li>
+        <li>The field you play picks the land the other player must play in next.</li>
+        <li>A won land shows your mark big. A full land with no line counts for nobody.</li>
+        <li>Sent to a land that is won or full? Play in any open land.</li>
+        <li>Win three lands in a row to win the game. If nobody can, it's a draw.</li>
+      </ol>
+      <figure>
+        <svg viewBox="0 0 312 312" role="img" aria-labelledby="send-title">
+          <title id="send-title">A cross in the top right field of the middle land sends the other player to the top right land</title>
+          <defs>
+            <g id="land"><rect width="92" height="92" rx="10" fill="#fff" fill-opacity=".7" stroke="#2E2620" stroke-opacity=".25"/>
+              <path d="M31.5 8v76M60.5 8v76M8 31.5h76M8 60.5h76" stroke="#2E2620" stroke-opacity=".28" stroke-width="1.5"/></g>
+          </defs>
+          <use href="#land" x="8" y="8"/><use href="#land" x="110" y="8"/><use href="#land" x="212" y="8"/>
+          <use href="#land" x="8" y="110"/><use href="#land" x="110" y="110"/><use href="#land" x="212" y="110"/>
+          <use href="#land" x="8" y="212"/><use href="#land" x="110" y="212"/><use href="#land" x="212" y="212"/>
+          <rect x="212" y="8" width="92" height="92" rx="10" fill="#E07A1F" fill-opacity=".14" stroke="#E07A1F" stroke-width="4"/>
+          <path d="M178 120l14 14M192 120l-14 14" stroke="#1E8FD0" stroke-width="5" stroke-linecap="round"/>
+          <path d="M199 112Q210 104 222 92" fill="none" stroke="#2E2620" stroke-width="3" stroke-linecap="round"/>
+          <path d="M212 92.5l11-1.5-1.5 11" fill="none" stroke="#2E2620" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <figcaption>Cross plays the top right field, so ring must play in the top right land.</figcaption>
+      </figure>
+    </div>
   </section>
 
-  <section class="cards">
-    <div class="card"><h2>Nine lands, one world</h2><p>Each small board is a land with its own flavour, and the world reacts to every move.</p></div>
-    <div class="card"><h2>Pure rules</h2><p>Classic ultimate tic-tac-toe, with optional rules you can switch on.</p></div>
-    <div class="card"><h2>Play your way</h2><p>Two players on one device first, then computer opponents and nearby play.</p></div>
-    <div class="card"><h2>Free and open</h2><p>AGPL-3.0 code, made by omniship-labs. Desktop and web builds ship on GitHub Releases.</p></div>
+  <section>
+    <h2>Play a friend, or a cloud</h2>
+    <div class="pair">
+      <div>
+        <p>Pass one device back and forth, or each play on your own. Send your friend a link and they can join from the app or straight from a browser. The game waits while either of you is away, so it can last five minutes or a week.</p>
+        <p>Playing alone, you choose your weather: Wisp is still learning the rules, Mist likes a relaxed game, Nimbus plays to win and Thunderhead rarely slips. Mirrow learns from your games and plays the way you do, only a little better.</p>
+      </div>
+      <figure>
+        <img src="screens/new-game-desktop.jpg" alt="The New game screen with five computer players to choose from: Wisp, Mist, Nimbus, Thunderhead and Mirrow" loading="lazy" width="1280" height="800">
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>An island worth wandering</h2>
+    <p>Painters live in the pine wood, ice masons on the snowy ridge and cheerful pirates in the cove. A drone carries you between their lands from turn to turn. In Explore you fly it yourself, with no game running, and stop to take pictures.</p>
+    <div class="shots">
+      <figure>
+        <img src="screens/explore-desktop.jpg" alt="Explore mode: flying over the lands, with a photo button in the corner" loading="lazy" width="1280" height="800">
+        <figcaption>Explore on a computer</figcaption>
+      </figure>
+      <figure class="phone">
+        <img src="screens/play-phone.jpg" alt="A game on a phone, with the map of nine lands at the top" loading="lazy" width="780" height="1688">
+        <figcaption>A game on a phone</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="get">
+    <h2>Get Xoria</h2>
+    <p>Xoria is free and in early access. These are test builds, made fresh from the latest work, so expect rough edges. The villagers are simple stand-ins for now, and there is no sound or music yet.</p>
+    <dl>
+      <dt>Browser</dt><dd><a href="../">Play now</a>, on a computer or a phone, with nothing to install</dd>
+      <dt>Android</dt><dd><a data-download="android" href="https://github.com/omniship-labs/xoria/releases">Download the app</a>. Android asks you to allow the install, and an older test build has to be removed first</dd>
+      <dt>Mac</dt><dd><a data-download="mac" href="https://github.com/omniship-labs/xoria/releases">Download for Mac</a></dd>
+      <dt>Windows</dt><dd><a data-download="windows" href="https://github.com/omniship-labs/xoria/releases">Download for Windows</a>. It isn't signed yet, so Windows may warn you</dd>
+      <dt>Linux</dt><dd><a data-download="linux" href="https://github.com/omniship-labs/xoria/releases">Download for Linux</a></dd>
+      <dt>iPhone, iPad</dt><dd>In private testing. Until it reaches the App Store, play in the browser</dd>
+    </dl>
+    <p>Found a problem or have an idea? <a href="https://github.com/omniship-labs/xoria/issues">Tell us on GitHub</a>.</p>
   </section>
 
   <section class="press" id="press">
     <h2>Press kit</h2>
     <dl>
       <dt>Name</dt><dd>Xoria: Ultimate Tic Tac Toe</dd>
-      <dt>Developer</dt><dd>omniship-labs</dd>
-      <dt>Status</dt><dd>In development; play the latest build at xoria.omniship.dev, test builds on GitHub Releases</dd>
-      <dt>Platforms</dt><dd>Windows, macOS, Linux and web first; iOS and Android at the first release; Meta Quest and Apple Vision Pro after</dd>
-      <dt>Price</dt><dd>Free</dd>
-      <dt>Licence</dt><dd>Code under AGPL-3.0; art, sound and story all rights reserved</dd>
+      <dt>Developer</dt><dd><a href="https://omniship.dev/">omniship-labs</a></dd>
+      <dt>In one line</dt><dd>Ultimate tic-tac-toe across nine lands of one living 3D world</dd>
+      <dt>Status</dt><dd>Early access; not in any app store yet</dd>
+      <dt>Platforms</dt><dd>Web, Android, macOS, Windows and Linux now; iPhone and iPad in testing; Meta Quest and Apple Vision Pro planned after the first release</dd>
+      <dt>Players</dt><dd>One, or two on one device or online</dd>
+      <dt>Price</dt><dd>Free, with no ads and no accounts</dd>
+      <dt>Licence</dt><dd>Code under AGPL-3.0; art, sound and story all rights reserved. Screenshots and video of the game are welcome</dd>
       <dt>Engine</dt><dd>Godot 4.8</dd>
+      <dt>Logo</dt><dd><a href="wordmark.svg" download>Wordmark</a>, <a href="mark.svg" download>icon</a> (SVG)</dd>
+      <dt>Screenshots</dt><dd><a href="screens/title-desktop.jpg" download>Title</a>, <a href="screens/play-desktop.jpg" download>play</a>, <a href="screens/new-game-desktop.jpg" download>new game</a>, <a href="screens/explore-desktop.jpg" download>Explore</a>, <a href="screens/title-phone.jpg" download>title on a phone</a>, <a href="screens/play-phone.jpg" download>play on a phone</a></dd>
     </dl>
-    <p>Logo: <a href="wordmark.svg" download>wordmark.svg</a>, <a href="mark.svg" download>mark.svg</a> (icon) · Screenshots: <a href="screens/title-desktop.png" download>title</a>, <a href="screens/explore-desktop.png" download>explore</a>, <a href="screens/title-phone.png" download>phone</a> · Key art: coming with the painted lands</p>
   </section>
 
   <footer>
-    In development. Screenshots show the lands' first models; the painted art is still to come.
-    · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSE">AGPL-3.0 licence and source</a>
-    · <a href="privacy/">Privacy</a>
-    · <a href="https://omniship.dev/">omniship-labs</a>
+    <a class="studio" href="https://omniship.dev/">
+      <img src="omniship-mark.svg" alt="" width="32" height="32">
+      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
+    </a>
+    <span>
+      <a href="https://github.com/omniship-labs/xoria">Source on GitHub</a>
+      · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSING.md">Licence</a>
+      · <a href="privacy/">Privacy</a>
+    </span>
   </footer>
 </main>
+<script>
+  // Point each download at the newest file for that device. The Pages deploy
+  // fills links.json from Releases; until then the links open the Releases page.
+  fetch('install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-download]').forEach(function (a) {
+      var url = (links.downloads || {})[a.dataset.download];
+      if (url) a.href = url;
+    });
+  }).catch(function () {});
+</script>
 <script src="install/banner.js" data-place="about" defer></script>
 </body>
 </html>
