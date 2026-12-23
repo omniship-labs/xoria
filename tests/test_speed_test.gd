@@ -70,7 +70,7 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	assert_eq(T.land_rows(test.land_results).size(), 10)
 	assert_eq(test.results[0].name, test.land_results[0].name, "the slowest land is taken apart")
 	assert_eq(test.results[1].name, "Whole board")
-	assert_eq(test._step, 9 + 1 + 2 * (T.PART_NAMES.size() + 1), "every step counted")
+	assert_eq(test._step, 2 * 9 + 1 + 2 * (T.PART_NAMES.size() + 1), "every step counted")
 	assert_string_contains(test.progress.text, "Test %d of %d" % [test._step, test._step])
 	assert_not_null(test.done_button)
 	for tall: bool in [true, false]:  # one screenshot has to hold it all
@@ -121,6 +121,13 @@ func test_the_button_only_shows_beside_the_meter_in_a_game() -> void:
 
 func test_lands_have_their_names() -> void:
 	assert_eq(T.land_name(7), "Jungle falls")
+
+
+func test_a_moment_of_slowness_does_not_count_against_a_land() -> void:
+	var slowed := {"name": "Village green", "plain_ms": 51.9, "base_ms": 52.0, "draws": 255}
+	var steady := {"name": "Village green", "plain_ms": 37.8, "base_ms": 60.0, "draws": 252}
+	assert_eq(T.faster(slowed, steady),
+		{"name": "Village green", "plain_ms": 37.8, "base_ms": 52.0, "draws": 255})
 
 
 func test_what_a_part_costs() -> void:

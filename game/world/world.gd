@@ -685,6 +685,15 @@ func reset_lands() -> void:
 	clear_prop_fade(true)
 
 
+## True when every land has its painted art, which is what the villagers' walk
+## map (XoriaWalkMap) is made from.
+func walkable() -> bool:
+	for land in 9:
+		if not XoriaLandArt.has(land):
+			return false
+	return true
+
+
 # --- Props in the way ---------------------------------------------------------
 
 ## The centres of a land's fields in board space, as the land places them,
