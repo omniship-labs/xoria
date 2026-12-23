@@ -165,8 +165,6 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
-## The cloud banks round the island.
-var clouds: XoriaSkyClouds
 ## The haze, the low mist and the shafts of light (atmosphere.gd).
 var atmosphere: XoriaAtmosphere
 
@@ -244,8 +242,6 @@ func _ready() -> void:
 	_build_placeholder_lands()
 	XoriaBootLog.mark("lands built")
 	_build_island()
-	clouds = XoriaSkyClouds.new()
-	add_child(clouds)
 	atmosphere = XoriaAtmosphere.new()
 	atmosphere.env = (get_node_or_null("WorldEnvironment") as WorldEnvironment).environment \
 		if has_node("WorldEnvironment") else null
@@ -358,8 +354,6 @@ func _apply_look(look: Dictionary) -> void:
 		sun.light_energy = look.light_energy
 		if compat and not night:
 			sun.light_energy *= COMPAT_DAY_SUN
-	if clouds:
-		clouds.set_colours(look.cloud, look.cloud_shade)
 	if atmosphere:
 		var forward := -sun.basis.z if sun else Vector3(0, -1, 0)
 		atmosphere.set_light(look.light_colour, sun.light_energy if sun else 1.0, forward, night)
@@ -517,7 +511,7 @@ func _add_painted_land(land: int) -> void:
 
 ## The board floats in the sky (key art, issue #26): no ground round it, just
 ## a rock island under the nine lands, its cliffs narrowing as they fall away
-## into the clouds below.
+## into the open sky.
 func _build_island() -> void:
 	# The painted island (issue #197): each land's own edge down the side over
 	# one shared rock. Until it's there, a plain four-sided rock.
@@ -775,8 +769,6 @@ static func _shader_fades(shader: Shader) -> bool:
 
 func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
-	if clouds:
-		clouds.still = on
 	if atmosphere:
 		atmosphere.still = on
 	for mat in _signal_materials():

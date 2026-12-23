@@ -38,7 +38,7 @@ static func _report_fps() -> void:
 		print("[boot] %d fps at %.1f s" % [Engine.get_frames_per_second(), Time.get_ticks_msec() / 1000.0])
 
 
-## Whether the page address carries a switch, like ?log&noclouds (web only),
+## Whether the page address carries a switch, like ?log&noshadows (web only),
 ## to try the launch without one part and find what holds it up on a phone.
 static func flag(name: String) -> bool:
 	if not OS.has_feature("web"):
@@ -47,14 +47,11 @@ static func flag(name: String) -> bool:
 	return search.substr(1).split("&").has(name)
 
 
-## Turns off what the address asks: noclouds, noshadows, nolights (land night
+## Turns off what the address asks: noshadows, nolights (land night
 ## lights), nolands, noworld. Prints what it turned off.
 static func apply_switches(world: Node3D) -> void:
 	if not OS.has_feature("web"):
 		return
-	if flag("noclouds"):
-		world.get("clouds").visible = false
-		mark("switch: clouds off")
 	if flag("noshadows"):
 		(world.get_node("Sun") as DirectionalLight3D).shadow_enabled = false
 		mark("switch: shadows off")

@@ -202,7 +202,7 @@ func _build_mist() -> void:
 	mist.position = Vector3(0, (MIST_TOP + MIST_BOTTOM) * 0.5, 0)
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mist_mat.shader = MIST_SHADER
-	# Before the cloud banks (126), after everything solid.
+	# After everything solid.
 	mist_mat.render_priority = 125
 	var small := XoriaPhoneTier.is_phone() or OS.has_feature("web")
 	mist_mat.set_shader_parameter("steps", MIST_STEPS_SMALL if small else MIST_STEPS)
@@ -228,7 +228,7 @@ func _build_shafts() -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = SHAFT_SHADER
 		mat.set_shader_parameter("seed", float(i) * 1.37)
-		# After the mist and the cloud banks, so they light what is in front.
+		# After the mist, so they light what is in front.
 		mat.render_priority = 127
 		var shaft := MeshInstance3D.new()
 		shaft.name = "LightShaft%d" % i
