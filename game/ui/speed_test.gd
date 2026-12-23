@@ -233,7 +233,13 @@ func _measure_lands(vp: Viewport) -> void:
 	var load := vp.scaling_3d_scale / scale
 	vp.scaling_3d_scale = scale
 	vp.scaling_3d_mode = mode
-	for land: int in XoriaLandArt.LANDS:
+	# There and back again, each land's faster time kept: a phone that slowed
+	# down for a moment would otherwise make the wrong land look slowest.
+	var order: Array = XoriaLandArt.LANDS.keys()
+	var back := order.duplicate()
+	back.reverse()
+	var timed := {}
+	for land: int in order + back:
 		if _cancelled:
 			break
 		_rig.view_land(land, true)
@@ -246,9 +252,19 @@ func _measure_lands(vp: Viewport) -> void:
 			base = await _time(vp)
 			vp.scaling_3d_scale = scale
 			vp.scaling_3d_mode = mode
-		land_results.append({"land": land, "name": land_name(land), "plain_ms": plain.ms, "load": load,
-			"base_ms": base.ms, "draws": plain.draws, "triangles": plain.triangles})
+		var now := {"land": land, "name": land_name(land), "plain_ms": plain.ms, "load": load,
+			"base_ms": base.ms, "draws": plain.draws, "triangles": plain.triangles}
+		timed[land] = faster(timed[land], now) if timed.has(land) else now
+	land_results.assign(timed.values())
 	land_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base_ms > b.base_ms)
+
+
+## Two timings of one land, as one: the shorter of each.
+static func faster(first: Dictionary, second: Dictionary) -> Dictionary:
+	var out := first.duplicate()
+	for what: String in ["plain_ms", "base_ms"]:
+		out[what] = minf(first[what], second[what])
+	return out
 
 
 ## "Jungle falls".
@@ -316,7 +332,7 @@ func _wait(seconds: float) -> void:
 
 func _say(what: String) -> void:
 	_step += 1
-	var steps := VIEWS * (PART_NAMES.size() + 1) + XoriaLandArt.LANDS.size() + 1
+	var steps := VIEWS * (PART_NAMES.size() + 1) + 2 * XoriaLandArt.LANDS.size() + 1
 	progress.text = "Test %d of %d: %s" % [_step, steps, what.to_lower()]
 
 
