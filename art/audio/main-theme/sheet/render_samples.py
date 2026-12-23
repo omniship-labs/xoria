@@ -374,6 +374,9 @@ LANDS = {
         "Low wooden flute melody": ("ocarina", 0.0, 1.0), "Marimba drops": ("marimba", -0.3, 0.7),
         "Deep drum bass": ("contrabass_pizz", 0.1, 0.7),
         "Crickets and rain stick": {76: "cricket", 70: "rainstick", 63: "conga", 64: "conga"}}),
+    "whole_world": dict(reverb=0.4, tracks={
+        "Music box melody": ("glock", 0.0, 1.0), "Music box arpeggios": ("kalimba", -0.25, 0.5),
+        "Harp bass": ("harp", 0.2, 0.55)}),
     "standing_stones": dict(reverb=0.5, tracks={
         "Celesta melody": ("glock", 0.0, 0.8), "Sneaky pizzicato": ("violins_pizz", -0.3, 0.8),
         "Low choir": ("choir", 0.2, 0.7),

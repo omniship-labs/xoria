@@ -75,6 +75,9 @@ LANDS = {
         tracks={"Celesta melody": 8, "Sneaky pizzicato": 45, "Low choir": 52, "Cauldron and frame drum": None},
         melody=dict(octave=12, colour="harmonic_minor"), chord_kind="minor_triad",
         pattern="sneak", choir=True, cauldron=True, perc=[(0, "frame")]),
+    "whole_world": dict(  # the whole world in view: the music box theme as sketched, quiet and clear
+        tracks={"Music box melody": 10, "Music box arpeggios": 10, "Harp bass": 46},
+        melody=dict(octave=12), chord_kind="triad", pattern="arpeggio"),
 }
 
 
