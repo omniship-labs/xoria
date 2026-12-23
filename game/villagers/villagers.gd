@@ -9,8 +9,9 @@ extends Node3D
 ## - Nobody stands on a field being chosen or on a field with a mark.
 ## - Nobody stands just south of a marked field, where the play view's slant
 ##   would put them in front of the mark.
-## - Nobody stands inside a prop (tree, house, rock): the height map says
-##   where those are.
+## - They stand on solid, level ground they can walk to, never in a prop, in
+##   water or on a roof: the walk map (XoriaWalkMap) says where that is and how
+##   high. In a world without one, the terrain height map stands in for it.
 ## - When a mark lands, a few villagers of that land walk to spots round the
 ##   field (never south of it) and cheer; when a land is won, all of its
 ##   villagers cheer.
@@ -34,8 +35,14 @@ const HEIGHT := 1.0
 const SHADOW := 2.0
 ## Room kept from a field's edge and from the land's edge, in metres.
 const MARGIN := 0.35
-## Things standing taller than this (metres) on the height map are in the way.
+## Things standing taller than this (metres) on the height map are in the way
+## (only where there is no walk map).
 const OBSTACLE := 0.6
+## Sent further than this at once (their field was chosen), they leap there:
+## how long the leap lasts and how high it goes at least, in metres.
+const LEAP_FROM := 0.45
+const LEAP_SECONDS := 0.45
+const LEAP_HEIGHT := 0.35
 
 var world: XoriaWorld
 var brains: Array = []
@@ -49,6 +56,13 @@ var reduced_motion := false:
 		for b in brains:
 			b.calm = v
 
+## Where they may stand (null until a world with painted lands is there).
+var walk: XoriaWalkMap
+## Where each figure was last drawn, and its leap: where from and how far
+## through (1 when not leaping).
+var _shown := PackedVector3Array()
+var _leap_from := PackedVector3Array()
+var _leap := PackedFloat32Array()
 var _body_mesh: Mesh
 var _head_mesh: Mesh
 var _material: StandardMaterial3D
@@ -70,6 +84,9 @@ func populate(per_land: int = -1) -> void:
 	if per_land < 0:
 		per_land = PER_LAND_PHONE if OS.has_feature("mobile") else PER_LAND
 	_make_meshes()
+	if world and world.walkable() and walk == null:
+		var baked := XoriaWalkMap.new()
+		walk = baked if baked.load_baked() else null
 	for l in 9:
 		for i in per_land:
 			var b = BRAIN.new(l, 7919 * (l + 1) + 104729 * i)
@@ -80,7 +97,13 @@ func populate(per_land: int = -1) -> void:
 			var fig := _figure()
 			add_child(fig)
 			figures.append(fig)
-	_place_figures()
+	_shown.resize(figures.size())
+	_leap_from.resize(figures.size())
+	_leap.resize(figures.size())
+	_leap.fill(1.0)
+	for i in figures.size():
+		_shown[i] = _standing(brains[i])
+	_place_figures(0.0)
 
 
 func _make_meshes() -> void:
@@ -147,8 +170,11 @@ func is_free(l: int, p: Vector2) -> bool:
 	var half := G.LAND_SIZE * 0.5 - MARGIN
 	if absf(p.x - c.x) > half or absf(p.y - c.z) > half:
 		return false
-	# The height map first: one look-up, and it rules out most spots.
-	if world and world.terrain.height_at(p.x, p.y) > OBSTACLE:
+	# The map first: one look-up, and it rules out most spots.
+	if walk:
+		if walk.stretch_at(p) == 0:
+			return false
+	elif world and world.terrain.height_at(p.x, p.y) > OBSTACLE:
 		return false
 	for field in 9:
 		var mv := l * 9 + field
@@ -175,28 +201,46 @@ func _field_reach(mv: int) -> float:
 	return world.fields.reach(mv) if world else G.FIELD_SIZE * 0.5
 
 
-## A free spot in land l, picked at random (its centre if none is found).
-func random_spot(l: int, rng: RandomNumberGenerator) -> Vector2:
+## True when a villager can walk on from one spot to another beside it.
+func can_step(l: int, from: Vector2, to: Vector2) -> bool:
+	return is_free(l, to) and (walk == null or walk.stretch_at(from) == walk.stretch_at(to))
+
+
+## A free spot in land l, picked at random. Given where a villager stands, one
+## on the same stretch of ground; without, anywhere in the land.
+func random_spot(l: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vector2:
 	var c := G.land_center(l)
 	var half := G.LAND_SIZE * 0.5 - MARGIN
-	for i in 40:
+	for i in 60:
 		var p := Vector2(c.x + rng.randf_range(-half, half), c.z + rng.randf_range(-half, half))
-		if is_free(l, p):
+		if is_free(l, p) if from == Vector2.INF else can_step(l, from, p):
 			return p
-	return Vector2(c.x, c.z)
+	if from != Vector2.INF:
+		return from
+	return _nearest_free(l, Vector2(c.x, c.z))
 
 
 ## A free spot round a field, never south of it (in front of it on screen).
-func spot_round(mv: int, rng: RandomNumberGenerator) -> Vector2:
+## Given where a villager stands, one they can walk to: if the field is out of
+## reach (across a chasm or water), the spot on their own ground nearest to it.
+func spot_round(mv: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vector2:
+	var l := R.land_of(mv)
 	var fc := _field_centre(mv)
 	var r := _field_reach(mv) + MARGIN + rng.randf_range(0.2, 0.7)
 	for i in 24:
 		# From west, round the north, to east.
 		var a := rng.randf_range(PI, TAU)
 		var p := Vector2(fc.x + cos(a) * r, fc.z + sin(a) * r)
-		if is_free(R.land_of(mv), p):
+		if is_free(l, p) if from == Vector2.INF else can_step(l, from, p):
 			return p
-	return random_spot(R.land_of(mv), rng)
+	if from == Vector2.INF:
+		return random_spot(l, rng)
+	var best := from
+	for i in 24:
+		var p := random_spot(l, rng, from)
+		if p.distance_squared_to(Vector2(fc.x, fc.z)) < best.distance_squared_to(Vector2(fc.x, fc.z)):
+			best = p
+	return best
 
 
 ## Whoever stands where they may not steps off: in one land, or in all (-1).
@@ -211,17 +255,17 @@ func _step_off_all(l: int = -1) -> void:
 			b.timer = b.rng.randf_range(0.5, 1.5)
 
 
-## The nearest free point, looking out in rings.
+## The nearest free point, looking out in rings; the point itself when the
+## land has none left (they are drawn only where they may stand).
 func _nearest_free(l: int, p: Vector2) -> Vector2:
-	for ring in range(1, 40):
+	for ring in range(1, 50):
 		var r := ring * 0.25
 		for k in 16:
 			var a := TAU * k / 16.0
 			var q := p + Vector2(cos(a), sin(a)) * r
 			if is_free(l, q):
 				return q
-	var c := G.land_center(l)
-	return Vector2(c.x, c.z)
+	return p
 
 
 # --- Game events --------------------------------------------------------------
@@ -237,7 +281,7 @@ func on_mark(mv: int) -> void:
 		return a.position.distance_squared_to(Vector2(c.x, c.z)) \
 			< b.position.distance_squared_to(Vector2(c.x, c.z)))
 	for i in mini(GATHERERS, mine.size()):
-		mine[i].gather_at(spot_round(mv, mine[i].rng))
+		mine[i].gather_at(spot_round(mv, mine[i].rng, mine[i].position))
 
 
 ## A land was won: all of its villagers cheer where they stand.
@@ -256,13 +300,30 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	for b in brains:
 		var l: int = b.land
-		b.step(delta, func(p: Vector2) -> bool: return is_free(l, p),
-			func() -> Vector2: return random_spot(l, b.rng))
-	_place_figures()
+		b.step(delta, func(p: Vector2) -> bool: return can_step(l, b.position, p),
+			func() -> Vector2: return random_spot(l, b.rng, b.position))
+	_place_figures(delta)
 
 
-func _place_figures() -> void:
+## Where a villager stands, on the ground under them.
+func _standing(b: XoriaVillagerBrain) -> Vector3:
+	var y := walk.height_at(b.position) if walk else 0.0
+	return Vector3(b.position.x, y, b.position.y)
+
+
+func _place_figures(delta: float) -> void:
 	for i in figures.size():
-		var b = brains[i]
-		figures[i].transform = Transform3D(Basis(Vector3.UP, b.heading),
-			Vector3(b.position.x, b.hop(), b.position.y))
+		var b: XoriaVillagerBrain = brains[i]
+		var at := _standing(b)
+		if _shown[i].distance_squared_to(at) > LEAP_FROM * LEAP_FROM and _leap[i] >= 1.0:
+			_leap_from[i] = _shown[i]
+			_leap[i] = 0.0
+		if _leap[i] < 1.0:
+			_leap[i] = minf(_leap[i] + delta / LEAP_SECONDS, 1.0)
+			var t := _leap[i]
+			var up := LEAP_HEIGHT + absf(at.y - _leap_from[i].y) * 0.5
+			at = _leap_from[i].lerp(at, t) + Vector3.UP * up * 4.0 * t * (1.0 - t)
+		_shown[i] = at
+		# Nowhere left to stand in a full land: they step out of the picture.
+		figures[i].visible = walk == null or walk.stretch_at(b.position) != 0
+		figures[i].transform = Transform3D(Basis(Vector3.UP, b.heading), at + Vector3.UP * b.hop())
