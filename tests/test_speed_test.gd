@@ -63,7 +63,18 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	for view: Dictionary in test.results:
 		assert_eq(view.costs.keys(), T.PART_NAMES, "every part, in %s" % view.name)
 	_same(before, _state(main))
+	assert_eq(test.land_results.size(), 9, "every land")
+	for i in range(1, 9):
+		assert_gte(test.land_results[i - 1].base_ms, test.land_results[i].base_ms, "the slowest first")
+	assert_eq(T.land_rows(test.land_results).size(), 10)
 	assert_not_null(test.done_button)
+	for tall: bool in [true, false]:  # one screenshot has to hold it all
+		test.set_portrait(tall)
+		await wait_process_frames(2)
+		var room := Vector2(393, 700) if tall else Vector2(854, 480)
+		var panel: Control = test._panel_holder.get_child(0)
+		assert_lte(panel.size.x, room.x, "fits across, tall: %s" % tall)
+		assert_lte(panel.size.y, room.y, "fits down, tall: %s" % tall)
 	test.done_button.pressed.emit()
 	assert_null(main.screens.current, "back in the game")
 	await wait_process_frames(1)
@@ -100,6 +111,10 @@ func test_the_button_only_shows_beside_the_meter_in_a_game() -> void:
 	assert_true(meter.speed_test_button.visible)
 	main.open_menu()
 	assert_false(main.can_speed_test(), "not over a menu")
+
+
+func test_lands_have_their_names() -> void:
+	assert_eq(T.land_name(7), "Jungle falls")
 
 
 func test_what_a_part_costs() -> void:

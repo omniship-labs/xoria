@@ -4,7 +4,8 @@ extends Control
 ## picture away at a time (the shadows, the plants, the villagers and so on),
 ## times the frames with and without it, and shows what each part costs, all
 ## on one panel that fits in one screenshot. It does so in two views: the
-## heaviest land and the whole board. About a minute in all.
+## heaviest land and the whole board. Then it times every land as it is, to
+## find the slowest. A little over a minute in all.
 ##
 ## It is for measuring, not for players: its button only shows beside the
 ## frame meter, in a game on this device. The game waits underneath, and
@@ -37,6 +38,9 @@ var running := false
 ## One entry per view: { name, plain_ms, load, base_ms, gpu_ms, script_ms,
 ## draws, triangles, costs: { part: { ms, capped } } }.
 var results: Array[Dictionary] = []
+## One entry per land, the slowest first: { name, plain_ms, load, base_ms,
+## draws, triangles }.
+var land_results: Array[Dictionary] = []
 
 var stop_button: Button
 var done_button: Button
@@ -48,6 +52,7 @@ var _rig: XoriaCameraRig
 var _villagers: Node3D
 var _cancelled := false
 var _step := 0
+var _portrait := false  # as the screens start out
 ## When this frame's game code began, and how long it has run in all.
 var _code_from := 0
 var _code_usec := 0
@@ -80,9 +85,13 @@ func _init() -> void:
 	add_child(_panel_holder)
 
 
-## The panel fits both ways up as it is.
-func set_portrait(_tall: bool) -> void:
-	pass
+## The two tables stand one above the other upright, side by side otherwise.
+func set_portrait(tall: bool) -> void:
+	if tall == _portrait:
+		return
+	_portrait = tall
+	if _panel_holder.get_child_count() > 0:
+		_show_results()
 
 
 ## Runs the whole test. The world, the camera and the villagers are the
@@ -96,6 +105,7 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, villagers: Node3D) -> void:
 	_rig = rig
 	_villagers = villagers
 	results = []
+	land_results = []
 	_step = 0
 	_clear_panel()
 	_bar.visible = true
@@ -114,6 +124,8 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, villagers: Node3D) -> void:
 		if _cancelled:
 			break
 		await _measure_view(i, vp)
+	if not _cancelled:
+		await _measure_lands(vp, results[0].load)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), false)
 	vp.size_changed.disconnect(stop)
 	RenderingServer.frame_pre_draw.disconnect(_code_ends)
@@ -160,7 +172,7 @@ func _measure_view(i: int, vp: Viewport) -> void:
 	var scale := vp.scaling_3d_scale
 	var mode := vp.scaling_3d_mode
 	var cap := _shortest_frame()
-	_say(i, "Getting ready")
+	_say("Getting ready")
 	var plain := await _time(vp)
 	# Draw more pixels until a frame takes long enough for a saving to show.
 	var load := 1.0
@@ -182,7 +194,7 @@ func _measure_view(i: int, vp: Viewport) -> void:
 	for part: Dictionary in parts:
 		if _cancelled:
 			break
-		_say(i, part.name)
+		_say(part.name)
 		part.off.call()
 		var without := await _time(vp)
 		part.on.call()
@@ -197,6 +209,35 @@ func _measure_view(i: int, vp: Viewport) -> void:
 	vp.scaling_3d_mode = mode
 	if not _cancelled:
 		results.append(view)
+
+
+## Times every land as played, and drawn as large as the heaviest view was,
+## the same for all so that they compare.
+func _measure_lands(vp: Viewport, load: float) -> void:
+	var scale := vp.scaling_3d_scale
+	var mode := vp.scaling_3d_mode
+	for land: int in XoriaLandArt.LANDS:
+		if _cancelled:
+			break
+		_rig.view_land(land, true)
+		_say(land_name(land))
+		var plain := await _time(vp)
+		var base := plain
+		if load > 1.0 and not _cancelled:
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+			vp.scaling_3d_scale = scale * load
+			base = await _time(vp)
+			vp.scaling_3d_scale = scale
+			vp.scaling_3d_mode = mode
+		land_results.append({"name": land_name(land), "plain_ms": plain.ms, "load": load,
+			"base_ms": base.ms, "draws": plain.draws, "triangles": plain.triangles})
+	land_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base_ms > b.base_ms)
+
+
+## "Jungle falls".
+static func land_name(land: int) -> String:
+	var words := (XoriaLandArt.LANDS[land] as String).replace("_", " ")
+	return words[0].to_upper() + words.substr(1)
 
 
 ## How many times larger to draw each side next, after a frame of this long.
@@ -256,9 +297,10 @@ func _wait(seconds: float) -> void:
 			return
 
 
-func _say(view: int, what: String) -> void:
+func _say(what: String) -> void:
 	_step += 1
-	progress.text = "Test %d of %d: %s" % [_step, VIEWS.size() * (PART_NAMES.size() + 1), what.to_lower()]
+	var steps := VIEWS.size() * (PART_NAMES.size() + 1) + XoriaLandArt.LANDS.size()
+	progress.text = "Test %d of %d: %s" % [_step, steps, what.to_lower()]
 
 
 # --- The parts ------------------------------------------------------------------
@@ -366,26 +408,18 @@ func _clear_panel() -> void:
 
 func _show_results() -> void:
 	_clear_panel()
-	var panel := XoriaUI.glass_panel(24, 16, 18)
+	var panel := XoriaUI.glass_panel(24, 12, 16)
 	_panel_holder.add_child(panel)
+	var halves := BoxContainer.new()
+	halves.vertical = _portrait
+	halves.add_theme_constant_override("separation", 6 if _portrait else 28)
+	panel.add_child(halves)
+	halves.add_child(_grid(rows(results)))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	panel.add_child(col)
-	col.add_child(XoriaUI.label("Speed test", 20, XoriaPalette.CREAM, 700))
-	var grid := GridContainer.new()
-	grid.columns = 1 + results.size()
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 3)
-	col.add_child(grid)
-	for row: Array in rows(results):
-		for i in row.size():
-			var l := XoriaUI.label(row[i], 13, XoriaPalette.CREAM if i > 0 else XoriaPalette.MUTED, 500)
-			l.autowrap_mode = TextServer.AUTOWRAP_OFF
-			if i > 0:
-				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			grid.add_child(l)
+	col.add_theme_constant_override("separation", 8)
+	halves.add_child(col)
+	col.add_child(_grid(land_rows(land_results)))
 	var about := XoriaUI.label(device_line(), 11, XoriaPalette.MUTED)
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.custom_minimum_size.x = 280
 	col.add_child(about)
 	done_button = XoriaUI.button("Done", true, true, 44)
@@ -395,13 +429,40 @@ func _show_results() -> void:
 	col.add_child(done_button)
 
 
+## A table: the first row and the first column are its headings.
+static func _grid(table: Array[Array]) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = table[0].size()
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 0)
+	for row: Array in table:
+		for i in row.size():
+			var l := XoriaUI.label(row[i], 12, XoriaPalette.CREAM if i > 0 else XoriaPalette.MUTED, 500)
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			if i > 0:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			else:
+				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(l)
+	return grid
+
+
+## Every land, the slowest first: a frame as played, and drawn larger.
+static func land_rows(lands: Array[Dictionary]) -> Array[Array]:
+	var load: float = lands[0].load
+	var out: Array[Array] = [["Each land", "As played", "At ×%.1f" % load, "Draws"]]
+	for land in lands:
+		out.append([land.name, "%.1f ms" % land.plain_ms, "%.1f ms" % land.base_ms, str(int(land.draws))])
+	return out
+
+
 ## The table, one row at a time: how the game runs as it is, then what each
 ## part costs in milliseconds a frame, the dearest first.
 static func rows(views: Array[Dictionary]) -> Array[Array]:
 	var out: Array[Array] = []
 	var line := func(title: String, value: Callable) -> void:
 		out.append([title] + views.map(value))
-	line.call("", func(v: Dictionary) -> String: return v.name)
+	line.call("Speed test", func(v: Dictionary) -> String: return v.name)
 	line.call("Frame as played", func(v: Dictionary) -> String: return "%.1f ms" % v.plain_ms)
 	line.call("Frames a second", func(v: Dictionary) -> String: return "%d" % roundi(1000.0 / maxf(v.plain_ms, 0.1)))
 	# Not every graphics chip can time itself; then it reads 0.
