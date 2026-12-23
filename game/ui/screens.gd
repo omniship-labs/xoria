@@ -36,6 +36,8 @@ var toast: XoriaAchievementToast
 var reconnecting: Control
 ## A quiet line above the play buttons while a friend far away takes their turn.
 var far_turn: Control
+## What a character says, or a line of help, over the play view.
+var speech: XoriaSpeech
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
@@ -80,6 +82,8 @@ func _init() -> void:
 	for s in all_screens():
 		s.visible = false
 		add_child(s)
+	speech = XoriaSpeech.new()
+	add_child(speech)
 	invite = XoriaInviteBanner.new()
 	add_child(invite)
 	toast = XoriaAchievementToast.new()
@@ -233,7 +237,7 @@ func _fit_to_window() -> void:
 func set_portrait(tall: bool, is_short := false) -> void:
 	portrait = tall
 	short = is_short and not tall
-	for s in all_screens() + [hud, invite, toast]:
+	for s in all_screens() + [hud, speech, invite, toast]:
 		s.set_portrait(tall)
 		if s.has_method("set_short"):
 			s.set_short(short)
