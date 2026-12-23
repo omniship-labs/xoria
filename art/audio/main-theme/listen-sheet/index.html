@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xoria main theme sheet</title>
+<meta name="claude:search" content="Sheet music for a game's waltz main theme, drawn as a lead sheet with melody and chord names, beside a plain synth preview of it and the original sketch it was read from. Like a lead sheet or a songbook page with audio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151c);--ink:light-dark(#18202b,#eef2f6);--soft:light-dark(#5a6573,#a7b1bd);--sky:light-dark(#2f7fd8,#1d4f8c);--line:light-dark(#e3e8ee,#26303c);--acc:#ff6b4a;--wave:light-dark(#b9c7d8,#3b4a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);color:#fff;padding:48px 16px 40px}
+header div,main{max-width:1040px;margin:0 auto}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+header p{max-width:62ch;margin:14px 0 0;font-size:17px}
+main{padding:24px 16px 56px}
+section{padding:28px 0;border-bottom:1px solid var(--line)}
+h2{font-size:28px}
+section>p{color:var(--soft);margin:6px 0 16px;max-width:70ch}
+.takes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.take{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}
+button{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:20px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+canvas{width:100%;height:64px;display:block;cursor:pointer}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--soft);font-size:14px}
+#sheet{background:#fff;color:#111;border-radius:12px;padding:12px;margin:8px 0 24px;overflow-x:auto}#sheet svg{max-width:100%;height:auto}
+ol{max-width:70ch}li{margin:4px 0}
+</style>
+</head>
+<body>
+<header><div>
+<h1>The waltz, written down</h1>
+<p>The main theme as a 16-bar lead sheet in C major, 84 bpm, three beats to the bar. It loops from the last bar back to the first. This one file drives every land: the same notes, given different instruments.</p>
+</div></header>
+<main>
+<section><h2>Lead sheet</h2><p>Melody with chord names, written an octave below the music box.</p><div id="sheet" role="img" aria-label="Sheet music of the Xoria main theme"></div></section>
+<section><h2>Hear it</h2><p>The sheet played by a plain test synth, twice round, and the sketch it was read from. The synth only checks the notes. The real sound comes from each land's instruments.</p><div class="takes" id="list"></div></section>
+<section><h2>What I changed from the sketch</h2><ol>
+<li>The sketch came out in C major, not the F major it was asked for, so the sheet is in C.</li>
+<li>Bars 1 to 12 follow the sketch's music box line. Where the transcription jumped octaves on celesta sparkle, I kept the main line.</li>
+<li>In bars 13 to 16 the sketch's tune drops into the harp's register. I kept it in the melody's range and ended on G, so the last bar leads back into the first and the theme loops.</li>
+<li>The accompaniment is a plain waltz pattern: bass on one, chord on two and three.</li>
+</ol></section>
+</main>
+<footer>Read from the music box waltz sketch with Basic Pitch (Apache 2.0) on the Mac, offline, then tidied by hand. Files: art/audio/main-theme/sheet/theme.abc and theme.mid. All rights reserved.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.4.4/abcjs-basic-min.js"></script>
+<script>
+{
+const ABC="X:1\nT:Xoria\nC:Main theme, read from the music box waltz sketch (b_music_box_waltz_s29)\nN:Written an octave below the music box; play it an octave up for the sketch's sound.\nN:16 bars, loops from the last bar back to the first.\nM:3/4\nL:1/8\nQ:1/4=84\nK:C\n\"C\" c z e e3 | \"F\" F z2 f3 | \"C\" g6 | \"F\" z6 |\n\"C\" c z e e3 | \"F\" F z2 f3 | \"C\" g6 | \"C\" z6 |\n\"C\" c2 c z e2 | \"F\" A3 c'2 A | \"C\" g6 | \"F\" A6 |\n\"C\" c2 z c g2 | \"F\" c2 A3 A | \"Dm\" G z D2 A2 | \"G\" E2 D2 B,2 |]\n";
+try{ABCJS.renderAbc('sheet',ABC,{responsive:'resize',add_classes:true,staffwidth:900})}catch(e){document.getElementById('sheet').textContent=ABC}
+const items=[['theme_preview.mp3','The sheet, test synth'],['waltz_sketch.mp3','The original sketch']];
+document.getElementById('list').innerHTML=items.map(([src,label])=>`<div class="take" data-src="${src}"><button aria-label="Play ${label}">▶</button><div><canvas></canvas><div class="meta"><span>${label}</span><span class="t">0:00</span></div></div></div>`).join('');
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+let ctx=null,current=null;
+const takes=[...document.querySelectorAll('.take')].map(el=>{
+ const a=new Audio(el.dataset.src);a.preload='metadata';
+ const cv=el.querySelector('canvas'),btn=el.querySelector('button'),tl=el.querySelector('.t');
+ const tk={el,a,cv,btn,peaks:null};
+ const draw=()=>{const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);
+  const cs=getComputedStyle(document.documentElement),wave=cs.getPropertyValue('--wave'),acc=cs.getPropertyValue('--acc');
+  const n=Math.max(40,Math.floor(w/4)),p=tk.peaks,f=a.duration?a.currentTime/a.duration:0;
+  for(let i=0;i<n;i++){const v=p?p[Math.floor(i/n*p.length)]:0.08;const bh=Math.max(2,v*h);g.fillStyle=i/n<f?acc:wave;g.fillRect(i*4,(h-bh)/2,2.5,bh)}};
+ tk.draw=draw;
+ fetch(el.dataset.src).then(r=>r.arrayBuffer()).then(b=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();return ctx.decodeAudioData(b)}).then(buf=>{
+  const d=buf.getChannelData(0),N=300,step=Math.floor(d.length/N),pk=[];let mx=0;
+  for(let i=0;i<N;i++){let m=0;for(let j=i*step;j<(i+1)*step;j+=16)m=Math.max(m,Math.abs(d[j]));pk.push(m);mx=Math.max(mx,m)}
+  tk.peaks=pk.map(v=>v/(mx||1));draw()}).catch(()=>{});
+ btn.onclick=()=>{if(a.paused){if(current&&current!==tk)current.a.pause();current=tk;a.play().catch(()=>{})}else a.pause()};
+ a.onplay=()=>{btn.textContent='❚❚'};a.onpause=a.onended=()=>{btn.textContent='▶'};
+ a.ontimeupdate=()=>{tl.textContent=`${fmt(a.currentTime)} / ${fmt(a.duration||45)}`;draw()};
+ cv.onclick=e=>{const r=cv.getBoundingClientRect();if(a.duration){a.currentTime=(e.clientX-r.left)/r.width*a.duration;draw()}};
+ const ro=new ResizeObserver(draw);ro.observe(cv);
+ return tk});
+}
+</script>
+</body>
+</html>

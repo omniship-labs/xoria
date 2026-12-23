@@ -33,14 +33,14 @@ Four tunes were sketched with ACE-Step on 23 Dec 2026 (`art/audio/theme-sketches
 
 | Tune | Sketch | Job |
 | --- | --- | --- |
-| Music box waltz: music box and celesta, harp, cello, F major, 84 bpm, in three | `b_music_box_waltz_s29` | The main theme, with a version for each of the nine lands |
+| Music box waltz: music box and celesta, harp, cello, C major (asked for F), 84 bpm, in three | `b_music_box_waltz_s29` | The main theme, with a version for each of the nine lands |
 | Small orchestra: oboe, strings, harp, glockenspiel | `d_small_orchestra`, take to pick | The title screen |
 | Village band: accordion, fiddle, frame drum | `c_village_band`, take to pick | The end of a game and land wins |
 | Storybook folk: wooden flute, nylon guitar, pizzicato strings | `a_storybook_folk`, take to pick | Menus, pauses and night |
 
 A choice of theme in Settings can come later, once the main theme's land versions are done.
 
-**Land versions.** Each land re-voices the main theme sketch with ACE-Step audio-to-audio: the sketch is the starting point and the land's instruments are the prompt, so the tune stays and the sound changes (`art/audio/main-theme/make_land_version.py`). Every version keeps the sketch's tempo, key and length, and all of them play in step, so a crossfade changes only the instruments.
+**Land versions.** The main theme is written down once as a 16-bar lead sheet, `art/audio/main-theme/sheet/theme.abc`, read from the sketch with Basic Pitch and tidied by hand, and built into `theme.mid` (melody, bass, chords) on one exact grid. Each land is the same MIDI arranged with that land's instruments, so the tune is identical everywhere and every version lines up for crossfades. Re-voicing the sketch with ACE-Step (audio-to-audio, then cover mode from its melody codes) was tried first on 23 Dec 2026: the first kept the sketch's sound in every land, the second loosened the tune (`art/audio/main-theme/make_land_version.py`).
 
 **What plays where.**
 

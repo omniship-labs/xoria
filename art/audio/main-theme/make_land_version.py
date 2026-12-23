@@ -5,13 +5,22 @@ partial denoise and the land's instruments in the prompt, so the tune, tempo
 and length stay while the sound changes. Runs against a ComfyUI started with
 `mmk comfyui` (offline, memory capped) and the ace15_lite text encoder node.
 
-    python3 make_land_version.py <land> <denoise> [seed ...]
+    MODE=codes python3 make_land_version.py <land>[,<land>...|all] <denoise> [seed ...]
+
+MODE picks how the tune is carried over:
+  codes  (default) melody codes from the waltz via the ace15_lite node, an
+         empty latent and full denoise: new instruments, same tune
+  ref    ComfyUI's Set Reference Audio (cover mode, but the waltz's sound
+         is also passed in as the timbre reference)
+  a2a    re-sample the waltz itself at partial denoise; keeps the sound too,
+         so every land sounded the same (tried 23 Dec 2026)
 """
+import os
 import json, sys, time, urllib.request
 
 URL = "http://127.0.0.1:8190"
 SRC = "xoria_main_theme_src.flac"  # music box waltz, seed 29, copied into ComfyUI/input
-SECS, BPM, KEY, TS = 45, 84, "F major", "3"
+SECS, BPM, KEY, TS = 45, 84, "C major", "3"  # the sketch came out in C
 BASE = "gentle lullaby waltz, same melody, calm and whimsical fable, instrumental"
 
 LANDS = {
@@ -27,9 +36,12 @@ LANDS = {
 }
 
 
+MODE = os.environ.get("MODE", "codes")
+
+
 def graph(land, denoise, seed):
     tags = f"{LANDS[land]}, {BASE}"
-    return {
+    g = {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "acestep_v1.5_turbo.safetensors", "weight_dtype": "fp8_e4m3fn"}},
         "2": {"class_type": "ACE15LiteTextEncoderLoader", "inputs": {"clip_name": "qwen_0.6b_ace15.safetensors"}},
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ace_1.5_vae.safetensors"}},
@@ -45,8 +57,15 @@ def graph(land, denoise, seed):
             "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": denoise}},
         "10": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["9", 0], "vae": ["3", 0]}},
         "11": {"class_type": "SaveAudioAdvanced", "inputs": {"audio": ["10", 0],
-            "filename_prefix": f"xoria-main-theme/{land}_d{int(denoise * 100)}_s{seed}", "format": "flac"}},
+            "filename_prefix": f"xoria-main-theme/{MODE}/{land}_d{int(denoise * 100)}_s{seed}", "format": "flac"}},
+        "12": {"class_type": "EmptyAceStep1.5LatentAudio", "inputs": {"seconds": SECS, "batch_size": 1}},
+        "13": {"class_type": "ACE15AudioCodesFromLatent", "inputs": {"model": ["4", 0], "conditioning": ["5", 0], "latent": ["8", 0]}},
+        "14": {"class_type": "ReferenceTimbreAudio", "inputs": {"conditioning": ["5", 0], "latent": ["8", 0]}},
     }
+    pos, lat = {"codes": ("13", "12"), "ref": ("14", "12"), "a2a": ("5", "8")}[MODE]
+    g["9"]["inputs"]["positive"][0] = pos
+    g["9"]["inputs"]["latent_image"][0] = lat
+    return g
 
 
 def post(p):

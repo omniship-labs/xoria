@@ -50,3 +50,40 @@ class ACE15LiteTextEncoderLoader:
 
 NODE_CLASS_MAPPINGS = {"ACE15LiteTextEncoderLoader": ACE15LiteTextEncoderLoader}
 NODE_DISPLAY_NAME_MAPPINGS = {"ACE15LiteTextEncoderLoader": "ACE-Step 1.5 text encoder (no LM, low memory)"}
+
+
+class ACE15AudioCodesFromLatent:
+    """Melody codes from a song, for a cover in new instruments.
+
+    ACE-Step 1.5 can generate from 5 Hz "audio codes" that carry a song's
+    melody and structure but not its sound. Its language model normally makes
+    them; this node takes them from an encoded song with the model's own
+    audio tokenizer instead, and adds them to the conditioning. Sample from an
+    empty latent at full denoise, with the new instruments in the prompt.
+    """
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": ("MODEL",), "conditioning": ("CONDITIONING",), "latent": ("LATENT",)}}
+
+    RETURN_TYPES = ("CONDITIONING",)
+    FUNCTION = "codes"
+    CATEGORY = "conditioning/ace"
+
+    def codes(self, model, conditioning, latent):
+        import torch
+        import comfy.model_management as mm
+        import node_helpers
+        mm.load_models_gpu([model])
+        dm = model.model.diffusion_model
+        dev = mm.get_torch_device()
+        x = latent["samples"].to(dev, dtype=torch.float32).movedim(-1, -2)
+        with torch.no_grad():
+            _, idx = dm.tokenizer.tokenize(x)
+        codes = idx.reshape(idx.shape[0], -1)[0].long().cpu().tolist()
+        print(f"[ace15_lite] {len(codes)} melody codes, {len(set(codes))} distinct, idx shape {tuple(idx.shape)}, latent {tuple(x.shape)}")
+        return (node_helpers.conditioning_set_values(conditioning, {"audio_codes": [codes]}),)
+
+
+NODE_CLASS_MAPPINGS["ACE15AudioCodesFromLatent"] = ACE15AudioCodesFromLatent
+NODE_DISPLAY_NAME_MAPPINGS["ACE15AudioCodesFromLatent"] = "ACE-Step 1.5 melody codes from audio (for covers)"
