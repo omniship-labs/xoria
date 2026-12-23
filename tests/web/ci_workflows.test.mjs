@@ -41,9 +41,10 @@ test('pull requests and the reusable build run the same non-Godot checks', () =>
   }
 });
 
-test('the required test check only gathers results, after the shards and checks', () => {
+test('the required test check only gathers results, after the shards, checks and XoriaKit', () => {
   const required = job(read('build.yml'), 'test');
-  assert.ok(required.includes('needs: [gut, checks]'));
+  assert.ok(required.includes('needs: [gut, checks, xoriakit]'));
+  assert.ok(required.includes('test "$XORIAKIT_RESULT" = success'));
   assert.ok(!required.includes('actions/checkout'), 'runs no tests itself');
 });
 
