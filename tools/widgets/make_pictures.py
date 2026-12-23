@@ -1,11 +1,14 @@
-"""Draws the widgets' pictures into their asset catalog.
+"""Draws the widgets' and the iMessage game's pictures into their asset
+catalogs.
 
     python3 tools/widgets/make_pictures.py
 
 Renders land_pictures.py's SVGs to PNG with Playwright's Chromium (any
 recent version): World (the nine lands as one board, 900 px) and one picture
-per land (240 px), into addons/xoria_native/ios/XoriaWidgets/Assets.xcassets.
-Run it after changing land_pictures.py and commit the PNGs.
+per land (240 px), into the asset catalogs of XoriaWidgets and
+XoriaMessages under addons/xoria_native/ios/, plus the iMessage app icon
+(the world on the dark ground, in every size Messages asks for). Run it
+after changing land_pictures.py and commit the PNGs.
 """
 import json
 import os
@@ -17,7 +20,20 @@ sys.path.insert(0, os.path.dirname(__file__))
 import land_pictures as lp  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-CATALOG = os.path.join(ROOT, "addons", "xoria_native", "ios", "XoriaWidgets", "Assets.xcassets")
+IOS = os.path.join(ROOT, "addons", "xoria_native", "ios")
+CATALOGS = [os.path.join(IOS, "XoriaWidgets", "Assets.xcassets"), os.path.join(IOS, "XoriaMessages", "Assets.xcassets")]
+MESSAGES_ICON = os.path.join(IOS, "XoriaMessages", "Assets.xcassets", "iMessage App Icon.stickersiconset")
+GROUND = "#1f1812"
+# Messages' app icon: (size in points, idiom, scale, platform or None).
+ICON_SIZES = [
+    ("29x29", "iphone", 2, None), ("29x29", "iphone", 3, None),
+    ("60x45", "iphone", 2, None), ("60x45", "iphone", 3, None),
+    ("29x29", "ipad", 2, None), ("67x50", "ipad", 2, None), ("74x55", "ipad", 2, None),
+    ("1024x1024", "ios-marketing", 1, None),
+    ("27x20", "universal", 2, "ios"), ("27x20", "universal", 3, "ios"),
+    ("32x24", "universal", 2, "ios"), ("32x24", "universal", 3, "ios"),
+    ("1024x768", "ios-marketing", 1, "ios"),
+]
 LANDS = {
     "pine_wood": "LandPineWood", "snowy_ridge": "LandSnowyRidge", "cliff_falls": "LandCliffFalls",
     "rust_wastes": "LandRustWastes", "village_green": "LandVillageGreen", "pirate_cove": "LandPirateCove",
@@ -31,20 +47,40 @@ for land, name in LANDS.items():
 
 work = tempfile.mkdtemp()
 jobs = []
-os.makedirs(CATALOG, exist_ok=True)
-with open(os.path.join(CATALOG, "Contents.json"), "w") as f:
-    json.dump({"info": INFO}, f, indent=2)
-# Keeps Godot from importing the pictures as game textures.
-open(os.path.join(CATALOG, ".gdignore"), "w").close()
 for name, (svg, size) in pictures.items():
     page = os.path.join(work, name + ".html")
     with open(page, "w") as f:
         f.write('<html><body style="margin:0;background:transparent">' + svg + "</body></html>")
-    folder = os.path.join(CATALOG, name + ".imageset")
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "Contents.json"), "w") as f:
-        json.dump({"images": [{"filename": name + ".png", "idiom": "universal"}], "info": INFO}, f, indent=2)
-    jobs.append({"page": page, "size": size, "out": os.path.join(folder, name + ".png")})
+    first = None
+    for catalog in CATALOGS:
+        os.makedirs(catalog, exist_ok=True)
+        with open(os.path.join(catalog, "Contents.json"), "w") as f:
+            json.dump({"info": INFO}, f, indent=2)
+        # Keeps Godot from importing the pictures as game textures.
+        open(os.path.join(catalog, ".gdignore"), "w").close()
+        folder = os.path.join(catalog, name + ".imageset")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "Contents.json"), "w") as f:
+            json.dump({"images": [{"filename": name + ".png", "idiom": "universal"}], "info": INFO}, f, indent=2)
+        jobs.append({"page": page, "w": size, "h": size, "out": os.path.join(folder, name + ".png"), "clear": True})
+
+os.makedirs(MESSAGES_ICON, exist_ok=True)
+icon_images = []
+for points, idiom, scale, platform in ICON_SIZES:
+    w, h = (int(n) * scale for n in points.split("x"))
+    name = f"icon-{points}@{scale}x-{idiom}.png"
+    side = round(h * 0.84) if w != h else round(h * 0.8)
+    page = os.path.join(work, name + ".html")
+    with open(page, "w") as f:
+        f.write(f'<html><body style="margin:0;width:{w}px;height:{h}px;background:{GROUND};display:flex;'
+                f'align-items:center;justify-content:center">{lp.world(side)}</body></html>')
+    jobs.append({"page": page, "w": w, "h": h, "out": os.path.join(MESSAGES_ICON, name), "clear": False})
+    entry = {"filename": name, "idiom": idiom, "scale": f"{scale}x", "size": points}
+    if platform:
+        entry["platform"] = platform
+    icon_images.append(entry)
+with open(os.path.join(MESSAGES_ICON, "Contents.json"), "w") as f:
+    json.dump({"images": icon_images, "info": INFO}, f, indent=2)
 
 script = """
 const {chromium} = require('playwright');
@@ -53,12 +89,12 @@ const jobs = JSON.parse(process.argv[1]);
   const browser = await chromium.launch();
   const page = await browser.newPage();
   for (const j of jobs) {
-    await page.setViewportSize({width: j.size, height: j.size});
+    await page.setViewportSize({width: j.w, height: j.h});
     await page.goto('file://' + j.page);
-    await page.screenshot({path: j.out, omitBackground: true, clip: {x: 0, y: 0, width: j.size, height: j.size}});
+    await page.screenshot({path: j.out, omitBackground: j.clear, clip: {x: 0, y: 0, width: j.w, height: j.h}});
   }
   await browser.close();
 })();
 """
 subprocess.run(["node", "-e", script, json.dumps(jobs)], check=True)
-print(f"make_pictures: {len(jobs)} pictures in {CATALOG}")
+print(f"make_pictures: {len(jobs)} pictures in {len(CATALOGS)} catalogs")

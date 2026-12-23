@@ -370,14 +370,17 @@ jobs:
               || { echo "::error::Export iOS left out the native code (addons/xoria_native)"; exit 1; }
             grep -q "xoria_native_start" build/ios/Xoria/dummy.cpp \
               || { echo "::error::Export iOS doesn't start the native code (addons/xoria_native)"; exit 1; }
-            # Widgets are an app extension, which Godot can't make: add it to
-            # the exported project (tools/ios/add_targets.rb, issue #297).
-            echo "::group::Add the widget extension"
+            # Widgets and the iMessage game are app extensions, which Godot
+            # can't make: add them to the exported project
+            # (tools/ios/add_targets.rb, issues #297 and #308).
+            echo "::group::Add the app extensions"
             sudo gem install --no-document xcodeproj -v 1.28.1 > /dev/null
             ruby tools/ios/add_targets.rb build/ios
             echo "::endgroup::"
             grep -q "dev.omniship.xoria.widgets" build/ios/Xoria.xcodeproj/project.pbxproj \
               || { echo "::error::The widget extension isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
+            grep -q "dev.omniship.xoria.messages" build/ios/Xoria.xcodeproj/project.pbxproj \
+              || { echo "::error::The iMessage game isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
           fi
 
       - name: Signing
