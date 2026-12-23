@@ -107,7 +107,7 @@ func test_level_flight_never_below_the_floor_looking_up_or_rolling() -> void:
 
 
 ## Decision (16 Dec): a calm flight. Over every flight between lands the drone
-## keeps one steady speed once under way, never jolts up, down or sideways,
+## keeps one steady speed over the ground once under way, never jolts up, down or sideways,
 ## and turns its view smoothly; it never doubles back on itself.
 func test_every_flight_is_calm() -> void:
 	var dt := 1.0 / 60.0
@@ -140,8 +140,9 @@ func test_every_flight_is_calm() -> void:
 					xfs[i - 1].basis.get_rotation_quaternion())
 				worst_turn_acc = maxf(worst_turn_acc, absf(r1 - r0) / (dt * dt))
 				if times[i] > 0.35 and times[i] < 0.65:
-					low_speed = minf(low_speed, v1.length())
-					high_speed = maxf(high_speed, v1.length())
+					var over_ground := Vector2(v1.x, v1.z).length()
+					low_speed = minf(low_speed, over_ground)
+					high_speed = maxf(high_speed, over_ground)
 				if Vector3(v1.x, 0.0, v1.z).dot(way) < -0.01:
 					backwards = true
 			var pair := "%d to %d" % [a, b]
@@ -195,25 +196,82 @@ func test_the_view_only_leans_toward_the_way_ahead() -> void:
 				assert_lt(absf(heading), limit, "%d to %d at %d/40" % [a, b, i])
 
 
-## Decision (17 Dec): on the way the view shows the lands only. In the middle
-## of every flight the top edge of the picture meets the ground inside the
-## board, so the plain ring round it and the sky stay out of view.
-func test_the_view_shows_only_the_lands_on_the_way() -> void:
-	var half := XoriaCameraRig.G.BOARD_SIZE * 0.5
+## Decision (23 Dec): the glide feels like a bird's. On the low part it flies
+## level with the ground, looking nearly level, the horizon in the picture.
+func check_looks_ahead(pair: Array) -> void:
+	var path := rig.flight_path(rig.land_pose(pair[0]), rig.land_pose(pair[1]))
+	var down := rad_to_deg(asin(path.frame(0.5).basis.z.y))
+	assert_between(down, 0.0, 12.0, "looking nearly level, %s" % str(pair))
+	var low := INF
+	var high := -INF
+	for i in range(45, 56):
+		var y := path.frame(i / 100.0).origin.y
+		low = minf(low, y)
+		high = maxf(high, y)
+	assert_lt(high, 8.5, "low over the lands, %s" % str(pair))
+	assert_lt(high - low, 1.5, "level with the ground, %s" % str(pair))
+
+
+func test_the_view_looks_ahead_on_the_way() -> void:
+	for a in 9:
+		for b in 9:
+			if a != b:
+				check_looks_ahead([a, b])
+
+
+## The gaze goes with the height: it only lifts while the drone sinks and
+## only sinks while it climbs, so a high drone never stares at empty sky.
+func test_the_gaze_lifts_only_as_the_drone_sinks() -> void:
 	for a in 9:
 		for b in 9:
 			if a == b:
 				continue
 			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
-			for i in range(14, 27):
-				var xf := path.frame(i / 40.0)
-				var top := (xf.basis * Basis(Vector3.RIGHT, deg_to_rad(rig.vfov) * 0.5)) \
-					* Vector3.FORWARD
-				var pair := "%d to %d at %d/40" % [a, b, i]
-				assert_lt(top.y, 0.0, "top of the view below the horizon, %s" % pair)
-				var hit := xf.origin + top * (-xf.origin.y / minf(top.y, -0.0001))
-				assert_lt(absf(hit.x), half + 0.5, "top of the view on the lands, %s" % pair)
-				assert_lt(absf(hit.z), half + 0.5, "top of the view on the lands, %s" % pair)
+			for i in 41:
+				var t := i / 40.0
+				var down := rad_to_deg(asin(path.frame(t).basis.z.y))
+				var view := lerpf(-rig.land_pose(a)["pitch"], -rig.land_pose(b)["pitch"],
+					XoriaFlightPath._smoother(t))
+				var expected := lerpf(view, -rig.flight_look, XoriaFlightPath.dip_at(t))
+				assert_almost_eq(down, expected, 0.05, "%d to %d at %d/40" % [a, b, i])
+
+
+## On a phone held upright the play views stand far higher. The glide still
+## comes well down, stays clear of the land and never jolts.
+func test_a_phone_glide_comes_down_too() -> void:
+	var size := get_tree().root.size
+	get_tree().root.size = Vector2i(390, 844)
+	for pair in [[0, 1], [4, 7], [2, 5], [8, 0], [6, 7]]:
+		rig.view_land(pair[0], true)
+		var from := rig.camera.global_position
+		rig.view_land(pair[1])
+		assert_gt(from.y, 20.0, "a phone's play view stands high")
+		var low := INF
+		var last := from
+		var last_v := Vector3.ZERO
+		var worst := 0.0
+		while rig.is_flying():
+			rig.advance_flight(1.0 / 60.0)
+			var p := rig.camera.global_position
+			var v := (p - last) * 60.0
+			worst = maxf(worst, (v - last_v).length() * 60.0)
+			last_v = v
+			last = p
+			low = minf(low, p.y)
+			assert_gt(p.y - world.terrain.highest_near(p.x, p.z, rig.terrain_radius),
+				rig.terrain_clearance, "clear of the land %s" % str(pair))
+		assert_lt(low, from.y * 0.6, "well down on the way %s" % str(pair))
+		assert_lt(worst, 90.0, "no jolts %s" % str(pair))
+	get_tree().root.size = size
+
+
+## Cliff falls' play view stands far higher than its neighbours' on a wide
+## screen. A flight to or from it is a glide like any other, not a quick zoom.
+func test_lands_at_very_different_heights_still_glide() -> void:
+	rig.view_land(5, true)
+	rig.view_land(2)
+	assert_true(rig._level, "a glide between lands")
+	assert_gt(rig._flight_len, rig.flight_seconds * 0.95, "as long as any other")
 
 
 ## The lean can be set on the rig in the Inspector.

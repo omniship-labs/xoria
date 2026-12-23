@@ -142,6 +142,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 22 Dec | The standing stones' marks are always stone; the second look in heather is gone |
 | 22 Dec | Every mark on the board, small and great, has a subtle glow on the ground round it, in the light of its own land: gold in the pine wood, ember orange in the rust wastes, turquoise in the cove, rune pink at the standing stones and so on (`GLOW_COLOURS` in `game/marks/marks.gd`). It is the same for both players, so marks keep their natural colour and shape alone still tells cross from ring (revises the no-glow part of the 13 Dec decision) (MJ) |
 | 22 Dec | The play view is clear and in full colour again: no scenic haze or drifting mist at any play angle (only on flights, in Explore and at the title), a lighter colour grade on every build, and the pine wood's leaves back to teal and olive greens from near-black |
+| 23 Dec | The flight between lands feels like a bird's: it swoops down, glides low and level with the ground looking almost straight ahead, so the mountains and the sky are in view, and climbs into the next play view, on phones as on wide screens. This replaces the 17 Dec rule that the view shows the lands only on the way, now that the sky and haze are painted. The gaze still leans at most 30 degrees to the side |
 
 ## Open questions
 
