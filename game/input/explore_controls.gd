@@ -6,9 +6,11 @@ extends Node
 ##
 ## Decision (23 Dec): Explore moves like a maps app, so it needs no learning.
 ## - Phone: drag to move over the lands, pinch to go closer or further, twist
-##   two fingers to turn, and drag two fingers up or down to tilt.
+##   two fingers to turn, drag two fingers up or down to tilt, and double tap
+##   a spot to glide there.
 ## - Computer: drag to move, scroll to go closer or further (toward the
-##   pointer), right-drag to turn and tilt. WASD or the arrow keys still fly,
+##   pointer), right-drag to turn and tilt, double-click a spot to glide
+##   there. WASD or the arrow keys still fly,
 ##   with Space and Shift to rise and sink.
 ## - Controller: left stick to fly, right stick to look, the triggers to rise
 ##   and sink, the shoulder buttons for speed.
@@ -90,6 +92,10 @@ func handle(event: InputEvent) -> bool:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				_mouse_pan = event.pressed
+				if event.pressed and rig:
+					rig.stop_glide()
+					if event.double_click:
+						rig.free_glide_to(event.position)
 				return true
 			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				_mouse_look = event.pressed
@@ -143,6 +149,10 @@ func _touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
 		_touches[event.index] = event.position
 		used.emit()
+		if rig:
+			rig.stop_glide()
+			if event.double_tap and _touches.size() == 1:
+				rig.free_glide_to(event.position)
 	else:
 		_touches.erase(event.index)
 		_last_dy.erase(event.index)

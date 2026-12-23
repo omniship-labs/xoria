@@ -810,7 +810,11 @@ func advance_free(delta: float) -> void:
 		return
 	free.turn(_free_look)
 	_free_look = Vector2.ZERO
-	free.step(delta, free_move)
+	if is_gliding() and free_move == Vector3.ZERO:
+		_advance_glide(delta)
+	else:
+		stop_glide()
+		free.step(delta, free_move)
 	_apply_free()
 
 
@@ -892,6 +896,46 @@ func free_twist(angle: float) -> void:
 	free.turn(Vector2(angle, 0.0))
 	free.move_to(pivot + arm)
 	_apply_free()
+
+
+## A double tap or double click glides there: most of the way to the ground
+## point under screen_pos, over FREE_GLIDE_SECONDS, easing in and out.
+const FREE_GLIDE_SECONDS := 0.8
+const FREE_GLIDE_SHARE := 0.6
+var _glide_from := Vector3.ZERO
+var _glide_to := Vector3.ZERO
+var _glide_t := -1.0
+
+
+func free_glide_to(screen_pos: Vector2) -> void:
+	if view != View.FREE:
+		return
+	var ray := free_ray(screen_pos)
+	var d := free_ground_distance(ray)
+	var step := minf(d * FREE_GLIDE_SHARE, d - FREE_ZOOM_NEAREST)
+	if step <= 0.0:
+		return
+	_glide_from = free.position
+	_glide_to = free.position + ray * step
+	_glide_t = 0.0
+
+
+func is_gliding() -> bool:
+	return _glide_t >= 0.0
+
+
+## Any other gesture or key stops a glide where it is.
+func stop_glide() -> void:
+	_glide_t = -1.0
+
+
+func _advance_glide(delta: float) -> void:
+	if _glide_t < 0.0:
+		return
+	_glide_t = minf(1.0, _glide_t + delta / FREE_GLIDE_SECONDS)
+	free.move_to(_glide_from.lerp(_glide_to, ease_travel(_glide_t)))
+	if _glide_t >= 1.0:
+		_glide_t = -1.0
 
 
 ## Tilts the view by angle radians (positive looks up).

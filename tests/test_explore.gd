@@ -214,3 +214,24 @@ func test_mouse_drags_scrolls_and_right_drags() -> void:
 	var look := c.take_look(0.0)
 	assert_gt(look.x, 0.0, "right-drag right turns right")
 	assert_gt(look.y, 0.0, "right-drag up looks up")
+
+
+func test_a_double_tap_glides_toward_the_spot() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var rig: XoriaCameraRig = main.rig
+	var start := rig.free.position
+	var t := touch(0, Vector2(640, 360))
+	t.double_tap = true
+	c.handle(t)
+	assert_true(rig.is_gliding())
+	for i in 60:
+		rig.advance_free(1.0 / 60.0)
+	assert_false(rig.is_gliding(), "there in under a second")
+	assert_lt(rig.free.position.y, start.y - 1.0, "closer to the ground")
+	c.handle(touch(0, Vector2(640, 360), false))
+	var again := touch(0, Vector2(640, 360))
+	again.double_tap = true
+	c.handle(again)
+	c.handle(touch(1, Vector2(800, 360)))
+	assert_false(rig.is_gliding(), "a second finger stops the glide")
