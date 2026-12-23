@@ -1,14 +1,15 @@
-"""Draws the widgets' and the iMessage game's pictures into their asset
-catalogs.
+"""Draws the widgets', the iMessage game's and the App Clip's pictures into
+their asset catalogs.
 
     python3 tools/widgets/make_pictures.py
 
 Renders land_pictures.py's SVGs to PNG with Playwright's Chromium (any
 recent version): World (the nine lands as one board, 900 px) and one picture
-per land (240 px), into the asset catalogs of XoriaWidgets and
-XoriaMessages under addons/xoria_native/ios/, plus the iMessage app icon
-(the world on the dark ground, in every size Messages asks for). Run it
-after changing land_pictures.py and commit the PNGs.
+per land (240 px), into the asset catalogs of XoriaWidgets, XoriaMessages
+and XoriaClip under addons/xoria_native/ios/, plus the iMessage app icon
+(the world on the dark ground, in every size Messages asks for), the App
+Clip's icon (one 1024 px picture) and its launch colour. Run it after
+changing land_pictures.py and commit the PNGs.
 """
 import json
 import os
@@ -21,7 +22,8 @@ import land_pictures as lp  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 IOS = os.path.join(ROOT, "addons", "xoria_native", "ios")
-CATALOGS = [os.path.join(IOS, "XoriaWidgets", "Assets.xcassets"), os.path.join(IOS, "XoriaMessages", "Assets.xcassets")]
+CATALOGS = [os.path.join(IOS, d, "Assets.xcassets") for d in ("XoriaWidgets", "XoriaMessages", "XoriaClip")]
+CLIP = os.path.join(IOS, "XoriaClip", "Assets.xcassets")
 MESSAGES_ICON = os.path.join(IOS, "XoriaMessages", "Assets.xcassets", "iMessage App Icon.stickersiconset")
 GROUND = "#1f1812"
 # Messages' app icon: (size in points, idiom, scale, platform or None).
@@ -81,6 +83,26 @@ for points, idiom, scale, platform in ICON_SIZES:
     icon_images.append(entry)
 with open(os.path.join(MESSAGES_ICON, "Contents.json"), "w") as f:
     json.dump({"images": icon_images, "info": INFO}, f, indent=2)
+
+# The App Clip's icon: one 1024 px picture, which Xcode scales for every use.
+clip_icon = os.path.join(CLIP, "AppIcon.appiconset")
+os.makedirs(clip_icon, exist_ok=True)
+page = os.path.join(work, "clip-icon.html")
+with open(page, "w") as f:
+    f.write(f'<html><body style="margin:0;width:1024px;height:1024px;background:{GROUND};display:flex;'
+            f'align-items:center;justify-content:center">{lp.world(820)}</body></html>')
+jobs.append({"page": page, "w": 1024, "h": 1024, "out": os.path.join(clip_icon, "icon-1024.png"), "clear": False})
+with open(os.path.join(clip_icon, "Contents.json"), "w") as f:
+    json.dump({"images": [{"filename": "icon-1024.png", "idiom": "universal", "platform": "ios",
+                           "size": "1024x1024"}], "info": INFO}, f, indent=2)
+# The launch screen's colour (Info.plist's UILaunchScreen), the board's ground.
+ground = os.path.join(CLIP, "Ground.colorset")
+os.makedirs(ground, exist_ok=True)
+rgb = [int(GROUND[i:i + 2], 16) for i in (1, 3, 5)]
+with open(os.path.join(ground, "Contents.json"), "w") as f:
+    json.dump({"colors": [{"idiom": "universal", "color": {"color-space": "srgb", "components": {
+        "red": f"{rgb[0] / 255:.3f}", "green": f"{rgb[1] / 255:.3f}", "blue": f"{rgb[2] / 255:.3f}",
+        "alpha": "1.000"}}}], "info": INFO}, f, indent=2)
 
 script = """
 const {chromium} = require('playwright');

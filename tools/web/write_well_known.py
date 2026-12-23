@@ -4,7 +4,8 @@
     python3 tools/web/write_well_known.py _site
 
 - .well-known/apple-app-site-association: iPhone and iPad open
-  https://xoria.omniship.dev/?join=... in the app (universal links). Needs the
+  https://xoria.omniship.dev/?join=... in the app (universal links), and
+  without the app, in its App Clip (issue #311). Needs the
   Apple Team ID: the APPLE_TEAM_ID environment variable (the CI secret the iOS
   builds use), else a real one in export_presets.cfg
   (application/app_store_team_id); the placeholder writes nothing.
@@ -21,6 +22,7 @@ import re
 import sys
 
 APP_ID = "dev.omniship.xoria"
+CLIP_ID = APP_ID + ".Clip"
 PLACEHOLDER_TEAM = "XORIATEAM0"
 
 
@@ -43,7 +45,7 @@ def apple_file(team: str) -> dict:
     return {"applinks": {"details": [{
         "appIDs": [f"{team}.{APP_ID}"],
         "components": [{"?": {"join": "??????"}, "comment": "Invite links for friends far away"}],
-    }]}}
+    }]}, "appclips": {"apps": [f"{team}.{CLIP_ID}"]}}
 
 
 def android_file(fingerprint: str) -> list:
