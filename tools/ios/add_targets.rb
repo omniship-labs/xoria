@@ -7,8 +7,8 @@
 #
 #   ruby tools/ios/add_targets.rb build/ios
 #
-# For each extension under addons/xoria_native/ios/ it copies the folder into
-# the project, adds a target built from its Swift files, Info.plist and
+# For each extension under addons/xoria_native/ios/ (the widgets, the
+# iMessage game) it copies the folder into the project, adds a target built from its Swift files, Info.plist and
 # entitlements, and embeds the product in the app (Embed Foundation
 # Extensions). The extension takes the app's team, version and build number,
 # so the two always match as Apple requires.
@@ -23,14 +23,28 @@ ROOT = File.expand_path("../..", __dir__)
 NATIVE = File.join(ROOT, "addons", "xoria_native", "ios")
 
 # One entry per extension. dir: the folder under addons/xoria_native/ios.
+# type: the Xcode product type. shared: folders of Swift files (from the repo
+# root) compiled into the extension too, such as XoriaKit's rules.
+# app_icon: the asset catalog's icon set for the extension's own icon.
 EXTENSIONS = [
   {
     name: "XoriaWidgets",
     dir: "XoriaWidgets",
+    type: :app_extension,
     bundle_id: "dev.omniship.xoria.widgets",
     # WidgetKit's containerBackground and interactive widgets need iOS 17;
     # the app itself still runs on older versions, without the widgets.
     deployment_target: "17.0",
+  },
+  {
+    # The iMessage game (issue #308): plays with XoriaKit's rules, no Godot.
+    name: "XoriaMessages",
+    dir: "XoriaMessages",
+    type: :messages_extension,
+    bundle_id: "dev.omniship.xoria.messages",
+    deployment_target: "17.0",
+    shared: ["native/XoriaKit/Sources/XoriaKit"],
+    app_icon: "iMessage App Icon",
   },
 ].freeze
 
@@ -64,8 +78,17 @@ def add_extension(project, app, export_dir, ext)
   # Godot's import files and the editor's .uid files aren't Xcode's business.
   # .gdignore keeps Godot from importing the widget pictures as game textures.
   Dir.glob(File.join(dest, "**", "{*.uid,*.import,.gdignore}"), File::FNM_DOTMATCH).each { |f| File.delete(f) }
+  # Shared Swift (XoriaKit) is copied in beside the extension's own files and
+  # built into the same module, so it needs no import.
+  (ext[:shared] || []).each do |dir|
+    from = File.join(ROOT, dir)
+    fail!("no folder #{from}") unless File.directory?(from)
+    into = File.join(dest, "Shared", File.basename(dir))
+    FileUtils.mkdir_p(into)
+    Dir.glob(File.join(from, "*.swift")).sort.each { |f| FileUtils.cp(f, into) }
+  end
 
-  target = project.new_target(:app_extension, ext[:name], :ios, ext[:deployment_target],
+  target = project.new_target(ext[:type] || :app_extension, ext[:name], :ios, ext[:deployment_target],
                               project.products_group, :swift)
   group = project.main_group.new_group(ext[:name], ext[:name])
 
@@ -99,6 +122,7 @@ def add_extension(project, app, export_dir, ext)
     s["FRAMEWORK_SEARCH_PATHS"] = ""
     s["SWIFT_VERSION"] = "5.0"
     s["SKIP_INSTALL"] = "YES"
+    s["ASSETCATALOG_COMPILER_APPICON_NAME"] = ext[:app_icon] if ext[:app_icon]
     s["LD_RUNPATH_SEARCH_PATHS"] = ["$(inherited)", "@executable_path/Frameworks",
                                     "@executable_path/../../Frameworks"]
     # The same team, version and build number as the app.
