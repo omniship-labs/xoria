@@ -177,6 +177,8 @@ The display font, Almendra, and the logo are game assets in `assets/ui/`, as the
 | Time to the title screen | 5 s | 8 s | 10 s |  |
 | Download | Under 300 MB | Under 150 MB | Under 40 MB to start |  |
 
+The speed test beside the frame meter shows what each part of the picture costs on a real device ([how to run it](../phones.md#finding-what-slows-a-phone-down)).
+
 ## Testing and CI
 
 - GitHub Actions runs the tests headless on every pull request and blocks the merge when they fail.
