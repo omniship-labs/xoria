@@ -65,11 +65,15 @@ var detail_range := true
 var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
 ## Cheaper sun shadows, for phones (XoriaPhoneTier).
 var light_shadows := XoriaPhoneTier.is_phone()
+## With light shadows, one simple shape casts for each land's still props
+## (XoriaShadowShapes). Off only while the shapes are baked.
+var use_shadow_shapes := true
 var _terrain_baked := false
 ## The soft shade baked into the painted lands (XoriaLandShade). Off for the
 ## bake tool itself and for before-and-after pictures.
 var use_baked_shade := true
 var _shade: XoriaBakedShade
+var _shadow_shapes: XoriaShadowShapes
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
 ## Which lands draw their small props (XoriaLandDetail): phones only.
@@ -235,6 +239,8 @@ func _ready() -> void:
 	_terrain_baked = use_baked_terrain and terrain.load_baked(BAKED_TERRAIN)
 	if use_baked_shade and ResourceLoader.exists(XoriaLandShade.BAKED):
 		_shade = load(XoriaLandShade.BAKED) as XoriaBakedShade
+	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
+		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
 	_build_placeholder_lands()
 	XoriaBootLog.mark("lands built")
 	_build_island()
@@ -485,6 +491,8 @@ func _add_painted_land(land: int) -> void:
 		XoriaDetailRange.apply(node)
 	if light_shadows:
 		XoriaPhoneTier.trim_shadows(node)
+		if _shadow_shapes:
+			_shadow_shapes.apply(land, node)
 	detail.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
