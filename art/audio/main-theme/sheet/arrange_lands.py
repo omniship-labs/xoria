@@ -29,6 +29,9 @@ def minor(p):
 def bluesy(p, i):
     return p - 1 if p % 12 == 4 and i % 3 == 1 else p - 1 if p % 12 == 11 else p  # some blue thirds, flat sevenths
 
+def lydian(p):
+    return p + 1 if p % 12 == 5 else p  # F -> F#: the raised fourth sounds strange and wondering
+
 def pentatonic(p):
     return {5: 4, 11: 12}.get(p % 12, 0) - p % 12 + p if p % 12 in (5, 11) else p  # F->E, B->C
 
@@ -61,10 +64,10 @@ LANDS = {
         tracks={"Concertina melody": 23, "Fiddle answers": 110, "Stomping bass": 32, "Barrel drum": None},
         melody=dict(octave=0, sway=True), chord_kind="triad",
         pattern="shanty", perc=[(0, "kick"), (3, "kick"), (2, "rim"), (5, "rim")], answers=True),
-    "jungle_falls": dict(
-        tracks={"Wooden flute melody": 72, "Marimba": 12, "Log drum bass": 116, "Hand drums": None},
-        melody=dict(octave=12), chord_kind="triad",
-        pattern="marimba", perc=[(0, "conga_lo"), (1, "shaker"), (2, "conga"), (3, "shaker"), (3, "conga"), (4, "shaker"), (5, "conga_lo")]),
+    "jungle_falls": dict(  # mysterious: low breathy flute, lydian colour, sparse marimba, cricket ticks
+        tracks={"Low wooden flute melody": 75, "Marimba drops": 12, "Deep drum bass": 116, "Crickets and rain stick": None},
+        melody=dict(octave=-12, colour="lydian", legato=True), chord_kind="sus2",
+        pattern="mystery", crickets=True),
     "standing_stones": dict(
         tracks={"Choir melody": 52, "Low drone": 89, "Frame drum": None},
         melody=dict(octave=-12, colour="minor", legato=True), chord_kind="drone",
@@ -80,6 +83,8 @@ def chord_pcs(name, kind, colour=None):
         pcs.append((pcs[0] + 10) % 12)
     elif kind == "add9":
         pcs.append((pcs[0] + 2) % 12)
+    elif kind == "sus2":
+        pcs = [pcs[0], (pcs[0] + 2) % 12, (pcs[0] + 7) % 12]
     elif kind == "open5":
         pcs = [pcs[0], (pcs[0] + 7) % 12]
     return pcs
@@ -112,7 +117,7 @@ def arrange(land, spec, bars, chords, eighth):
             if p is not None:
                 q = p + 12 + m.get("octave", 0)  # sheet is an octave below the sound
                 c = m.get("colour")
-                q = minor(q) if c == "minor" else bluesy(q, i) if c == "bluesy" else pentatonic(q) if c == "pentatonic" else q
+                q = minor(q) if c == "minor" else bluesy(q, i) if c == "bluesy" else pentatonic(q) if c == "pentatonic" else lydian(q) if c == "lydian" else q
                 a, z = pos, pos + n
                 if m.get("staccato"):
                     z = a + 0.6 if n == 1 else a + n - 0.5
@@ -159,6 +164,10 @@ def arrange(land, spec, bars, chords, eighth):
             v = voice(pcs, 60)
             for k, p in enumerate([v[0], v[1], v[2], v[1], v[2] + 0, v[0] + 12]):
                 note(acc, 70 if k in (0, 3) else 54, p, start + k, start + k + 0.9)
+        elif pat == "mystery":  # two soft marimba drops a bar, high and far apart
+            v = voice(pcs, 67)
+            note(acc, 50, v[-1] + 12, start + 1, start + 3)
+            note(acc, 42, v[0], start + 4, start + 6)
         elif pat == "drone":  # one low note, the key's root, all bar
             note(acc, 50, 36, start, start + 6, gap=0)
             note(acc, 40, 43, start, start + 6, gap=0)
@@ -172,6 +181,9 @@ def arrange(land, spec, bars, chords, eighth):
                 note(bass, 84, r, start, start + 1.6)
             elif pat == "harp_run":
                 note(bass, 64, r, start, start + 6, gap=0)
+            elif pat == "mystery":
+                if b % 2 == 0:
+                    note(bass, 70, r - 12 if r - 12 >= 28 else r, start, start + 4)
             else:
                 note(bass, 74, r, start, start + 3)
         # Extra layers
@@ -193,6 +205,14 @@ def arrange(land, spec, bars, chords, eighth):
             if land == "blossom_hills" and b % 4 == 3:
                 for k, h in enumerate((84, 86, 88)):
                     note(drums, 40, DRUM["bell"], start + 2 * k + 1, start + 2 * k + 2, gap=0)
+            if spec.get("crickets"):  # quick chirps of three high ticks, never on the beat
+                for k, off in ((1.5, 0), (4.5, 1)):
+                    if (b + off) % 2 == 0:
+                        for j in range(3):
+                            note(drums, 28 + 6 * j, 76, start + k + j * 0.16, start + k + j * 0.16 + 0.1, gap=0)
+                if b % 4 == 2:  # a rain stick shake across the bar
+                    for j in range(12):
+                        note(drums, 18 + j * 2, DRUM["shaker"], start + j * 0.5, start + j * 0.5 + 0.4, gap=0)
             if land == "village_green" and b % 4 == 0:
                 note(drums, 60, DRUM["bell"], start, start + 2, gap=0)
     return [insts[n] for n in names]
