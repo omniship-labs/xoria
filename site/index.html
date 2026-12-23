@@ -54,8 +54,12 @@
   .shots { display: grid; grid-template-columns: minmax(0, 3.46fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; margin: 0 0 16px; }
   dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
-  footer { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 72px; }
+  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 72px; }
   footer a { color: inherit; }
+  .studio { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .studio img { width: 32px; height: 32px; }
+  .studio b { font-weight: 600; } .studio b span { color: #B93A12; }
+  .studio small { display: block; margin-top: 2px; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
   @media (max-width: 720px) {
     main { padding: 28px 18px 48px; }
     section { margin-top: 56px; }
@@ -181,10 +185,15 @@
   </section>
 
   <footer>
-    Made by <a href="https://omniship.dev/">omniship-labs</a>
-    · <a href="https://github.com/omniship-labs/xoria">Source on GitHub</a>
-    · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSING.md">Licence</a>
-    · <a href="privacy/">Privacy</a>
+    <a class="studio" href="https://omniship.dev/">
+      <img src="omniship-mark.svg" alt="" width="32" height="32">
+      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
+    </a>
+    <span>
+      <a href="https://github.com/omniship-labs/xoria">Source on GitHub</a>
+      · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSING.md">Licence</a>
+      · <a href="privacy/">Privacy</a>
+    </span>
   </footer>
 </main>
 <script>
