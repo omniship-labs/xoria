@@ -152,6 +152,7 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 **Default, to confirm**, for the art lead to settle:
 
 - **Budget:** about 30,000 triangles per land on screen on phones and 80,000 on desktop; textures 1024 px at most, one shared atlas for the world plus a small one per land. Phones get fewer grass blades, a coarser ground and lower resolution.
+- **Lightening:** after a land's script writes its model, run `art/tools/lighten_land.py <land>`. It drops the triangles no camera can see and simplifies the rest to within a few millimetres (less than a pixel at the closest play view on a phone), so the land looks the same with about a quarter fewer triangles. Then import and rerun the height and shade bakes. `tests/test_land_triangles.gd` holds each land to its own budget.
 - **Names:** land, thing and variant, such as `wastes_scrap_tower_a` or `grove_tree_b`.
 - **Readable from above:** every asset uses the shared material and its land's palette, and passes a top-down check that fields and marks stay readable at the play zoom.
 - **Ground level and high above:** Explore mode flies just above the ground, so every land is finished up close: dense ground cover, close-up detail textures, props finished on every side, no bare terrain or seams. For the high view each land has a distance version, and a far backdrop sits past the outer ring. The level artist signs off each land at both heights.
