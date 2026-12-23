@@ -58,6 +58,7 @@ A choice of theme in Settings can come later, once the main theme's land version
 - **Mirrow:** a small rolling storm, distant thunder that grows a little each game it learns.
 - **Flight:** a gentle rush of air that rises and falls with the camera, with the swish of grass, a splash on water and a muffled hush under it where the drone touches the world.
 - **Screens:** soft taps and a confirm sound, the same in every land.
+- **Achievements:** three unlock sounds from the theme's opening, in `assets/audio/ui/`: a music box chime for every achievement, a string and harp swell for the hard ones (beating Thunderhead or Mirrow, the whole world), and a silly sliding tuba for the hidden Humble pie (23 Dec 2026).
 - **Turn change:** a short two-note cue in the next player's key, cool for the cross and warm for the ring.
 
 ## Mixing rules
