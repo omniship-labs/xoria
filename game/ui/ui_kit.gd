@@ -483,9 +483,9 @@ class SegmentThumb:
 			b.toggled.connect(func(on: bool) -> void:
 				if on:
 					move_to(b))
-			b.item_rect_changed.connect(func() -> void:
-				if b.button_pressed:
-					snap())
+			# Any segment, not only the chosen one: a neighbour laid out later
+			# would keep the colour of a moment when the pill still covered it.
+			b.item_rect_changed.connect(snap)
 
 	func _ready() -> void:
 		snap.call_deferred()
