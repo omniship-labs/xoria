@@ -199,6 +199,71 @@ func test_small_gpus_take_fewer_steps_through_the_mist() -> void:
 	assert_gt(code.find("AT_CUBEMAP_PASS"), -1, "reflections leave the clouds out")
 
 
+## Reading the picture's depth makes a phone's graphics chip draw it in two
+## goes, which cost more than anything else in the speed test (issue #71).
+func test_a_phones_air_never_reads_the_pictures_depth() -> void:
+	var air := A.new()
+	air.phone = true
+	add_child_autofree(air)
+	var shaders: Array[Shader] = [(air.mist.material_override as ShaderMaterial).shader]
+	assert_eq((air.land_mist.material_override as ShaderMaterial).shader, shaders[0])
+	for shaft: MeshInstance3D in air.shafts:
+		var shader := (shaft.material_override as ShaderMaterial).shader
+		if shader not in shaders:
+			shaders.append(shader)
+	assert_eq(shaders.size(), 2, "the mist and the shafts")
+	for shader in shaders:
+		assert_true(shader.code.contains("#define NO_DEPTH") or not shader.code.contains("depth_tex"),
+			shader.resource_path)
+	var shared := FileAccess.get_file_as_string("res://game/world/light_shafts.gdshaderinc")
+	assert_lt(shared.find("#ifndef NO_DEPTH"), shared.find("hint_depth_texture"))
+	assert_false(FileAccess.get_file_as_string("res://game/world/ground_mist.gdshaderinc").contains("depth_tex"))
+
+
+func test_a_phones_sheets_cover_the_seams_and_the_rim_and_leave_the_rest_for_scenic_views() -> void:
+	var play := A.sheet_mesh(false).get_faces()
+	var over_lands := A.sheet_mesh(true).get_faces()
+	assert_gt(play.size(), 0)
+	assert_gt(over_lands.size(), 0)
+	assert_false(_covers(play, Vector2(0.9, 0.5)), "the middle of a land stays clear of sheets in play")
+	assert_true(_covers(over_lands, Vector2(0.9, 0.5)))
+	for spot: Vector2 in [Vector2(6.1, 0.7), Vector2(-0.7, 17.9), Vector2(24.1, 0.7)]:
+		assert_gt(A.mist_mask(spot, 0.0), 0.0)
+		assert_true(_covers(play, spot), str(spot))
+		assert_false(_covers(over_lands, spot), "no spot has both")
+
+
+func test_a_phones_sheets_hold_as_much_mist_as_the_layer() -> void:
+	var total := 0.0
+	var low := A.MIST_GROUND
+	for sheet: Array in A.SHEETS:
+		assert_between(sheet[0], low, sheet[1], "each lies inside its share")
+		total += A.mist_between(low, sheet[1])
+		low = sheet[1]
+	assert_almost_eq(total, A.mist_between(A.MIST_GROUND, INF), 0.0001)
+
+
+func test_a_phones_sheets_over_the_lands_show_only_in_scenic_views() -> void:
+	var air := A.new()
+	air.phone = true
+	add_child_autofree(air)
+	air.scenic = 0.0
+	air._push_light()
+	assert_true(air.mist.visible)
+	assert_false(air.land_mist.visible)
+	air.scenic = 1.0
+	air._push_light()
+	assert_true(air.land_mist.visible)
+
+
+func _covers(faces: PackedVector3Array, spot: Vector2) -> bool:
+	for i in range(0, faces.size(), 3):
+		if Geometry2D.point_is_inside_triangle(spot, Vector2(faces[i].x, faces[i].z),
+				Vector2(faces[i + 1].x, faces[i + 1].z), Vector2(faces[i + 2].x, faces[i + 2].z)):
+			return true
+	return false
+
+
 func test_added_light_in_the_sky_takes_no_haze() -> void:
 	# The haze on added light fills the whole quad with its colour.
 	for path in ["res://game/world/light_shafts.gdshader", "res://assets/art/rainbow.gdshader"]:
