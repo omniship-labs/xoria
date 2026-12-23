@@ -28,6 +28,10 @@ rng = np.random.default_rng(7)
 # ---------------------------------------------------------------- samples
 
 def read_wav(path):
+    if path.endswith(".flac"):
+        import soundfile
+        a, sr = soundfile.read(path, dtype="float32", always_2d=True)
+        return a.mean(axis=1), sr
     with wave.open(path) as w:
         ch, sw, sr, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
         raw = w.readframes(n)
@@ -57,6 +61,31 @@ def parse_note(name):
     return PC[m.group(1).lower()] + {"#": 1, "b": -1, "": 0}[m.group(2)] + 12 * (int(m.group(3)) + 1)
 
 
+def sfz_regions(path):
+    """(key centre, sample path) for each region of a simple SFZ file."""
+    base, out, group, region = os.path.dirname(path), [], {}, None
+    def flush():
+        if region is not None and "sample" in region:
+            k = region.get("pitch_keycenter", region.get("key"))
+            if k is not None:
+                out.append((int(k), os.path.join(base, region["sample"].replace("\\", "/"))))
+    for line in open(path, errors="ignore"):
+        line = line.split("//")[0].strip()
+        for tok in re.split(r"(<\w+>)", line):
+            tok = tok.strip()
+            if tok in ("<group>", "<region>"):
+                flush()
+                if tok == "<group>":
+                    group, region = {}, None
+                else:
+                    region = dict(group)
+            elif "=" in tok:
+                for k, v in re.findall(r"(\w+)=(\S+(?: (?!\w+=)\S+)*)", tok):
+                    (region if region is not None else group)[k] = v
+    flush()
+    return out
+
+
 def f0(a, sr):
     """Rough pitch of a sample's steady part, by autocorrelation."""
     s = a[int(0.08 * sr): int(0.08 * sr) + 4096]
@@ -73,15 +102,21 @@ def f0(a, sr):
 class Sampler:
     """Pitched instrument from a folder of WAVs named with their notes."""
 
-    def __init__(self, folder, filt="", avoid=(), gain=1.0, release=0.25, octave=None, hold=False):
+    def __init__(self, folder, filt="", avoid=(), gain=1.0, release=0.25, octave=None, hold=False, sfz=None):
         root = os.path.join(LIB, folder)
-        files = [f for f in glob.glob(root + "/**/*.wav", recursive=True)
-                 if filt.lower() in f.lower() and not any(x.lower() in f.lower() for x in avoid)]
+        files = [f for f in glob.glob(root + "/**/*.*", recursive=True) if f.endswith((".wav", ".flac"))
+                 and filt.lower() in f.lower() and not any(x.lower() in f.lower() for x in avoid)]
         self.map = {}
-        for f in sorted(files):
-            n = parse_note(os.path.basename(f)[:-4])
-            if n is not None:
-                self.map.setdefault(n, []).append(f)
+        if sfz:  # take each sample's note from the instrument's SFZ map
+            for n, f in sfz_regions(os.path.join(root, sfz)):
+                if f in files:
+                    self.map.setdefault(n, []).append(f)
+            octave = 0 if octave is None else octave
+        else:
+            for f in sorted(files):
+                n = parse_note(os.path.splitext(os.path.basename(f))[0])
+                if n is not None:
+                    self.map.setdefault(n, []).append(f)
         if not self.map:
             raise SystemExit(f"no samples in {root} ({filt})")
         self.gain, self.release, self.hold = gain, release, hold
@@ -240,17 +275,17 @@ VSCO, VCSL, FP = "VSCO-2-CE", "VCSL", "freepats"
 
 def guitar_lead():
     d = os.path.join(LIB, FP, "electric-guitar-FSBS-dist1")
-    return Sampler(f"{FP}/electric-guitar-FSBS-dist1", gain=0.8, release=0.15) if os.path.isdir(d) else Distorted()
+    return Sampler(f"{FP}/electric-guitar-FSBS-dist1", "bridge", avoid=("soft",), gain=0.8, release=0.15, octave=0) if os.path.isdir(d) else Distorted()
 
 
 def guitar_rhythm():
     d = os.path.join(LIB, FP, "electric-guitar-FSBS-dist2")
-    return Sampler(f"{FP}/electric-guitar-FSBS-dist2", gain=0.6, release=0.08) if os.path.isdir(d) else Distorted()
+    return Sampler(f"{FP}/electric-guitar-FSBS-dist2", "bridge", gain=0.6, release=0.08, octave=0) if os.path.isdir(d) else Distorted()
 
 
 def electric_bass():
     d = os.path.join(LIB, FP, "electric-bass-YR")
-    return Sampler(f"{FP}/electric-bass-YR", gain=1.2) if os.path.isdir(d) else Sampler(f"{VSCO}/Strings/Solo Contrabass", "Pizz", gain=1.4)
+    return Sampler(f"{FP}/electric-bass-YR", "finger", gain=1.2, sfz="FingerBassYR 20190930.sfz") if os.path.isdir(d) else Sampler(f"{VSCO}/Strings/Solo Contrabass", "Pizz", gain=1.4)
 
 
 S = {
