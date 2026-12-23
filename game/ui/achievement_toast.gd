@@ -9,6 +9,9 @@ extends Control
 ## Screen readers hear each one. Reduced motion: it appears and goes with no
 ## fade.
 
+## A toast has just come up.
+signal shown(id: String)
+
 ## Seconds each toast stays.
 const HOLD := 4.0
 ## Seconds to fade in and out.
@@ -106,6 +109,7 @@ func _next() -> void:
 	_left = HOLD
 	modulate.a = 1.0 if reduced_motion else 0.0
 	visible = true
+	shown.emit(showing)
 
 
 ## Takes the toasts away at once (leaving for the title, say).

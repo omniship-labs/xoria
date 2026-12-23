@@ -61,6 +61,8 @@ var game_center_reports: XoriaGameCenterReports
 var nearby_match: XoriaNearbyMatch
 ## The villagers of every land (issue #50), on stand-in figures for now.
 var villagers := XoriaVillagers.new()
+## Ambience, music and the sounds of play (issue #44).
+var soundscape := XoriaSoundscape.new()
 ## Stands in for the world behind a menu on a phone.
 var still_world := XoriaStillWorld.new()
 ## Explore's drone controls (play mode 3).
@@ -77,6 +79,9 @@ func _ready() -> void:
 	XoriaBootLog.apply_switches(world)
 	play_view.attach(session)
 	_setup_villagers()
+	soundscape.scene_now = sound_scene
+	add_child(soundscape)
+	soundscape.attach(rig, session)
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
@@ -93,6 +98,7 @@ func _ready() -> void:
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
 	achievements = XoriaAchievements.load_from(achievements_path)
 	achievements.unlocked.connect(screens.toast.push)
+	screens.toast.shown.connect(soundscape.achievement)
 	_setup_nearby()
 	_setup_still_world()
 	settings.changed.connect(apply_settings)
@@ -302,6 +308,17 @@ func open_settings(return_to: Control) -> void:
 	screens.settings.show_mirrow(computer.mirrow_games())
 	screens.settings.show_scoreboard(scoreboard)
 	screens.show_settings(return_to)
+
+
+## Which music and ambience fit what is on screen: the game under play and on
+## Game over, Explore and photo mode; the title; and every other screen.
+func sound_scene() -> XoriaSoundscape.Scene:
+	var at := screens.current
+	if at in [screens.explore, screens.photo, screens.game_over] or (in_game and at == null):
+		return XoriaSoundscape.Scene.PLAY
+	if at == null or at in [screens.title, screens.first_open]:
+		return XoriaSoundscape.Scene.TITLE
+	return XoriaSoundscape.Scene.MENUS
 
 
 ## How long the light tap lasts when a mark lands, in milliseconds.
