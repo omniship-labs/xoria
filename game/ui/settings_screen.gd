@@ -342,12 +342,12 @@ func _build_you() -> void:
 	var rows := card(_left, "You")
 	var row := _row(rows)
 	var l := XoriaUI.label("Your name", 16, XoriaPalette.CREAM, 600)
-	l.custom_minimum_size = Vector2(120, 0)
 	row.add_child(l)
 	name_edit = LineEdit.new()
 	name_edit.max_length = XoriaPlayerNames.MAX_LENGTH
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.custom_minimum_size = Vector2(0, 44)
+	name_edit.add_theme_constant_override("minimum_character_width", 2)
 	name_edit.tooltip_text = "Your name"
 	name_edit.accessibility_name = "Your name"
 	name_edit.text_submitted.connect(func(_t: String) -> void: _save_name())

@@ -47,11 +47,25 @@ func set_short(on: bool) -> void:
 	_lay_out()
 
 
+## The picture is 300 square where there is room, and smaller on a narrow
+## screen (a 360 wide phone, or larger text).
+func _fit_diagram() -> void:
+	var room := size.x - 24.0 - 44.0 if _portrait else 300.0
+	if _short and not _portrait and size.x > 0.0:
+		# Beside the words and buttons, inside the panel's padding.
+		var beside := _row.get_combined_minimum_size().x
+		room = minf(size.x - 24.0 - 72.0 - 28.0 - beside, size.y - 130.0)
+	var side := clampf(room, 180.0, 300.0)
+	_diagram.custom_minimum_size = Vector2(side, side)
+
+
 func _lay_out() -> void:
 	var on := _portrait
 	var short := _short and not on
-	_panel.custom_minimum_size = Vector2(366 if on else 720 if short else 460, 0)
-	_text.custom_minimum_size = Vector2(300 if on else 320 if short else 380, 80)
+	XoriaUI.keep_within(self, _panel, 366.0 if on else 720.0 if short else 460.0)
+	_text.custom_minimum_size = Vector2(0 if on or short else 380, 80)
+	for b: Button in [_prev, _next]:
+		b.custom_minimum_size.x = 90.0 if on or short else 130.0
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 22 if on else 36
@@ -70,9 +84,11 @@ func _lay_out() -> void:
 		for c in [_diagram, _text, _count, _row]:
 			_col.add_child(c)
 	_body.visible = short
+	_fit_diagram()
 
 
 func _init() -> void:
+	resized.connect(_fit_diagram)
 	name = "Rules"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP

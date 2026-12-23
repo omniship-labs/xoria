@@ -44,7 +44,7 @@ func _init() -> void:
 	col.add_child(line)
 	code_boxes = XoriaCodeBoxes.new(false)
 	col.add_child(code_boxes)
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	col.add_child(row)
 	send_again_button = XoriaUI.icon_pill(XoriaIcon.SHARE, "Send again", false, 44)
@@ -59,6 +59,7 @@ func _init() -> void:
 	copy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy_button.pressed.connect(func() -> void: copy_pressed.emit())
 	row.add_child(copy_button)
+	XoriaUI.stack_when_tight(row)
 	wait_button = XoriaUI.button("Wait here", true, true, 52)
 	wait_button.pressed.connect(func() -> void: wait_pressed.emit())
 	col.add_child(wait_button)
@@ -81,7 +82,7 @@ func show_note(text: String) -> void:
 
 
 func set_portrait(on: bool) -> void:
-	_panel.custom_minimum_size.x = 366 if on else 420
+	XoriaUI.keep_within(self, _panel, 366.0 if on else 420.0)
 
 
 func on_shown() -> void:

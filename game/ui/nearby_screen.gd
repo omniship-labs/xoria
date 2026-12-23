@@ -138,8 +138,9 @@ func set_portrait(on: bool) -> void:
 
 func _size_cards() -> void:
 	for c in _cards:
-		c.custom_minimum_size = Vector2(_panel_width, 0)
-	invite_button.custom_minimum_size = Vector2(_panel_width, 52)
+		XoriaUI.keep_within(self, c, _panel_width)
+	invite_button.custom_minimum_size.y = 52
+	XoriaUI.keep_within(self, invite_button, _panel_width)
 
 
 func _card() -> PanelContainer:

@@ -89,7 +89,7 @@ var _title: Label
 var _portrait := false
 var _short := false
 var _seats: PanelContainer
-var _buttons: HBoxContainer
+var _buttons: BoxContainer
 var _col: VBoxContainer
 ## On a phone, Back and Start sit pinned in this bar at the bottom.
 var _pin: MarginContainer
@@ -137,8 +137,9 @@ func _init() -> void:
 	_scroll.add_child(_scroll_box)
 	var panel := XoriaUI.glass_panel(28, 22, 36)
 	_panel = panel
-	panel.custom_minimum_size = Vector2(820, 0)
 	centre.add_child(panel)
+	XoriaUI.keep_within(self, panel, 820.0)
+	resized.connect(func() -> void: _fit_pin.call_deferred())
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	panel.add_child(col)
@@ -228,7 +229,7 @@ func _init() -> void:
 	col.add_child(grid)
 	col.add_child(_gap(10))
 
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	back_button = XoriaUI.button("Back", true, false, 52)
@@ -363,10 +364,9 @@ func set_portrait(on: bool) -> void:
 		_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 		back_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# They share the width evenly; fixed widths would push Start off a
-		# narrow screen with larger text.
 		back_button.custom_minimum_size.x = 0
 		start_button.custom_minimum_size.x = 0
+		# Fixed widths would push Start off a narrow screen with larger text.
 	else:
 		_col.add_child(_buttons)
 		_buttons.alignment = BoxContainer.ALIGNMENT_END
@@ -377,8 +377,22 @@ func set_portrait(on: bool) -> void:
 	_pin.visible = on
 	_scroll.offset_top = 12 if on else 80.0
 	_scroll.offset_bottom = -(12 + 12 + 52 + 12 + 10) if on else 0.0
-	_panel.custom_minimum_size = Vector2(0, 0) if on else Vector2(820, 0)
+	_fit_pin.call_deferred()
+	XoriaUI.keep_within(self, _panel, 0.0 if on else 820.0)
 	_apply_compact()
+
+
+## Back and Start sit side by side, or one above the other where larger text
+## on a narrow phone leaves no room for both. The scroll ends above them.
+func _fit_pin() -> void:
+	if not _portrait or size.x <= 0.0:
+		_buttons.vertical = false
+		return
+	var need := back_button.get_combined_minimum_size().x \
+		+ start_button.get_combined_minimum_size().x + 12.0
+	# The pinned bar's margin and padding, 12 each at both sides.
+	_buttons.vertical = need > size.x - 48.0
+	_scroll.offset_bottom = -(12 + 12 + 52 + 12 + 10) - (64 if _buttons.vertical else 0)
 
 
 ## A phone held sideways: the wide layout, with the phone's compact pieces
@@ -410,8 +424,6 @@ func _apply_compact() -> void:
 		var b: Button = who_segments[i]
 		b.text = who_words[i]
 		b.accessibility_name = WHO_WORDS[i]
-	for b in who_segments + _seats.get_meta("segments"):
-		_slim_segment(b, on)
 	_seats.get_meta("segments")[2].text = "Coin toss" if on else "Toss a coin"
 	_set_level_gaps(6 if compact else 10)
 	_how_row.vertical = on
@@ -444,28 +456,13 @@ func _apply_compact() -> void:
 			home.add_child(_buttons)
 
 
-## With larger text on a phone the choices no longer fit side by side: they
-## stack, with their full words, and the panel may then scroll.
+## On a phone the choices use short words; where even those do not fit side
+## by side (larger text), the segmented control stacks them by itself and the
+## panel may then scroll.
 func fit_text() -> void:
-	var stack := _portrait and XoriaUI.text_scale > 1.05
-	(_who.get_meta("row") as BoxContainer).vertical = stack
-	(_seats.get_meta("row") as BoxContainer).vertical = stack
-	var who_words: Array = WHO_SHORT if _portrait and not stack else WHO_WORDS
+	var who_words: Array = WHO_SHORT if _portrait else WHO_WORDS
 	for i in who_segments.size():
 		who_segments[i].text = who_words[i]
-
-
-## Segments on a phone keep only a little room beside their words, so four
-## fit across.
-func _slim_segment(b: Button, on: bool) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		if not on:
-			b.remove_theme_stylebox_override(state)
-			continue
-		var box := XoriaUI.theme().get_stylebox(state, "Segment").duplicate() as StyleBoxFlat
-		box.content_margin_left = 3
-		box.content_margin_right = 3
-		b.add_theme_stylebox_override(state, box)
 
 
 ## A level card on a phone: its picture and name only; the chosen level's
@@ -560,6 +557,7 @@ func _show_mode() -> void:
 	if start_button:
 		start_button.text = FIND_WORDS if find else "Start"
 		start_button.accessibility_name = start_button.text
+		_fit_pin.call_deferred()
 		start_button.custom_minimum_size.x = 190 if find else 150
 
 
