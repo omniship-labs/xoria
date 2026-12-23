@@ -34,12 +34,12 @@ const SCENIC_PITCH := 16.0
 const PLAY_HAZE_BEGIN := 115.0
 const PLAY_HAZE_END := 300.0
 const PLAY_HAZE_DENSITY := 0.7
-## The scenic haze: it begins a little way past what the camera is over and
-## turns far land pale blue-grey, so the snowy peaks and the far lands stand
-## back in layers. It never quite hides them.
-const SCENIC_HAZE_BEGIN := 10.0
-const SCENIC_HAZE_SPAN := 70.0
-const SCENIC_HAZE_DENSITY := 0.75
+## The scenic haze: it begins past the lands near the camera and only softens
+## the far ones, so the snowy peaks stand back a little and every land keeps
+## its own colours (a nearer, thicker haze washed the title out).
+const SCENIC_HAZE_BEGIN := 30.0
+const SCENIC_HAZE_SPAN := 130.0
+const SCENIC_HAZE_DENSITY := 0.5
 ## How far from the board's centre a camera can stand before the scenic haze
 ## moves out with it (and stretches by half as much again), so the island
 ## never goes white from far away.
@@ -57,9 +57,10 @@ const MIST_SIDE := 2.0 * (XoriaRoundIsland.RADIUS + 9.0)
 const MIST_BOTTOM := -10.0
 const MIST_TOP := 3.5
 ## How much mist lies at the play view and in the scenic views, before the
-## light (night thins it).
+## light (night thins it). The scenic views look along the ground, through far
+## more of it, so they get less: more greyed the lands.
 const MIST_PLAY := 0.35
-const MIST_SCENIC := 0.5
+const MIST_SCENIC := 0.15
 ## Steps through the mist.
 const MIST_STEPS := 12
 const MIST_STEPS_SMALL := 7

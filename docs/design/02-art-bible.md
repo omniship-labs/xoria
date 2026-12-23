@@ -23,7 +23,7 @@ What the key art and flights aim for:
 
 **The play space as a place.** A round stone plateau with a ring of carved glyphs, fenced by posts and rope over a misty chasm with rope bridges to the cliffs around it, is the model for cliff falls: its fields cut into the plateau top, bridges as paths to the neighbouring lands, and one warm shaft of light on the field in play.
 
-**Keeping play readable.** The full painted haze belongs to the flights, the title and the menus. At the play view the fields, paths and marks stay crisp and evenly lit, and the mist sits at the land's edges and in the distance.
+**Keeping play readable.** The painted haze belongs to the flights, the title and the menus, and even there it only softens the farthest land: every land keeps its full colour. At the play view the fields, paths and marks stay crisp and evenly lit, and the mist sits at the land's edges and in the distance.
 
 **Default, to confirm:** the same lighting model, brush texture, shading softness and outline (none) in every land. It lives in the materials, not in screen effects, so phones and headsets show the same world as desktop.
 
