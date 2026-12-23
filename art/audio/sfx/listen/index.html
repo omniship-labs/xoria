@@ -33,7 +33,7 @@ footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--soft);font
 <body>
 <header><div>
 <h1>Placing marks, winning lands</h1>
-<p>Each land: four cross placings (C, E, G, C), four ring placings, then the win, tie and lose stings. The lose sting is kind, not harsh: the win phrase falling gently in minor. A placing is the land\'s material under a note on its instrument; the game plays the note that fits the chord of the moment, so marks join the tune. Cross sits higher and brighter, ring lower and rounder.</p>
+<p>Each land: four cross placings (C, E, G, C), four ring placings, then its win, tie and lose stings. Every sound is played by that land's own music instruments and bent the way its music bends the tune. The stings all play the theme's opening: in full for a win, cut off on an open chord for a tie, falling in minor for a loss.</p>
 </div></header>
 <main id="list"></main>
 <footer>Made by art/audio/sfx/make_sfx.py from CC0 samples (VCSL, VSCO 2, FreePats). 14 placings per land (cross and ring on each of the seven notes of C major), a win and a tie, as Ogg in assets/audio/&lt;land&gt;/. All rights reserved.</footer>
@@ -41,15 +41,15 @@ footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--soft);font
 {
 const lands=[
  ['achievements','Achievements','Three unlock sounds, all from the theme\'s opening: a music box chime for every achievement, a string and harp swell for the hard ones (beating Thunderhead or Mirrow, the whole world), and a silly sliding tuba for the hidden Humble pie.',[['','Sounds','']]],
- ['pine','Pine wood','Knocking wood under a plucked string; win: flute rising onto wooden chimes.',[['','Sounds','']]],
- ['snow','Snowy ridge','A triangle clink under a vibraphone note; win: a glassy rising bell figure.',[['','Sounds','']]],
- ['cliff','Cliff falls','Slate-like claves under a harp note; win: a rising string scale.',[['','Sounds','']]],
- ['rust','Rust wastes','Anvil and brake drum clang under an overdriven guitar note; win: power chords and a crash.',[['','Sounds','']]],
- ['village','Village green','A muffled thump under a marimba note; win: a recorder call and the village bell.',[['','Sounds','']]],
- ['cove','Pirate cove','A barrel knock under a short fiddle note; win: a squeezebox-style jig figure and tambourine.',[['','Sounds','']]],
- ['blossom','Blossom hills','A soft shaker hush under a koto pluck; win: a flute phrase onto soft chimes.',[['','Sounds','']]],
- ['jungle','Jungle falls','A slit drum knock under a marimba note; win: a bright ocarina run.',[['','Sounds','']]],
- ['stones','Standing stones','A frame drum under a glockenspiel ping; win: a choir swelling in minor, with a gong.',[['','Sounds','']]]];
+ ['pine','Pine wood','Calm, with wind: a woodblock and plucked string with a puff of wind; the stings play the theme opening on flute over strummed chords and wooden chimes.',[['','Sounds','']]],
+ ['snow','Snowy ridge','Glassy: a triangle clink and glockenspiel ping with a high shimmer; the stings on vibraphone over a glassy pad.',[['','Sounds','']]],
+ ['cliff','Cliff falls','Sweeping: claves and a harp note with a short harp sweep; the stings on the string section over cellos and timpani.',[['','Sounds','']]],
+ ['rust','Rust wastes','Metal: an anvil clang and a palm-muted power chord (bluesy notes); the stings on overdriven guitar over power chords, kick and crash.',[['','Sounds','']]],
+ ['village','Village green','Cheerful farm: a clap and plucked note; the stings on whistle with a banjo-style roll, tuba, cowbell, claps and the village bell.',[['','Sounds','']]],
+ ['cove','Pirate cove','Jolly shanty: a barrel knock, stomp and short fiddle note; the stings on squeezebox-like harmonica over tuba, cajon and tambourine.',[['','Sounds','']]],
+ ['blossom','Blossom hills','Calm Japanese: a soft shaker hush and koto pluck with a bend up and soft chimes, in the five-note scale; the stings on flute over koto and chimes.',[['','Sounds','']]],
+ ['jungle','Jungle falls','Mysterious: a slit drum knock and marimba note with cricket chirps, with the strange raised fourth; the stings on ocarina over marimba, congas and rain stick.',[['','Sounds','']]],
+ ['stones','Standing stones','Witchy: a frame drum and glockenspiel ping in harmonic minor with cauldron bubbles; the stings on glockenspiel over a low choir, pizzicato and a gong.',[['','Sounds','']]]];
 document.getElementById('list').innerHTML=lands.map(([id,name,desc,vs])=>`<section><h2>${name}</h2><p>${desc}</p><div class="takes">${vs.map(([v,label,m])=>{const src=`${id}.mp3`;return `<div class="take" data-src="${src}"><button aria-label="Play ${name}, ${label}">▶</button><div><canvas></canvas><div class="meta"><span>${label}${m?` (tune match ${m})`:''}</span><span class="t">0:00</span></div></div></div>`}).join('')}</div></section>`).join('');
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 let ctx=null,current=null;
