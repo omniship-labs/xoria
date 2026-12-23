@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xoria theme sketches</title>
+<meta name="claude:search" content="A listening page of eight short music sketches for a game's main theme, in four styles with two takes each. Each take has a play button and a waveform you can click to jump around. Like a demo reel or a pick-one music shortlist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151c);--ink:light-dark(#18202b,#eef2f6);--soft:light-dark(#5a6573,#a7b1bd);--sky:light-dark(#2f7fd8,#1d4f8c);--line:light-dark(#e3e8ee,#26303c);--acc:#ff6b4a;--wave:light-dark(#b9c7d8,#3b4a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);color:#fff;padding:48px 16px 40px}
+header div,main{max-width:1040px;margin:0 auto}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+header p{max-width:62ch;margin:14px 0 0;font-size:17px}
+main{padding:24px 16px 56px}
+section{padding:28px 0;border-bottom:1px solid var(--line)}
+h2{font-size:28px}
+section>p{color:var(--soft);margin:6px 0 16px;max-width:70ch}
+.takes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.take{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}
+button{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:20px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+canvas{width:100%;height:64px;display:block;cursor:pointer}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Which tune should Xoria hum?</h1>
+<p>Eight 45-second sketches of the main theme in four styles, two takes each. Pick a style, and a take if one stands out. The chosen tune becomes the theme that every land replays on its own instruments.</p>
+</div></header>
+<main id="list"></main>
+<footer>Made with ACE-Step 1.5 (turbo, 8 steps, language model off) on the Mac, offline. Each take's prompt and seed are in art/audio/theme-sketches/make_sketches.py. All rights reserved.</footer>
+<script>
+{
+const styles=[
+ ['a_storybook_folk','Storybook folk','Wooden flute over nylon guitar and pizzicato strings, soft hand percussion. D major, 92 bpm.'],
+ ['b_music_box_waltz','Music box waltz','Music box and celesta with harp and a warm cello, in three. F major, 84 bpm.'],
+ ['c_village_band','Village band','Accordion and fiddle, acoustic guitar and a light frame drum. G major, 112 bpm.'],
+ ['d_small_orchestra','Small orchestra','Oboe over warm strings, harp arpeggios and glockenspiel. E flat major, 96 bpm.']];
+const seeds=[11,29];
+document.getElementById('list').innerHTML=styles.map(([id,name,desc])=>`<section><h2>${name}</h2><p>${desc}</p><div class="takes">${seeds.map((s,i)=>`<div class="take" data-src="${id}_s${s}.mp3"><button aria-label="Play ${name}, take ${i+1}">▶</button><div><canvas></canvas><div class="meta"><span>Take ${i+1} (seed ${s})</span><span class="t">0:00 / 0:45</span></div></div></div>`).join('')}</div></section>`).join('');
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+let ctx=null,current=null;
+const takes=[...document.querySelectorAll('.take')].map(el=>{
+ const a=new Audio(el.dataset.src);a.preload='metadata';
+ const cv=el.querySelector('canvas'),btn=el.querySelector('button'),tl=el.querySelector('.t');
+ const tk={el,a,cv,btn,peaks:null};
+ const draw=()=>{const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);
+  const cs=getComputedStyle(document.documentElement),wave=cs.getPropertyValue('--wave'),acc=cs.getPropertyValue('--acc');
+  const n=Math.max(40,Math.floor(w/4)),p=tk.peaks,f=a.duration?a.currentTime/a.duration:0;
+  for(let i=0;i<n;i++){const v=p?p[Math.floor(i/n*p.length)]:0.08;const bh=Math.max(2,v*h);g.fillStyle=i/n<f?acc:wave;g.fillRect(i*4,(h-bh)/2,2.5,bh)}};
+ tk.draw=draw;
+ fetch(el.dataset.src).then(r=>r.arrayBuffer()).then(b=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();return ctx.decodeAudioData(b)}).then(buf=>{
+  const d=buf.getChannelData(0),N=300,step=Math.floor(d.length/N),pk=[];let mx=0;
+  for(let i=0;i<N;i++){let m=0;for(let j=i*step;j<(i+1)*step;j+=16)m=Math.max(m,Math.abs(d[j]));pk.push(m);mx=Math.max(mx,m)}
+  tk.peaks=pk.map(v=>v/(mx||1));draw()}).catch(()=>{});
+ btn.onclick=()=>{if(a.paused){if(current&&current!==tk)current.a.pause();current=tk;a.play().catch(()=>{})}else a.pause()};
+ a.onplay=()=>{btn.textContent='❚❚'};a.onpause=a.onended=()=>{btn.textContent='▶'};
+ a.ontimeupdate=()=>{tl.textContent=`${fmt(a.currentTime)} / ${fmt(a.duration||45)}`;draw()};
+ cv.onclick=e=>{const r=cv.getBoundingClientRect();if(a.duration){a.currentTime=(e.clientX-r.left)/r.width*a.duration;draw()}};
+ const ro=new ResizeObserver(draw);ro.observe(cv);
+ return tk});
+}
+</script>
+</body>
+</html>
