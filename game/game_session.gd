@@ -24,6 +24,9 @@ signal undone(move: int, board: XoriaBoard)
 ## Swap rule: the players switched sides after the first move (or an undo
 ## switched them back). seat_marks has changed.
 signal sides_swapped(board: XoriaBoard)
+## The one-land lesson is over: its land was won (R.CROSS / R.RING) or filled
+## up (R.TIED). Nothing about it is counted, saved or learned from.
+signal lesson_ended(owner: int, board: XoriaBoard)
 
 var record: XoriaRecord = XoriaRecord.new_game()
 ## The mark each seat plays: seat_marks[0] is Player 1's.
@@ -44,6 +47,9 @@ var friend_name := ""
 var toggles := {}
 ## The seat that started this game (before any swap of sides).
 var first_seat := 0
+## The one-land lesson of a player's first game: every move goes in this land,
+## and winning it ends the lesson. -1 in a real game.
+var lesson_land := -1
 
 
 func board() -> XoriaBoard:
@@ -54,6 +60,7 @@ func board() -> XoriaBoard:
 ## p_toggles: the rule toggles; null keeps the last game's.
 func start(p_first_seat: int = 0, p_toggles: Variant = null) -> void:
 	first_seat = p_first_seat
+	lesson_land = -1
 	if p_toggles is Dictionary:
 		toggles = (p_toggles as Dictionary).duplicate()
 	record = XoriaRecord.new_game(toggles)
@@ -63,6 +70,26 @@ func start(p_first_seat: int = 0, p_toggles: Variant = null) -> void:
 		seat_marks = [R.RING, R.CROSS]
 	started.emit(board())
 	turn_changed.emit(board())
+
+
+## Starts the lesson on one land: the person plays cross and moves first.
+func start_lesson(land: int) -> void:
+	first_seat = 0
+	lesson_land = land
+	record = XoriaRecord.new_game()
+	board().sent_to = land
+	seat_marks = [R.CROSS, R.RING]
+	started.emit(board())
+	turn_changed.emit(board())
+
+
+func is_lesson() -> bool:
+	return lesson_land >= 0
+
+
+## The lesson's land is won or full, so nobody moves any more.
+func is_lesson_over() -> bool:
+	return is_lesson() and board().land_owner[lesson_land] != R.NONE
 
 
 ## A clean game with the other player first.
@@ -81,21 +108,28 @@ func seat_to_move() -> int:
 
 
 func is_legal(move: int) -> bool:
-	return board().is_legal(move)
+	return not is_lesson_over() and board().is_legal(move)
 
 
 ## Plays a move for whoever's turn it is. Returns false for an illegal move.
 func play(move: int) -> bool:
+	if is_lesson_over():
+		return false
 	var before := board()
 	var player := before.to_move
 	if not record.play(move):
 		return false
 	var after := board()
+	if is_lesson():
+		# The rules would send the next move on; the lesson stays in its land.
+		after.sent_to = lesson_land
 	move_played.emit(move, player, after)
 	var land := R.land_of(move)
 	if after.land_owner[land] != before.land_owner[land]:
 		land_closed.emit(land, after.land_owner[land], after.winning_line_in(land), after)
-	if after.is_over():
+	if is_lesson_over():
+		lesson_ended.emit(after.land_owner[lesson_land], after)
+	elif after.is_over():
 		game_ended.emit(after.winner, after.winning_lands, after)
 	else:
 		turn_changed.emit(after)
@@ -105,6 +139,7 @@ func play(move: int) -> bool:
 ## Picks up a game where it stands (a friend nearby): my_mark is the mark this
 ## player has in it. The record is copied, so the session owns its own.
 func resume(rec: XoriaRecord, my_mark: int) -> void:
+	lesson_land = -1
 	record = XoriaRecord.from_dict(rec.to_dict())
 	toggles = record.toggles.duplicate()
 	seat_marks = [my_mark, R.RING if my_mark == R.CROSS else R.CROSS]
@@ -182,11 +217,11 @@ func is_friend_turn() -> bool:
 
 func is_computer_turn() -> bool:
 	var b := board()
-	return is_vs_computer() and not b.is_over() and seat_to_move() == computer_seat
+	return is_vs_computer() and not b.is_over() and not is_lesson_over() and seat_to_move() == computer_seat
 
 
 func can_undo() -> bool:
-	if is_nearby():
+	if is_nearby() or is_lesson():
 		return false
 	if is_vs_computer():
 		return undo_steps() > 0
@@ -199,7 +234,7 @@ func can_undo() -> bool:
 ## (feature 8). A swap counts as a step of whoever swapped. 0 when the person
 ## hasn't done anything yet.
 func undo_steps() -> int:
-	if is_nearby():
+	if is_nearby() or is_lesson():
 		return 0
 	if not is_vs_computer():
 		return 1 if record.can_undo() else 0

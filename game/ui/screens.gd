@@ -36,6 +36,8 @@ var toast: XoriaAchievementToast
 var reconnecting: Control
 ## A quiet line above the play buttons while a friend far away takes their turn.
 var far_turn: Control
+## What a character says, or a line of help, over the play view.
+var speech: XoriaSpeech
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
@@ -44,9 +46,6 @@ var current: Control
 var in_game := false
 ## Where Rules goes back to.
 var _rules_return: Control
-## Called instead of going back when How to play shown before a first game
-## closes.
-var _rules_done := Callable()
 ## Where Settings goes back to.
 var _settings_return: Control
 
@@ -80,6 +79,8 @@ func _init() -> void:
 	for s in all_screens():
 		s.visible = false
 		add_child(s)
+	speech = XoriaSpeech.new()
+	add_child(speech)
 	invite = XoriaInviteBanner.new()
 	add_child(invite)
 	toast = XoriaAchievementToast.new()
@@ -233,7 +234,7 @@ func _fit_to_window() -> void:
 func set_portrait(tall: bool, is_short := false) -> void:
 	portrait = tall
 	short = is_short and not tall
-	for s in all_screens() + [hud, invite, toast]:
+	for s in all_screens() + [hud, speech, invite, toast]:
 		s.set_portrait(tall)
 		if s.has_method("set_short"):
 			s.set_short(short)
@@ -329,28 +330,11 @@ func _backdrop_of(screen: Control) -> Node:
 
 func show_rules(return_to: Control) -> void:
 	_rules_return = return_to
-	_rules_done = Callable()
-	rules.first_time = false
-	show_screen(rules)
-
-
-## How to play on its own, before the player's first game. Skip, Escape or
-## Play at the end all call done, which starts the game.
-func show_first_rules(done: Callable) -> void:
-	_rules_return = null
-	_rules_done = done
-	rules.first_time = true
 	show_screen(rules)
 
 
 func _close_rules() -> void:
-	if _rules_done.is_valid():
-		var done := _rules_done
-		_rules_done = Callable()
-		rules.first_time = false
-		done.call()
-	else:
-		show_screen(_rules_return)
+	show_screen(_rules_return)
 
 
 func show_settings(return_to: Control) -> void:

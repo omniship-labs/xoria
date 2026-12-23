@@ -65,11 +65,15 @@ var detail_range := true
 var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
 ## Cheaper sun shadows, for phones (XoriaPhoneTier).
 var light_shadows := XoriaPhoneTier.is_phone()
+## With light shadows, one simple shape casts for each land's still props
+## (XoriaShadowShapes). Off only while the shapes are baked.
+var use_shadow_shapes := true
 var _terrain_baked := false
 ## The soft shade baked into the painted lands (XoriaLandShade). Off for the
 ## bake tool itself and for before-and-after pictures.
 var use_baked_shade := true
 var _shade: XoriaBakedShade
+var _shadow_shapes: XoriaShadowShapes
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
 ## Which lands draw their small props (XoriaLandDetail): phones only.
@@ -161,8 +165,6 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
-## The cloud banks round the island.
-var clouds: XoriaSkyClouds
 ## The haze, the low mist and the shafts of light (atmosphere.gd).
 var atmosphere: XoriaAtmosphere
 
@@ -235,11 +237,11 @@ func _ready() -> void:
 	_terrain_baked = use_baked_terrain and terrain.load_baked(BAKED_TERRAIN)
 	if use_baked_shade and ResourceLoader.exists(XoriaLandShade.BAKED):
 		_shade = load(XoriaLandShade.BAKED) as XoriaBakedShade
+	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
+		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
 	_build_placeholder_lands()
 	XoriaBootLog.mark("lands built")
 	_build_island()
-	clouds = XoriaSkyClouds.new()
-	add_child(clouds)
 	atmosphere = XoriaAtmosphere.new()
 	atmosphere.env = (get_node_or_null("WorldEnvironment") as WorldEnvironment).environment \
 		if has_node("WorldEnvironment") else null
@@ -352,8 +354,6 @@ func _apply_look(look: Dictionary) -> void:
 		sun.light_energy = look.light_energy
 		if compat and not night:
 			sun.light_energy *= COMPAT_DAY_SUN
-	if clouds:
-		clouds.set_colours(look.cloud, look.cloud_shade)
 	if atmosphere:
 		var forward := -sun.basis.z if sun else Vector3(0, -1, 0)
 		atmosphere.set_light(look.light_colour, sun.light_energy if sun else 1.0, forward, night)
@@ -485,6 +485,8 @@ func _add_painted_land(land: int) -> void:
 		XoriaDetailRange.apply(node)
 	if light_shadows:
 		XoriaPhoneTier.trim_shadows(node)
+		if _shadow_shapes:
+			_shadow_shapes.apply(land, node)
 	detail.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
@@ -509,7 +511,7 @@ func _add_painted_land(land: int) -> void:
 
 ## The board floats in the sky (key art, issue #26): no ground round it, just
 ## a rock island under the nine lands, its cliffs narrowing as they fall away
-## into the clouds below.
+## into the open sky.
 func _build_island() -> void:
 	# The painted island (issue #197): each land's own edge down the side over
 	# one shared rock. Until it's there, a plain four-sided rock.
@@ -767,8 +769,6 @@ static func _shader_fades(shader: Shader) -> bool:
 
 func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
-	if clouds:
-		clouds.still = on
 	if atmosphere:
 		atmosphere.still = on
 	for mat in _signal_materials():

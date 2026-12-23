@@ -62,6 +62,9 @@ func new_game(p_seed: int = randi()) -> void:
 	cancel()
 	player = null
 	if session.is_vs_computer():
+		if session.is_lesson():
+			player = XoriaLessonPlayer.new(p_seed)
+			return
 		var mirrow := session.computer_level == XoriaComputerLevels.Level.MIRROW
 		player = XoriaComputerLevels.make(session.computer_level, p_seed,
 			mirrow_profile() if mirrow else null)
