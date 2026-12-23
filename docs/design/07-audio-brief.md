@@ -10,7 +10,7 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 
 - An ambient loop of 60 to 90 seconds.
 - A placing sound: the land's material under a short note on the land's instrument, in a cross version (higher, brighter) and a ring version (lower, rounder), on each of the seven notes of C major. The game plays the note that fits the chord of the music at that moment, so marks join the tune (23 Dec 2026). Made by `art/audio/sfx/make_sfx.py` from the same CC0 samples as the music.
-- A short sting when the land is won, and a softer one for a tie.
+- A short sting when the land is won, a softer one for a tie, and a gentle falling one in minor when the player loses it (23 Dec 2026).
 - A few villager reactions: a murmur, a cheer and a groan, with no words.
 
 | Land | Ambient | Placing | Win |
@@ -36,7 +36,8 @@ All music is code (MJ, 23 Dec 2026): written as notes from the one main theme an
 | Main theme | Music box: glockenspiel, kalimba, harp | The whole world in view; a version for each of the nine lands |
 | Title | Small orchestra: string section, flute, harp, cellos, timpani | The title screen |
 | Menus | Storybook folk: alto recorder, nylon guitar, pizzicato bass | Menus, pauses and night |
-| Win | Village band: trumpet, horn, tuba, snare and cymbal; the last four bars and a held chord | A land won, and the end of a game |
+| Win | Village band: trumpet, horn, tuba, snare and cymbal; the last four bars and a held chord | A land won, and a game won |
+| Lose | Storybook folk in minor: the last four bars softly, ending on a quiet minor chord; kind, not harsh | A game lost |
 
 The four ACE-Step sketches of 23 Dec 2026 (`art/audio/theme-sketches/`) set the styles and gave the main theme its tune (music box waltz take 2, `b_music_box_waltz_s29`, in C major though F was asked for); they are reference only.
 

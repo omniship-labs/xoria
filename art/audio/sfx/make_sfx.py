@@ -1,4 +1,4 @@
-"""Placing sounds and win stings for each land, made by code from CC0 samples.
+"""Placing sounds and win, tie and lose stings for each land, made by code from CC0 samples.
 
 Each placing sound is the land's material (a knock, a clink, a clang) under a
 short note on the land's instrument. The note is one of the seven notes of
@@ -81,6 +81,21 @@ def placing(land, who, pc):
     return finish(sig, 0.6 if who == "cross" else 0.55)
 
 
+def lose(land):
+    """Kind, not harsh: the win phrase turned downward in minor, ending soft on the low home note."""
+    _, inst, hits, win_inst, phrase, extra = LANDS[land]
+    sig = np.zeros(int(4 * SR), np.float32)
+    top = max(phrase)
+    notes = [top, top - 2, top - 5, top - 9, top - 12]  # C Bb G Eb C: a gentle fall in C minor
+    step = 0.22
+    for i, p in enumerate(notes):
+        last = i == len(notes) - 1
+        place(get(rs.S, win_inst).render(p, 74 - 4 * i, 1.6 if last else step * 1.4), sig, i * step)
+    for p in (48, 51, 55):  # a soft C minor chord under the last note
+        place(get(rs.S, inst).render(p + (24 if inst in ("glock", "vibes") else 12), 60, 1.4), sig, (len(notes) - 1) * step, 0.35)
+    return finish(sig, 0.5)
+
+
 def sting(land, tie=False):
     _, inst, hits, win_inst, phrase, extra = LANDS[land]
     sig = np.zeros(int(5 * SR), np.float32)
@@ -107,6 +122,7 @@ def main():
                 write_ogg(os.path.join(out, f"{land}_place_{who}_{name}.ogg"), placing(land, who, pc))
         write_ogg(os.path.join(out, f"{land}_win.ogg"), sting(land))
         write_ogg(os.path.join(out, f"{land}_tie.ogg"), sting(land, tie=True))
+        write_ogg(os.path.join(out, f"{land}_lose.ogg"), lose(land))
         print(land, "ok")
 
 
