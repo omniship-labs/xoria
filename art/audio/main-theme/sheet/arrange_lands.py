@@ -39,10 +39,10 @@ def pentatonic(p):
     return {5: 4, 11: 12}.get(p % 12, 0) - p % 12 + p if p % 12 in (5, 11) else p  # F->E, B->C
 
 LANDS = {
-    "pine_wood": dict(
-        tracks={"Flute melody": 73, "Plucked guitar": 25, "Upright bass": 32, "Log knocks": None},
-        melody=dict(octave=0), chord_kind="triad",
-        pattern="arpeggio", perc=[(0, "wood"), (3, "wood"), (4, "tom")]),
+    "pine_wood": dict(  # calm, with wind whooshing through the pines
+        tracks={"Soft flute melody": 73, "Gentle guitar": 25, "Upright bass": 32, "Wind through the pines": 122},
+        melody=dict(octave=0, legato=True), chord_kind="add9",
+        pattern="calm_pluck", wind=True),
     "snowy_ridge": dict(
         tracks={"Glass bell melody": 14, "Celesta sparkle": 8, "Held pad": 89},
         melody=dict(octave=12, legato=True), chord_kind="add9",
@@ -146,6 +146,11 @@ def arrange(land, spec, bars, chords, eighth):
             v = voice(pcs, 48)
             for k, p in enumerate([v[0], v[2], v[1] + 12, v[2], v[0] + 12, v[2]]):
                 note(acc, 62 if k else 72, p, start + k, start + k + 1.5)
+        elif pat == "calm_pluck":  # a slow rolled chord on one, a single note on three
+            v = voice(pcs, 48)
+            for k, p in enumerate(v):
+                note(acc, 52 - 4 * k, p, start + k * 0.25, start + 4)
+            note(acc, 44, v[-1] + 12, start + 4, start + 6)
         elif pat == "pad":  # one held chord a bar
             for p in voice(pcs, 55):
                 note(acc, 45, p, start, start + 6, gap=0)
@@ -207,6 +212,9 @@ def arrange(land, spec, bars, chords, eighth):
         if spec.get("strings"):
             for p in voice(pcs, 60):
                 note(insts["Rising strings"], 40 + 3 * (b % 4) * 4, p, start, start + 6, gap=0)
+        if spec.get("wind") and b % 2 == 0:  # a gust that swells over two bars
+            for j, vel in enumerate((22, 34, 46, 40, 28, 18)):
+                note(insts["Wind through the pines"], vel, 60 + (b % 4), start + j * 2, start + j * 2 + 2.2, gap=0)
         if spec.get("choir"):  # low "ooh" holding the chord all bar
             for p in voice(pcs, 48):
                 note(insts["Low choir"], 44, p, start, start + 6, gap=0)
