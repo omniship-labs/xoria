@@ -69,6 +69,23 @@ func test_a_hidden_switch_just_flips() -> void:
 	assert_eq(float(sw.get_meta("knob")), 1.0)
 
 
+func test_a_neighbour_laid_out_later_drops_a_leftover_colour() -> void:
+	var track := XoriaUI.segmented(["One", "Two"])
+	var host := Control.new()
+	host.theme = XoriaUI.theme()
+	add_child_autofree(host)
+	host.add_child(track)
+	track.size = Vector2(360, 54)
+	await wait_process_frames(3)
+	var thumb: Node = track.get_meta("thumb")
+	var other: Button = track.get_meta("segments")[1]
+	# As if it had been coloured while the pill still covered part of it.
+	other.add_theme_color_override("font_color", Color.WHITE)
+	other.item_rect_changed.emit()
+	assert_false(other.has_theme_color_override("font_color"), "the theme colours at rest")
+	assert_eq(thumb.rect, (track.get_meta("segments")[0] as Button).get_rect(), "the pill stays put")
+
+
 func test_the_segment_pill_slides_to_the_new_choice() -> void:
 	var track := XoriaUI.segmented(["One", "Two", "Three"])
 	var host := Control.new()
