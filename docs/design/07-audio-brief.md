@@ -9,7 +9,7 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 ## What each land needs
 
 - An ambient loop of 60 to 90 seconds.
-- A placing sound: the land's material rising and settling, in a cross and a ring version.
+- A placing sound: the land's material under a short note on the land's instrument, in a cross version (higher, brighter) and a ring version (lower, rounder), on each of the seven notes of C major. The game plays the note that fits the chord of the music at that moment, so marks join the tune (23 Dec 2026). Made by `art/audio/sfx/make_sfx.py` from the same CC0 samples as the music.
 - A short sting when the land is won, and a softer one for a tie.
 - A few villager reactions: a murmur, a cheer and a groan, with no words.
 
