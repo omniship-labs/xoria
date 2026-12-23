@@ -6,7 +6,7 @@ Reads every land's .glb from assets/art, so run it after a land changes its oute
 models/island.blend, assets/art/island/island.glb, island_fill.glb and previews in renders/.
 
 Each land carries its own edge down the island's side, and they all join below into one great
-tapering rock that ends in a point over the cloud sea (sea_level -31 in sky_clouds.gdshader):
+tapering rock that ends in a point over the cloud sea:
 
 - pine wood: grey granite under a band of dark earth, pine roots hanging out of it;
 - snowy ridge: blue ice under a snow cornice, icicles hanging from it;
@@ -44,7 +44,7 @@ RADIUS = 29.0  # the island's rim; game/world/round_island.gd trims the lands to
 BIG = 4.0  # a land's part at least this wide is squeezed in to the rim; a smaller one past it goes
 RAYS = 720
 FILL_RAYS = 360
-TIP = -21.0  # the point of the rock, just over the cloud sea (sea_level -31 in sky_clouds.gdshader)
+TIP = -21.0  # the point of the rock, just over the cloud sea
 
 # Each land's edge: depth of its band (m), base colours from the top down, and its details.
 STYLE = {

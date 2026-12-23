@@ -22,16 +22,6 @@ func test_scale_never_below_the_floor() -> void:
 	assert_eq(T.scale_for(Vector2i(8000, 8000)), T.MIN_SCALE)
 
 
-func test_clouds_take_fewer_steps_on_a_phone() -> void:
-	assert_lt(T.CLOUD_STEPS, 48)
-
-
-func test_a_desktop_lights_the_clouds_the_full_way() -> void:
-	var clouds := XoriaSkyClouds.new()
-	assert_false(clouds.mat.get_shader_parameter("lite"))
-	clouds.free()
-
-
 func test_a_phone_is_held_to_30_fps() -> void:
 	assert_eq(T.frame_cap(false, true), 30)
 	assert_eq(T.frame_cap(true, true), 30)
