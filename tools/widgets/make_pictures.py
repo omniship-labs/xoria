@@ -5,7 +5,8 @@ their asset catalogs.
 
 Renders land_pictures.py's SVGs to PNG with Playwright's Chromium (any
 recent version): World (the nine lands as one board, 900 px) and one picture
-per land (240 px), into the asset catalogs of XoriaWidgets, XoriaMessages
+per land (240 px), one land up close per land (900 px, the iMessage game
+and the App Clip only), into the asset catalogs of XoriaWidgets, XoriaMessages
 and XoriaClip under addons/xoria_native/ios/, plus the iMessage app icon
 (the world on the dark ground, in every size Messages asks for), the App
 Clip's icon (one 1024 px picture) and its launch colour. Run it after
@@ -46,15 +47,20 @@ INFO = {"author": "xcode", "version": 1}
 pictures = {"World": (lp.world(900), 900)}
 for land, name in LANDS.items():
     pictures[name] = (lp.svg(land, 240), 240)
+# One land up close (the iMessage game and the App Clip only), sharp at 3x.
+CLOSE_CATALOGS = CATALOGS[1:]
+close = {}
+for land, name in LANDS.items():
+    close["Close" + name[4:]] = (lp.close(land, 900), 900)
 
 work = tempfile.mkdtemp()
 jobs = []
-for name, (svg, size) in pictures.items():
+for name, (svg, size) in list(pictures.items()) + list(close.items()):
     page = os.path.join(work, name + ".html")
     with open(page, "w") as f:
         f.write('<html><body style="margin:0;background:transparent">' + svg + "</body></html>")
     first = None
-    for catalog in CATALOGS:
+    for catalog in (CLOSE_CATALOGS if name in close else CATALOGS):
         os.makedirs(catalog, exist_ok=True)
         with open(os.path.join(catalog, "Contents.json"), "w") as f:
             json.dump({"info": INFO}, f, indent=2)

@@ -1,10 +1,10 @@
 class_name XoriaVillagerBrain
 extends RefCounted
-## One villager's simple behaviour rules (Game design, Villagers; Technical
-## design: simple rules, not an AI model). Plain maths in board space (x, z on
-## the ground), tested headless; XoriaVillagers draws the stand-in figures.
+## One villager's legs: where they are and how they get about (Game design,
+## Villagers). What they want is up to XoriaVillagerMind. Plain maths in board space (x, z on
+## the ground), tested headless; XoriaVillagers draws them.
 ##
-## A villager wanders its own land from spot to spot, pausing a little at each.
+## A villager goes from spot to spot in its own land and does something at each.
 ## When a mark lands in its land it walks to a spot round that field and
 ## cheers, and when its land is won it cheers wherever it is. It never stands
 ## on a field being chosen or on a field with a mark, and never in front of a
@@ -20,6 +20,12 @@ const HURRY := 1.5
 const ARRIVED := 0.15
 ## How long a cheer lasts, in seconds.
 const CHEER_SECONDS := 2.2
+## How long each pose lasts when they go through a few.
+const BEAT := 1.7
+## How long they try to get round things on one walk, in seconds.
+const PATIENCE := 8.0
+## How fast they turn to face something, per second.
+const TURN := 6.0
 
 var land := 0
 var position := Vector2.ZERO
@@ -28,7 +34,24 @@ var state := State.PAUSE
 var timer := 0.0
 ## Which way it faces, radians about up (0 faces north, -z).
 var heading := 0.0
+## How far it has walked in all, in metres: its steps follow this.
+var walked := 0.0
 var rng := RandomNumberGenerator.new()
+## Their own pace (a racer's is faster).
+var pace := 1.0
+## What they do on the spot, gone through in turn, and what they face there
+## (Vector2.INF for nothing in particular).
+var doing: Array = [XoriaVillagerFigure.Act.STAND]
+var facing := Vector2.INF
+## The same for when they get where they are going, and for how long.
+var _then: Array = [XoriaVillagerFigure.Act.STAND]
+var _then_facing := Vector2.INF
+var _then_for := 2.0
+## True on the frame they get there, until someone looks.
+var arrived := false
+## Which side they go round things on, and how long they have been at it.
+var _side := 1.0
+var _blocked := 0.0
 ## Calmer with reduced motion: slower, and no hopping.
 var calm := false
 
@@ -40,52 +63,74 @@ func _init(home_land: int = 0, seed_value: int = 0) -> void:
 
 func speed() -> float:
 	var s := HURRY if state == State.GATHER else WALK
-	return s * (0.6 if calm else 1.0)
+	return s * pace * (0.6 if calm else 1.0)
 
 
 ## How high the figure hops right now (cheering), in metres.
 func hop() -> float:
-	if state != State.CHEER or calm:
+	if calm or act() != XoriaVillagerFigure.Act.CHEER:
 		return 0.0
 	return absf(sin(timer * 9.0)) * 0.25
 
 
+## What it is seen doing.
+func act() -> XoriaVillagerFigure.Act:
+	match state:
+		State.WANDER, State.GATHER:
+			return XoriaVillagerFigure.Act.WALK
+	return doing[int(maxf(timer, 0.0) / BEAT) % doing.size()]
+
+
 ## Moves on by delta seconds. free(p) says whether a ground point may be
-## stood on; pick_spot() gives a free spot in the land to wander to.
+## stood on; pick_spot() says where to go next, after calling will_do() with
+## what to do there.
 func step(delta: float, free: Callable, pick_spot: Callable) -> void:
 	timer -= delta
+	if state == State.PAUSE or state == State.CHEER:
+		_turn_to(delta)
 	match state:
 		State.PAUSE:
 			if timer <= 0.0:
 				_wander_to(pick_spot.call())
 		State.CHEER:
 			if timer <= 0.0:
-				state = State.PAUSE
-				timer = rng.randf_range(0.5, 2.0)
+				busy([XoriaVillagerFigure.Act.STAND], rng.randf_range(0.5, 2.0))
 		State.WANDER, State.GATHER:
 			var to := target - position
 			if to.length() <= ARRIVED:
-				if state == State.GATHER:
-					cheer()
-				else:
-					state = State.PAUSE
-					timer = rng.randf_range(1.0, 4.0)
+				var was := state
+				busy(_then, _then_for, _then_facing)
+				arrived = true
+				_blocked = 0.0
+				if was == State.GATHER:
+					state = State.CHEER
 				return
 			var step_len := minf(speed() * delta, to.length())
 			var next := position + to.normalized() * step_len
 			if not free.call(next):
-				# Something is in the way: try a little to each side, then give up
-				# and pick somewhere else.
-				var side := to.normalized().orthogonal() * step_len
-				if free.call(position + side):
-					next = position + side
-				elif free.call(position - side):
-					next = position - side
-				else:
+				# Something is in the way: go round it, keeping to one side, and
+				# give up and do something else if that takes too long.
+				_blocked += delta
+				var way := _way_round(to.normalized() * step_len, free)
+				if way == Vector2.ZERO or _blocked > PATIENCE:
+					_blocked = 0.0
 					_wander_to(pick_spot.call())
 					return
+				next = position + way
 			heading = atan2(-(next - position).x, -(next - position).y)
+			walked += position.distance_to(next)
 			position = next
+
+
+## A step to the side round something in the way (zero when hemmed in).
+func _way_round(ahead: Vector2, free: Callable) -> Vector2:
+	for side: float in [_side, -_side]:
+		for turn: float in [0.25, 0.5, 0.7]:
+			var way := ahead.rotated(turn * PI * side)
+			if free.call(position + way):
+				_side = side
+				return way
+	return Vector2.ZERO
 
 
 func _wander_to(spot: Vector2) -> void:
@@ -93,12 +138,39 @@ func _wander_to(spot: Vector2) -> void:
 	state = State.WANDER
 
 
-## Walks to a spot round a new mark.
-func gather_at(spot: Vector2) -> void:
+## Says what to do at the next spot they walk to.
+func will_do(acts: Array, seconds: float, toward := Vector2.INF) -> void:
+	_then = acts
+	_then_for = seconds
+	_then_facing = toward
+
+
+## Does something where they stand.
+func busy(acts: Array, seconds: float, toward := Vector2.INF) -> void:
+	state = State.PAUSE
+	doing = acts
+	timer = seconds
+	facing = toward
+	target = position
+
+
+## Hurries to a spot, e.g. round a new mark, to cheer or do something else.
+func gather_at(spot: Vector2, acts: Array = [XoriaVillagerFigure.Act.CHEER],
+		seconds: float = CHEER_SECONDS, toward := Vector2.INF) -> void:
+	will_do(acts, seconds, toward)
 	target = spot
 	state = State.GATHER
 
 
-func cheer() -> void:
+## Celebrates where they stand (or, for some, doesn't).
+func cheer(acts: Array = [XoriaVillagerFigure.Act.CHEER], seconds: float = CHEER_SECONDS,
+		toward := Vector2.INF) -> void:
+	busy(acts, seconds, toward)
 	state = State.CHEER
-	timer = CHEER_SECONDS
+
+
+func _turn_to(delta: float) -> void:
+	if facing == Vector2.INF or facing.is_equal_approx(position):
+		return
+	var d := facing - position
+	heading = lerp_angle(heading, atan2(-d.x, -d.y), 1.0 - exp(-TURN * delta))

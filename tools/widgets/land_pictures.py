@@ -116,3 +116,20 @@ def world(size, vb="0 0 300 300", label="The nine lands of Xoria, joined as one 
     out.append('<rect x="1.5" y="1.5" width="297" height="297" rx="33" fill="none" stroke="rgba(255,248,238,0.25)" stroke-width="3"/>')
     out.append('</svg>')
     return ''.join(out)
+
+
+# One land up close, for the iMessage game and the App Clip: a square piece of
+# the joined world, as if zoomed into it, with no island block under it.
+CN=[0]
+def close(name, size):
+    CN[0]+=1; c=f"c{CN[0]}"
+    top, feat = parts(name)
+    # The feature area (x 8-92, y 12-76) scaled to the full width and centred.
+    dy = (100 - 64*K)/2 - 12*K
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" aria-hidden="true" style="display:block">'
+            f'<defs><clipPath id="{c}"><rect width="100" height="100"/></clipPath>'
+            f'<radialGradient id="{c}g" cx="50%" cy="45%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/>'
+            f'<stop offset="100%" stop-color="#000" stop-opacity="0.18"/></radialGradient></defs>'
+            f'<g clip-path="url(#{c})"><rect width="100" height="100" fill="{top}"/>'
+            f'<g transform="translate({-8*K:.2f} {dy:.2f}) scale({K:.4f})">{feat}</g>'
+            f'<rect width="100" height="100" fill="url(#{c}g)"/></g></svg>')

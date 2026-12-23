@@ -1,6 +1,6 @@
 # Audio brief
 
-What Xoria sounds like, for the audio designer. Owner: the audio designer, an AI agent (Production plan tab). None of it is in the game yet: the Sound and Music sliders work, but there is nothing to play. Everything here, except the ownership rule under Making it free, is **Default, to confirm**.
+What Xoria sounds like, for the audio designer. Owner: the audio designer, an AI agent (Production plan tab). The music, ambience, placing sounds, land and game stings and achievement sounds are in the game (`game/audio/`, 23 Dec 2026); the shared sounds for screens, flight, turns, villagers and Mirrow are not made yet. Everything here, except the ownership rule under Making it free, is **Default, to confirm**.
 
 ## Direction
 
@@ -51,6 +51,7 @@ A choice of theme in Settings can come later, once the main theme's land version
 
 - Over one land: that land's version.
 - Across a border: the two versions crossfade, weighted by where the camera is, like the ambience.
+- On the title: the title piece. On menus: the menus piece. Game over: the win or lose piece once, then the whole world.
 - The whole world in view: the music box version of the main theme, written from the same sheet so it crossfades bar for bar, with each land's ambience low under it. Nine versions at once would be mud.
 
 ## Shared sounds
@@ -85,7 +86,7 @@ Not used, because someone else keeps ownership or adds conditions: Stable Audio 
 
 ## Delivery
 
-- Ogg Vorbis at 48 kHz; loops cut on a zero crossing with loop points marked.
+- Ogg Vorbis at 48 kHz; loops run end to start with no loop points, and the game sets them looping. `art/audio/main-theme/sheet/export_game.py` cuts the music's.
 - Loudness around minus 16 LUFS for the full mix.
 - Names follow land, thing and variant, such as `cove_place_ring_a`, into `assets/audio/<land>/`.
 - Sources kept in `art/audio/`.

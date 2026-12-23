@@ -1,8 +1,10 @@
 class_name XoriaVillagers
 extends Node3D
-## The villagers of all nine lands (issue #50, feature 14), on grey stand-in
-## figures until the villager models and rig exist (issue #54). Lives under
-## the world's board, so everything is in board space.
+## The villagers of all nine lands (issues #50 and #54, feature 14): where they
+## are, and what the game's events mean to them. Each is one of their land's own
+## people, with a figure (XoriaVillagerFigure), legs (XoriaVillagerBrain) and a
+## mind of their own (XoriaVillagerMind). Lives under the world's board, so everything is
+## in board space.
 ##
 ## Rules, checked every frame:
 ## - Each land has its own villagers, who stay in it.
@@ -13,12 +15,16 @@ extends Node3D
 ##   water or on a roof: the walk map (XoriaWalkMap) says where that is and how
 ##   high. In a world without one, the terrain height map stands in for it.
 ## - When a mark lands, a few villagers of that land walk to spots round the
-##   field (never south of it) and cheer; when a land is won, all of its
-##   villagers cheer.
+##   field (never south of it) and cheer, or whatever is their way; when a
+##   land is won, all of its villagers react.
+## - In between they follow their needs: work, rest, company, curiosity.
 ## - They never hold up play: nothing waits for them.
 
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
+const Act = XoriaVillagerFigure.Act
+const Quirk = XoriaVillagerLives.Quirk
+const Plan = XoriaVillagerMind.Plan
 const BRAIN = preload("res://game/villagers/villager_brain.gd")
 
 ## Villagers per land: 4 on phones (36 in all, under the cap of 40), 6
@@ -27,14 +33,21 @@ const PER_LAND_PHONE := 4
 const PER_LAND := 6
 ## How many go to a new mark.
 const GATHERERS := 3
-## The stand-in figure's height, in metres: villagers are the world's 1 m
-## scale (issue #202).
-const HEIGHT := 1.0
 ## How far north of a villager it can hide a mark in the play view: about its
 ## height over the tangent of the view's 30 degree drop, plus a little.
 const SHADOW := 2.0
+## Villagers keep this far apart when they pick a spot (metres, squared).
+const ELBOW_ROOM := 0.8 * 0.8
 ## Room kept from a field's edge and from the land's edge, in metres.
 const MARGIN := 0.35
+## A villager who likes to greet waves at a camera this near; anyone does when
+## it all but touches them (metres).
+const GREETS_FROM := 9.0
+const ALL_GREET_FROM := 4.0
+## Seconds between looks round for a camera.
+const LOOKS_ROUND := 0.5
+## Where what they remember is kept, on this device only.
+const DEFAULT_MEMORY := "user://villagers.json"
 ## Things standing taller than this (metres) on the height map are in the way
 ## (only where there is no walk map).
 const OBSTACLE := 0.6
@@ -46,10 +59,17 @@ const LEAP_HEIGHT := 0.35
 
 var world: XoriaWorld
 var brains: Array = []
-var figures: Array[Node3D] = []
+var minds: Array[XoriaVillagerMind] = []
+## Where each one works, and where memories are saved (empty: nowhere).
+var _posts := PackedVector2Array()
+var memory_path := ""
+var figures: Array[XoriaVillagerFigure] = []
 ## Fields with a mark on them, and the one being chosen (-1 for none).
 var _marked := PackedByteArray()
 var chosen := -1
+## Who won each land, for the great mark that stands there then.
+var _won := PackedInt32Array()
+var _next_look := 0.0
 var reduced_motion := false:
 	set(v):
 		reduced_motion = v
@@ -63,15 +83,15 @@ var walk: XoriaWalkMap
 var _shown := PackedVector3Array()
 var _leap_from := PackedVector3Array()
 var _leap := PackedFloat32Array()
-var _body_mesh: Mesh
-var _head_mesh: Mesh
-var _material: StandardMaterial3D
+## The villagers' own clock, in seconds, so photo mode's pause stops them.
+var _clock := 0.0
 
 
 func _init() -> void:
 	name = "Villagers"
 	_marked.resize(81)
 	_marked.fill(0)
+	_won.resize(9)
 
 
 ## Makes the villagers: a fixed seed per villager, so the same people live in
@@ -81,20 +101,31 @@ func populate(per_land: int = -1) -> void:
 		f.queue_free()
 	figures.clear()
 	brains.clear()
+	minds.clear()
+	_posts.clear()
 	if per_land < 0:
 		per_land = PER_LAND_PHONE if OS.has_feature("mobile") else PER_LAND
-	_make_meshes()
 	if world and world.walkable() and walk == null:
 		var baked := XoriaWalkMap.new()
 		walk = baked if baked.load_baked() else null
 	for l in 9:
+		var cast := XoriaVillagerFigure.people(XoriaLandArt.LANDS[l])
 		for i in per_land:
 			var b = BRAIN.new(l, 7919 * (l + 1) + 104729 * i)
 			b.calm = reduced_motion
-			b.position = random_spot(l, b.rng)
+			for k in 12:
+				b.position = random_spot(l, b.rng)
+				if not _crowded(b, b.position):
+					break
 			b.timer = b.rng.randf_range(0.0, 3.0)
 			brains.append(b)
-			var fig := _figure()
+			var who: Dictionary = cast[i % cast.size()]
+			var mind := XoriaVillagerMind.new(XoriaLandArt.LANDS[l], who.name, b.rng)
+			b.pace = 1.45 if mind.has(Quirk.RACER) else (0.7 if mind.has(Quirk.LATE) else 1.0)
+			minds.append(mind)
+			_posts.append(random_spot(l, b.rng, b.position))
+			var fig := XoriaVillagerFigure.new()
+			fig.become(who)
 			add_child(fig)
 			figures.append(fig)
 	_shown.resize(figures.size())
@@ -103,42 +134,8 @@ func populate(per_land: int = -1) -> void:
 	_leap.fill(1.0)
 	for i in figures.size():
 		_shown[i] = _standing(brains[i])
+	_recall()
 	_place_figures(0.0)
-
-
-func _make_meshes() -> void:
-	if _material:
-		return
-	_material = StandardMaterial3D.new()
-	_material.albedo_color = Color(0.62, 0.62, 0.6)
-	_material.roughness = 0.9
-	var body := CapsuleMesh.new()
-	body.radius = HEIGHT * 0.15
-	body.height = HEIGHT * 0.72
-	body.radial_segments = 10
-	body.rings = 3
-	_body_mesh = body
-	var head := SphereMesh.new()
-	head.radius = HEIGHT * 0.12
-	head.height = HEIGHT * 0.24
-	head.radial_segments = 10
-	head.rings = 5
-	_head_mesh = head
-
-
-func _figure() -> Node3D:
-	var fig := Node3D.new()
-	var body := MeshInstance3D.new()
-	body.mesh = _body_mesh
-	body.material_override = _material
-	body.position.y = HEIGHT * 0.36
-	fig.add_child(body)
-	var head := MeshInstance3D.new()
-	head.mesh = _head_mesh
-	head.material_override = _material
-	head.position.y = HEIGHT - HEIGHT * 0.12
-	fig.add_child(head)
-	return fig
 
 
 # --- Where villagers may stand ------------------------------------------------
@@ -149,18 +146,37 @@ func sync(board: XoriaBoard) -> void:
 	for mv in 81:
 		_marked[mv] = 1 if board != null \
 			and board.field_owner(R.land_of(mv), R.field_of(mv)) != R.NONE else 0
+	for l in 9:
+		_won[l] = board.land_owner[l] if board != null else R.NONE
+	for mind in minds:
+		if mind.to_see >= 0 and _marked[mind.to_see] == 0:
+			mind.new_game()
 	_step_off_all()
 
 
 func clear_marks() -> void:
 	_marked.fill(0)
+	_won.fill(R.NONE)
+	for mind in minds:
+		mind.new_game()
 
 
-## The field a player is about to choose (-1 for none). Villagers step off it.
+## The field a player is about to choose (-1 for none). Villagers step off it,
+## the worriers run up to it and hold their heads, and idle ones look round.
 func set_chosen(mv: int) -> void:
 	chosen = mv
 	if mv >= 0:
-		_step_off_all(R.land_of(mv))
+		var l := R.land_of(mv)
+		_step_off_all(l)
+		var c := _middle(mv)
+		for i in brains.size():
+			var b: XoriaVillagerBrain = brains[i]
+			if b.land != l or b.state == BRAIN.State.GATHER or b.state == BRAIN.State.CHEER:
+				continue
+			if minds[i].has(Quirk.WORRIER):
+				b.gather_at(spot_round(mv, b.rng, b.position), [Act.WORRY], 3.0, c)
+			elif b.state == BRAIN.State.PAUSE and b.act() == Act.STAND:
+				b.facing = c
 
 
 ## True when a ground point in board space may be stood on by a villager of
@@ -197,6 +213,12 @@ func _field_centre(mv: int) -> Vector3:
 	return world.fields.rest_pose(mv).origin if world else G.field_center(mv)
 
 
+## The middle of a field on the ground.
+func _middle(mv: int) -> Vector2:
+	var c := _field_centre(mv)
+	return Vector2(c.x, c.z)
+
+
 func _field_reach(mv: int) -> float:
 	return world.fields.reach(mv) if world else G.FIELD_SIZE * 0.5
 
@@ -218,6 +240,50 @@ func random_spot(l: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vec
 	if from != Vector2.INF:
 		return from
 	return _nearest_free(l, Vector2(c.x, c.z))
+
+
+## True when someone else stands at a spot or is on the way there.
+func _crowded(who: XoriaVillagerBrain, p: Vector2) -> bool:
+	for b: XoriaVillagerBrain in brains:
+		if b != who and b.land == who.land and (b.position.distance_squared_to(p) < ELBOW_ROOM
+				or b.target.distance_squared_to(p) < ELBOW_ROOM):
+			return true
+	return false
+
+
+## A free spot a villager can walk to with nobody else at it, clear of a great
+## mark if there is one.
+func _roomy_spot(b: XoriaVillagerBrain) -> Vector2:
+	var p := b.position
+	for k in 6:
+		p = random_spot(b.land, b.rng, b.position)
+		if not _crowded(b, p) and not _under_great_mark(b.land, p):
+			break
+	return p
+
+
+## A free spot a step or so from a point, on the same ground as a villager, or
+## the villager's own spot when there is none.
+func _spot_by(b: XoriaVillagerBrain, at: Vector2) -> Vector2:
+	for k in 16:
+		var q := at + Vector2.from_angle(b.rng.randf() * TAU) * b.rng.randf_range(0.85, 1.3)
+		if can_step(b.land, b.position, q) and not _crowded(b, q):
+			return q
+	return b.position
+
+
+## True where the great mark of a won land lies.
+func _under_great_mark(l: int, p: Vector2) -> bool:
+	if _won[l] != R.CROSS and _won[l] != R.RING:
+		return false
+	var c := G.land_center(l)
+	var d := p - Vector2(c.x, c.z)
+	var out := d.length()
+	if out > XoriaLandResults.GREAT_REACH:
+		return false
+	if _won[l] == R.RING:
+		return out > XoriaLandResults.GREAT_RING_HOLE
+	return minf(absf(d.x - d.y), absf(d.x + d.y)) < 1.7
 
 
 ## A free spot round a field, never south of it (in front of it on screen).
@@ -250,9 +316,7 @@ func _step_off_all(l: int = -1) -> void:
 			continue
 		if not is_free(b.land, b.position):
 			b.position = _nearest_free(b.land, b.position)
-			b.target = b.position
-			b.state = BRAIN.State.PAUSE
-			b.timer = b.rng.randf_range(0.5, 1.5)
+			b.busy([Act.STAND], b.rng.randf_range(0.5, 1.5))
 
 
 ## The nearest free point, looking out in rings; the point itself when the
@@ -270,25 +334,185 @@ func _nearest_free(l: int, p: Vector2) -> Vector2:
 
 # --- Game events --------------------------------------------------------------
 
-## A mark has landed: a few of that land's villagers come round and cheer.
-func on_mark(mv: int) -> void:
+## A mark has landed, by a player: a few of that land's villagers come round,
+## and everyone there takes note.
+func on_mark(mv: int, by: int = R.NONE) -> void:
 	_marked[mv] = 1
 	var l := R.land_of(mv)
 	_step_off_all(l)
-	var mine := brains.filter(func(b) -> bool: return b.land == l)
-	mine.sort_custom(func(a, b) -> bool:
-		var c := _field_centre(mv)
-		return a.position.distance_squared_to(Vector2(c.x, c.z)) \
-			< b.position.distance_squared_to(Vector2(c.x, c.z)))
-	for i in mini(GATHERERS, mine.size()):
-		mine[i].gather_at(spot_round(mv, mine[i].rng, mine[i].position))
+	var c := _middle(mv)
+	var coming := []
+	for i in brains.size():
+		if brains[i].land != l:
+			continue
+		minds[i].saw_mark(mv, by)
+		if not minds[i].has(Quirk.SHY):
+			coming.append(i)
+	coming.sort_custom(func(a: int, b: int) -> bool: return _keenness(a, c) < _keenness(b, c))
+	for i: int in coming.slice(0, GATHERERS):
+		var b: XoriaVillagerBrain = brains[i]
+		b.gather_at(spot_round(mv, b.rng, b.position), minds[i].at_mark(by, b.rng),
+			b.rng.randf_range(2.2, 4.0), c)
+	for i: int in coming.slice(GATHERERS):
+		if minds[i].has(Quirk.POINTER):
+			brains[i].busy([Act.POINT], 3.0, c)
 
 
-## A land was won: all of its villagers cheer where they stand.
-func on_land_won(l: int) -> void:
-	for b in brains:
-		if b.land == l:
-			b.cheer()
+## How soon someone sets out for a mark, lowest first: near ones do, and those
+## who are always first.
+func _keenness(i: int, at: Vector2) -> float:
+	var far: float = brains[i].position.distance_to(at)
+	return far * 0.3 if minds[i].has(Quirk.EARLY) else far
+
+
+## A land was won by a player: all of its villagers react where they stand.
+func on_land_won(l: int, owner: int = R.NONE) -> void:
+	_won[l] = owner
+	var c := G.land_center(l)
+	for i in brains.size():
+		if brains[i].land != l:
+			continue
+		minds[i].saw_land_won(owner)
+		var does := minds[i].at_win(owner)
+		var middle := Vector2(c.x, c.z)
+		if minds[i].has(Quirk.GRUMBLER):
+			# Turns their back on it.
+			middle = brains[i].position * 2.0 - middle
+		brains[i].cheer(does[0], does[1] * brains[i].rng.randf_range(0.8, 1.2), middle)
+
+
+## The game is over: everyone remembers how it went in their land.
+func on_game_over(board: XoriaBoard) -> void:
+	for i in brains.size():
+		minds[i].remember(board.land_owner[brains[i].land])
+	_save_memories()
+
+
+# --- Memory -------------------------------------------------------------------
+
+func _key(i: int) -> String:
+	return "%s/%s" % [XoriaLandArt.LANDS[brains[i].land], minds[i].person]
+
+
+func _save_memories() -> void:
+	if memory_path.is_empty():
+		return
+	# Keep those of people this device isn't showing.
+	var all := _saved()
+	for i in minds.size():
+		all[_key(i)] = minds[i].to_dict()
+	var f := FileAccess.open(memory_path, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(all))
+		f.close()
+
+
+func _recall() -> void:
+	var all := _saved()
+	for i in minds.size():
+		if all.get(_key(i)) is Dictionary:
+			minds[i].from_dict(all[_key(i)])
+
+
+func _saved() -> Dictionary:
+	if memory_path.is_empty() or not FileAccess.file_exists(memory_path):
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(memory_path)) != OK or not json.data is Dictionary:
+		return {}
+	return json.data
+
+
+# --- What next ----------------------------------------------------------------
+
+## Decides what a villager does next and gives the spot to do it at.
+func _next_spot(i: int) -> Vector2:
+	var b: XoriaVillagerBrain = brains[i]
+	var mind := minds[i]
+	var marks := 0
+	for field in 9:
+		marks += _marked[b.land * 9 + field]
+	var plan := mind.decide(world != null and world.night, marks, b.rng)
+	var spot := b.position
+	var toward := Vector2.INF
+	match plan:
+		Plan.WORK:
+			spot = _posts[i]
+			if not can_step(b.land, b.position, spot) or _crowded(b, spot) \
+					or _under_great_mark(b.land, spot):
+				# Somewhere else will have to do from now on.
+				spot = _roomy_spot(b)
+				_posts[i] = spot
+		Plan.CHAT:
+			var f := _friend_of(i)
+			if f < 0:
+				spot = _roomy_spot(b)
+			else:
+				toward = brains[f].target if brains[f].state != BRAIN.State.PAUSE else brains[f].position
+				spot = _spot_by(b, toward)
+		Plan.LOOK:
+			spot = spot_round(mind.to_see, b.rng, b.position)
+			toward = _middle(mind.to_see)
+		_:
+			var lead := _lead_of(i)
+			if plan == Plan.STROLL and lead >= 0:
+				spot = _spot_by(b, brains[lead].target)
+			else:
+				spot = _roomy_spot(b)
+	b.will_do(mind.poses(b.rng), mind.spell(b.rng), toward)
+	return spot
+
+
+## Someone in the same land by name, or -1.
+func _find(i: int, who: String) -> int:
+	for k in minds.size():
+		if k != i and brains[k].land == brains[i].land and minds[k].person == who:
+			return k
+	return -1
+
+
+func _friend_of(i: int) -> int:
+	return _find(i, minds[i].friend)
+
+
+## Who a copycat follows: the lead villager, the first in their land.
+func _lead_of(i: int) -> int:
+	if not minds[i].has(Quirk.COPYCAT):
+		return -1
+	for k in i:
+		if brains[k].land == brains[i].land:
+			return k
+	return -1
+
+
+## Someone has reached their friend: if the friend is free, they talk.
+func _meet(i: int) -> void:
+	var f := _friend_of(i)
+	if f < 0:
+		return
+	var b: XoriaVillagerBrain = brains[i]
+	var other: XoriaVillagerBrain = brains[f]
+	if other.state != BRAIN.State.PAUSE or other.position.distance_to(b.position) > 2.0 \
+			or other.act() == Act.NAP:
+		return
+	b.busy(minds[i].chat(minds[f], true), b.timer, other.position)
+	other.busy(minds[f].chat(minds[i], false), b.timer, b.position)
+	minds[f].company = 0.0
+
+
+## Those standing about wave at a camera that comes close.
+func _greet() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var eye := to_local(cam.global_position)
+	for i in brains.size():
+		var b: XoriaVillagerBrain = brains[i]
+		if b.state != BRAIN.State.PAUSE or b.act() == Act.NAP:
+			continue
+		var far := eye.distance_to(_shown[i])
+		if far < ALL_GREET_FROM or (far < GREETS_FROM and minds[i].has(Quirk.GREETER)):
+			b.busy([Act.WAVE], 1.5, Vector2(eye.x, eye.z))
 
 
 # --- Every frame ----------------------------------------------------------------
@@ -298,10 +522,20 @@ func _process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
-	for b in brains:
-		var l: int = b.land
-		b.step(delta, func(p: Vector2) -> bool: return can_step(l, b.position, p),
-			func() -> Vector2: return random_spot(l, b.rng, b.position))
+	_clock += delta
+	_next_look -= delta
+	if _next_look <= 0.0:
+		_next_look = LOOKS_ROUND
+		_greet()
+	for i in brains.size():
+		var b: XoriaVillagerBrain = brains[i]
+		minds[i].live(delta)
+		b.step(delta, func(p: Vector2) -> bool: return can_step(b.land, b.position, p),
+			_next_spot.bind(i))
+		if b.arrived:
+			b.arrived = false
+			if minds[i].plan == Plan.CHAT and b.state == BRAIN.State.PAUSE:
+				_meet(i)
 	_place_figures(delta)
 
 
@@ -326,4 +560,23 @@ func _place_figures(delta: float) -> void:
 		_shown[i] = at
 		# Nowhere left to stand in a full land: they step out of the picture.
 		figures[i].visible = walk == null or walk.stretch_at(b.position) != 0
-		figures[i].transform = Transform3D(Basis(Vector3.UP, b.heading), at + Vector3.UP * b.hop())
+		if not figures[i].visible:
+			continue
+		var fig := figures[i]
+		fig.walked = b.walked
+		fig.pose(_seen_doing(i) if _leap[i] >= 1.0 else Act.CHEER,
+			_clock + i * 1.7, delta, reduced_motion)
+		fig.stand(at + Vector3.UP * b.hop(), b.heading)
+
+
+## What someone is seen doing: their own thing, or for a copycat standing near
+## the lead villager, whatever the lead does.
+func _seen_doing(i: int) -> Act:
+	var b: XoriaVillagerBrain = brains[i]
+	if b.state == BRAIN.State.PAUSE:
+		var lead := _lead_of(i)
+		if lead >= 0 and brains[lead].state != BRAIN.State.WANDER \
+				and brains[lead].state != BRAIN.State.GATHER \
+				and brains[lead].position.distance_to(b.position) < 2.5:
+			return brains[lead].act()
+	return b.act()

@@ -111,7 +111,7 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 
 ## 5. Villagers
 
-**Today** simple stand-in figures walk the lands, step off a field that is about to be played and gather round new marks. The rest of this section is the plan for the real villagers.
+**Today** every land's own people live in it, each with a mind of their own (`game/villagers/villager_mind.gd`): needs for work, rest, company and curiosity, a mood, a friend, a player they lean towards, two quirks (`villager_lives.gd` lists everyone's) and a memory of the last five games in their land. Let down three games running, they change sides; a true fan never does. They step off a field that is about to be played, gather round new marks, and wave at a drone that flies close. Memories stay on the device. Still to come from this section: animals, the props quirks leave behind (a loaf, petals, a reed boat), lamps at dusk, couples and families, and a restless land when the game is close.
 
 Every land has its own people (the Story bible says who), and every villager is a person, not part of a crowd. Each has a look, a home land, a job, a favourite spot and a day: work in the morning, a meal at noon, gathering by the lamps at dusk. Nothing on screen names them or puts words in their mouths, so you learn who they are by watching. A saved game keeps the same villagers.
 

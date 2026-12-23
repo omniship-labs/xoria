@@ -47,3 +47,15 @@ func test_the_game_never_shows_place_names() -> void:
 		var text := FileAccess.get_file_as_string(file)
 		for name in ["Pine", "Snowy", "Cliff", "Rust", "Village", "Pirate", "Blossom", "Jungle", "Stones"]:
 			assert_false(text.contains("\"%s" % name) or text.contains(" %s " % name), "%s in %s" % [name, file])
+
+
+func test_each_land_up_close_is_a_sharp_square_in_both_catalogs() -> void:
+	var text := FileAccess.get_file_as_string(SHARED + "XoriaBoardViews.swift")
+	assert_string_contains(text, "XoriaLands.closeUps[land]")
+	for dir in [DIR, "res://addons/xoria_native/ios/XoriaClip/"]:
+		for name in ["CloseSnowyRidge", "ClosePineWood", "CloseStandingStones"]:
+			var path: String = dir + "Assets.xcassets/" + name + ".imageset/" + name + ".png"
+			var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+			assert_not_null(image, path)
+			if image:
+				assert_eq(image.get_size(), Vector2i(900, 900), path)

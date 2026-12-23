@@ -1,5 +1,5 @@
 extends GutTest
-## Villagers (issue #50, feature 14), on stand-in figures: they live in their
+## Villagers (issue #50, feature 14), they live in their
 ## own land, come round a new mark and cheer, cheer when their land is won,
 ## never stand on a field being chosen or a marked field, and never stand in
 ## front of a mark in the play view.
