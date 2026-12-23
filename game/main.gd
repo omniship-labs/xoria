@@ -475,6 +475,7 @@ func show_title() -> void:
 		screens.title.set_reveal(0.0, 0.0)
 	_title_shown = true
 	_show_link_invite()
+	_open_widget_link()
 
 
 ## Someone new starts playing at once, and gives their name afterwards. A
@@ -1444,10 +1445,39 @@ func _read_link() -> void:
 		opened_link = XoriaInviteLink.parse(XoriaInviteLink.opened_with())
 
 
+## What a tapped widget asked for (XoriaWidgetFeed.parse_link), until the
+## title is up to open it.
+var widget_link := {}
+
+
+## A widget was tapped (iPhone and iPad): its game opens as if Continue were
+## pressed on it in Play online, or Achievements opens. A game in progress is
+## left alone, so a tap never pulls the player out of a game.
+func _open_widget_link() -> void:
+	var link := widget_link
+	widget_link = {}
+	if link.is_empty() or in_game:
+		return
+	match link["open"]:
+		"achievements":
+			open_achievements()
+		"game":
+			open_nearby()
+			var game_id: String = link["id"]
+			if lobby.games.has(game_id):
+				screens.nearby.continue_pressed.emit(game_id)
+
+
 ## An invite link opened the app on iPhone or iPad (it was closed, or open in
 ## the background): the friend's banner shows as on the web, at once when the
 ## title has been shown, else once it is.
 func _on_native_link(url: String) -> void:
+	var widget := XoriaWidgetFeed.parse_link(url)
+	if widget["open"] != "":
+		widget_link = widget
+		if _title_shown:
+			_open_widget_link()
+		return
 	var link := XoriaInviteLink.parse(url)
 	if (link["code"] as String).is_empty():
 		return

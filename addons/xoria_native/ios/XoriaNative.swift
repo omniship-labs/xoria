@@ -18,7 +18,7 @@
 //                    push_ask                 ask the player (iOS asks once)
 //                    widgets {snapshot}       what the widgets show (game/widget_feed.gd)
 //   native -> game   ready {features}
-//                    link {url}               an invite link opened the app
+//                    link {url}               an invite or widget link opened the app
 //                    shared {done}            the share sheet closed
 //                    ble_state {state}        on, off, unauthorized, ...
 //                    ble_up / ble_down {link} a Bluetooth link opened / closed
@@ -275,10 +275,11 @@ final class XoriaNative: NSObject {
 
 	// MARK: Invite links
 
-	/// An invite link (https://xoria.omniship.dev/?join=...) opened the app.
+	/// An invite link (https://xoria.omniship.dev/?join=...) or a widget's
+	/// link (xoria://game?id=..., xoria://achievements) opened the app.
 	func linkArrived(_ url: URL) {
 		let text = url.absoluteString
-		guard text.contains("join=") else {
+		guard text.contains("join=") || url.scheme == "xoria" else {
 			return
 		}
 		if clientFD >= 0 && greeted {
