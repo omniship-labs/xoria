@@ -139,7 +139,8 @@ for (const [caller, channel, environment] of [['nightly.yml', 'nightly', 'nightl
     assert.ok(notarize.includes(`artifact: xoria-${channel}`));
     assert.ok(notarize.includes(`environment: ${environment}`));
     assert.ok(notarize.includes("needs.build.outputs.uploaded == 'true'"));
-    assert.ok(notarize.includes("needs.build.outputs.tested == 'true'"));
+    // Only the stable release runs the tests itself.
+    assert.equal(notarize.includes("needs.build.outputs.tested == 'true'"), caller === 'release.yml');
     const publish = job(text, 'publish');
     assert.ok(/needs: \[\w+, build, notarize\]/.test(publish));
     assert.ok(publish.includes('if: ${{ !cancelled()'), 'a failed notarization never stops publish');

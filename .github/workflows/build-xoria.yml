@@ -1,10 +1,11 @@
-# Shared build for every channel: runs the tests, stamps the version and
-# exports Xoria with the presets in export_presets.cfg.
+# Shared build for every channel: runs the tests (only when run-tests is on),
+# stamps the version and exports Xoria with the presets in export_presets.cfg.
 #
 # Tests run the way build.yml runs them on pull requests: the GUT suite in six
 # parallel shards plus the quick non-Godot checks, at the same time as the
-# exports. Callers publish only when the `tested` output is true, so a failing
-# test still stops a nightly or a release from going out.
+# exports. A stable release publishes only when the `tested` output is true, so
+# a failing test still stops it. Nightly passes run-tests: false, since build.yml
+# already tests main.
 #
 # Only callable via workflow_call (same shape as eyeread.in's build-app.yml):
 #   test     → build.yml, on every PR and push to main (usually web only)
