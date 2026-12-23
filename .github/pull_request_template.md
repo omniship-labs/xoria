@@ -14,5 +14,5 @@
 
 - [ ] GUT tests pass headless
 - [ ] Checked by hand (say what and on which platform)
-- [ ] Visual test screenshots look right
+- [ ] Visual test screenshots look right (add the `screenshots` label to get them)
 - [ ] New assets are in the asset record in `LICENSING.md`

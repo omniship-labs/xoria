@@ -127,6 +127,17 @@ test('the visual tests run only for changes that can alter the picture', () => {
   assert.ok(!on.includes('paths-ignore'), 'one list of paths, not two');
 });
 
+test('pull requests take screenshots only with the screenshots label', () => {
+  const text = read('visual.yml');
+  assert.ok(text.includes('types: [opened, synchronize, reopened, labeled]'));
+  const plan = job(text, 'plan');
+  assert.ok(plan.includes("github.event_name != 'pull_request' ||"), 'main always takes its own');
+  assert.ok(plan.includes("contains(github.event.pull_request.labels.*.name, 'screenshots')"));
+  // Every other job stops when plan is skipped.
+  for (const name of ['build-base', 'build-head']) assert.ok(job(text, name).includes('needs: plan'), name);
+  for (const name of ['capture', 'compare']) assert.ok(job(text, name).includes("needs.plan.result == 'success'"), name);
+});
+
 test('pull requests reuse main\'s screenshots of their base when they exist', () => {
   const text = read('visual.yml');
   const on = text.slice(text.indexOf('\non:'), text.indexOf('\nconcurrency:'));
