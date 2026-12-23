@@ -6,6 +6,9 @@ import {
   clearPayload,
   CLEAR_TTL_S,
   collapseId,
+  LIVE_TOPIC,
+  LIVE_TTL_S,
+  livePayload,
   REMIND_TTL_S,
   remindPayload,
   sendPush,
@@ -13,6 +16,7 @@ import {
   tokenExpired,
   type ApnsConfig,
   type FetchLike,
+  type LiveState,
   type PingKind,
   type Push,
   type PushResult,
@@ -124,4 +128,24 @@ export async function pullBack(room: Room, code: string, deps: RemindDeps): Prom
     else if (addressGone(r)) await room.setPush(p.to, null);
   }
   return sent;
+}
+
+// A player moved (or the game ended): their friend's Live Activity for this
+// game shows it, if the friend has one. Sent whether or not the friend is
+// online, since the activity is on their Lock Screen either way. Returns
+// whether it went to Apple.
+export async function liveUpdate(room: Room, from: string, state: LiveState,
+  deps: RemindDeps): Promise<boolean> {
+  if (!deps.cfg || !deps.signer) return false;
+  const check = await room.checkLive(from);
+  if (!check) return false;
+  const r = await send(deps.cfg, deps.signer, {
+    address: check.address,
+    payload: livePayload(state, deps.now() / 1000),
+    kind: "liveactivity",
+    topic: LIVE_TOPIC,
+    expires: deps.now() / 1000 + LIVE_TTL_S,
+  }, deps.fetch);
+  if (state.winner || addressGone(r)) await room.setLive(check.to, null);
+  return r.ok;
 }

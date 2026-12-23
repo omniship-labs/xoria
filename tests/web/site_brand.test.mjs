@@ -27,3 +27,14 @@ test('Xoria is written with a capital X in the page text', () => {
   const text = page.replace(/<[^>]+>/g, ' ');
   assert.doesNotMatch(text, /\bxoria\b(?!\.omniship)/, 'lower-case xoria only in the address');
 });
+
+test('both pages sign off once with the OmniShip Labs card', () => {
+  assert.equal(read('site/omniship-mark.svg'), read('assets/ui/studio/omniship-mark.svg'));
+  for (const [file, up] of [['site/index.html', ''], ['site/privacy/index.html', '../']]) {
+    const html = read(file);
+    assert.equal(html.split('class="studio"').length, 2, `${file}: one signature per page`);
+    const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)[1];
+    assert.match(footer, /<a class="studio" href="https:\/\/omniship\.dev\/">/, file);
+    assert.ok(footer.includes(`src="${up}omniship-mark.svg"`), file);
+  }
+});

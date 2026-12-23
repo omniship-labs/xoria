@@ -59,6 +59,10 @@ xoria_shade={
 "value": Vector4(0.42, 0.55, 0.95, 0.5)
 }
 
+xoria_sky_drift={
+"type": "float",
+"value": 0.0
+}
 xoria_swell_time={
 "type": "float",
 "value": 0.0

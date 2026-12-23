@@ -25,7 +25,7 @@ const FADED := 0.25
 const MAX_POINTS := 240
 
 ## One entry per prop: { node: GeometryInstance3D, points: PackedVector3Array
-## (board space), centre: Vector3 }.
+## (board space), centre: Vector3, corners: PackedVector3Array of its box }.
 var props: Array[Dictionary] = []
 
 
@@ -44,7 +44,8 @@ func add_land(land_root: Node3D, board_inverse: Transform3D) -> void:
 		var points := _points(mi.mesh, xf)
 		if points.is_empty():
 			continue
-		props.append({"node": mi, "points": points, "centre": box.get_center()})
+		props.append({"node": mi, "points": points, "centre": box.get_center(),
+			"corners": _corners(box)})
 
 
 ## The prop's points that stand clear of the ground, at most MAX_POINTS.
@@ -64,25 +65,65 @@ static func _points(mesh: Mesh, xf: Transform3D) -> PackedVector3Array:
 ## clear circle round any of the field centres.
 static func hides(points: PackedVector3Array, field_centres: Array[Vector3], eye: Vector3,
 		basis: Basis) -> bool:
+	return hides_spots(points, _spots(field_centres, eye, basis), eye, basis)
+
+
+## The spots round the fields that must stay in sight, as the camera sees
+## them: x and y on the picture, z how far in front of the camera.
+static func _spots(field_centres: Array[Vector3], eye: Vector3, basis: Basis) -> PackedVector3Array:
 	var to_cam := basis.inverse()
-	var flat := PackedVector2Array()
-	var nearest := INF
-	for p in points:
-		var v := to_cam * (p - eye)
-		if v.z > -0.05:
-			continue  # behind the camera
-		flat.append(Vector2(v.x, v.y) / -v.z)
-		nearest = minf(nearest, -v.z)
-	if flat.size() < 3:
-		return false
-	var hull := Geometry2D.convex_hull(flat)
+	var out := PackedVector3Array()
 	for c in field_centres:
 		for sample in _circle(c):
 			var v := to_cam * (sample - eye)
-			if -v.z <= nearest:
-				continue  # the prop is behind this spot
-			if Geometry2D.is_point_in_polygon(Vector2(v.x, v.y) / -v.z, hull):
+			if v.z < 0.0:
+				out.append(Vector3(v.x / -v.z, v.y / -v.z, -v.z))
+	return out
+
+
+static func _corners(box: AABB) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in 8:
+		out.append(box.get_endpoint(i))
+	return out
+
+
+## True when the points hide any of the spots (see _spots). roughly: whether
+## they might, from the box round them on the picture alone; it says yes when
+## it can't tell, so it never rules out a prop that hides one.
+static func hides_spots(points: PackedVector3Array, spots: PackedVector3Array, eye: Vector3,
+		basis: Basis, roughly: bool = false) -> bool:
+	# All points into camera space in one call.
+	var seen := Transform3D(basis, eye).affine_inverse() * points
+	var flat := PackedVector2Array()
+	var nearest := INF
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for v in seen:
+		if v.z > -0.05:
+			if roughly:
 				return true
+			continue  # behind the camera
+		var at := Vector2(v.x, v.y) / -v.z
+		flat.append(at)
+		low = low.min(at)
+		high = high.max(at)
+		nearest = minf(nearest, -v.z)
+	if flat.size() < 3:
+		return false
+	# The outline is only worth drawing round a prop with a spot in its box.
+	var hull := PackedVector2Array()
+	for spot in spots:
+		if spot.z <= nearest:
+			continue  # the prop is behind this spot
+		if spot.x < low.x or spot.x > high.x or spot.y < low.y or spot.y > high.y:
+			continue
+		if roughly:
+			return true
+		if hull.is_empty():
+			hull = Geometry2D.convex_hull(flat)
+		if Geometry2D.is_point_in_polygon(Vector2(spot.x, spot.y), hull):
+			return true
 	return false
 
 
@@ -102,11 +143,16 @@ func in_the_way(field_centres: Array[Vector3], pose: Dictionary) -> Array[Geomet
 	var basis := M.pose_basis(pose["pitch"])
 	var near_target: Vector3 = pose["target"]
 	var out: Array[GeometryInstance3D] = []
+	# The spots to keep clear are the same for every prop: work them out once.
+	var spots := _spots(field_centres, eye, basis)
 	for prop in props:
 		var centre: Vector3 = prop["centre"]
 		# Only props on or just beside the land can stand in the way.
 		if Vector2(centre.x - near_target.x, centre.z - near_target.z).length() > 16.0:
 			continue
-		if hides(prop["points"], field_centres, eye, basis):
+		# Its box first, eight points in place of up to 240: most props are out.
+		if not hides_spots(prop["corners"], spots, eye, basis, true):
+			continue
+		if hides_spots(prop["points"], spots, eye, basis):
 			out.append(prop["node"])
 	return out

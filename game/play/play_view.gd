@@ -235,6 +235,9 @@ func _on_undone(_move: int, b: XoriaBoard) -> void:
 
 
 func _on_turn_changed(b: XoriaBoard) -> void:
+	# The next land's marks are read while the last mark settles and the drone flies.
+	if not b.may_play_anywhere():
+		XoriaLandArt.warm_marks(b.sent_to)
 	if _hold > 0.0:
 		_pending_turn = b
 		return
@@ -495,6 +498,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Flies to a land (number keys, a tap on the overview map). A land the
 ## player may play in is ready to play; any other is only looked at.
 func zoom_to_land(land: int) -> void:
+	XoriaLandArt.warm_marks(land)
 	rig.view_land(land)
 	cursor_cell = G.grid_cell(R.move_of(land, 4))
 	var b := board() if session else null

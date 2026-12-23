@@ -157,3 +157,14 @@ func test_the_game_wires_them_up() -> void:
 	main.play_view.set_preview(mv)
 	assert_eq(main.villagers.chosen, mv)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_villagers.cfg"))
+
+
+func test_a_mark_moves_only_the_people_of_its_own_land() -> void:
+	var v := _villagers()
+	var before: Array = v.brains.map(func(b) -> Vector2: return b.position)
+	v.on_mark(R.move_of(3, 4))
+	for i in v.brains.size():
+		if v.brains[i].land != 3:
+			assert_eq(v.brains[i].position, before[i], "land %d" % v.brains[i].land)
+		else:
+			assert_true(v.is_free(3, v.brains[i].position), "nobody left on the mark")

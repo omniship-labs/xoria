@@ -198,3 +198,46 @@ func test_added_light_in_the_sky_takes_no_haze() -> void:
 	for path in ["res://game/world/light_shafts.gdshader", "res://assets/art/rainbow.gdshader"]:
 		var code: String = (load(path) as Shader).code
 		assert_gt(code.find("fog_disabled"), -1, path)
+
+
+## Setting anything on the sky's material makes the engine rebuild the sky's
+## reflections over the next several frames, which showed as a stutter once a
+## second while the clouds drifted.
+func test_the_drifting_clouds_leave_the_skys_material_alone() -> void:
+	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
+	add_child_autofree(world)
+	var changes := [0]
+	world.atmosphere.sky_mat.changed.connect(func() -> void: changes[0] += 1)
+	var before := world.atmosphere._drift
+	for i in 30:
+		world.atmosphere._process(0.1)
+	assert_gt(world.atmosphere._drift, before, "the clouds do drift")
+	assert_eq(changes[0], 0)
+	assert_false(world.atmosphere.sky_mat.shader.code.contains("uniform float drift"),
+		"the drift is a global uniform")
+	assert_true(ProjectSettings.has_setting("shader_globals/xoria_sky_drift"))
+	assert_false("sky_mat.set_shader_parameter" in FileAccess.get_file_as_string("res://game/world/atmosphere.gd"))
+
+
+func _clock(elevation: float, azimuth: float) -> XoriaSkyClock:
+	var sky := XoriaSkyClock.new()
+	sky.sun_elevation = elevation
+	sky.sun_azimuth = azimuth
+	return sky
+
+
+func test_the_light_waits_until_the_sun_has_moved_enough_to_matter() -> void:
+	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
+	add_child_autofree(world)
+	var sun := world.get_node("Sun") as DirectionalLight3D
+	world.set_sky(_clock(40.0, 150.0))
+	var first := sun.rotation_degrees
+	world.set_sky(_clock(40.004, 150.004))
+	assert_eq(sun.rotation_degrees, first, "one second later: nothing to redraw")
+	world.set_sky(_clock(40.2, 150.2))
+	assert_ne(sun.rotation_degrees, first, "a minute later: the light follows")
+	# Back from the Dark theme, the same sky lights the world again.
+	world.set_night(true)
+	world.set_sky(_clock(40.2, 150.2))
+	assert_false(world.night)
+	assert_almost_eq(sun.rotation_degrees.x, -40.2, 0.01)
