@@ -200,6 +200,7 @@ func test_leaderboards_wait_for_ten_games_and_keep_fewest_moves() -> void:
 	a.record_game(_cpu(L.EXPERT), _win([0, 4, 8], [], 50), R.CROSS)
 	a.record_game(_cpu(L.EXPERT), _loss(), R.CROSS)
 	assert_eq(a.leaderboard_scores().fewest_moves_expert, 31)
+	assert_false(a.leaderboard_scores().has("fewest_moves_casual"))
 	for i in 10:
 		a.record_game(_cpu(L.CASUAL), _win(), R.CROSS)
 	assert_eq(a.leaderboard_scores().win_rate_casual, 1.0)
