@@ -4,7 +4,7 @@ How Xoria is built, for the lead developer. Owner: the lead developer, Claude Co
 
 ## Engine
 
-**Godot 4.7, scripted in GDScript.**
+**Godot 4.8, scripted in GDScript.**
 
 - **Open source (MIT licence),** so it sits well under the org's AGPL-3.0 rule.
 - **Ships to the web,** so a web export deploys to GitHub Pages like project-template, murmur and envdock, with an `omniship-project.json` for the org homepage. As in murmur and envdock, `project.config.json` is the editable source of the project's facts, and the deploy writes `omniship-project.json` next to the web export. Desktop, iOS, Android and headset exports come from the same project.
@@ -27,26 +27,26 @@ Three layers, and each one only calls the layer below it.
 
 1. **core/**: the rules and the computer players, in plain GDScript classes with no nodes or scenes. It runs headless, and nearly every test lives here.
 2. **game/**: the scenes (world, camera, marks, villagers, sound and screens). One GameSession object holds the current game, asks core whether a move is legal, and tells the scenes what changed.
-3. **net/**: nearby play, behind one transport interface, so the game never knows whether the other player is on Wi-Fi, Bluetooth or a browser.
+3. **net/**: play with a friend on another device, behind one transport interface, so the game never knows whether the other player is on the same Wi-Fi, on Bluetooth, in a browser or far away behind the relay.
 
 ## Repo layout
-
-**Default, to confirm:** a repo named `xoria`.
 
 ```
 xoria/
   project.godot, export_presets.cfg
-  core/            rules.gd, board.gd, record.gd
-  core/ai/         beginner.gd, minimax.gd, mcts.gd, mirrow.gd, profile.gd (Computer players track)
-  game/            world/, camera/, marks/, villagers/, ui/, audio/
-  net/             transport.gd, enet_lan.gd, ws_host.gd, webrtc.gd, ble/
+  core/            rules.gd, board.gd, record.gd, scoreboard.gd, achievements.gd, settings.gd
+  core/ai/         levels.gd, one file per level, minimax.gd, mcts.gd, profile.gd (Computer players track)
+  game/            world/, camera/, marks/, play/, input/, photo/, villagers/, ui/, audio/
+  net/             transport.gd and one transport per link (enet, socket, ble, relay), the lobby, codes, invite links, Game Center
+  addons/          gut (tests), xoria_native (the iPhone and iPad native code)
   server/relay/    the online play relay, a Cloudflare Worker in TypeScript (Game track)
   assets/art/<land>/    glTF exported from Blender (Graphics track)
   assets/audio/<land>/  sounds (Audio track)
   art/             Blender and texture sources, with art/audio/ for the Audio track (Godot skips it)
   tests/           test suites for core/ and net/, with tests/ai/ for the Computer players track
-  tools/           design-beacon theme export, asset checks, the script that writes omniship-project.json
-  .github/workflows/  build.yml (tests on every PR), deploy.yml (web to Pages), release.yml (store and desktop builds)
+  site/            the info page, privacy page and install banner served at /about/
+  tools/           design-beacon theme export, light baking, CI and site scripts, the one that writes omniship-project.json
+  .github/workflows/  build.yml (tests on every PR), pages.yml (web to Pages), nightly.yml, release.yml, testflight.yml, relay.yml, visual.yml
   project.config.json (the project's facts for the homepage manifest), AGENTS.md, README.md, LICENSE (AGPL-3.0), LICENSING.md
 ```
 
@@ -89,11 +89,11 @@ Title, Setup, then a loop of Choosing, Placing, Land won or tied, and Flight, un
 - **Grass, trees and props:** MultiMesh instances, culled by land. The region in focus draws at full detail and distant parts use simpler versions.
 - **Villagers:** simple steering on each land's navigation mesh, with a cap of 40 on phones and 120 on desktop (**Default, to confirm**).
 - **Pirate cove waves:** a water shader sums two or three slow waves, and the same wave function in GDScript sets each raft's height and tilt every frame, so what you see and what you tap agree. Reduced motion sets the waves to zero.
-- **Ultra on desktop:** a setting for graphics cards with ray tracing (NVIDIA RTX 20 series or newer, AMD RDNA2 or newer, Intel Arc) on the Forward+ renderer. It adds soft shadows, reflections in wet paths and water, and bounce light, such as gold light glowing through pine needles. Godot 4.7 has only the low-level Vulkan ray tracing groundwork, so until a stable release ships ready-made effects, Ultra uses Godot's own bounce lighting (SDFGI), screen-space reflections and volumetric fog, and the ray-traced versions arrive later as a normal engine upgrade. NVIDIA's experimental path-tracing build of Godot is not used. The web, phones and headsets never use ray tracing. Ultra's effects come on top of the glow and grade every build has.
+- **Ultra on desktop:** a setting for graphics cards with ray tracing (NVIDIA RTX 20 series or newer, AMD RDNA2 or newer, Intel Arc) on the Forward+ renderer. It adds soft shadows, reflections in wet paths and water, and bounce light, such as gold light glowing through pine needles. When this was written (Godot 4.7) the engine had only the low-level Vulkan ray tracing groundwork, so until a stable release ships ready-made effects, Ultra uses Godot's own bounce lighting (SDFGI), screen-space reflections and volumetric fog, and the ray-traced versions arrive later as a normal engine upgrade. NVIDIA's experimental path-tracing build of Godot is not used. The web, phones and headsets never use ray tracing. Ultra's effects come on top of the glow and grade every build has.
 
 ## Camera
 
-- **The rig** has a target, height and pitch, and three states: play (down at a slight slant), flight (a curve from the current land to the next, sped up by a tap or skipped by the setting) and free flight (Explore mode, and drifting during the other side's turn).
+- **The rig** has a target, height and pitch, and three states: play (down at a slant), flight (a curve from the current land to the next, sped up by a tap or skipped by the setting) and free flight (Explore mode, and drifting during the other side's turn).
 - **The camera touches the world** during flights and free flight. It carries an invisible sphere about 2 m wide (**Default, to confirm**). Grass, crops and reeds bend in their shader by reading the sphere's position, which costs nothing per blade. Light props near it (lanterns, flags, bushes, leaves) are physics bodies it pushes, only within about 15 m of the camera so phones stay in budget. Rafts get a push on top of their wave motion, fed into the tap maths so taps still land. On water the sphere draws into a ripple texture for a wake and spray. Below the water line the camera switches to underwater fog and a blue-green tint in the shared material, bubble particles, light shafts and a low-pass filter on the sound, none of it a full-screen effect. In a headset each hand carries the same sphere.
 - **Free flight** runs from a floor about 0.5 m above the ground, grass and water to a ceiling high enough to frame all nine lands and the horizon, out to the edge of the outer ring (**Default, to confirm**). The floor follows terrain and props softly, so the drone never lands or clips. Explore runs the world, villagers and weather with no GameSession. Photo mode pauses the world's time, not the renderer, adds depth of field where the renderer has it, and saves the frame. Drifting during the other side's turn is clamped to the current land and returns along a short curve when input unlocks.
 
@@ -102,22 +102,22 @@ Title, Setup, then a loop of Choosing, Placing, Land won or tied, and Flight, un
 Players never see or choose any of this: the screens only show friends by name (UX spec). Which link the game uses depends on the two devices:
 
 - **App and app on the same Wi-Fi:** Godot's ENet over UDP, with a UDP broadcast so devices find each other. iOS asks for local network access, and broadcast discovery also needs Apple's multicast entitlement (`com.apple.developer.networking.multicast`, granted by Apple on request), so until Xoria has it two iPhones don't see each other this way: the code or Bluetooth is the way in.
-- **App and app with no shared Wi-Fi:** Bluetooth LE (`net/ble_transport.gd`). On iPhone and iPad the radio is the app's own native code (below); each phone advertises Xoria's service and scans for it at once, the phone with the smaller token connects, and messages go over in chunks that fit the link. Android needs a native plugin of its own (with the Gradle build), and a browser joins by Web Bluetooth (below). When both links reach a friend, the game uses whichever is up, Wi-Fi first.
+- **App and app with no shared Wi-Fi:** Bluetooth LE (`net/ble_transport.gd`). On iPhone and iPad the radio is the app's own native code (below); each phone advertises Xoria's service and scans for it at once, the phone with the smaller token connects, and messages go over in chunks that fit the link. Android needs a native plugin of its own (with the Gradle build), and a browser would join by Web Bluetooth (below). When both links reach a friend, the game uses whichever is up, Wi-Fi first.
 - **A browser joins an app:** the host app serves the web build on the local network and the browser plays over a WebSocket, no internet needed. The host shows the address, the code and a QR code that opens both.
-- **A browser joins by Bluetooth:** Web Bluetooth, in Chrome and Edge only. A browser can't host over Bluetooth.
-- **A browser hosts, or two browsers play:** a WebRTC data channel over the Wi-Fi. A tiny relay swaps connection details when there is internet; offline, each device scans the other's QR code.
-- **A browser can't** search the local network or reach a raw socket, so it always joins by the code, a QR code or Bluetooth.
+- **A browser joins by Bluetooth, not built yet:** Web Bluetooth, in Chrome and Edge only. A browser can't host over Bluetooth.
+- **Two browsers play:** through the online play relay (below), which needs internet. A WebRTC data channel over the Wi-Fi, for two browsers with no internet, is not built.
+- **A browser can't** search the local network or reach a raw socket, so it always joins by a code, a QR code or an invite link.
 
 **Native code on iPhone and iPad** (`addons/xoria_native`): the share sheet, invite links that open the app, and the Bluetooth radio. There is no prebuilt library: Godot's Xcode template already compiles an empty Swift file, and at export the editor plug-in puts `ios/XoriaNative.swift` in its place and adds a few lines of C++ that start it as the app loads, so Xcode compiles it with the rest of the app (CI checks it went in, and the Mac check compiles it). Godot can't call Swift, so the Swift side listens on a TCP socket on the phone itself (127.0.0.1) and puts the port and a one-time token in the `XORIA_NATIVE` environment variable; `net/native_bridge.gd` connects, says hello with the token, and both send one JSON object per line. Everywhere else the variable is missing and nothing connects.
 
 The protocol:
 
-- **Presence:** while A friend nearby is open (and while a nearby game is open), each app advertises its player's name and a stable random player id on every link it can use. No device names are read.
+- **Presence:** while Play online is open (and while a nearby game is open), each app advertises its player's name and a stable random player id on every link it can use. No device names are read.
 - **Transport:** advertise, discover, connect to a peer or a code, send, receive and peer-left, with one adapter per link above.
 - **Messages:** hello (game version, player id and name), invite (new game or a game id to resume, rule toggles, seats), accept (which says whether that app knows early draw; the host plays without it otherwise), decline, move, ack, resign, rematch and ping. The device that sent the invite hosts that game and checks every move against core, so a bad message can't break a game; on resume the same device hosts again.
 - **Games:** each nearby game has a game id and is saved on both devices with its game record and the friend's player id, so several can be in progress at once.
 - **Versions:** if the two devices run different rule versions, the older one is asked to update.
-- **Codes:** behind "Can't find them?", a 4-character code of letters and digits, such as K7RM, that stands for the device's local address, and a QR code holding a link to the game served by the app, with the code in it.
+- **Codes:** behind "Have a code?", a 4-character code of letters and digits, such as K7RM, that stands for the device's local address, and a QR code holding a link to the game served by the app, with the code in it.
 - **Dropped links:** a short drop reconnects on its own. Longer, the friend shows as away and the game stays saved on both devices until it ends or a player deletes it. The move list is the truth, so resuming replays it.
 
 ## Online play
@@ -135,7 +135,7 @@ Online play is one more transport behind the nearby play interface, so the lobby
 - **Why not WebRTC:** a move every few seconds gains nothing from a direct link, WebRTC still needs a relay for signalling and a TURN relay for blocked networks, and Godot builds it in only on the web. It stays an option for live voice or a real-time mode later.
 - **Free plan headroom:** roughly 10,000 games a day. Past it, Workers Paid is 5 US dollars a month with a spending limit.
 
-**Game Center and Google Play Games** sit on top and never carry a game. Game Center through the GameCenterKit add-on (MIT, iOS 14 and up, fetched by CI with a pinned checksum): quiet sign-in, the player's name as a suggestion, achievements and leaderboards. It has no friends or invites, so invites go through relay codes and share links. Google Play Games through the Google Play Games Services plugin for Godot (MIT, Play Games v2): sign-in, achievements and leaderboards; it has no multiplayer, so Android invites go through the share sheet. Store ids stay on the device and are never sent to the relay.
+**Game Center and Google Play Games** sit on top and never carry a game. Game Center through the GameCenterKit add-on (MIT, iOS 14 and up, fetched by CI with a pinned checksum): quiet sign-in, the player's name as a suggestion, achievements and leaderboards. It has no friends or invites, so invites go through relay codes and share links. Google Play Games, not built yet, through the Google Play Games Services plugin for Godot (MIT, Play Games v2): sign-in, achievements and leaderboards; it has no multiplayer, so Android invites go through the share sheet. Store ids stay on the device and are never sent to the relay.
 
 ## Saves and settings
 
@@ -168,7 +168,7 @@ The display font, Almendra, and the logo are game assets in `assets/ui/`, as the
 ## Testing and CI
 
 - GitHub Actions runs the tests headless on every pull request and blocks the merge when they fail.
-- On main it exports the web build and deploys it to GitHub Pages with the org's project manifest. Store and desktop builds come from release tags.
+- On main it exports the web build and deploys it to GitHub Pages with the org's project manifest. Nightly test builds for every platform go to GitHub Releases and TestFlight; stable builds come from release tags. The README's Builds and releases section has the channels.
 - **Tests that must exist:** every rules edge case in section 1 of the Game design tab; each computer level beating the one below in a seeded match of 100 games; Mirrow picking up a scripted habit within 5 games; game records surviving a save and load; the nearby play messages over a fake transport; and tap picking on a swaying raft.
 - Scenes, art and feel are checked by hand on real devices, and a pull request says plainly when they haven't been.
 
@@ -180,7 +180,7 @@ The code is AGPL-3.0 like the rest of the org. AGPL and Apple's App Store terms 
 
 Headsets come after the first release, but adding them must not mean reworking the game or changing engines. The first release follows these rules from the first sprint, and a pull request that breaks one is not merged.
 
-- **Same engine:** Godot 4.7 runs Meta Quest and Android XR headsets through OpenXR.
+- **Same engine:** Godot 4.8 runs Meta Quest and Android XR headsets through OpenXR.
 - **The world is one scene at real scale:** the board is built in metres under one root node, and nothing in it depends on where the camera is. The headset build only scales that node and puts it on a table.
 - **The camera stays out of the game:** GameSession never moves the camera; it says the turn changed. In a headset the same signal lights a trail to the next land, and the view never moves.
 - **Input arrives as a ray:** game code gets "point along this ray" and "select", never mouse or touch positions, so mouse, touch, controllers and hands all feed one field picker.
@@ -194,7 +194,7 @@ Headsets come after the first release, but adding them must not mean reworking t
 
 - **Meta Quest:** Godot's OpenXR support with the Godot OpenXR Vendors plugin (version 5 needs Godot 4.6 or later) gives passthrough, hand tracking, the room's tables and walls, and spatial anchors. The build is an Android export for the Meta Horizon Store. The board goes on the table from the room setup, else on a detected flat surface, else in front of the player at table height, and is saved as an anchor. A pinch is the click. Mobile renderer with foveated rendering, dynamic resolution and Application SpaceWarp.
 - **Two Quests at one table:** Meta's shared spatial anchors, if the vendors plugin exposes them; until then each headset places its own board and nearby play keeps the games in step.
-- **Apple Vision Pro:** Godot 4.8 (a release candidate in December 2026) runs games natively on visionOS in full, mixed and progressive immersion with the Mobile renderer and hand tracking. Moving from 4.7 to 4.8 is a normal minor upgrade. Immersive sound uses Apple's PHASE through a plugin, and a window beside other apps uses the GodotRealityKit plugin. Until Godot can find a real table on visionOS, the board sits in front of the player at table height.
+- **Apple Vision Pro:** Godot 4.8, which the game already uses, runs games natively on visionOS in full, mixed and progressive immersion with the Mobile renderer and hand tracking. Immersive sound uses Apple's PHASE through a plugin, and a window beside other apps uses the GodotRealityKit plugin. Until Godot can find a real table on visionOS, the board sits in front of the player at table height.
 - **Phone AR:** Android through the GodotVR ARCore plugin, which is early; iOS needs a native ARKit plugin, since Godot 4 has no maintained one. Plugin work beside the game, not a rework.
 - **Order:** Quest, then Vision Pro, then phone AR.
 - **Testing:** the rules and AI tests don't change; everything in a headset is checked by hand on the device.

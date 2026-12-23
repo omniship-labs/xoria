@@ -8,14 +8,14 @@ How to paint Xoria's concept art with open models MJ runs (MJ, 11 Dec 2026: free
 
 | Piece | Tool | Why |
 | --- | --- | --- |
-| Key art, the sky with the giants and Mirrow, store art | Z-Image-Turbo on MJ's Mac, steered by hand in Draw Things or run with mflux | The pieces that set the look, so MJ steers them closely; Apache 2.0 licence |
+| Key art, the sky with Mirrow, store art | Z-Image-Turbo on MJ's Mac, steered by hand in Draw Things or run with mflux | The pieces that set the look, so MJ steers them closely; Apache 2.0 licence |
 | The nine lands, borders, villager sheets, marks, textures | Z-Image-Turbo pooled across MJ's Mac, Kaggle and other free GPUs (see Pooling free GPUs) | Volume: several free runners at once, Apache 2.0 licence, and the art agent can script it with mflux and notebooks |
 
 Only open models MJ runs make Xoria's pictures (MJ, 12 Dec 2026). ChatGPT, Gemini and Cloudflare's FLUX.1 schnell are not used, not even for drafts or ideas. The Draw Things app needs a person at the keyboard; mflux on the Mac and the cloud notebooks can be scripted.
 
 ## Running Z-Image-Turbo
 
-- **Setup:** on MJ's Mac (16 GB or more), either the free Draw Things app with Z-Image-Turbo picked from its model list, or mflux, which the art agent can script. For mflux, install uv, run `uv tool install --upgrade mflux`, then for example `mflux-generate-z-image-turbo --prompt "..." --width 1344 --height 768 --steps 9 --seed 42 -q 8 --output pine-wood.png`. Use `-q 8`, or `-q 4` if memory runs short. On the Mac, run it in model mode (`tools/model-mode.sh` in the omniship-labs tools folder), which needs other apps closed and caps a run at 20 GB. On Kaggle and Colab, a notebook with a T4 GPU running ComfyUI or diffusers does the same job; Pooling free GPUs below says which runner does what.
+- **Setup:** on MJ's Mac (16 GB or more), either the free Draw Things app with Z-Image-Turbo picked from its model list, or mflux, which the art agent can script. For mflux, install uv, run `uv tool install --upgrade mflux`, then for example `mflux-generate-z-image-turbo --prompt "..." --width 1344 --height 768 --steps 9 --seed 42 -q 8 --output pine-wood.png`. Use `-q 8`, or `-q 4` if memory runs short. On the Mac, run it in model mode, which needs other apps closed and caps a run at 12 GB. On Kaggle and Colab, a notebook with a T4 GPU running ComfyUI or diffusers does the same job; Pooling free GPUs below says which runner does what.
 - **Settings:** 8 or 9 steps, guidance 0. There is no negative prompt, so say what you want instead of what you don't ("sharp focus", not "no blur").
 - **Build every prompt the same way:** the Art bible's shared line and view words, then the piece's prompt, then the closing line below. Long, detailed prompts work best; raise the text limit to 1024 tokens if a prompt gets cut off. Don't shorten the shared line between pieces, because that is what keeps the nine lands one painted world.
 - **Size:** about one megapixel: wide landscape for lands and borders, square for marks, tall for single villagers. Upscale the picked picture afterwards.
@@ -52,7 +52,7 @@ Left out: Hugging Face ZeroGPU (5 GPU minutes a day), Paperspace's free GPU (too
 Paste this last in every prompt. It says what to paint rather than what to avoid, because Z-Image-Turbo has no negative prompt.
 
 ```
-A pure painting with every surface plain and unmarked, in an original style of its own. Pure cool blue and warm amber appear only in the two players' marks and the giants; the land keeps its own colours. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A gentle, friendly, peaceful mood.
+A pure painting with every surface plain and unmarked, in an original style of its own. Pure cool blue and warm amber appear only in the two players' marks; the land keeps its own colours. The nine fields are open, flat and evenly lit, so the 3 by 3 grid reads at a glance. A gentle, friendly, peaceful mood.
 ```
 
 ## 1. Key art: the title screen
@@ -60,7 +60,7 @@ A pure painting with every surface plain and unmarked, in an original style of i
 The one picture that sells the game. Paint it first, on MJ's Mac.
 
 ```
-A vast square world of nine lands, three by three, seen from high in the sky at a slant, at the edge of the clouds. Each land is a clearing split into nine flat fields by thin paths, like a small game board set into the landscape, and the borders between lands blend into each other: snow drifting into pine wood, scrap fences turning into hedges, waterfall spray turning into surf. Around the world, tall snowy peaks along the north rim and rolling hills fading into golden haze. In the sky above, two enormous gentle giants made of cloud lean over the world: one tinted cool blue, one tinted warm amber, soft and see-through, faces only suggested. The blue giant reaches down and a warm beam of light falls on one field in the centre land. A small dark storm cloud sits at the edge of the sky watching, with one blue and one amber glint for eyes. Tiny villagers on the paths look up. Leave calm sky across the top third for the logo, added later.
+A vast square world of nine lands, three by three, seen from high in the sky at a slant, at the edge of the clouds. Each land is a clearing split into nine flat fields by thin paths, like a small game board set into the landscape, and the borders between lands blend into each other: snow drifting into pine wood, scrap fences turning into hedges, waterfall spray turning into surf. Around the world, tall snowy peaks along the north rim and rolling hills fading into golden haze. In the sky above, a break in towering clouds lets a warm beam of light fall on one field in the centre land. A small dark storm cloud sits at the edge of the sky watching, with one blue and one amber glint for eyes. Tiny villagers on the paths look up. Leave calm sky across the top third for the logo, added later.
 ```
 
 ## 2. The nine lands and the whole world
@@ -87,10 +87,12 @@ Every land has four villagers, named and described on its board and, where it ha
 Character sheet of one small, round, knee-high villager from Xoria: [description]. Front, side and back views on a plain soft background, plus three small poses: cheering, pointing up at the sky, and asleep sitting down. Same simple body as the rest of the villagers, big head, face only suggested.
 ```
 
-## 5. The sky: the giants and Mirrow
+## 5. The sky: Mirrow
+
+The two cloud giants this prompt used to paint were dropped (decision, 17 Dec).
 
 ```
-The sky above Xoria at the edge of the clouds. Two enormous, gentle giants made of cloud rise from a bank of cumulus: Ixen the Blue, softly tinted cool blue, reaching one arm down so a warm beam of light falls through the clouds onto a field far below; and Olu the Amber, softly tinted warm amber, waiting with arms folded and a patient smile only suggested. Both are soft and partly see-through, so the sky shows through them. Between them, smaller and lower, sits Mirrow, the Watcher: a small, curious dark storm cloud with a faint flicker of lightning inside and one blue and one amber glint for eyes. Far below, a tiny field with villagers pointing up.
+The sky above Xoria at the edge of the clouds. A great bank of cumulus towers round the horizon, and warm light falls through a gap onto a field far below. In front of it, small and low, sits Mirrow, the Watcher: a small, curious dark storm cloud with a faint flicker of lightning inside and one blue and one amber glint for eyes. Far below, a tiny field with villagers pointing up.
 ```
 
 ## 6. The marks
@@ -107,7 +109,7 @@ Before a picture goes to MJ, it should pass all of these:
 
 - **Fields read first:** squint at it. The nine fields are the clearest shape in the land.
 - **No text or marks:** no letters, signs, signatures, watermarks or AI marks have crept in.
-- **Colours kept:** no pure blue or amber in the land itself, only in marks and giants.
+- **Colours kept:** no pure blue or amber in the land itself, only in the marks and the interface.
 - **Same world:** set it beside the key art. It looks painted by the same hand.
 - **Matches the sketch:** the layout follows the attached sketch, unless the change is clearly better and noted.
 - **Gentle:** nothing grim, scary or hurt, and the villagers look friendly.
