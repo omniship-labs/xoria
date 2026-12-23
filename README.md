@@ -25,7 +25,7 @@
 Xoria is ultimate tic-tac-toe played on a 3D world of nine lands. Each small board is a land, a drone camera flies you between them, and every move decides where the other player goes next.
 
 <p align="center">
-  <img src="site/screens/play-desktop.jpg" alt="A game in progress: a cross and a ring made of hay lie on the fields of a farm village, and a small map shows the next move goes to the top left land" width="860">
+  <img src="site/screens/play-desktop.jpg" alt="A game in progress: crosses and rings made of hay lie on the fields of a farm village, and a small map shows the next move goes there" width="860">
 </p>
 
 <table align="center">
