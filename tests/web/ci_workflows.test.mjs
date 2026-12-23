@@ -127,9 +127,33 @@ test('the visual tests run only for changes that can alter the picture', () => {
   assert.ok(!on.includes('paths-ignore'), 'one list of paths, not two');
 });
 
+test('closing a pull request cancels its checks and starts none', () => {
+  const build = read('build.yml');
+  assert.ok(build.includes('types: [opened, synchronize, reopened, closed]'));
+  // A merged PR's closed event has the base branch as its ref, so by number.
+  assert.ok(build.includes('group: build-${{ github.event.pull_request.number || github.ref }}'));
+  assert.ok(build.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"), 'main finishes its run');
+  for (const name of ['changes', 'gut', 'checks', 'xoriakit', 'test']) {
+    assert.ok(job(build, name).includes("github.event.action != 'closed'"), name);
+  }
+  for (const name of ['web', 'phones']) assert.ok(job(build, name).includes('needs: changes'), name);
+  const visual = read('visual.yml');
+  assert.ok(visual.includes('group: visual-${{ github.event.pull_request.number || github.ref }}'));
+  assert.ok(job(visual, 'plan').includes("github.event.action != 'closed'"));
+});
+
+test('pull requests build the web version once', () => {
+  const build = read('build.yml');
+  assert.ok(job(build, 'web').includes("github.event_name != 'pull_request'"));
+  assert.ok(job(build, 'phones').includes('targets: phones'));
+  // phones exports the web build whatever its targets.
+  assert.ok(/\n {10}export_one Web /.test(read('build-xoria.yml')));
+  assert.ok(job(build, 'pages').includes('needs: [test, web]'), 'the site never waits for the phone builds');
+});
+
 test('pull requests take screenshots only with the screenshots label', () => {
   const text = read('visual.yml');
-  assert.ok(text.includes('types: [opened, synchronize, reopened, labeled]'));
+  assert.ok(text.includes('types: [opened, synchronize, reopened, labeled, closed]'));
   const plan = job(text, 'plan');
   assert.ok(plan.includes("github.event_name != 'pull_request' ||"), 'main always takes its own');
   assert.ok(plan.includes("contains(github.event.pull_request.labels.*.name, 'screenshots')"));

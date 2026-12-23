@@ -111,7 +111,7 @@ Everything runs in GitHub Actions on Linux runners; Godot exports web, macOS, Wi
 
 | Channel | When | Where |
 | --- | --- | --- |
-| Test | Every pull request and push to main (`build.yml`) | Web build and phone builds (Android APK, iOS Xcode project) as run artifacts (not hosted) |
+| Test | Every pull request and push to main (`build.yml`) | One run artifact with the web build, Android APK and iOS Xcode project (not hosted). Checks still going stop when the pull request is merged or closed |
 | Nightly | Daily at 03:00 UTC when main changed, or by hand (`nightly.yml`) | A prerelease on the Releases page with all six builds (the newest 3 are kept), and the iPhone build on TestFlight |
 | Stable | Push a tag like `v0.1.0` on main (`release.yml`) | A draft Release with all six builds (web zip included), and the iPhone build on TestFlight |
 

@@ -1,15 +1,20 @@
 # Test pipeline: on every pull request and push to main.
 #   1. GUT tests, in six parallel shards, and the quick non-Godot checks
 #      alongside them (job `test` gathers both).
-#   2. A web build (artifact xoria-test), and phone builds (artifact
-#      xoria-test-phones: Android APK and iOS Xcode project) to try the change
-#      on a phone. A macOS runner checks the Xcode project compiles.
+#   2. One build of the web version, the Android APK and the iOS Xcode project
+#      (artifact xoria-test-phones) to try the change. A macOS runner checks
+#      the Xcode project compiles. Main also makes the web version on its own
+#      (artifact xoria-test), so the site doesn't wait for the phone builds.
 #   3. On main: pages.yml puts that build live at https://xoria.omniship.dev/.
 # Desktop test builds come from the nightly prerelease (nightly.yml).
 name: build
 
 on:
   pull_request:
+    # `closed` starts a run that skips every job: it only cancels the checks
+    # still going for a merged or closed PR (see concurrency), and needs no
+    # runner to do it.
+    types: [opened, synchronize, reopened, closed]
   # The merge queue builds each PR on top of main plus the PRs ahead of it
   # and merges only if this passes, so PRs need not be rebased by hand.
   merge_group:
@@ -21,7 +26,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
+  # By PR number: a merged PR's `closed` event has main as its ref.
+  group: build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -32,6 +38,7 @@ jobs:
   # iPhone check runs only when the iPhone build could have changed. The GUT
   # shards run tools/ci/changes.sh themselves. See tools/ci/changes.sh.
   changes:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -51,6 +58,7 @@ jobs:
   # after the checkout, and the AI ladder runs only when it is needed.
   gut:
     name: gut (shard ${{ matrix.shard }})
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -85,6 +93,7 @@ jobs:
   # The quick non-Godot checks, in parallel with the GUT shards (they run for
   # docs-only PRs too, as before).
   checks:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -107,6 +116,7 @@ jobs:
   # its tests replay the shared rules cases the GUT suite checks against the
   # GDScript rules (tests/test_rules_cases.gd), so the two can't drift.
   xoriakit:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: swift:6.1-jammy@sha256:e5c743bd011ff5a374ce97373ce212acf11703e25f2840879e2619a15500b3d3
@@ -122,7 +132,7 @@ jobs:
   # adds only a few seconds after the slowest shard.
   test:
     needs: [gut, checks, xoriakit]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -136,9 +146,12 @@ jobs:
           echo "GUT shards: $GUT_RESULT, other checks: $CHECKS_RESULT, XoriaKit: $XORIAKIT_RESULT"
           test "$GUT_RESULT" = success && test "$CHECKS_RESULT" = success && test "$XORIAKIT_RESULT" = success
 
+  # Not on pull requests: phones builds the web version too, since the apps
+  # carry it. On main the site takes this one, so it goes live without waiting
+  # for the phone builds and the macOS runner.
   web:
     needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.docs_only != 'true'
     uses: ./.github/workflows/build-xoria.yml
     with:
       channel: test
