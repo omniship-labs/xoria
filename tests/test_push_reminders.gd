@@ -258,3 +258,26 @@ func test_a_player_who_already_said_no_is_not_asked() -> void:
 	native.message.emit("push_state", {"state": "denied"})
 	push.ask()
 	assert_eq(native.sent.size(), 0)
+
+
+func test_a_live_activity_address_and_moves_reach_the_relay() -> void:
+	var ab := pair()
+	var a: XoriaRelayTransport = ab[0]
+	var b: XoriaRelayTransport = ab[1]
+	var code := b.room_of("aaaa0001").code
+	assert_true(b.set_live("aaaa0001", TOKEN, true))
+	pump([a, b])
+	assert_eq(relay.live[code]["bbbb0002"], TOKEN)
+	leave(b, a)
+	var state := {"cells": ".".repeat(81), "lands": ".........", "last": -1, "sent": -1,
+		"turn": "o", "winner": ""}
+	assert_true(a.send_state("bbbb0002", state))
+	pump([a])
+	assert_eq(relay.live_updates.size(), 1, "the activity updates while the friend is away")
+	assert_eq(relay.live_updates[0]["to"], "bbbb0002")
+	state["winner"] = "x"
+	a.send_state("bbbb0002", state)
+	pump([a])
+	assert_eq(relay.live_updates.size(), 2)
+	assert_false(relay.live[code].has("bbbb0002"), "the game's end ends the activity")
+	assert_false(a.send_state("nobody", state), "no link to that friend")

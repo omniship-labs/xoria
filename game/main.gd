@@ -201,6 +201,8 @@ func _process(delta: float) -> void:
 		widget_feed.poll()
 	if turn_pings:
 		turn_pings.poll()
+	if live_feed:
+		live_feed.poll()
 	share.poll()
 	lobby.poll()
 	_update_reconnect(delta)
@@ -1178,6 +1180,8 @@ var push_notes: XoriaPushNotes
 var turn_pings: XoriaTurnPings
 ## What the Home and Lock Screen widgets show (iPhone and iPad).
 var widget_feed: XoriaWidgetFeed
+## The Live Activity for a game with a friend online (iPhone and iPad).
+var live_feed: XoriaLiveFeed
 
 
 func _setup_far() -> void:
@@ -1208,6 +1212,8 @@ func _setup_far() -> void:
 			# Back again: a later Remind is a new one.
 			online.reminded.erase(id))
 		turn_pings = XoriaTurnPings.new(relay, lobby.games)
+		live_feed = XoriaLiveFeed.new(native, relay, lobby.games)
+		live_feed.current = func() -> XoriaNearbyMatch: return lobby.current
 		online.remind_pressed.connect(func(friend_id: String) -> void:
 			if not relay.remind(friend_id):
 				online.show_note(REMIND_FAILED))
