@@ -196,6 +196,8 @@ func _process(delta: float) -> void:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
+	if widget_feed:
+		widget_feed.poll()
 	if turn_pings:
 		turn_pings.poll()
 	share.poll()
@@ -907,6 +909,8 @@ func _setup_nearby() -> void:
 	game_center = XoriaGameCenter.create()
 	game_center.start()
 	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
+	widget_feed = XoriaWidgetFeed.new(native, achievements, lobby.games)
+	native.opened.connect(func(_features: PackedStringArray) -> void: widget_feed.resend())
 	if not from_app.is_empty():
 		# Opened from a friend's QR code: straight to them after the name.
 		lobby.ask_first_found()
@@ -1170,6 +1174,8 @@ var native := XoriaNativeBridge.new()
 var push_notes: XoriaPushNotes
 ## Pings a friend far away who leaves on their move.
 var turn_pings: XoriaTurnPings
+## What the Home and Lock Screen widgets show (iPhone and iPad).
+var widget_feed: XoriaWidgetFeed
 
 
 func _setup_far() -> void:
