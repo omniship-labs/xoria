@@ -52,6 +52,7 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	var main := await _in_game()
 	var test: XoriaSpeedTest = main.screens.speed_test
 	test.settle = 0.0
+	test.warm_up = 0.0
 	test.measure = 0.0
 	Engine.max_fps = 30
 	var before := _state(main)
@@ -89,6 +90,7 @@ func test_stop_puts_everything_back_at_once() -> void:
 	var main := await _in_game()
 	var test: XoriaSpeedTest = main.screens.speed_test
 	test.settle = 0.05
+	test.warm_up = 0.0
 	test.measure = 0.05
 	var before := _state(main)
 	main.start_speed_test()
