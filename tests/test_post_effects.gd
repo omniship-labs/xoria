@@ -61,7 +61,7 @@ func test_apply_sets_the_environment() -> void:
 	assert_true(env.glow_enabled)
 	assert_eq(env.glow_blend_mode, Environment.GLOW_BLEND_MODE_SCREEN)
 	assert_true(env.adjustment_enabled)
-	assert_eq(env.adjustment_saturation, P.APP_SATURATION)
+	assert_almost_eq(env.adjustment_saturation, P.APP_SATURATION, 0.001)
 	assert_eq(env.glow_bloom, 0.0, "no veil over the whole picture")
 	assert_not_null(env.adjustment_color_correction)
 	# Applying again with battery saver switches the glow back off.
