@@ -24,7 +24,7 @@ Each fact lives in one tab, and the others point to it.
 | One-page overview | At a glance, top of the Game design tab | Pitch, pillars, platforms | MJ |
 | Game design (GDD) | Game design tab | Rules, modes, camera, the world, villagers, computer opponents | MJ |
 | Art bible | Art bible tab | The style, flavours, logo and type, Blender steps, land prompts, asset specs | Art lead, an AI agent (Production plan tab) |
-| Story bible | Story bible tab | Backstory, the lands' people, the giants, words we use | MJ |
+| Story bible | Story bible tab | Backstory, the lands' people, words we use | MJ |
 | Land sheets | Land sheets tab, and one board per land on the canvas | Each land's mood, work, goofing, animals, camera touch and villagers | MJ |
 | Technical design | Technical design tab | Engine, architecture, repo, nearby play, budgets, headset build, licence | Lead developer, Claude Code (Production plan tab) |
 | UX and mockups | UX spec tab, and the Xoria visuals and UX canvas | Screens, flows, controls, words on screen, headset UX | MJ |
@@ -53,7 +53,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 10 Dec | Mockups and design first; someone else builds the game |
 | 10 Dec | A 3D world where the nine lands touch and blend, with tall mountains as borders only in some places |
 | 11 Dec | Top-down play camera with a drone flight between turns |
-| 11 Dec | Engine: Godot 4.7 |
+| 11 Dec | Engine: Godot (4.8 since 18 Dec) |
 | 11 Dec | World named Xoria; title Xoria: Ultimate Tic Tac Toe |
 | 11 Dec | The first release ships computer players, including Mirrow, the Watcher, who learns from your games (name suggested by Claude) |
 | 11 Dec | A pirate cove whose raft fields sway on the waves |
@@ -81,9 +81,9 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 12 Dec | The game is built one play mode at a time, starting with local play on one device, then the computer, Explore, nearby play and later headsets |
 | 12 Dec | The first Claude Code session only organises and sets up the work (installing the tools, repo, CI, labels, epics, milestones, issues and a project board) and writes no game code |
 | 12 Dec | Fonts must be open source (such as the SIL Open Font Licence) or free to use with attribution; their licence and credit are recorded in LICENSING.md |
-| 12 Dec | The repo is omniship-labs/xoria (private), work is tracked in GitHub issues with a project board, and the design lives in the repo's docs/design folder |
+| 12 Dec | The repo is omniship-labs/xoria (public since 12 Dec), work is tracked in GitHub issues with a project board, and the design lives in the repo's docs/design folder |
 | 12 Dec | Art and sound come only from open models MJ runs, plus CC0 or public domain. ChatGPT, Gemini, Cloudflare's FLUX.1 schnell and Stable Audio are out: key art, the sky and store art move to Z-Image-Turbo, and one-shot sounds and ambient beds move to ACE-Step and CC0 packs |
-| 12 Dec | Hunyuan3D is dropped. 3D starting shapes come from TRELLIS.2 through the trellis-mac port on MJ's Mac, in model mode (20 GB cap); Meta's DINOv3 licence, which it uses, is accepted. RMBG-2.0 (CC BY-NC) is not used, because input pictures already have transparent backgrounds |
+| 12 Dec | Hunyuan3D is dropped. 3D starting shapes come from TRELLIS.2 through the trellis-mac port on MJ's Mac, in model mode (12 GB cap); Meta's DINOv3 licence, which it uses, is accepted. RMBG-2.0 (CC BY-NC) is not used, because input pictures already have transparent backgrounds |
 | 12 Dec | Play mode 1 runs on grey meshes only. All land art is one Land art epic, one issue per land with its borders, marks and win looks, plus one Game task that puts every land into the grid. This replaces the two finished lands in the vertical slice |
 | 12 Dec | Play mode 1 is done when a full game plays on the web and desktop; the phone check comes at alpha with the phone builds |
 | 12 Dec | Replay is low priority in play mode 2 and first on the cut list; Game over hides the Replay button until replay exists |
@@ -103,6 +103,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 14 Dec | Snowy ridge: the fields are panes of thin ice; a cross is two ice bars on the pane, a ring a hole broken through it. Tall peaks on its north edge, with a frozen waterfall into the cut lake |
 | 14 Dec | Logo: XORIA with the X and O drawn as the cross and ring marks and RIA in Almendra, with ULTIMATE TIC TAC TOE under it. The app icon is the two marks on warm dark glass for now; a painted floating island of the nine lands may replace it once the lands are finished |
 | 15 Dec | Lands are not held to a rigid grid. A land places its own fields: anywhere inside it, with gaps, at their own heights, tilted, square or round, and may shrink or move them. Each field keeps its order (nearer its own grid spot than any other). Marks, taps and the field cursor follow each field; where the game did not allow a layout, the game changes (issue #185) |
+| 15 Dec | The playable web build is hosted at xoria.omniship.dev now, updated on every merge to main, with the info page at /about/. itch.io and Steam wait |
 | 15 Dec | The play view slants further, 60 degrees off straight down (was 30), so the land fills the screen and reads as a place. The whole-world view keeps 30 degrees so all nine lands stay in view. Drone flights start and end on the new view |
 | 15 Dec | Jungle falls: the fields are nine old mossy stone platforms lifted and tilted by roots (concept `jf-concept-ruins_s103`). The slim mountain stands in the land's south-east corner, on the island; the south border is the island's cliff, with the pool's overflow pouring over it |
 | 15 Dec | Jungle falls marks: the cross is two carved stone columns bound with lianas, one broken and fallen across the other; the ring is a carved stone ring of worn blocks |
@@ -110,11 +111,13 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 16 Dec | The island is round (concept `round-island_s102`, R2): the nine lands sit in the middle of a circle 29 m from the board's centre, each outer land trimmed to it and filled out to it with its own ground and props (the jungle falls with a strip of its mossy edge ground and trees, the standing stones with heath of turf, heather, gorse and boulders). Each land's own edge runs round the circle, over one cone of rock that narrows to a point just above the cloud sea, which now lies lower so the whole rock shows |
 | 16 Dec | All nine lands share one scale: a villager is 1 m tall and village green's cottages are the anchor for buildings. Props that don't fit the scale reference in `02-art-bible.md` are resized to it, and later lands follow it from the start (issue #202) |
 | 16 Dec | How to play shows on its own once, before a player's first game, so new players learn the rules before their first move. It can be skipped, and is reachable again from the menu and Settings |
-| 17 Dec | Online play: friends in different places play through one small relay, a Cloudflare Worker on the free plan, over the same messages as nearby play. No WebRTC or TURN, since a turn-based game gains nothing from a direct link. The relay serves no game files and keeps no game records: both devices save each game, and the relay only holds a message until the friend receives it. Players invite by a link or a 6-letter code; on iPhone and iPad also from Game Center. A game can move to online play mid-game or between games |
+| 17 Dec | Online play: friends in different places play through one small relay, a Cloudflare Worker on the free plan, over the same messages as nearby play. No WebRTC or TURN, since a turn-based game gains nothing from a direct link. The relay serves no game files and keeps no game records: both devices save each game, and the relay only holds a message until the friend receives it. Players invite by a link or a 6-letter code; not from Game Center, whose add-on has no invites (18 Dec). A game can move to online play mid-game or between games |
+| 17 Dec | The two cloud giants who stood for the players are dropped from the game and the story. The players' cards show who is playing |
 | 17 Dec | Achievements and stats on every platform: the game keeps its own achievements and win rates on the device, with an unlock toast and an Achievements screen. On Apple devices unlocks and scores also go to Game Center, on Android to Google Play Games. Leaderboards: online wins, online win rate, win rate against each computer level and Mirrow (each after 10 games), and fewest moves to beat Expert, each also weekly. A hidden joke achievement is earned by losing to Beginner |
 | 17 Dec | Small screens and accessibility: every menu fits a small phone (390 by 700 points) without scrolling, with a compact layout of its own where the wide one would not fit (New game's rules on a sheet, Settings as a list of sections that open one at a time). Settings gains an Accessibility section with Text size and High contrast; every control has a screen reader name and touch targets are at least 44 points |
 | 18 Dec | Phones held sideways get a layout of their own instead of the desktop one at half size: the wide layouts on a short base about 480 points tall, so text keeps about its upright size, with New game, Settings, How to play and Paused pulled in so nothing scrolls. The website on a phone follows the same rules, using the browser's pixel ratio |
 | 17 Dec | The achievement list in Feature specs 13b and the Achievements screen and toast boards on the canvas are approved as drawn. Achievements open from a button on the title; on phones the screen is two tabs so nothing scrolls |
+| 18 Dec | The game moves to Godot 4.8 |
 | 18 Dec | Casual is easier for new players: it looks one or two moves ahead and plays about three moves in ten hastily. The computer levels get cloud names: Wisp (Beginner), Mist (Casual), Nimbus (Strong) and Thunderhead (Expert, shown as Impossible); names only, looks later |
 | 18 Dec | Play modes are two kinds of game: the computer, or a friend. A friend game is Offline (take turns on this device) or Online (each on your own device). Nearby play and online play become one mode for players, Online, on one screen, Play online, with one code screen; whether a friend is reached on the same network or over the internet stays internal and is never shown. An offline game can Go online mid-game (was Send to a friend far away) and Game over offers Play again online; an online game stays online. Far and away counts any online win. Boards in the Play modes row of the canvas, approved as drawn. |
 | 19 Dec | The opening at launch is off for now: no studio card on a blanket of cloud and no clouds parting. The game goes from the launch screen straight to the title, with the clouds already open. The code stays, so it can be turned back on |
@@ -143,16 +146,18 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 22 Dec | Every mark on the board, small and great, has a subtle glow on the ground round it, in the light of its own land: gold in the pine wood, ember orange in the rust wastes, turquoise in the cove, rune pink at the standing stones and so on (`GLOW_COLOURS` in `game/marks/marks.gd`). It is the same for both players, so marks keep their natural colour and shape alone still tells cross from ring (revises the no-glow part of the 13 Dec decision) (MJ) |
 | 22 Dec | The play view is clear and in full colour again: no scenic haze or drifting mist at any play angle (only on flights, in Explore and at the title), a lighter colour grade on every build, and the pine wood's leaves back to teal and olive greens from near-black |
 | 23 Dec | The flight between lands feels like a bird's: it swoops down, always faces the way it flies, and follows the land closely, rising over roofs, trees and hills and sinking back after them, with the mountains and the sky in view, then climbs and turns back into the next play view, on phones as on wide screens. This replaces two rules of 17 Dec: that the view shows the lands only on the way, and that it leans at most 30 degrees to the side |
+| 23 Dec | The line under XORIA on the title screen is set in Inter Bold, the same as the wordmark on the website and in the README. Almendra stays for XORIA itself and for titles |
 
 ## Open questions
 
-- The giants' names.
-- Platform order for the first release: web first, then the phone apps (default), or phones first.
-- Domain: xoria.game or xoria.gg, to check at a registrar.
+- Which store opens first for the first release. The web build is already live.
+- Whether the game gets a domain of its own, such as xoria.game or xoria.gg, or stays at xoria.omniship.dev.
 - Whether lands stay looks-only, or later change play.
 - Kaggle's and Lightning AI's terms for a game that will be sold, and how Modal bills past its free $30: to check before relying on them.
 
 ## Handing it over
+
+This is how the build started on 12 Dec 2026, kept as a record; steps 1 to 4 are done. Day to day, `AGENTS.md` has the way of working.
 
 1. Open Claude Code on MJ's Mac and give it the setup prompt from the handoff bundle (every tab as markdown, a starter AGENTS.md and one prompt per session). The first session only organises and sets up the work, and writes no game code (MJ, 12 Dec 2026). It starts by installing the free tools every track needs, after MJ's yes: git, the GitHub CLI, Godot 4.7 with export templates, the test framework, the Godot and Blender MCP servers, Blender, Draw Things or mflux, ACE-Step 1.5 and trellis-mac.
 2. It reads At a glance, this tab and the Production plan, reports anything that contradicts itself, and shows MJ the plan: four track labels and epics, one milestone per play mode, and every feature brief, stage and acceptance check as issues, marked with their priority and what they depend on.
