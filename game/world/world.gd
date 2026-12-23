@@ -254,15 +254,39 @@ func _ready() -> void:
 ## Lights the world for the night (Dark) or the morning (Light).
 func set_night(on: bool) -> void:
 	night = on
+	_lit_by = []
 	_apply_look(NIGHT if on else MORNING)
 
 
 ## Lights the world from the real sky (the Sky theme): the sun moves with the
 ## clock and casts its shadows by day, the moon by night, as bright as its
 ## phase. Called again as time passes.
+## Every change of light makes the engine rebuild the sky's reflections over
+## the next several frames, so a sky that has barely moved changes nothing.
 func set_sky(sky: XoriaSkyClock) -> void:
+	var now := [sky.sun_elevation, sky.sun_azimuth, sky.moon_elevation, sky.moon_azimuth]
+	if night == (not sky.is_day()) and _same_sky(now):
+		return
+	_lit_by = now
 	night = not sky.is_day()
 	_apply_look(sky_look(sky))
+
+
+## How far the sun or the moon moves, in degrees, before the light follows:
+## about every 24 seconds, a step too small to see.
+const SKY_MOVES := 0.1
+## Where the sun and moon stood when they last lit the world (empty when the
+## light doesn't come from the real sky).
+var _lit_by: Array = []
+
+
+func _same_sky(now: Array) -> bool:
+	if _lit_by.is_empty():
+		return false
+	for i in now.size():
+		if absf(angle_difference(deg_to_rad(_lit_by[i]), deg_to_rad(now[i]))) >= deg_to_rad(SKY_MOVES):
+			return false
+	return true
 
 
 ## The light for a moment of the real sky: night blends to the golden hour and
