@@ -429,9 +429,14 @@ static func logo(size: int = 140, _sub_em: float = 0.38) -> Control:
 
 
 ## A dark wash at the top and bottom of the screen, so the UI reads over the
-## world: about 30% at the top and 50% at the bottom.
+## world: about 30% at the top and 50% at the bottom. The Dark theme only: in
+## the Light theme the backdrop is cream, which would wash the world out, and
+## the light glass reads without it.
 class Vignette:
 	extends Control
+
+	static func shows() -> bool:
+		return XoriaPalette.dark
 
 	func _init() -> void:
 		name = "Vignette"
@@ -441,6 +446,8 @@ class Vignette:
 	func _draw() -> void:
 		var h := size.y
 		var w := size.x
+		if not shows():
+			return
 		var black := Color(XoriaPalette.BACKDROP, 0.0)
 		var top := PackedColorArray([Color(black, 0.3), Color(black, 0.3), black, black])
 		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.28),

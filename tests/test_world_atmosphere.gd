@@ -1,6 +1,6 @@
 extends GutTest
 ## The air round the island (atmosphere.gd, sky_dome.gdshader): towering
-## clouds in the sky, haze that turns far land pale on flights, in Explore and
+## clouds in the sky, haze that softens far land on flights, in Explore and
 ## at the title, low mist on the seams and round the rim, and shafts of light.
 ## At the play view the fields stay crisp (art bible, Keeping play readable).
 
@@ -73,13 +73,14 @@ func test_the_play_look_keeps_the_haze_past_the_board() -> void:
 	assert_eq(A.haze_at(haze, G.HALF_BOARD * 2.0 + 40.0), 0.0)
 
 
-func test_scenic_haze_turns_the_far_peaks_pale_and_leaves_the_near_land() -> void:
+func test_scenic_haze_softens_the_far_peaks_and_keeps_their_colour() -> void:
 	var haze := A.haze_for(TITLE_EYE.length(), 1.0)
 	var far := A.haze_at(haze, TITLE_EYE.distance_to(NORTH_PEAKS))
 	var near := A.haze_at(haze, TITLE_EYE.distance_to(NEAR_LAND))
-	assert_gt(far, 0.2, "the snowy peaks stand back in haze (%.2f)" % far)
-	assert_lt(near, 0.05, "the land under the drone stays clear (%.2f)" % near)
-	assert_lt(far, A.SCENIC_HAZE_DENSITY + 0.001, "never hidden")
+	assert_between(far, 0.001, 0.15, "the snowy peaks stand back a little, never washed out (%.2f)" % far)
+	assert_lt(near, 0.001, "the land under the drone stays clear (%.2f)" % near)
+	# Seen along the ground the mist is deep, so there is less of it.
+	assert_lt(A.MIST_SCENIC, A.MIST_PLAY)
 
 
 func test_a_far_camera_never_turns_the_island_white() -> void:
@@ -170,7 +171,7 @@ func test_the_haze_follows_the_camera() -> void:
 	cam.global_transform = Transform3D(M.pose_basis(-8.0), Vector3(0, 3, 20))
 	world.atmosphere.follow_camera(cam)
 	assert_eq(world.atmosphere.scenic, 1.0)
-	assert_lt(env.fog_depth_begin, 30.0, "the haze comes in on a flight")
+	assert_lt(env.fog_depth_begin, XoriaWorld.HAZE_BEGIN * 0.5, "the haze comes in on a flight")
 	assert_eq(world.atmosphere.mist_mat.get_shader_parameter("scenic"), 1.0)
 
 
