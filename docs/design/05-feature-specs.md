@@ -21,8 +21,8 @@ One short brief per feature of the first release, in the shape studios use: what
 
 ## 3. Drone flight between turns
 
-- **Player gets:** a flight to the next land at villager eye height, about 3 seconds between neighbours and 4 corner to corner, that shows where the game is going and what the lands look like from the ground.
-- **Rules:** it dips down while turning to face the next land, flies level at about 2 to 3 m over the low border, then rises over the next land and turns back to the play view, north up. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
+- **Player gets:** a bird's flight to the next land, low over the ground, about 3 to 5 seconds between neighbours and up to 6 corner to corner, that shows where the game is going and what the lands look like from the ground.
+- **Rules:** it swoops down while it turns to face the next land and lifts its gaze to the horizon, follows the land closely (about 1 m over the roofs, trees and hills in its way, sinking back after them), then climbs over the next land and turns back into the play view, north up. It always faces the way it flies. It swerves round a tall rock when that keeps the view clear. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
 - **Camera touch:** the drone touches the world on the way, as section 3 of the Game design tab describes; the Technical design tab's Camera section has the build.
 - **Edge cases:** the first move of the game, or a send to any land (the camera rises to show the whole world and the player picks a land); the next land is the same land; reduced motion is on (a fade instead of a flight, no dips).
 - **Depends on:** 2.

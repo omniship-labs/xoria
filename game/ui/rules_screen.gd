@@ -2,7 +2,8 @@ class_name XoriaRulesScreen
 extends Control
 ## How to play: the rules in five short illustrated steps (UX spec, Words on
 ## screen). Each step's picture plays as a short loop, still under Reduced
-## motion. No rule is ever explained in a pop-up during play.
+## motion. New players learn by playing instead (XoriaFirstGame); this opens
+## from Rules in the menu and from Settings.
 
 signal back_pressed
 
@@ -15,12 +16,6 @@ const STEPS := [
 ]
 
 var step := 0
-## Shown on its own before the player's first game: Back on the first step
-## reads Skip, and the last step's button reads Play.
-var first_time := false:
-	set(v):
-		first_time = v
-		show_step(step)
 var _diagram: XoriaRulesDiagram
 var _text: Label
 var _count: Label
@@ -146,10 +141,9 @@ func show_step(i: int) -> void:
 	_text.text = STEPS[step]
 	_count.text = "%d of %d" % [step + 1, STEPS.size()]
 	if step == STEPS.size() - 1:
-		_next.text = "Play" if first_time else "Done"
+		_next.text = "Done"
 	else:
 		_next.text = "Next"
-	_prev.text = "Skip" if first_time and step == 0 else "Back"
 
 
 func on_shown() -> void:

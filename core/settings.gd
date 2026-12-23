@@ -43,8 +43,8 @@ var player_name := ""
 ## A random id that stays the same for this player, so friends recognise them
 ## and saved nearby games know whose they are. Made on first load.
 var player_id := ""
-## True once How to play has been shown before a first game, so it shows only
-## once on its own. It can still be opened from Settings and the menu.
+## True once the player has had, or skipped, the guided first game, so it runs
+## only once.
 var rules_seen := false
 ## Games finished with a line of help each turn (XoriaTurnHelp). The line
 ## stops after HELPED_GAMES.
