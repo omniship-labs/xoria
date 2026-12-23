@@ -8,7 +8,7 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 
 ## What each land needs
 
-- An ambient loop of 60 to 90 seconds.
+- An ambient loop of 60 to 90 seconds. Each land has one of 72 seconds, `assets/audio/<land>/<key>_ambient.ogg`, made by `art/audio/ambience/make_ambience.py` (23 Dec 2026): mostly synthesised, with a few CC0 samples.
 - A placing sound: the land's material, a note on its music's plucked instrument and a touch of its feel (wind, crickets, bubbles), bent the way its music bends the tune; one for each of the seven notes of C major, cross an octave above ring. The game plays the note that fits the chord of the music at that moment, so marks join the tune (23 Dec 2026). Win, tie and lose stings play the theme's opening on the land's lead instrument: in full for a win, cut off on an open chord for a tie, falling in minor for a loss. Made by `art/audio/sfx/make_sfx.py` from the same CC0 samples as the music.
 - A short sting when the land is won, a softer open one for a tie, and a gentle falling one in minor when the player loses it (23 Dec 2026).
 - A few villager reactions: a murmur, a cheer and a groan, with no words.
