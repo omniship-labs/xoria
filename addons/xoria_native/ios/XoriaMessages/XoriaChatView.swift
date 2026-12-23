@@ -155,6 +155,8 @@ struct XoriaChatView: View {
 				.disabled(model.picked == nil)
 			}
 		}
+		// Kept at the top: the full-height view would leave a gap above.
+		.frame(maxHeight: .infinity, alignment: .top)
 		.padding(16)
 	}
 }

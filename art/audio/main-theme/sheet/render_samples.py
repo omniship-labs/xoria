@@ -386,6 +386,9 @@ LANDS = {
     "win": dict(reverb=0.3, dir="scenes", loops=1, tracks={
         "Trumpet melody": ("trumpet", 0.0, 1.0), "Horn chords": ("horn", -0.25, 0.7), "Tuba": ("tuba", 0.15, 0.8),
         "Snare and cymbal": {}}),
+    "lose": dict(reverb=0.4, dir="scenes", loops=1, tracks={
+        "Recorder melody": ("alto_recorder", 0.0, 1.0), "Nylon guitar": ("strumstick", -0.3, 0.6),
+        "Pizzicato bass": ("contrabass_pizz", 0.15, 0.6)}),
     "whole_world": dict(reverb=0.4, tracks={
         "Music box melody": ("glock", 0.0, 1.0), "Music box arpeggios": ("kalimba", -0.25, 0.5),
         "Harp bass": ("harp", 0.2, 0.55)}),
