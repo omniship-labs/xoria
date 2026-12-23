@@ -40,7 +40,7 @@ Four tunes were sketched with ACE-Step on 23 Dec 2026 (`art/audio/theme-sketches
 
 A choice of theme in Settings can come later, once the main theme's land versions are done.
 
-**Land versions.** The main theme is written down once as a 16-bar lead sheet, `art/audio/main-theme/sheet/theme.abc`, read from the sketch with Basic Pitch and tidied by hand, and built into `theme.mid` (melody, bass, chords) on one exact grid. Each land is the same MIDI arranged with that land's instruments, so the tune is identical everywhere and every version lines up for crossfades. Re-voicing the sketch with ACE-Step (audio-to-audio, then cover mode from its melody codes) was tried first on 23 Dec 2026: the first kept the sketch's sound in every land, the second loosened the tune (`art/audio/main-theme/make_land_version.py`).
+**Land versions.** The main theme is written down once as a 16-bar lead sheet, `art/audio/main-theme/sheet/theme.abc`, read from the sketch with Basic Pitch and tidied by hand, and built into `theme.mid` (melody, bass, chords) on one exact grid. Each land has its own character as well as its own instruments (MJ, 23 Dec 2026): rhythm, accompaniment, harmony colour and ornaments change, while the notes, 16 bars and 84 bpm stay, so every version lines up for crossfades. `sheet/arrange_lands.py` writes one MIDI arrangement per land into `sheet/lands/`, to voice in GarageBand or a similar tool. Re-voicing the sketch with ACE-Step (audio-to-audio, then cover mode from its melody codes) was tried first on 23 Dec 2026: the first kept the sketch's sound in every land, the second loosened the tune (`art/audio/main-theme/make_land_version.py`).
 
 **What plays where.**
 
