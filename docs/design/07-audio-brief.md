@@ -29,6 +29,29 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 
 One main theme, played on the instruments of whichever land the camera is over, so the flight between lands changes the colour of the same tune. It stays quiet under play and rises on the title, on a land win and at the end of a game.
 
+All music is code (MJ, 23 Dec 2026): written as notes from the one main theme and played with CC0 instrument samples by script, with no AI audio in the game. Each piece comes from `art/audio/main-theme/sheet/arrange_lands.py` (notes, as MIDI) and `render_samples.py` (sound).
+
+| Piece | Instruments | Job |
+| --- | --- | --- |
+| Main theme | Music box: glockenspiel, kalimba, harp | The whole world in view; a version for each of the nine lands |
+| Title | Small orchestra: string section, flute, harp, cellos, timpani | The title screen |
+| Menus | Storybook folk: alto recorder, nylon guitar, pizzicato bass | Menus, pauses and night |
+| Win | Village band: trumpet, horn, tuba, snare and cymbal; the last four bars and a held chord | A land won, and the end of a game |
+
+The four ACE-Step sketches of 23 Dec 2026 (`art/audio/theme-sketches/`) set the styles and gave the main theme its tune (music box waltz take 2, `b_music_box_waltz_s29`, in C major though F was asked for); they are reference only.
+
+**Samples.** VCSL and VSCO 2 Community Edition (Versilian Studios) and FreePats' distorted guitars and finger bass, all CC0, kept outside the repo in `~/dev/_git/omniship-labs/tools/samples` (`XORIA_SAMPLES`). Choir, wind, crickets, the glassy pad and the cauldron bubbles are synthesised in the script.
+
+A choice of theme in Settings can come later, once the main theme's land versions are done.
+
+**Land versions.** The main theme is written down once as a 16-bar lead sheet, `art/audio/main-theme/sheet/theme.abc`, read from the sketch with Basic Pitch and tidied by hand, and built into `theme.mid` (melody, bass, chords) on one exact grid. Each land has its own character as well as its own instruments (MJ, 23 Dec 2026): rhythm, accompaniment, harmony colour and ornaments change, while the notes, 16 bars and 84 bpm stay, so every version lines up for crossfades. `sheet/arrange_lands.py` writes one MIDI arrangement per land into `sheet/lands/` and `render_samples.py` plays them. Re-voicing the sketch with ACE-Step (audio-to-audio, then cover mode from its melody codes) was tried first on 23 Dec 2026: the first kept the sketch's sound in every land, the second loosened the tune (`art/audio/main-theme/make_land_version.py`).
+
+**What plays where.**
+
+- Over one land: that land's version.
+- Across a border: the two versions crossfade, weighted by where the camera is, like the ambience.
+- The whole world in view: the music box version of the main theme, written from the same sheet so it crossfades bar for bar, with each land's ambience low under it. Nine versions at once would be mud.
+
 ## Shared sounds
 
 - **Mirrow:** a small rolling storm, distant thunder that grows a little each game it learns.
