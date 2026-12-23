@@ -3,9 +3,9 @@ extends Control
 ## Finds out what slows this device down (issue #71). It takes one part of the
 ## picture away at a time (the shadows, the plants, the villagers and so on),
 ## times the frames with and without it, and shows what each part costs, all
-## on one panel that fits in one screenshot. It does so in two views: the
-## heaviest land and the whole board. Then it times every land as it is, to
-## find the slowest. A little over a minute in all.
+## on one panel that fits in one screenshot. It times every land first, then
+## does this in two views: the land that came out slowest on this device, and
+## the whole board. A little over a minute in all.
 ##
 ## It is for measuring, not for players: its button only shows beside the
 ## frame meter, in a game on this device. The game waits underneath, and
@@ -19,9 +19,10 @@ extends Control
 ## Done, or stopped early: the results are put away.
 signal closed
 
-## The land with the most to draw (jungle falls), and the whole board (-1).
-const VIEWS: Array[int] = [7, -1]
-const VIEW_NAMES: Array[String] = ["Jungle falls", "Whole board"]
+## Stands for the whole board where a land's number goes.
+const BOARD := -1
+## How many views are taken apart: the slowest land and the whole board.
+const VIEWS := 2
 ## A frame should take this long, in milliseconds, for a saving to show.
 const TARGET_MS := 28.0
 ## How much larger the picture may be drawn, along each side.
@@ -38,7 +39,7 @@ var running := false
 ## One entry per view: { name, plain_ms, load, base_ms, gpu_ms, script_ms,
 ## draws, triangles, costs: { part: { ms, capped } } }.
 var results: Array[Dictionary] = []
-## One entry per land, the slowest first: { name, plain_ms, load, base_ms,
+## One entry per land, the slowest first: { land, name, plain_ms, load, base_ms,
 ## draws, triangles }.
 var land_results: Array[Dictionary] = []
 
@@ -120,12 +121,11 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, villagers: Node3D) -> void:
 	RenderingServer.frame_pre_draw.connect(_code_ends)
 	vp.size_changed.connect(stop)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
-	for i in VIEWS.size():
-		if _cancelled:
-			break
-		await _measure_view(i, vp)
+	await _measure_lands(vp)
 	if not _cancelled:
-		await _measure_lands(vp, results[0].load)
+		await _measure_view(land_results[0].land, vp)
+	if not _cancelled:
+		await _measure_view(BOARD, vp)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), false)
 	vp.size_changed.disconnect(stop)
 	RenderingServer.frame_pre_draw.disconnect(_code_ends)
@@ -164,29 +164,21 @@ func _code_ends() -> void:
 	_code_usec += Time.get_ticks_usec() - _code_from
 
 
-func _measure_view(i: int, vp: Viewport) -> void:
-	if VIEWS[i] < 0:
+## Takes the parts away one at a time over a land, or over the whole board.
+func _measure_view(land: int, vp: Viewport) -> void:
+	if land == BOARD:
 		_rig.view_world(true)
 	else:
-		_rig.view_land(VIEWS[i], true)
+		_rig.view_land(land, true)
 	var scale := vp.scaling_3d_scale
 	var mode := vp.scaling_3d_mode
 	var cap := _shortest_frame()
 	_say("Getting ready")
 	var plain := await _time(vp)
-	# Draw more pixels until a frame takes long enough for a saving to show.
-	var load := 1.0
-	var base := plain
-	while base.ms < TARGET_MS and load < MAX_LOAD and not _cancelled:
-		load = minf(load * next_load(base.ms), MAX_LOAD)
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		vp.scaling_3d_scale = minf(scale * load, 2.0)
-		load = vp.scaling_3d_scale / scale
-		base = await _time(vp)
-		if vp.scaling_3d_scale >= 2.0:
-			break
+	var base := await _load_up(vp, plain)
+	var load := vp.scaling_3d_scale / scale
 	var view := {
-		"name": VIEW_NAMES[i], "plain_ms": plain.ms, "load": load, "base_ms": base.ms,
+		"name": "Whole board" if land == BOARD else land_name(land), "plain_ms": plain.ms, "load": load, "base_ms": base.ms,
 		"gpu_ms": plain.gpu, "script_ms": plain.script, "draws": plain.draws,
 		"triangles": plain.triangles, "costs": {},
 	}
@@ -211,11 +203,31 @@ func _measure_view(i: int, vp: Viewport) -> void:
 		results.append(view)
 
 
-## Times every land as played, and drawn as large as the heaviest view was,
-## the same for all so that they compare.
-func _measure_lands(vp: Viewport, load: float) -> void:
+## Draws more pixels until a frame takes long enough for a saving to show,
+## and leaves the picture that large. Returns the last timing.
+func _load_up(vp: Viewport, plain: Dictionary) -> Dictionary:
+	var scale := vp.scaling_3d_scale
+	var load := 1.0
+	var timed := plain
+	while timed.ms < TARGET_MS and load < MAX_LOAD and vp.scaling_3d_scale < 2.0 and not _cancelled:
+		load = minf(load * next_load(timed.ms), MAX_LOAD)
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		vp.scaling_3d_scale = minf(scale * load, 2.0)
+		timed = await _time(vp)
+	return timed
+
+
+## Times every land as played, and drawn larger, the same for all so that
+## they compare even where each keeps up with the screen.
+func _measure_lands(vp: Viewport) -> void:
 	var scale := vp.scaling_3d_scale
 	var mode := vp.scaling_3d_mode
+	_rig.view_land(XoriaLandArt.LANDS.keys()[0], true)
+	_say("Getting ready")
+	await _load_up(vp, await _time(vp))
+	var load := vp.scaling_3d_scale / scale
+	vp.scaling_3d_scale = scale
+	vp.scaling_3d_mode = mode
 	for land: int in XoriaLandArt.LANDS:
 		if _cancelled:
 			break
@@ -229,7 +241,7 @@ func _measure_lands(vp: Viewport, load: float) -> void:
 			base = await _time(vp)
 			vp.scaling_3d_scale = scale
 			vp.scaling_3d_mode = mode
-		land_results.append({"name": land_name(land), "plain_ms": plain.ms, "load": load,
+		land_results.append({"land": land, "name": land_name(land), "plain_ms": plain.ms, "load": load,
 			"base_ms": base.ms, "draws": plain.draws, "triangles": plain.triangles})
 	land_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base_ms > b.base_ms)
 
@@ -299,7 +311,7 @@ func _wait(seconds: float) -> void:
 
 func _say(what: String) -> void:
 	_step += 1
-	var steps := VIEWS.size() * (PART_NAMES.size() + 1) + XoriaLandArt.LANDS.size()
+	var steps := VIEWS * (PART_NAMES.size() + 1) + XoriaLandArt.LANDS.size() + 1
 	progress.text = "Test %d of %d: %s" % [_step, steps, what.to_lower()]
 
 

@@ -67,6 +67,10 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	for i in range(1, 9):
 		assert_gte(test.land_results[i - 1].base_ms, test.land_results[i].base_ms, "the slowest first")
 	assert_eq(T.land_rows(test.land_results).size(), 10)
+	assert_eq(test.results[0].name, test.land_results[0].name, "the slowest land is taken apart")
+	assert_eq(test.results[1].name, "Whole board")
+	assert_eq(test._step, 9 + 1 + 2 * (T.PART_NAMES.size() + 1), "every step counted")
+	assert_string_contains(test.progress.text, "Test %d of %d" % [test._step, test._step])
 	assert_not_null(test.done_button)
 	for tall: bool in [true, false]:  # one screenshot has to hold it all
 		test.set_portrait(tall)

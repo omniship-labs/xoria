@@ -110,7 +110,7 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 ## Finding what slows a phone down
 
 1. Start a game on this device and tap the screen with three fingers. The frame meter shows at the top left, with a **Speed test** button under it (F3 on a keyboard).
-2. Press **Speed test** and leave the phone alone for a little over a minute. It takes one part of the picture away at a time (shadows, plants, villagers, mist and so on), in jungle falls and in the whole-board view, and times the frames with and without it. Then it times each of the nine lands and lists them, the slowest first.
+2. Press **Speed test** and leave the phone alone for about a minute and a half. It times each of the nine lands first. Then, over the land that came out slowest and over the whole board, it takes one part of the picture away at a time (shadows, plants, villagers, mist and so on) and times the frames with and without it.
 3. Take a screenshot of the results. Each part's cost is in milliseconds a frame; a phone has 33 for 30 frames a second. A cost with a + is at least that much: without the part, the frames ran into the screen's own limit. **Tested at ×1.5** means the picture was drawn 1.5 times larger each way so the costs would show, so compare the parts with each other, not with **Frame as played**.
 
 The test can't run in a game with a friend on another device. The code is in `game/ui/speed_test.gd`.
