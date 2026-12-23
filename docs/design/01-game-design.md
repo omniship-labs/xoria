@@ -111,7 +111,7 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 
 ## 5. Villagers
 
-**Today** simple stand-in figures walk the lands, step off a field that is about to be played and gather round new marks. The rest of this section is the plan for the real villagers.
+**Today** every land's own people walk it, step off a field that is about to be played and gather round new marks. The rest of this section is the plan for the real villagers.
 
 Every land has its own people (the Story bible says who), and every villager is a person, not part of a crowd. Each has a look, a home land, a job, a favourite spot and a day: work in the morning, a meal at noon, gathering by the lamps at dusk. Nothing on screen names them or puts words in their mouths, so you learn who they are by watching. A saved game keeps the same villagers.
 

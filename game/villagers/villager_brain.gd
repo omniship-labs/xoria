@@ -2,7 +2,7 @@ class_name XoriaVillagerBrain
 extends RefCounted
 ## One villager's simple behaviour rules (Game design, Villagers; Technical
 ## design: simple rules, not an AI model). Plain maths in board space (x, z on
-## the ground), tested headless; XoriaVillagers draws the stand-in figures.
+## the ground), tested headless; XoriaVillagers draws them.
 ##
 ## A villager wanders its own land from spot to spot, pausing a little at each.
 ## When a mark lands in its land it walks to a spot round that field and
@@ -28,6 +28,8 @@ var state := State.PAUSE
 var timer := 0.0
 ## Which way it faces, radians about up (0 faces north, -z).
 var heading := 0.0
+## How far it has walked in all, in metres: its steps follow this.
+var walked := 0.0
 var rng := RandomNumberGenerator.new()
 ## Calmer with reduced motion: slower, and no hopping.
 var calm := false
@@ -48,6 +50,16 @@ func hop() -> float:
 	if state != State.CHEER or calm:
 		return 0.0
 	return absf(sin(timer * 9.0)) * 0.25
+
+
+## What it is seen doing.
+func act() -> XoriaVillagerFigure.Act:
+	match state:
+		State.WANDER, State.GATHER:
+			return XoriaVillagerFigure.Act.WALK
+		State.CHEER:
+			return XoriaVillagerFigure.Act.CHEER
+	return XoriaVillagerFigure.Act.STAND
 
 
 ## Moves on by delta seconds. free(p) says whether a ground point may be
@@ -85,6 +97,7 @@ func step(delta: float, free: Callable, pick_spot: Callable) -> void:
 					_wander_to(pick_spot.call())
 					return
 			heading = atan2(-(next - position).x, -(next - position).y)
+			walked += position.distance_to(next)
 			position = next
 
 

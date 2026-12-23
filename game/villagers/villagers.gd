@@ -1,8 +1,9 @@
 class_name XoriaVillagers
 extends Node3D
-## The villagers of all nine lands (issue #50, feature 14), on grey stand-in
-## figures until the villager models and rig exist (issue #54). Lives under
-## the world's board, so everything is in board space.
+## The villagers of all nine lands (issues #50 and #54, feature 14): where they
+## are, and what the game's events mean to them. Each is one of their land's own
+## people (XoriaVillagerFigure). Lives under the world's board, so everything is
+## in board space.
 ##
 ## Rules, checked every frame:
 ## - Each land has its own villagers, who stay in it.
@@ -27,12 +28,11 @@ const PER_LAND_PHONE := 4
 const PER_LAND := 6
 ## How many go to a new mark.
 const GATHERERS := 3
-## The stand-in figure's height, in metres: villagers are the world's 1 m
-## scale (issue #202).
-const HEIGHT := 1.0
 ## How far north of a villager it can hide a mark in the play view: about its
 ## height over the tangent of the view's 30 degree drop, plus a little.
 const SHADOW := 2.0
+## Villagers keep this far apart when they pick a spot (metres, squared).
+const ELBOW_ROOM := 0.8 * 0.8
 ## Room kept from a field's edge and from the land's edge, in metres.
 const MARGIN := 0.35
 ## Things standing taller than this (metres) on the height map are in the way
@@ -46,7 +46,7 @@ const LEAP_HEIGHT := 0.35
 
 var world: XoriaWorld
 var brains: Array = []
-var figures: Array[Node3D] = []
+var figures: Array[XoriaVillagerFigure] = []
 ## Fields with a mark on them, and the one being chosen (-1 for none).
 var _marked := PackedByteArray()
 var chosen := -1
@@ -63,9 +63,8 @@ var walk: XoriaWalkMap
 var _shown := PackedVector3Array()
 var _leap_from := PackedVector3Array()
 var _leap := PackedFloat32Array()
-var _body_mesh: Mesh
-var _head_mesh: Mesh
-var _material: StandardMaterial3D
+## The villagers' own clock, in seconds, so photo mode's pause stops them.
+var _clock := 0.0
 
 
 func _init() -> void:
@@ -83,18 +82,22 @@ func populate(per_land: int = -1) -> void:
 	brains.clear()
 	if per_land < 0:
 		per_land = PER_LAND_PHONE if OS.has_feature("mobile") else PER_LAND
-	_make_meshes()
 	if world and world.walkable() and walk == null:
 		var baked := XoriaWalkMap.new()
 		walk = baked if baked.load_baked() else null
 	for l in 9:
+		var cast := XoriaVillagerFigure.people(XoriaLandArt.LANDS[l])
 		for i in per_land:
 			var b = BRAIN.new(l, 7919 * (l + 1) + 104729 * i)
 			b.calm = reduced_motion
-			b.position = random_spot(l, b.rng)
+			for k in 12:
+				b.position = random_spot(l, b.rng)
+				if not _crowded(b, b.position):
+					break
 			b.timer = b.rng.randf_range(0.0, 3.0)
 			brains.append(b)
-			var fig := _figure()
+			var fig := XoriaVillagerFigure.new()
+			fig.become(cast[i % cast.size()])
 			add_child(fig)
 			figures.append(fig)
 	_shown.resize(figures.size())
@@ -104,41 +107,6 @@ func populate(per_land: int = -1) -> void:
 	for i in figures.size():
 		_shown[i] = _standing(brains[i])
 	_place_figures(0.0)
-
-
-func _make_meshes() -> void:
-	if _material:
-		return
-	_material = StandardMaterial3D.new()
-	_material.albedo_color = Color(0.62, 0.62, 0.6)
-	_material.roughness = 0.9
-	var body := CapsuleMesh.new()
-	body.radius = HEIGHT * 0.15
-	body.height = HEIGHT * 0.72
-	body.radial_segments = 10
-	body.rings = 3
-	_body_mesh = body
-	var head := SphereMesh.new()
-	head.radius = HEIGHT * 0.12
-	head.height = HEIGHT * 0.24
-	head.radial_segments = 10
-	head.rings = 5
-	_head_mesh = head
-
-
-func _figure() -> Node3D:
-	var fig := Node3D.new()
-	var body := MeshInstance3D.new()
-	body.mesh = _body_mesh
-	body.material_override = _material
-	body.position.y = HEIGHT * 0.36
-	fig.add_child(body)
-	var head := MeshInstance3D.new()
-	head.mesh = _head_mesh
-	head.material_override = _material
-	head.position.y = HEIGHT - HEIGHT * 0.12
-	fig.add_child(head)
-	return fig
 
 
 # --- Where villagers may stand ------------------------------------------------
@@ -220,6 +188,25 @@ func random_spot(l: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vec
 	return _nearest_free(l, Vector2(c.x, c.z))
 
 
+## True when someone else stands at a spot or is on the way there.
+func _crowded(who: XoriaVillagerBrain, p: Vector2) -> bool:
+	for b: XoriaVillagerBrain in brains:
+		if b != who and b.land == who.land and (b.position.distance_squared_to(p) < ELBOW_ROOM
+				or b.target.distance_squared_to(p) < ELBOW_ROOM):
+			return true
+	return false
+
+
+## A free spot a villager can walk to with nobody else at it.
+func _roomy_spot(b: XoriaVillagerBrain) -> Vector2:
+	var p := b.position
+	for k in 6:
+		p = random_spot(b.land, b.rng, b.position)
+		if not _crowded(b, p):
+			break
+	return p
+
+
 ## A free spot round a field, never south of it (in front of it on screen).
 ## Given where a villager stands, one they can walk to: if the field is out of
 ## reach (across a chasm or water), the spot on their own ground nearest to it.
@@ -298,10 +285,11 @@ func _process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
+	_clock += delta
 	for b in brains:
 		var l: int = b.land
 		b.step(delta, func(p: Vector2) -> bool: return can_step(l, b.position, p),
-			func() -> Vector2: return random_spot(l, b.rng, b.position))
+			func() -> Vector2: return _roomy_spot(b))
 	_place_figures(delta)
 
 
@@ -326,4 +314,10 @@ func _place_figures(delta: float) -> void:
 		_shown[i] = at
 		# Nowhere left to stand in a full land: they step out of the picture.
 		figures[i].visible = walk == null or walk.stretch_at(b.position) != 0
-		figures[i].transform = Transform3D(Basis(Vector3.UP, b.heading), at + Vector3.UP * b.hop())
+		if not figures[i].visible:
+			continue
+		var fig := figures[i]
+		fig.walked = b.walked
+		fig.pose(b.act() if _leap[i] >= 1.0 else XoriaVillagerFigure.Act.CHEER,
+			_clock + i * 1.7, delta, reduced_motion)
+		fig.stand(at + Vector3.UP * b.hop(), b.heading)
