@@ -108,72 +108,164 @@ func test_arrow_keys_fly_too() -> void:
 	assert_eq(c.move_vector(), Vector3(-1, 0, 1))
 
 
-func test_dragging_the_mouse_looks_and_scroll_changes_speed() -> void:
+## Explore with the drone already flying, for the gesture tests.
+func _exploring() -> Node:
 	var main := _main()
 	await wait_frames(2)
+	main.finish_opening()
+	main.rig.flights_enabled = false
+	main.screens.title.explore_pressed.emit()
+	return main
+
+
+static func touch(i: int, at: Vector2, down: bool = true) -> InputEventScreenTouch:
+	var t := InputEventScreenTouch.new()
+	t.index = i
+	t.position = at
+	t.pressed = down
+	return t
+
+
+static func drag(i: int, at: Vector2, by: Vector2) -> InputEventScreenDrag:
+	var d := InputEventScreenDrag.new()
+	d.index = i
+	d.position = at + by
+	d.relative = by
+	return d
+
+
+## Decision (23 Dec): Explore moves like a maps app. One finger drags the
+## ground with it: dragging down brings the land ahead closer, dragging right
+## moves the view left, at the same height.
+func test_a_drag_slides_the_ground() -> void:
+	var main: Node = await _exploring()
 	var c: XoriaExploreControls = main.explore_controls
+	var free: XoriaFreeFlight = main.rig.free
+	var start := free.position
+	c.handle(touch(0, Vector2(300, 300)))
+	c.handle(drag(0, Vector2(300, 300), Vector2(0, 120)))
+	assert_gt((free.position - start).dot(free.forward()), 0.5, "drag down: forward")
+	assert_almost_eq(free.position.y, start.y, 0.6, "about the same height")
+	var mid := free.position
+	c.handle(drag(0, Vector2(300, 420), Vector2(120, 0)))
+	assert_lt((free.position - mid).dot(free.right()), -0.5, "drag right: the view goes left")
+
+
+func test_a_pinch_goes_closer_and_further() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var free: XoriaFreeFlight = main.rig.free
+	var start := free.position
+	var look := -free.basis().z
+	c.handle(touch(0, Vector2(200, 400)))
+	c.handle(touch(1, Vector2(400, 400)))
+	c.handle(drag(1, Vector2(400, 400), Vector2(100, 0)))
+	assert_gt((free.position - start).dot(look), 0.5, "spreading goes closer")
+	var near := free.position
+	c.handle(drag(1, Vector2(500, 400), Vector2(-180, 0)))
+	assert_lt((free.position - near).dot(look), -0.5, "pinching goes further")
+
+
+func test_a_twist_turns_and_two_fingers_up_tilt() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var free: XoriaFreeFlight = main.rig.free
+	var yaw := free.yaw
+	c.handle(touch(0, Vector2(300, 400)))
+	c.handle(touch(1, Vector2(500, 400)))
+	# The right finger circles clockwise round the left one.
+	c.handle(drag(1, Vector2(500, 400), Vector2(0, 60)))
+	assert_gt(free.yaw, yaw, "a clockwise twist turns the view left, the land right")
+	var pitch := free.pitch
+	c.handle(drag(0, Vector2(300, 400), Vector2(0, -40)))
+	c.handle(drag(1, Vector2(500, 460), Vector2(0, -40)))
+	assert_gt(free.pitch, pitch, "both fingers up: toward the horizon")
+
+
+func test_mouse_drags_scrolls_and_right_drags() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var free: XoriaFreeFlight = main.rig.free
+	var start := free.position
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.pressed = true
 	c.handle(press)
 	var move := InputEventMouseMotion.new()
-	move.relative = Vector2(100, -50)
+	move.relative = Vector2(0, 100)
 	c.handle(move)
-	var look := c.take_look(0.0)
-	assert_gt(look.x, 0.0, "drag right turns right")
-	assert_gt(look.y, 0.0, "drag up looks up")
-	var before: float = main.rig.free.speed()
+	assert_gt((free.position - start).dot(free.forward()), 0.5, "drag slides the ground")
+	press.pressed = false
+	c.handle(press)
+	var at := free.position
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
+	wheel.position = Vector2(640, 360)
 	c.handle(wheel)
-	assert_gt(main.rig.free.speed(), before)
+	assert_lt(free.position.y, at.y, "scroll goes closer")
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	c.handle(right)
+	var turn := InputEventMouseMotion.new()
+	turn.relative = Vector2(100, -50)
+	c.handle(turn)
+	var look := c.take_look(0.0)
+	assert_gt(look.x, 0.0, "right-drag right turns right")
+	assert_gt(look.y, 0.0, "right-drag up looks up")
 
 
-func test_thumbs_fly_and_look() -> void:
-	var c := XoriaExploreControls.new()
-	add_child_autofree(c)
-	var w := c.get_viewport().get_visible_rect().size.x
-	# Left thumb pushes up: fly forward.
-	var t := InputEventScreenTouch.new()
-	t.index = 0
-	t.position = Vector2(w * 0.2, 500)
-	t.pressed = true
+func test_a_double_tap_glides_toward_the_spot() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var rig: XoriaCameraRig = main.rig
+	var start := rig.free.position
+	var t := touch(0, Vector2(640, 360))
+	t.double_tap = true
 	c.handle(t)
-	var d := InputEventScreenDrag.new()
-	d.index = 0
-	d.position = Vector2(w * 0.2, 500 - c.stick_px)
-	d.relative = Vector2(0, -c.stick_px)
-	c.handle(d)
-	assert_almost_eq(c.move_vector().z, 1.0, 0.01)
-	# Right thumb drags: look.
-	var t2 := InputEventScreenTouch.new()
-	t2.index = 1
-	t2.position = Vector2(w * 0.8, 400)
-	t2.pressed = true
-	c.handle(t2)
-	var d2 := InputEventScreenDrag.new()
-	d2.index = 1
-	d2.position = Vector2(w * 0.8 + 50, 400)
-	d2.relative = Vector2(50, 0)
-	c.handle(d2)
-	assert_gt(c.take_look(0.0).x, 0.0)
+	assert_true(rig.is_gliding())
+	for i in 60:
+		rig.advance_free(1.0 / 60.0)
+	assert_false(rig.is_gliding(), "there in under a second")
+	assert_lt(rig.free.position.y, start.y - 1.0, "closer to the ground")
+	c.handle(touch(0, Vector2(640, 360), false))
+	var again := touch(0, Vector2(640, 360))
+	again.double_tap = true
+	c.handle(again)
+	c.handle(touch(1, Vector2(800, 360)))
+	assert_false(rig.is_gliding(), "a second finger stops the glide")
 
 
-func test_a_pinch_rises() -> void:
-	var c := XoriaExploreControls.new()
-	add_child_autofree(c)
-	var w := c.get_viewport().get_visible_rect().size.x
-	for i in 2:
-		var t := InputEventScreenTouch.new()
-		t.index = i
-		t.position = Vector2(w * 0.7 + i * 40, 400)
-		t.pressed = true
-		c.handle(t)
-	var d := InputEventScreenDrag.new()
-	d.index = 1
-	d.position = Vector2(w * 0.7 + 120, 400)
-	d.relative = Vector2(80, 0)
-	c.handle(d)
-	assert_gt(c.move_vector().y, 0.0, "spreading rises")
-	assert_eq(c.take_look(0.0), Vector2.ZERO, "a pinch does not turn")
+## Decision (23 Dec): phones get a fly pad. A finger that starts on it flies
+## the way it points (forward at the top), the pill beside it rises and sinks,
+## and it never slides the ground like a drag.
+func test_the_fly_pad_flies_and_rises() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var pad: XoriaDPad = main.screens.explore.dpad
+	main.screens.explore.set_touch(true)
+	await wait_frames(2)
+	assert_true(pad.is_visible_in_tree())
+	var r := pad.get_global_rect()
+	var top := r.position + Vector2(XoriaDPad.PAD * 0.5, 8.0)
+	var start: Vector3 = main.rig.free.position
+	c.handle(touch(0, top))
+	assert_gt(c.move_vector().z, 0.9, "the top of the pad flies forward")
+	c.handle(drag(0, top, Vector2(0, XoriaDPad.PAD - 16.0)))
+	assert_lt(c.move_vector().z, -0.9, "slid to the bottom: back")
+	assert_eq(main.rig.free.position, start, "no ground slide from the pad")
+	c.handle(touch(0, top + Vector2(0, XoriaDPad.PAD - 16.0), false))
+	assert_eq(c.move_vector(), Vector3.ZERO, "letting go stops")
+	var lift := r.position + Vector2(XoriaDPad.PAD + XoriaDPad.GAP + 20.0, 20.0)
+	c.handle(touch(1, lift))
+	assert_eq(c.move_vector().y, 1.0, "the top of the pill rises")
+
+
+func test_no_fly_pad_on_a_computer() -> void:
+	var s := XoriaExploreScreen.new()
+	add_child_autofree(s)
+	s.set_touch(false)
+	assert_false(s.dpad.visible)
+	s.set_touch(true)
+	assert_true(s.dpad.visible)
