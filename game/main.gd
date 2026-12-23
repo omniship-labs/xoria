@@ -59,8 +59,10 @@ var game_center: XoriaGameCenter
 var game_center_reports: XoriaGameCenterReports
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
-## The villagers of every land (issue #50), on stand-in figures for now.
+## The villagers of every land (issues #50 and #54).
 var villagers := XoriaVillagers.new()
+## Where the villagers' memories are kept (tests point it elsewhere before _ready).
+var villagers_path := XoriaVillagers.DEFAULT_MEMORY
 ## Stands in for the world behind a menu on a phone.
 var still_world := XoriaStillWorld.new()
 ## Explore's drone controls (play mode 3).
@@ -640,12 +642,15 @@ func take_photo() -> void:
 func _setup_villagers() -> void:
 	villagers.world = world
 	world.board.add_child(villagers)
+	villagers.memory_path = villagers_path
 	villagers.populate()
 	world.mark_landed.connect(func(land: int, field: int, _mark: Node3D) -> void:
-		villagers.on_mark(R.move_of(land, field)))
+		villagers.on_mark(R.move_of(land, field), session.board().field_owner(land, field)))
 	session.land_closed.connect(func(land: int, owner: int, _line: int, _b: XoriaBoard) -> void:
 		if owner == R.CROSS or owner == R.RING:
-			villagers.on_land_won(land))
+			villagers.on_land_won(land, owner))
+	session.game_ended.connect(func(_w: int, _n: int, b: XoriaBoard) -> void:
+		villagers.on_game_over(b))
 	for sig in ["started", "undone"]:
 		session.connect(sig, func(a = null, b = null) -> void:
 			villagers.sync(b if b is XoriaBoard else a))
