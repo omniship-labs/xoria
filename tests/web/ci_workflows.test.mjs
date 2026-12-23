@@ -1,6 +1,7 @@
-// Guards for the CI pipeline: nightly and stable builds test the way pull
-// requests do (sharded GUT, alongside the exports) and never publish before
-// every test passed; the visual tests run one job per route.
+// Guards for the CI pipeline: stable builds test the way pull requests do
+// (sharded GUT, alongside the exports) and never publish before every test
+// passed; nightly leaves the tests to build.yml, which runs them on main; the
+// visual tests run one job per route.
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +29,7 @@ test('the reusable build shards the GUT suite like the pull request checks', () 
     assert.ok(gut.includes(shardList));
   }
   const gut = job(reusable, 'gut');
-  assert.ok(!gut.includes('XORIA_SKIP_LADDER'), 'nightly and stable always run the AI ladder');
+  assert.ok(!gut.includes('XORIA_SKIP_LADDER'), 'stable always runs the AI ladder');
   assert.ok(!reusable.includes('-gconfig=res://.gutconfig.json'), 'no unsharded full-suite run');
 });
 
@@ -58,14 +59,17 @@ test('exports run alongside the tests, and tested reports the result', () => {
 });
 
 for (const caller of ['nightly.yml', 'release.yml']) {
-  test(`${caller} publishes only after every test passed`, () => {
+  const tests = caller === 'release.yml';
+  test(`${caller} publishes only after ${tests ? 'every test passed' : 'the files are built, and runs no tests'}`, () => {
     const text = read(caller);
     // testflight.yml compiles the Xcode project, so no second macOS job.
     assert.ok(job(text, 'build').includes('ios-check: false'));
+    assert.equal(job(text, 'build').includes('run-tests: false'), !tests);
     for (const name of ['publish', 'testflight']) {
       const body = job(text, name);
       assert.ok(body.includes("needs.build.outputs.uploaded == 'true'"), `${name} waits for the files`);
-      assert.ok(body.includes("needs.build.outputs.tested == 'true'"), `${name} waits for the tests`);
+      // `tested` stays empty without tests, so waiting for it would stop the nightly.
+      assert.equal(body.includes("needs.build.outputs.tested == 'true'"), tests, `${name} and the tests`);
     }
   });
 }
