@@ -83,10 +83,10 @@ func test_flight_dips_down_and_flies_level_at_eye_height() -> void:
 	assert_lt(mid.y, start.y, "below the play height")
 	assert_true(mid.x > -12 and mid.x < 12, "and between the lands")
 	assert_lt(forward.y, 0.0, "looking down at the lands")
-	# Decision (17 Dec): a steady gaze, leaning toward the next land.
+	# Decision (23 Dec): like a bird, facing the way it flies.
 	var level := Vector3(forward.x, 0.0, forward.z).normalized()
-	assert_lt(level.z, -0.8, "still facing the way the play views face")
-	assert_gt(level.x, 0.2, "leaning toward the next land")
+	assert_gt(level.x, 0.5, "facing the next land")
+	assert_gt(level.z, 0.0, "which lies to the south")
 
 
 func test_level_flight_never_below_the_floor_looking_up_or_rolling() -> void:
@@ -179,21 +179,25 @@ func test_arrival_glides_into_the_play_view() -> void:
 		assert_lt(last_turn, 0.005, "no turn snap on arrival %s" % str(pair))
 
 
-## Decision (17 Dec): a steady gaze. On every flight between lands the view
-## keeps facing about the way the play views face, leaning at most
-## YAW_LIMIT toward the way ahead, so it never swings round on arrival.
-func test_the_view_only_leans_toward_the_way_ahead() -> void:
-	var limit := deg_to_rad(XoriaFlightPath.YAW_LIMIT) + 0.01
+## Decision (23 Dec): like a bird, the drone faces the way it flies. Once under
+## way the view looks along the ground track on every flight, never gliding
+## sideways or backwards, and it ends facing north again.
+func test_the_view_faces_the_way_it_flies() -> void:
 	for a in 9:
 		for b in 9:
 			if a == b:
 				continue
 			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
-			for i in 41:
-				var xf := path.frame(i / 40.0)
-				var ahead := -xf.basis.z
-				var heading := atan2(-ahead.x, -ahead.z)
-				assert_lt(absf(heading), limit, "%d to %d at %d/40" % [a, b, i])
+			for i in range(40, 61):
+				var xf := path.frame(i / 100.0)
+				var moved := path.frame(i / 100.0 + 0.005).origin - path.frame(i / 100.0 - 0.005).origin
+				var way := Vector2(moved.x, moved.z).normalized()
+				var ahead := Vector2(-xf.basis.z.x, -xf.basis.z.z).normalized()
+				assert_lt(rad_to_deg(absf(way.angle_to(ahead))), 30.0,
+					"facing forward, %d to %d at %d/100" % [a, b, i])
+			for t: float in [0.0, 1.0]:
+				assert_almost_eq(path.frame(t).basis.x, Vector3.RIGHT, Vector3.ONE * 0.001,
+					"north up at the play views, %d to %d" % [a, b])
 
 
 ## Decision (23 Dec): the glide feels like a bird's. On the low part it flies
@@ -201,15 +205,8 @@ func test_the_view_only_leans_toward_the_way_ahead() -> void:
 func check_looks_ahead(pair: Array) -> void:
 	var path := rig.flight_path(rig.land_pose(pair[0]), rig.land_pose(pair[1]))
 	var down := rad_to_deg(asin(path.frame(0.5).basis.z.y))
-	assert_between(down, 0.0, 12.0, "looking nearly level, %s" % str(pair))
-	var low := INF
-	var high := -INF
-	for i in range(45, 56):
-		var y := path.frame(i / 100.0).origin.y
-		low = minf(low, y)
-		high = maxf(high, y)
-	assert_lt(high, 8.5, "low over the lands, %s" % str(pair))
-	assert_lt(high - low, 1.5, "level with the ground, %s" % str(pair))
+	assert_between(down, 0.0, 16.0, "looking nearly level, %s" % str(pair))
+	assert_lt(path.frame(0.5).origin.y, 8.5, "low over the lands, %s" % str(pair))
 
 
 func test_the_view_looks_ahead_on_the_way() -> void:
@@ -232,8 +229,10 @@ func test_the_gaze_lifts_only_as_the_drone_sinks() -> void:
 				var down := rad_to_deg(asin(path.frame(t).basis.z.y))
 				var view := lerpf(-rig.land_pose(a)["pitch"], -rig.land_pose(b)["pitch"],
 					XoriaFlightPath._smoother(t))
-				var expected := lerpf(view, -rig.flight_look, XoriaFlightPath.dip_at(t))
-				assert_almost_eq(down, expected, 0.05, "%d to %d at %d/40" % [a, b, i])
+				var dip := XoriaFlightPath.dip_at(t)
+				var least := lerpf(view, -rig.flight_look, dip)
+				assert_between(down, least - 0.05,
+					least + XoriaFlightPath.LOOK_SOUTH * dip + 0.05, "%d to %d at %d/40" % [a, b, i])
 
 
 ## On a phone held upright the play views stand far higher. The glide still
@@ -274,12 +273,35 @@ func test_lands_at_very_different_heights_still_glide() -> void:
 	assert_gt(rig._flight_len, rig.flight_seconds * 0.95, "as long as any other")
 
 
-## The lean can be set on the rig in the Inspector.
-func test_the_lean_is_an_inspector_setting() -> void:
-	rig.flight_lean = 0.0
+## The low part follows the land: just over a hill, and back down after it.
+func test_the_glide_follows_the_land() -> void:
+	var t := XoriaTerrainHeights.new()
+	var hill := BoxMesh.new()
+	hill.size = Vector3(3.0, 3.0, 60.0)
+	t.add_faces(hill.get_faces(), Transform3D(Basis(), Vector3(0.0, 1.5, 0.0)))
+	var path := XoriaFlightPath.build(rig.land_pose(3), rig.land_pose(5), PackedVector3Array(), t,
+		rig.eye_height, rig.terrain_clearance, rig.terrain_radius, rig.terrain_climb, 5.0)
+	var over := path.frame(0.5).origin
+	assert_almost_eq(over.x, 0.0, 1.5, "over the hill half way")
+	assert_between(over.y, 3.0 + rig.terrain_clearance - 0.01, 3.0 + rig.eye_height + 0.5, "just over it")
+	var before := INF
+	var after := INF
+	for i in 101:
+		var p := path.frame(i / 100.0).origin
+		if p.x < -3.0:
+			before = minf(before, p.y)
+		elif p.x > 3.0:
+			after = minf(after, p.y)
+	assert_lt(before, over.y - 0.8, "lower before it")
+	assert_lt(after, over.y - 0.8, "and lower again after it")
+
+
+## How far it turns can be set on the rig in the Inspector.
+func test_the_turn_is_an_inspector_setting() -> void:
+	rig.flight_turn = 0.0
 	var path := rig.flight_path(rig.land_pose(3), rig.land_pose(5))
 	var ahead := -path.frame(0.5).basis.z
-	assert_almost_eq(ahead.x, 0.0, 0.001, "no lean: facing straight up the board")
+	assert_almost_eq(ahead.x, 0.0, 0.001, "no turn: facing straight up the board")
 
 
 func test_the_level_route_is_one_interface() -> void:
@@ -298,9 +320,13 @@ func test_the_level_route_is_one_interface() -> void:
 func test_corner_to_corner_takes_longer_than_neighbours() -> void:
 	var near := rig.flight_length(rig.land_pose(3), rig.land_pose(4))
 	var far := rig.flight_length(rig.land_pose(0), rig.land_pose(8))
-	assert_almost_eq(near, rig.flight_seconds, 0.05)
-	assert_gt(far, near * 1.25)
+	# Turning a quarter to face the way and back takes about a second more, turning
+	# round to fly south two.
+	assert_almost_eq(near, rig.flight_seconds + 1.1, 0.1)
+	assert_gt(far, near * 1.2)
 	assert_lt(far, near * 1.5)
+	var north := rig.flight_length(rig.land_pose(4), rig.land_pose(1))
+	assert_almost_eq(north, rig.flight_seconds, 0.1, "no turn to make")
 
 
 func test_play_anywhere_rises_straight_up() -> void:

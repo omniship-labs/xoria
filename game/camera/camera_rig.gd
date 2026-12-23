@@ -66,10 +66,10 @@ var fold_bottom_px := 0.0
 @export var terrain_radius := 1.0
 ## How fast the drone climbs to get over them, in metres a second, so it
 ## starts rising well before it gets there and comes back down after.
-@export var terrain_climb := 4.0
-## How far the view leans toward the next land on the way, in degrees (0
-## keeps it facing straight up the board).
-@export_range(0.0, 60.0, 1.0) var flight_lean := XoriaFlightPath.YAW_LIMIT
+@export var terrain_climb := 5.0
+## The furthest the view turns from north to face the way it flies, in degrees
+## (180 always faces forward, 0 keeps facing straight up the board).
+@export_range(0.0, 180.0, 5.0) var flight_turn := XoriaFlightPath.TURN_LIMIT
 ## Where the view looks on the level part of a flight, in degrees (0 is level,
 ## negative is down): the horizon shows near the top of the picture.
 @export_range(-60.0, 0.0, 1.0) var flight_look := XoriaFlightPath.LOOK_PITCH
@@ -554,12 +554,24 @@ func flight_length(from: Dictionary, to: Dictionary) -> float:
 		return 0.0
 	if not _is_level(from, to):
 		return clampf(flight_seconds * 0.45, 0.6, flight_seconds)
-	# A long way down and up again (a phone's high play views) takes a little
-	# longer, so it stays as unhurried as a lower one.
+	# A long way down and up again (a phone's high play views) or a wide turn
+	# takes a little longer, whichever asks for more, so it stays unhurried.
 	var h := minf(_pose_height(from), _pose_height(to))
 	var drop := h * (1.0 - flight_low_share)
 	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45) \
-		+ clampf((drop - LONG_DROP) * LONG_DROP_SECONDS, 0.0, 1.3)
+		+ maxf(clampf((drop - LONG_DROP) * LONG_DROP_SECONDS, 0.0, 1.3), _turn_seconds(from, to))
+
+
+## Turning to face the way and back again takes this much longer for a flight
+## straight back south, less for a smaller turn.
+const TURN_SECONDS := 2.2
+
+
+func _turn_seconds(from: Dictionary, to: Dictionary) -> float:
+	var a := M.pose_position(from["target"], from["distance"], from["pitch"])
+	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
+	var turn := absf(XoriaFlightPath.heading_of(Vector2(b.x - a.x, b.z - a.z)))
+	return TURN_SECONDS * minf(turn, deg_to_rad(flight_turn)) / PI
 
 
 ## Sinking further than this (metres) lengthens a flight, by this many seconds
@@ -856,12 +868,11 @@ func _end_flight_state() -> void:
 
 
 ## The drone's flight between two play views (decision 12 Dec, made calm on
-## 16 Dec, looking ahead since 23 Dec): it sinks from above the land just
-## played, lifting its gaze to the lands, the mountains and the sky ahead,
-## flies low, rises over whatever stands in its way, and climbs into the next
-## play view, north up, at one steady speed over the ground that eases in and
-## out (XoriaFlightPath). To or from the whole world it pulls back or closes in
-## (_pull_frame), easing the same way.
+## 16 Dec, a bird's flight since 23 Dec): it swoops down from above the land
+## just played, faces the way it flies, follows the land closely, and climbs and
+## turns back into the next play view, north up, at one steady speed over the
+## ground that eases in and out (XoriaFlightPath). To or from the whole world it
+## pulls back or closes in (_pull_frame), easing the same way.
 func _apply_flight(t: float) -> void:
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var xf: Transform3D
@@ -905,7 +916,7 @@ static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform
 func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
 		world.terrain if world else null, eye_height, terrain_clearance, terrain_radius,
-		terrain_climb, flight_length(from, to), flight_lean, flight_look, flight_low_share)
+		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share)
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing
