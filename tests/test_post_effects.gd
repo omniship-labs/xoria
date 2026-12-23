@@ -61,7 +61,8 @@ func test_apply_sets_the_environment() -> void:
 	assert_true(env.glow_enabled)
 	assert_eq(env.glow_blend_mode, Environment.GLOW_BLEND_MODE_SCREEN)
 	assert_true(env.adjustment_enabled)
-	assert_lt(env.adjustment_saturation, 1.0, "the palette is muted")
+	assert_eq(env.adjustment_saturation, P.APP_SATURATION)
+	assert_eq(env.glow_bloom, 0.0, "no veil over the whole picture")
 	assert_not_null(env.adjustment_color_correction)
 	# Applying again with battery saver switches the glow back off.
 	P.apply(env, P.settings_for(P.Renderer.FORWARD_PLUS, false, true))
@@ -85,6 +86,9 @@ func test_the_grade_stays_light() -> void:
 	# A stronger grade turned the play view grey: the lands keep their colour.
 	assert_gte(P.SATURATION, 0.9)
 	assert_gte(P.CONTRAST, 0.98)
+	# The apps' sky fill softens colour, so theirs is lifted, but not garish.
+	assert_between(P.APP_SATURATION, 1.0, 1.15)
+	assert_between(P.APP_CONTRAST, 1.0, 1.1)
 	var g := P.grade_ramp().gradient
 	assert_lt(g.sample(0.0).get_luminance(), 0.03, "shadows stay dark")
 	assert_gt(g.sample(1.0).get_luminance(), 0.97, "light stays bright")

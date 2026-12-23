@@ -24,14 +24,24 @@ enum Renderer { FORWARD_PLUS, MOBILE, COMPATIBILITY }
 const GLOW_THRESHOLD := 0.95
 ## The web's glow works on a narrower range of light, so it starts lower.
 const COMPAT_GLOW_THRESHOLD := 0.85
-## A whisper of glow over everything: the soft haze of a painting.
+## A whisper of glow over everything: the soft haze of a painting. The web
+## only: in the apps' renderers it spreads over seven levels of blur and lays a
+## pale veil over the whole picture.
 const BLOOM := 0.06
+const APP_BLOOM := 0.0
+## How strong the glow is: the apps' is wider, so it takes less.
+const GLOW_INTENSITY := 0.5
+const APP_GLOW_INTENSITY := 0.35
 
 ## The grade: a touch less saturation, as in the paintings. Kept light: the
 ## lands' own colours are already on the paintings' palette, and a stronger
 ## grade on top turned the play view grey (tests/test_post_effects.gd).
 const SATURATION := 0.95
 const CONTRAST := 1.0
+## The apps' renderers fill the shadows with light from the sky, which softens
+## the colours; a little more of both brings them back to the web's.
+const APP_SATURATION := 1.08
+const APP_CONTRAST := 1.05
 ## Where black and white land after the grade: shadows lifted a touch and
 ## cool, the brightest light a warm cream instead of paper white.
 const SHADOW := Color(0.015, 0.018, 0.035)
@@ -78,8 +88,10 @@ static func settings_for(renderer: int, phone: bool, battery_saver: bool,
 		grade = not headset,
 		photo_dof = not headset and not compat,
 		glow_threshold = COMPAT_GLOW_THRESHOLD if compat else GLOW_THRESHOLD,
-		glow_intensity = 0.5 if compat else 0.7,
-		glow_bloom = BLOOM,
+		glow_intensity = GLOW_INTENSITY if compat else APP_GLOW_INTENSITY,
+		glow_bloom = BLOOM if compat else APP_BLOOM,
+		saturation = SATURATION if compat else APP_SATURATION,
+		contrast = CONTRAST if compat else APP_CONTRAST,
 		# Levels 1 to 7 (Forward+ and Mobile; the web's glow has none): wide
 		# and soft, like light bleeding into mist. Each level costs the ones
 		# below it too, so a phone stops a level sooner.
@@ -87,7 +99,6 @@ static func settings_for(renderer: int, phone: bool, battery_saver: bool,
 	}
 	if phone and not compat:
 		out.glow_levels = [0.0, 0.0, 1.0, 0.7, 0.0, 0.0, 0.0]
-		out.glow_intensity = 0.5
 	return out
 
 
@@ -103,8 +114,8 @@ static func apply(env: Environment, s: Dictionary) -> void:
 	for i in 7:
 		env.set_glow_level(i, s.glow_levels[i])
 	env.adjustment_enabled = s.grade
-	env.adjustment_saturation = SATURATION
-	env.adjustment_contrast = CONTRAST
+	env.adjustment_saturation = s.saturation
+	env.adjustment_contrast = s.contrast
 	env.adjustment_brightness = 1.0
 	env.adjustment_color_correction = grade_ramp() if s.grade else null
 

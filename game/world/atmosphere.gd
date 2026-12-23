@@ -61,6 +61,9 @@ const MIST_TOP := 3.5
 ## more of it, so they get less: more greyed the lands.
 const MIST_PLAY := 0.35
 const MIST_SCENIC := 0.15
+## The apps' renderers blend the same mist about twice as thick as the web's,
+## so there it is thinned to match.
+const MIST_APPS := 0.45
 ## Steps through the mist.
 const MIST_STEPS := 12
 const MIST_STEPS_SMALL := 7
@@ -263,8 +266,14 @@ func set_colours(haze: Color, cloud: Color, cloud_shade: Color) -> void:
 	mist_mat.set_shader_parameter("shade_colour", haze.lerp(cloud_shade, 0.35))
 
 
+## How much of the mist this renderer draws, so that it looks the same on all.
+static func mist_share(compatibility: bool) -> float:
+	return 1.0 if compatibility else MIST_APPS
+
+
 func _push_light() -> void:
-	var mist_amount := lerpf(MIST_PLAY, MIST_SCENIC, scenic) * (0.75 if _night else 1.0)
+	var mist_amount := lerpf(MIST_PLAY, MIST_SCENIC, scenic) * (0.75 if _night else 1.0) \
+		* mist_share(XoriaWorld.is_compatibility())
 	mist_mat.set_shader_parameter("amount", mist_amount)
 	mist_mat.set_shader_parameter("scenic", scenic)
 	var strength := shaft_strength(_light_energy, _night, scenic)

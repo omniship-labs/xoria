@@ -109,6 +109,11 @@ func test_scenic_views_lay_thin_mist_over_the_lands_too() -> void:
 	assert_between(m, 0.4, 0.7, "a thin bank over the middle land")
 
 
+func test_the_apps_thin_the_mist_to_match_the_web() -> void:
+	assert_eq(A.mist_share(true), 1.0)
+	assert_between(A.mist_share(false), 0.3, 0.6)
+
+
 func test_the_shafts_fade_at_the_play_view_and_at_night() -> void:
 	assert_eq(A.shaft_strength(1.0, false, 0.0), 0.0, "none over the play view")
 	var day := A.shaft_strength(1.0, false, 1.0)
