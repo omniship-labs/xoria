@@ -383,6 +383,11 @@ jobs:
               || { echo "::error::The iMessage game isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
             grep -q "dev.omniship.xoria.Clip" build/ios/Xoria.xcodeproj/project.pbxproj \
               || { echo "::error::The App Clip isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
+            # Xcode only compares these when it archives for TestFlight, which
+            # pull requests don't do.
+            python3 -c 'import plistlib, sys; a, c = (plistlib.load(open(p, "rb")).get("UIRequiredDeviceCapabilities", []) for p in sys.argv[1:]); sys.exit(a != c)' \
+              build/ios/Xoria/Xoria-Info.plist build/ios/XoriaClip/Info.plist \
+              || { echo "::error::The App Clip and the app ask for different device capabilities (tools/ios/add_targets.rb)"; exit 1; }
           fi
 
       - name: Signing
