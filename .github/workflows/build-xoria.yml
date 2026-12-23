@@ -112,6 +112,9 @@ permissions:
 
 env:
   GODOT_VERSION: "4.8"
+  # The X.Y.Z that phone and Mac App Store builds show (TestFlight, About)
+  # until there is a stable vX.Y.Z tag. Raise it to start a new test version.
+  TEST_VERSION: "0.2.0"
 
 jobs:
   # The same GUT shards as build.yml's pull request checks
@@ -285,7 +288,7 @@ jobs:
           # build on TestFlight carries the same numbers as the iPhone one.
           CODE=$(( ($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60 ))
           SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true)
-          if [ -z "$SHORT" ] || [ "$SHORT" = "0.0.0" ]; then SHORT=0.1.0; fi
+          if [ -z "$SHORT" ] || [ "$SHORT" = "0.0.0" ]; then SHORT="$TEST_VERSION"; fi
           sed -i \
             -e "s/^version\/code=.*/version\/code=$CODE/" \
             -e "s/^application\/version=.*/application\/version=\"$CODE\"/" \
@@ -296,7 +299,7 @@ jobs:
       - name: Stamp the build number for About
         if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
         run: |
-          # About shows "0.1.0 (506885)": the store version and the build
+          # About shows "0.2.0 (506885)": the store version and the build
           # number the step above gave the phone builds, read back so every
           # export in this run shows the same pair.
           CODE=$(grep -m1 '^version/code=' "$PROJECT_DIR/export_presets.cfg" | cut -d= -f2)
