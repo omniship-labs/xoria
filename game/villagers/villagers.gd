@@ -136,7 +136,8 @@ func clear_marks() -> void:
 ## The field a player is about to choose (-1 for none). Villagers step off it.
 func set_chosen(mv: int) -> void:
 	chosen = mv
-	_step_off_all()
+	if mv >= 0:
+		_step_off_all(R.land_of(mv))
 
 
 ## True when a ground point in board space may be stood on by a villager of
@@ -146,8 +147,11 @@ func is_free(l: int, p: Vector2) -> bool:
 	var half := G.LAND_SIZE * 0.5 - MARGIN
 	if absf(p.x - c.x) > half or absf(p.y - c.z) > half:
 		return false
+	# The height map first: one look-up, and it rules out most spots.
+	if world and world.terrain.height_at(p.x, p.y) > OBSTACLE:
+		return false
 	for field in 9:
-		var mv := R.move_of(l, field)
+		var mv := l * 9 + field
 		if _marked[mv] == 0 and mv != chosen:
 			continue
 		var fc := _field_centre(mv)
@@ -159,13 +163,12 @@ func is_free(l: int, p: Vector2) -> bool:
 		# its mark in the play view.
 		if _marked[mv] != 0 and absf(d.x) <= reach and d.y > 0.0 and d.y <= reach + SHADOW:
 			return false
-	if world and world.terrain.height_at(p.x, p.y) > OBSTACLE:
-		return false
 	return true
 
 
 func _field_centre(mv: int) -> Vector3:
-	return world.fields.center(mv) if world else G.field_center(mv)
+	# Where it rests: the swell lifts and rocks a field but never moves it across.
+	return world.fields.rest_pose(mv).origin if world else G.field_center(mv)
 
 
 func _field_reach(mv: int) -> float:
@@ -196,8 +199,11 @@ func spot_round(mv: int, rng: RandomNumberGenerator) -> Vector2:
 	return random_spot(R.land_of(mv), rng)
 
 
-func _step_off_all() -> void:
+## Whoever stands where they may not steps off: in one land, or in all (-1).
+func _step_off_all(l: int = -1) -> void:
 	for b in brains:
+		if l >= 0 and b.land != l:
+			continue
 		if not is_free(b.land, b.position):
 			b.position = _nearest_free(b.land, b.position)
 			b.target = b.position
@@ -223,8 +229,8 @@ func _nearest_free(l: int, p: Vector2) -> Vector2:
 ## A mark has landed: a few of that land's villagers come round and cheer.
 func on_mark(mv: int) -> void:
 	_marked[mv] = 1
-	_step_off_all()
 	var l := R.land_of(mv)
+	_step_off_all(l)
 	var mine := brains.filter(func(b) -> bool: return b.land == l)
 	mine.sort_custom(func(a, b) -> bool:
 		var c := _field_centre(mv)

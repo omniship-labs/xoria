@@ -187,6 +187,11 @@ func _fit_pose(center: Vector3, side: float, margin: float, pitch_deg: float = N
 ## centred between the top bar and the controls.
 func land_pose(l: int) -> Dictionary:
 	var corners := land_corners(l)
+	# Worked out once per land and screen shape: a turn asks for it more than
+	# once, and on a tall screen the search below takes many tries.
+	var asked := [corners, land_pitch(l), vfov, aspect(), bottom_share(), top_share()]
+	if _land_poses.has(l) and _land_poses[l][0] == asked:
+		return (_land_poses[l][1] as Dictionary).duplicate()
 	var pitch_deg := land_pitch(l)
 	var pose := M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), pitch_deg)
 	# On a tall screen (phone portrait) a land seen at a low slant is a thin
@@ -197,7 +202,13 @@ func land_pose(l: int) -> Dictionary:
 		pitch_deg = maxf(pitch_deg - 2.5, STEEPEST_PLAY_PITCH)
 		pose = M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), pitch_deg)
 	pose["land"] = l
+	_land_poses[l] = [asked, pose.duplicate()]
 	return pose
+
+
+## The last play view worked out for each land: land -> [what it was worked
+## out from, pose].
+var _land_poses := {}
 
 
 ## Extra degrees down for each land's play view, on top of play_pitch: lands
@@ -256,7 +267,9 @@ func field_tops(l: int) -> PackedVector3Array:
 		for field in 9:
 			out.append(G.field_center(R.move_of(l, field)))
 		return out
-	for c in world.field_centres(l):
+	for field in 9:
+		# At rest, so the view doesn't depend on where the swell is just now.
+		var c := world.fields.rest_pose(R.move_of(l, field)).origin
 		out.append(Vector3(c.x, maxf(c.y, world.terrain.height_at(c.x, c.z)), c.z))
 	return out
 
