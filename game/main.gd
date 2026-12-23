@@ -509,6 +509,10 @@ func show_title() -> void:
 	if first:
 		_start_first_game()
 		return
+	# The launch glide fades the logo and buttons in; any other way here shows
+	# them at once (Wisp's opening hides the buttons, and Skip leaves it early).
+	var shown := 0.0 if _launch_pending else 1.0
+	screens.title.set_reveal(shown, shown)
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
@@ -517,8 +521,6 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
-	if _launch_pending:
-		screens.title.set_reveal(0.0, 0.0)
 	_title_shown = true
 	_show_link_invite()
 	_open_widget_link()
