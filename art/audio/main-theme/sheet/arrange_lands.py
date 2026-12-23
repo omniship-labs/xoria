@@ -51,10 +51,10 @@ LANDS = {
         tracks={"Violin melody": 40, "Rising strings": 48, "Harp arpeggios": 46, "Cello bass": 42},
         melody=dict(octave=0, legato=True), chord_kind="triad",
         pattern="harp_run", strings=True),
-    "rust_wastes": dict(
-        tracks={"Harmonica melody": 22, "Twangy guitar": 27, "Shuffle bass": 33, "Scrap metal": None},
-        melody=dict(octave=-12, colour="bluesy"), chord_kind="seventh",
-        pattern="shuffle", perc=[(0, "kick"), (2, "metal"), (3, "rim"), (5, "metal")]),
+    "rust_wastes": dict(  # metal: overdriven lead, palm-muted power chord chugs, heavy drums, scrap hits
+        tracks={"Lead guitar melody": 29, "Power chord chugs": 30, "Bass guitar": 34, "Metal drums and scrap": None},
+        melody=dict(octave=0, colour="bluesy", legato=True), chord_kind="power",
+        pattern="chug", metal_drums=True),
     "blossom_hills": dict(
         tracks={"Bamboo flute melody": 77, "Koto": 107, "Soft bass": 32, "Wind chimes": None},
         melody=dict(octave=0, colour="pentatonic", grace=True), chord_kind="open5",
@@ -92,6 +92,8 @@ def chord_pcs(name, kind, colour=None):
         pcs.append((pcs[0] + 2) % 12)
     elif kind == "minor_triad":
         pass
+    elif kind == "power":
+        pcs = [pcs[0], (pcs[0] + 7) % 12]
     elif kind == "sus2":
         pcs = [pcs[0], (pcs[0] + 2) % 12, (pcs[0] + 7) % 12]
     elif kind == "open5":
@@ -151,6 +153,13 @@ def arrange(land, spec, bars, chords, eighth):
             for k, p in enumerate(v):
                 note(acc, 52 - 4 * k, p, start + k * 0.25, start + 4)
             note(acc, 44, v[-1] + 12, start + 4, start + 6)
+        elif pat == "chug":  # power chord on one, palm-muted eighths after
+            r = 40 + (pcs[0] - 4) % 12
+            for p in (r, r + 7, r + 12):
+                note(acc, 100, p, start, start + 1.8)
+            for k in (2, 3, 4, 5):
+                for p in (r, r + 7):
+                    note(acc, 82 if k % 2 == 0 else 70, p, start + k, start + k + 0.45)
         elif pat == "pad":  # one held chord a bar
             for p in voice(pcs, 55):
                 note(acc, 45, p, start, start + 6, gap=0)
@@ -197,6 +206,9 @@ def arrange(land, spec, bars, chords, eighth):
                 note(bass, 66, r + 7 if r + 7 < 55 else r - 5, start + 3, start + 5.5)
             elif pat == "oompah":
                 note(bass, 84, r, start, start + 1.6)
+            elif pat == "chug":
+                for k in range(6):
+                    note(bass, 90 if k == 0 else 74, r, start + k, start + k + 0.8)
             elif pat == "harp_run":
                 note(bass, 64, r, start, start + 6, gap=0)
             elif pat == "mystery":
@@ -215,6 +227,18 @@ def arrange(land, spec, bars, chords, eighth):
         if spec.get("wind") and b % 2 == 0:  # a gust that swells over two bars
             for j, vel in enumerate((22, 34, 46, 40, 28, 18)):
                 note(insts["Wind through the pines"], vel, 60 + (b % 4), start + j * 2, start + j * 2 + 2.2, gap=0)
+        if spec.get("metal_drums"):  # kick on one, snare on two and three, hats, crash every four bars, scrap on the off
+            d = insts["Metal drums and scrap"]
+            note(d, 110, 36, start, start + 0.5, gap=0)
+            note(d, 96, 36, start + 1, start + 1.5, gap=0)
+            for k in (2, 4):
+                note(d, 104, 38, start + k, start + k + 0.5, gap=0)
+            for k in range(6):
+                note(d, 60, 42, start + k, start + k + 0.3, gap=0)
+            if b % 4 == 0:
+                note(d, 100, 49, start, start + 2, gap=0)
+            if b % 2 == 1:
+                note(d, 70, DRUM["metal"], start + 5, start + 5.5, gap=0)
         if spec.get("choir"):  # low "ooh" holding the chord all bar
             for p in voice(pcs, 48):
                 note(insts["Low choir"], 44, p, start, start + 6, gap=0)
