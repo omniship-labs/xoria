@@ -92,12 +92,11 @@ var env: Environment
 ## The sky's material (sky_dome.gdshader), whose clouds drift.
 var sky_mat: ShaderMaterial
 ## How fast the towering clouds drift round the horizon, in turns a second
-## (one turn in 40 minutes). The sky's own reflections are rebuilt when it
-## changes, so the drift is set once a second rather than every frame.
+## (one turn in 40 minutes). Kept in a global shader uniform: setting it on
+## the sky's material made the engine rebuild the sky's reflections each time,
+## which slowed the next seven frames.
 const SKY_DRIFT := 1.0 / 2400.0
-const SKY_DRIFT_EVERY := 1.0
 var _drift := 0.0
-var _drift_wait := 0.0
 ## 0 the play look, 1 the scenic look (from the camera, each frame).
 var scenic := 0.0
 ## Hold the mist and the shafts still (reduced motion).
@@ -297,10 +296,7 @@ func _process(delta: float) -> void:
 	if not still:
 		_clock += delta
 		_drift = fmod(_drift + delta * SKY_DRIFT, 1.0)
-	_drift_wait -= delta
-	if sky_mat and _drift_wait <= 0.0:
-		_drift_wait = SKY_DRIFT_EVERY
-		sky_mat.set_shader_parameter("drift", _drift)
+		RenderingServer.global_shader_parameter_set(&"xoria_sky_drift", _drift)
 	mist_mat.set_shader_parameter("clock", _clock)
 	for mat in _shaft_mats:
 		mat.set_shader_parameter("clock", _clock)
