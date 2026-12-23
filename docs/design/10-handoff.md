@@ -155,6 +155,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 23 Dec | The iPhone, Android and desktop apps show the same full colour as the web game: no bloom over the whole picture, thinner mist and a touch more saturation and contrast in their renderers |
 | 23 Dec | Music: four tunes, each with one job. The music box waltz is the main theme with a version per land; small orchestra plays on the title screen, village band at the end of a game and on land wins, storybook folk in menus, pauses and at night. Land versions stay in step so they crossfade; with the whole world in view, the main theme plays as sketched. A theme choice in Settings may come later |
 | 23 Dec | Villagers are little people: a big round head with a simple face, a tunic, short legs and real arms, each with a hat, colours and a tool of their own (picked from four looks). Every land has its four named villagers, plus a child and a helper where the device shows six. They are posed in the shader instead of on a rig, so each one is a single draw |
+| 23 Dec | Every villager has a mind of their own, run by simple rules on the device: needs, mood, a friend, two quirks, a side they take and a memory of the last five games in their land, kept between games. No AI model and no internet. Someone let down three games running changes sides, except a true fan (**Default, to confirm**) |
 
 ## Open questions
 
