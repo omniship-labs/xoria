@@ -20,7 +20,7 @@ import pretty_midi as pm
 from build_theme import parse, CHORDS, HERE
 
 EIGHTH = None  # set from the sheet's tempo
-DRUM = {"cowbell": 56, "kick": 36, "rim": 37, "clap": 39, "tom": 45, "shaker": 70, "wood": 76, "bell": 81, "metal": 56, "frame": 41, "conga": 63, "conga_lo": 64}
+DRUM = {"timpani": 47, "snare": 38, "cowbell": 56, "kick": 36, "rim": 37, "clap": 39, "tom": 45, "shaker": 70, "wood": 76, "bell": 81, "metal": 56, "frame": 41, "conga": 63, "conga_lo": 64}
 
 # How each land re-colours a pitch (MIDI number) of the C major tune.
 def minor(p):
@@ -78,6 +78,21 @@ LANDS = {
     "whole_world": dict(  # the whole world in view: the music box theme as sketched, quiet and clear
         tracks={"Music box melody": 10, "Music box arpeggios": 10, "Harp bass": 46},
         melody=dict(octave=12), chord_kind="triad", pattern="arpeggio"),
+}
+
+# Music outside the lands, all from the same tune, written out here too.
+SCENES = {
+    "title": dict(  # title screen: small orchestra, the theme in full
+        tracks={"Violins melody": 48, "Harp arpeggios": 46, "Cello bass": 42, "Flute an octave up": 73, "Timpani": None},
+        melody=dict(octave=0, legato=True), chord_kind="add9", pattern="harp_run",
+        double={"Flute an octave up": 12}, perc=[(0, "timpani")]),
+    "menus": dict(  # menus, pause and night: storybook folk, soft and sparse
+        tracks={"Recorder melody": 74, "Nylon guitar": 24, "Pizzicato bass": 45},
+        melody=dict(octave=0, legato=True), chord_kind="add9", pattern="calm_pluck"),
+    "win": dict(  # a land won, or the end of a game: village band flourish on the last four bars
+        tracks={"Trumpet melody": 56, "Horn chords": 60, "Tuba": 58, "Snare and cymbal": None},
+        melody=dict(octave=0), chord_kind="triad", pattern="oompah",
+        perc=[(0, "kick"), (2, "snare"), (4, "snare")], bars=(12, 16), ending=True, loops=1),
 }
 
 
@@ -293,10 +308,21 @@ if __name__ == "__main__":
     eighth = 60 / bpm / 2
     out = os.path.join(HERE, "lands")
     os.makedirs(out, exist_ok=True)
-    for land, spec in LANDS.items():
+    for land, spec in {**LANDS, **SCENES}.items():
+        out = os.path.join(HERE, "lands" if land in LANDS else "scenes")
+        os.makedirs(out, exist_ok=True)
         mid = pm.PrettyMIDI(initial_tempo=bpm)
         mid.time_signature_changes = [pm.TimeSignature(6 if spec["pattern"] == "shanty" else 3, 8 if spec["pattern"] == "shanty" else 4, 0)]
         mid.key_signature_changes = [pm.KeySignature(pm.key_name_to_key_number("C minor" if spec["melody"].get("colour") in ("minor", "harmonic_minor") else "C Major"), 0)]
-        mid.instruments = arrange(land, spec, bars, chords, eighth)
+        lo, hi = spec.get("bars", (0, len(bars)))
+        mid.instruments = arrange(land, spec, bars[lo:hi], chords[lo:hi], eighth)
+        by = {i.name: i for i in mid.instruments}
+        for name, shift in spec.get("double", {}).items():  # double the melody in another instrument
+            by[name].notes = [pm.Note(n.velocity - 14, n.pitch + shift, n.start, n.end) for n in mid.instruments[0].notes]
+        if spec.get("ending"):  # a held home chord to finish on, with a cymbal
+            t0, t1 = (hi - lo) * 6 * eighth, (hi - lo + 1) * 6 * eighth
+            for inst, ps in zip(mid.instruments, ([72], [60, 64, 67], [36])):
+                inst.notes += [pm.Note(96, p, t0, t1) for p in ps]
+            mid.instruments[-1].notes += [pm.Note(110, 49, t0, t0 + 2), pm.Note(110, 36, t0, t0 + 0.5)]
         mid.write(os.path.join(out, f"{land}.mid"))
         print(land, sum(len(i.notes) for i in mid.instruments), "notes,", ", ".join(spec["tracks"]))

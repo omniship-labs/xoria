@@ -311,6 +311,8 @@ S = {
     "vibes": lambda: Sampler(f"{VCSL}/Idiophones/Struck Idiophones/Vibraphone", gain=0.6, release=1.2),
     "glock": lambda: Sampler(f"{VCSL}/Idiophones/Struck Idiophones/Glockenspiel", gain=0.5, release=1.0, octave=0),
     "kalimba": lambda: Sampler(f"{VCSL}/Idiophones/Plucked Idiophones/Kalimba, Kenya", gain=0.9, release=0.6),
+    "trumpet": lambda: Sampler(f"{VSCO}/Brass/Trumpet", "/sus/", gain=0.7, release=0.2),
+    "horn": lambda: Sampler(f"{VSCO}/Brass/F Horn", "/stac/", gain=0.7, release=0.2),
     "choir": Choir, "glass_pad": GlassPad, "wind": Wind,
     "guitar_lead": guitar_lead, "guitar_rhythm": guitar_rhythm, "electric_bass": electric_bass,
 }
@@ -338,6 +340,7 @@ H = {
     "bell": lambda: Hits(f"{ST}/Hand Bells, Nepalese", gain=0.4),
     "slit": lambda: Hits(f"{ST}/Slit Drum", gain=0.9),
     "tom": lambda: Hits(f"{MB}/Tom 1", gain=0.8),
+    "timpani": lambda: Hits(f"{VSCO}/Percussion/Timpani", "Hit", gain=0.8),
     "tambourine": lambda: Hits(f"{ST}/Tambourine 1", gain=0.4),
     "cricket": lambda: Synth(cricket), "bubble": lambda: Synth(bubble),
 }
@@ -374,6 +377,15 @@ LANDS = {
         "Low wooden flute melody": ("ocarina", 0.0, 1.0), "Marimba drops": ("marimba", -0.3, 0.7),
         "Deep drum bass": ("contrabass_pizz", 0.1, 0.7),
         "Crickets and rain stick": {76: "cricket", 70: "rainstick", 63: "conga", 64: "conga"}}),
+    "title": dict(reverb=0.45, dir="scenes", tracks={
+        "Violins melody": ("violins", 0.0, 1.0), "Harp arpeggios": ("harp", 0.3, 0.7), "Cello bass": ("cellos", -0.2, 0.75),
+        "Flute an octave up": ("flute_vib", 0.15, 0.45), "Timpani": {47: "timpani"}}),
+    "menus": dict(reverb=0.35, dir="scenes", tracks={
+        "Recorder melody": ("alto_recorder", 0.0, 1.0), "Nylon guitar": ("strumstick", -0.3, 0.6),
+        "Pizzicato bass": ("contrabass_pizz", 0.15, 0.6)}),
+    "win": dict(reverb=0.3, dir="scenes", loops=1, tracks={
+        "Trumpet melody": ("trumpet", 0.0, 1.0), "Horn chords": ("horn", -0.25, 0.7), "Tuba": ("tuba", 0.15, 0.8),
+        "Snare and cymbal": {}}),
     "whole_world": dict(reverb=0.4, tracks={
         "Music box melody": ("glock", 0.0, 1.0), "Music box arpeggios": ("kalimba", -0.25, 0.5),
         "Harp bass": ("harp", 0.2, 0.55)}),
@@ -398,8 +410,9 @@ def reverb(x, amount, seconds=2.2):
 
 def render(land):
     spec = LANDS[land]
-    midi = pm.PrettyMIDI(os.path.join(HERE, "lands", f"{land}.mid"))
-    total = int((LOOP_S * LOOPS + 4) * SR)
+    midi = pm.PrettyMIDI(os.path.join(HERE, spec.get("dir", "lands"), f"{land}.mid"))
+    loops = spec.get("loops", LOOPS)
+    total = int((LOOP_S * loops + 4) * SR) if loops > 1 else int((midi.get_end_time() + 3) * SR)
     mix = np.zeros((2, total), np.float32)
     made = {}
     for inst in midi.instruments:
@@ -417,7 +430,7 @@ def render(land):
                 if hit not in made:
                     made[hit] = H[hit]()
                 x = made[hit].render(nt.velocity)
-                for k in range(LOOPS):
+                for k in range(loops):
                     s = int((nt.start + k * LOOP_S) * SR)
                     e = min(total, s + len(x))
                     buf[s:e] += x[: e - s]
@@ -428,7 +441,7 @@ def render(land):
             ins = made[name]
             for nt in inst.notes:
                 x = ins.render(nt.pitch, nt.velocity, nt.end - nt.start)
-                for k in range(LOOPS):
+                for k in range(loops):
                     s = int((nt.start + k * LOOP_S) * SR)
                     e = min(total, s + len(x))
                     buf[s:e] += x[: e - s]
