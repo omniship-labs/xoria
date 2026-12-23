@@ -14,7 +14,7 @@ Working files for Xoria's art. Godot ignores this folder. What the game loads is
 | `key_art/` | Key art pictures, prompts and layout script |
 | `players/` | Cloud player pictures, prompts and scene script |
 | `game_center/` | Game Center achievement, leaderboard and challenge pictures and the scripts that draw them |
-| `tools/` | Scripts that every land uses |
+| `tools/` | Scripts that every land uses. Run `lighten_land.py` after building a land |
 | `audio/` | Audio track's sources |
 | `raw/` | Scratch output, not in git |
 
