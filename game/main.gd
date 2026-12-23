@@ -189,6 +189,7 @@ func _process(delta: float) -> void:
 	lobby.poll()
 	_update_reconnect(delta)
 	_update_far_turn()
+	screens.speech.allowed = screens.current == null and not screens.far_turn.visible
 	# Another screen opened over Explore (an invite, say): the drone lets go.
 	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
 		explore_controls.active = false
@@ -419,6 +420,7 @@ func show_title() -> void:
 	villagers.set_chosen(-1)
 	play_view.marks.clear()
 	play_view.land_results.sync_to(XoriaBoard.new_game())
+	screens.speech.hush()
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	var launch := not _opened
@@ -637,6 +639,8 @@ func show_game_over(winner: int, _winning_lands: int) -> void:
 	screens.game_over.seat_names = [XoriaHud.seat_name(session, 0), XoriaHud.seat_name(session, 1)]
 	screens.game_over.show_result(winner, seat, won, b, session.seat_of(XoriaRules.RING))
 	var key := count_game(winner)
+	if settings.helped_games < XoriaSettings.HELPED_GAMES:
+		settings.set_value("helped_games", settings.helped_games + 1)
 	if key.is_empty():
 		screens.game_over.show_tally({})
 	else:
@@ -756,6 +760,19 @@ func rematch() -> void:
 func refresh_hud() -> void:
 	play_view.picks_blocked = in_game and session.is_computer_turn()
 	screens.hud.refresh(session, play_view.locked, computer.is_thinking())
+	_refresh_help()
+
+
+## A line each turn that says where to play and why, in the first few games.
+func _refresh_help() -> void:
+	var line := ""
+	if in_game and settings.helped_games < XoriaSettings.HELPED_GAMES:
+		line = XoriaTurnHelp.line(session)
+	# Swap sides sits in the same place.
+	if line.is_empty() or screens.hud.swap_button.visible:
+		screens.speech.hush()
+	else:
+		screens.speech.say(XoriaTurnHelp.speaker(session), line)
 
 
 ## Undo takes back one move in a local game. Against the computer it goes back
