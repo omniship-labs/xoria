@@ -33,7 +33,7 @@ What the key art and flights aim for:
 
 **Chosen by MJ on 11 Dec:** Almendra for the logo and the display type. The canvas's Brand tab shows the logo, the app icon and the reading font.
 
-- **Wordmark:** XORIA in capitals, with the X drawn as the cross mark in the cool blue and the O as the ring mark in the warm amber, the other letters in a warm cream or deep ink. Under it, smaller and widely spaced: ULTIMATE TIC TAC TOE.
+- **Wordmark:** XORIA in capitals, with the X drawn as the cross mark in the cool blue and the O as the ring mark in the warm amber, the other letters in a warm cream or deep ink. Under it, smaller and widely spaced in Inter Bold: ULTIMATE TIC TAC TOE, the same in the game as on the website and in the README.
 - **Logo files (14 Dec):** `assets/ui/logo/`, built by `art/brand/make_logo.py` from vector shapes and the repo's fonts, with every letter turned into outlines. The X and O are drawn as the game's cross and ring, not set as Almendra letters. On light grounds the marks use the deeper pair, cross #1f8fd6 and ring #e0782a, so they keep their contrast on cream.
 - **App icon (14 Dec):** for now, the ring and the cross on warm dark glass, which stays sharp down to 16 px; `icon-small.svg` is the heavier cut for favicons. Once the painted lands are finished, a painted version of the floating island (the nine lands on the cliff island from the key art, with a cross and a ring) can replace it as the app icon, keeping the marks icon as the favicon.
 - **Display font:** Almendra, a calligraphic storybook face, for the logo, the title screen, screen titles and the big moments (a land won, the game won). It is free under the SIL Open Font Licence, so it can ship inside the game.
