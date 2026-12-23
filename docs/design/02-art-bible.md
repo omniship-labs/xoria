@@ -53,7 +53,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 | Village green | Warm gold light, silver water; the base look | Light glinting on the slow river between grassy islands | Bundles of hay and reeds |
 | Pirate cove | Turquoise water, pale sand, bright sails | Barrels, ropes and sails; the raft fields sway | Barrels and ship planks |
 | Blossom hills | Soft pinks and whites, a pale spring sky | Petals drifting and pooling on the paths, paper lanterns | Thick almond boughs and a sakura wreath |
-| Jungle falls | Deep greens, turquoise water and bright flower reds | Broad leaf shapes, soft mist and light falling in shafts | Vine-wrapped logs and mossy stones |
+| Jungle falls | Bright leaf greens, jade water, red-brown rock and flower reds | Broad solid leaf shapes, moss, thick roots | Pale kapok limbs and twisted lianas |
 | Standing stones | Dusk violet heath | Runes glowing pink and violet, with soft bloom on the runes only | Grey stones, the cross carved with plain runes |
 
 ## What never changes between lands
@@ -99,12 +99,12 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 | Young tree | 1.2 to 2.5 m | pine wood's young pines |
 | Cottage, hut, pavilion | 1.8 to 2.8 m | village green's cottages, standing stones huts, the ice hall, the tea pavilion |
 | Ordinary tree | 1.8 to 4.5 m | pines, orchard trees, sakura, jungle trees |
-| Palm | 2.2 to 4 m | pirate cove, cliff falls and jungle falls palms |
+| Palm | 2.2 to 4 m | pirate cove and cliff falls palms |
 | Standing stone | 1.2 to 2.6 m | |
 | Hall, mill, tower | 2.6 to 4.5 m | the bell mill, the pagoda |
 | Big machine | 2.6 to 4 m, chimney included | the Old Engine |
 | Ship | 5 to 7 m long, masts 4 to 6 m | the cove's ships |
-| Landmark tree | 5 to 7.5 m | the Old Pine |
+| Landmark tree | 5 to 7.5 m | the Old Pine, jungle falls' kapoks |
 | Mountain, cliff, rim peaks | 5 to 14 m | the north rim climbs from pine wood (5 to 7.4 m) to snowy ridge (up to 11 m) and cliff falls; these are the largest set pieces allowed, and nothing on the board is taller |
 
 **Starting assets, Default, to confirm:** free CC0 packs restyled to match, replaced with Xoria's own models over time.
@@ -138,7 +138,7 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 - **Village green:** A cosy village green at the heart of the world, where a slow, clear braided river winds between low grassy islands. Whitewashed cottages with thatched roofs stand on the islands, joined by plank bridges and shallow fords, iron lamps light the lanes, bunting hangs beside a well, a wooden water mill turns at the river's bend and herons wade in the shallows, all in the warmest gold light in the world.
 - **Pirate cove:** A sheltered bay of clear turquoise water ringed by pale sand and leaning palms, open to the sea on one side. The fields are round rafts of lashed planks and barrels, roped together by plank walkways and rocking on small waves, with a weathered ship beached on its side, a lookout post with a patched flag, lanterns and gulls.
 - **Blossom hills:** Gentle terraced hills in early spring under a soft pale sky. Rows of cherry trees in pink and almond trees in white, petals drifting across the fields and pooling along the paths, beehives under the trees, paper lanterns in the branches, low stone walls and a wooden footbridge over a small stream.
-- **Jungle falls:** A dense, warm jungle. One tall, thin waterfall drops from a tall jungle-covered mountain through the canopy into a clear pool, with giant leaves, hanging vines, ferns and bright flowers all round, mist in shafts of light and lanes cut through the growth between the fields.
+- **Jungle falls:** A dense, warm Amazon jungle, without palms. Mossy slabs lifted by roots stand unevenly in a jade river; one tall, thin waterfall drops from a flat-topped red-brown mountain on the west side; kapoks with buttress roots tower over broad leaves and red heliconias.
 - **Standing stones:** A windswept heath at dusk. A ring of tall grey standing stones circles the centre field, some carved with softly glowing runes, purple heather in the fields, fireflies rising in the blue hour and a thin crescent moon.
 - **The whole world:** The nine lands from high above, joined into one square map and blending at their seams through rivers with small bridges, hedgerows, a forest belt and low foothills. Tall snowy peaks only along the north rim, rolling hills and forest far beyond in golden haze, tiny villagers on the paths.
 - **Marks:** A cross and a ring, each about as wide as a cottage, built from the land's own material, resting in a clearing, in its natural colours, with a plain binding between the pieces and no coloured light.

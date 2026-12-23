@@ -2,24 +2,23 @@
 
     python3 -I art/lands/jungle_falls/scripts/jungle_falls_textures.py   (needs Pillow and numpy)
 
-Cut from the piece pictures (Z-Image-Turbo, in ComfyUI's output folder, xoria/jungle_falls/):
-stone.png (the platforms' mossy tops), wall.png (their sides: the rock picture with block joints
-drawn on), floor.png (the jungle floor past the south edge), rock.png (the mountain), bark.png,
-leaf.png, palm.png and fern.png (cut out of their white ground and stood upright, base at the
-bottom, for the leaf cards), fall.png (cut from the picked concept, jf-concept-ruins_s103), and the
-marks' pictures. ground.png is painted here: the 12 m land seen from above, jungle floor, lanes of
-trodden earth round the platforms, the river bed, the pool and its overflow.
+Cut from pictures this project already painted: moss.png (the platforms' tops, from the blossom
+hills' moss), rock.png (the mountain and the platforms' sides), crown.png (the trees' crowns, a
+thicket of broad leaves), bark.png (roots and trunks), fall.png (from the cliff falls' Bright Fall)
+and ground.png, the 12 m land seen from above: leafy moss banks and the river bed.
 """
-import math, os, random, sys
+import math, random, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-OUT = Path(__file__).resolve().parents[1] / "textures"
-SRC = Path(__file__).resolve().parents[1] / "paintings/pieces"  # the Z-Image-Turbo pieces, as saved from ComfyUI
+LAND = Path(__file__).resolve().parents[1]
+OUT = LAND / "textures"
+SRC = LAND / "paintings/pieces"  # the Z-Image-Turbo pieces, as saved from ComfyUI
 OUT.mkdir(parents=True, exist_ok=True)
 rng = random.Random(88)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from jungle_falls_land_layout import bank  # noqa: E402
 
 
 def pic(name):
@@ -29,141 +28,54 @@ def pic(name):
 
 def tile(im, size, blend=96):
     """Make a picture tile by cross-fading its edges with its own half-shifted copy."""
-    im = im.resize((size, size), Image.LANCZOS)
-    a = np.asarray(im).astype(float)
+    a = np.asarray(im.resize((size, size), Image.LANCZOS)).astype(float)
     b = np.roll(np.roll(a, size // 2, 0), size // 2, 1)
     r = np.minimum(np.arange(size), np.arange(size)[::-1])
-    w = np.clip(r / blend, 0, 1)
+    w = np.clip(r / (blend * size / 1024), 0, 1)
     m = np.minimum(w[:, None], w[None, :])[..., None]
     return Image.fromarray((a * m + b * (1 - m)).astype(np.uint8))
 
 
-def cutout(name, w=256, h=512):
-    """A leaf on white: the white made clear, the leaf turned to stand upright, cropped and sized."""
-    im = pic(name)
-    a = np.asarray(im).astype(int)
-    solid = (a.min(axis=2) < 225) | (a.max(axis=2) - a.min(axis=2) > 28)
-    mask = Image.fromarray((solid * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
-    ys, xs = np.nonzero(np.asarray(mask))
-    cx, cy = xs.mean(), ys.mean()
-    cov = np.cov(np.stack([xs - cx, ys - cy]))
-    vals, vecs = np.linalg.eigh(cov)
-    major = vecs[:, 1]
-    angle = math.degrees(math.atan2(major[1], major[0]))
-    rgba = im.convert("RGBA")
-    rgba.putalpha(mask)
-    up = rgba.rotate(angle + 90, resample=Image.BICUBIC, expand=True)
-    box = up.getbbox()
-    up = up.crop(box)
-    # base at the bottom: the end with less leaf (the stalk) goes down
-    al = np.asarray(up)[..., 3] > 0
-    half = al.shape[0] // 2
-    if al[:half].sum() < al[half:].sum():
-        up = up.transpose(Image.FLIP_TOP_BOTTOM)
-    return up.resize((w, h), Image.LANCZOS)
+def graded(im, tint, bright=1.0, contrast=1.0):
+    """The picture pulled toward a colour, its light and dark kept."""
+    im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(bright)).enhance(contrast)
+    a = np.asarray(im).astype(float) * np.array(tint)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-# --- Plants: leaf, palm frond, fern.
-for name, src in (("leaf", "jf-piece-leaf_s101"), ("palm", "jf-piece-palm_s101"), ("fern", "jf-piece-fern_s101")):
-    cutout(src).save(OUT / f"{name}.png")
-
-# --- Tiles: platform tops, jungle floor, lane earth, mountain rock, bark.
-stone = tile(ImageEnhance.Brightness(ImageEnhance.Color(pic("jf-piece-stone_s101")).enhance(0.9)).enhance(0.8), 1024)
-stone.save(OUT / "stone.png")
-floor = tile(ImageEnhance.Brightness(pic("jf-piece-floor_s101")).enhance(0.95), 1024)
-floor.save(OUT / "floor.png")
-lane = tile(pic("jf-piece-lane_s101").crop((260, 260, 764, 764)), 1024)  # the middle, clear of the big root
-rock = tile(pic("jf-piece-rock_s101"), 1024)
-rock.save(OUT / "rock.png")
-pic("jf-piece-bark_s101").crop((300, 0, 760, 1024)).resize((512, 1024)).save(OUT / "bark.png")
-
-# --- Walls: the rock picture, paler and greyer, with courses of cut blocks drawn on.
-wall = ImageEnhance.Color(rock).enhance(0.55).resize((1024, 1024))
-wall = ImageEnhance.Brightness(wall).enhance(1.15)
-d = ImageDraw.Draw(wall)
-course = 1024 // 6
-for k in range(7):
-    y = k * course + rng.randint(-4, 4)
-    d.line((0, y, 1024, y), fill=(58, 56, 50), width=7)
-    off = (k % 2) * 110
-    for x in range(off, 1024 + 220, 220):
-        xx = x + rng.randint(-14, 14)
-        d.line((xx, y, xx + rng.randint(-5, 5), y + course), fill=(62, 60, 54), width=6)
-moss = Image.new("L", wall.size, 0)
-md = ImageDraw.Draw(moss)
-for _ in range(40):  # moss creeping down from the top and in the joints
-    x, y = rng.uniform(0, 1024), rng.uniform(0, 1024) ** 1.3 / 1024 ** 0.3
-    r = rng.uniform(20, 70)
-    md.ellipse((x - r, y - r * 0.6, x + r, y + r * 0.6), fill=170)
-wall.paste(Image.new("RGB", wall.size, (78, 110, 48)), (0, 0), moss.filter(ImageFilter.GaussianBlur(14)))
-wall.filter(ImageFilter.SMOOTH).save(OUT / "wall.png")
-
-# --- Fall: cut from the picked concept.
-concept = Image.open(Path(__file__).resolve().parents[1] / "paintings/concepts/jf-concept-ruins_s103.jpg").convert("RGB")
-fall = concept.crop((653, 160, 671, 440)).resize((128, 512), Image.LANCZOS)
-ImageEnhance.Brightness(ImageEnhance.Color(fall).enhance(0.6)).enhance(1.25).save(OUT / "fall.png")
+moss = Image.open(LAND.parent / "blossom_hills/textures/moss.png").convert("RGB")
+moss = graded(moss, (1.12, 1.2, 0.72), 1.45, 0.85)
+tile(moss, 512, 160).save(OUT / "moss.png")
+# paler than painted: the land's script tints it, honey stone for the platforms, red-brown for the mountain
+tile(graded(ImageEnhance.Color(pic("jf-piece-rock_s101")).enhance(0.55), (1.1, 1.06, 1.0), 1.65, 1.1), 512).save(OUT / "rock.png")
+tile(graded(pic("jf-piece-leaves_s101"), (1.0, 1.08, 0.8), 1.4, 0.9), 512).save(OUT / "crown.png")
+graded(pic("jf-piece-bark_s101").crop((300, 0, 760, 1024)), (1.08, 1.0, 0.9), 1.45).resize((256, 512), Image.LANCZOS).save(OUT / "bark.png")
+Image.open(LAND.parent / "cliff_falls/textures/fall.png").convert("RGB").save(OUT / "fall.png")
 
 # --- Ground: the 12 m land seen from above. Row 0 is the north edge.
-from jungle_falls_land_layout import LANES_X, LANES_Y, PR, PX, PY, RHALF, SOUTH_LANE, SPILL, river_x  # noqa: E402
-
-S, PXM = 1536, 128
-
-
-def m(v):
-    return (v + 6) * PXM
-
-
-def row(y):
-    return (6 - y) * PXM
-
-
-img = Image.new("RGB", (S, S))
-for x in range(0, S, 512):
-    for y in range(0, S, 512):
-        img.paste(floor.resize((512, 512)), (x, y))
-# lanes: trodden earth between the platforms, along the south and down the east bank
-lanes = Image.new("L", (S, S), 0)
-ld = ImageDraw.Draw(lanes)
-W = int(0.62 * PXM)
-for lx in LANES_X:
-    ld.line((m(lx), 0, m(lx), row(SOUTH_LANE)), fill=255, width=W)
-for ly in LANES_Y + (SOUTH_LANE,):
-    ld.line((0, row(ly), m(3.7 if ly == SOUTH_LANE else 4.45), row(ly)), fill=255, width=W)
-ld.line((m(4.45), 0, m(4.45), row(PY + PR)), fill=255, width=int(0.5 * PXM))
-lane_layer = Image.new("RGB", (S, S))
-for x in range(0, S, 512):
-    for y in range(0, S, 512):
-        lane_layer.paste(lane.resize((512, 512)), (x, y))
-img.paste(lane_layer, (0, 0), lanes.filter(ImageFilter.GaussianBlur(10)))
-# the river bed and the pool: dark wet stones and sand
-bed = Image.new("L", (S, S), 0)
-bd = ImageDraw.Draw(bed)
-for k in range(S):
-    y = 6 - k / PXM
-    if y < PY:
-        continue
-    x = river_x(y)
-    bd.line((m(x) - (RHALF + 0.2) * PXM, k, m(x) + (RHALF + 0.2) * PXM, k), fill=255)
-bd.line([(m(x), row(y)) for x, y in SPILL], fill=255, width=int(0.5 * PXM))
-bd.ellipse((m(PX - PR * 1.35), row(PY + PR * 1.2), m(PX + PR * 1.35), row(PY - PR * 1.2)), fill=255)
-img.paste(Image.new("RGB", (S, S), (64, 74, 60)), (0, 0), bed.filter(ImageFilter.GaussianBlur(8)))
-# fallen leaves and red petals scattered on the floor
+S = 1024
+floor = tile(pic("jf-piece-floor_s101"), 320)
+green = tile(graded(moss, (0.72, 0.8, 0.8)), 256)
+img, over = Image.new("RGB", (S, S)), Image.new("RGB", (S, S))
+for x in range(0, S, 256):
+    for y in range(0, S, 256):
+        over.paste(green, (x, y))
+for x in range(0, S, 320):
+    for y in range(0, S, 320):
+        img.paste(floor, (x, y))
+patch, bed = Image.new("L", (S // 8, S // 8)), Image.new("L", (S // 8, S // 8))
+for i in range(S // 8):
+    for j in range(S // 8):
+        x, y = i * 96 / S - 6, 6 - j * 96 / S
+        patch.putpixel((i, j), int(255 * min(1, max(0, 0.62 + 0.5 * math.sin(x * 2.3 + math.sin(y * 1.7) * 2) * math.cos(y * 2.1 - x)))))
+        bed.putpixel((i, j), int(255 * (1 - min(1, bank(x, y) * 1.6))))
+img.paste(over, (0, 0), patch.resize((S, S), Image.BICUBIC))
+img.paste(Image.new("RGB", (S, S), (46, 74, 58)), (0, 0), bed.resize((S, S), Image.BICUBIC))
 dots = ImageDraw.Draw(img)
-for _ in range(2500):
+for _ in range(1500):  # fallen leaves and petals
     x, y = rng.uniform(0, S), rng.uniform(0, S)
-    r = rng.uniform(2, 5)
-    c = rng.choice(((132, 104, 50), (160, 128, 60), (96, 120, 50), (190, 70, 46)))
-    dots.ellipse((x - r, y - r * 0.6, x + r, y + r * 0.6), fill=c)
+    r = rng.uniform(1.5, 3.5)
+    dots.ellipse((x - r, y - r * 0.6, x + r, y + r * 0.6),
+                 fill=rng.choice(((168, 128, 58), (190, 150, 70), (120, 150, 62), (206, 78, 48))))
 img.save(OUT / "ground.png")
-
-# --- Marks: pictures for the cross and ring, straight from above, in three looks.
-# The marks' stone: weathered grey cut from the picked ring picture (jf-piece-ring-stone_s103, the
-# marks picked on 15 Dec were the vine-bound columns and the carved stone ring), one look each.
-ring_pic = pic("jf-piece-ring-stone_s103")
-for v, box, flip, shade in (("", (170, 420, 290, 560), False, 1.0), ("_b", (420, 700, 600, 790), False, 0.95),
-                            ("_c", (170, 420, 290, 560), True, 0.85)):
-    im = ring_pic.crop(box)
-    if flip:
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    tile(ImageEnhance.Brightness(im).enhance(shade), 512).save(OUT / f"mark_stone{v}.png")
 print("wrote", sorted(p.name for p in OUT.glob("*.png")))

@@ -2,24 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0aimp70r5vys"
-path="res://.godot/imported/jungle_falls_marks_mark_stone.png-bdce89abe9be384771d682a80d0abb2f.ctex"
+uid="uid://cyp64f7coiy5t"
+path="res://.godot/imported/jungle_falls_moss.png-63d37e80a0803a8a2738918fa6326996.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "335c3bbe58ade7c548031327a310bc38"
+"md5": "e3b86087f1b385891f7a277da0771840"
 }
 
 [deps]
 
-source_file="res://assets/art/jungle_falls/jungle_falls_marks_mark_stone.png"
-dest_files=["res://.godot/imported/jungle_falls_marks_mark_stone.png-bdce89abe9be384771d682a80d0abb2f.ctex"]
+source_file="res://assets/art/jungle_falls/jungle_falls_moss.png"
+dest_files=["res://.godot/imported/jungle_falls_moss.png-63d37e80a0803a8a2738918fa6326996.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -28,6 +29,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0
