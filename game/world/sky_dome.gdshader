@@ -21,8 +21,10 @@ uniform float cover = 0.55;
 uniform float tower = 0.34;
 // How much thin high cloud drifts overhead (0 to 1).
 uniform float high_cover = 0.45;
-// The drift, in turns of the ring (the high cloud moves with it).
-uniform float drift = 0.0;
+// The drift, in turns of the ring (the high cloud moves with it). A global
+// uniform, not the material's own: changing any of the material's makes the
+// engine draw the whole reflection cubemap again, over the next several frames.
+global uniform float xoria_sky_drift;
 
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY || CURRENT_RENDERER == RENDERER_MOBILE
 const int OCTAVES = 3;
@@ -95,11 +97,11 @@ void sky() {
 		// The towering clouds: a ring all round the horizon, standing up out
 		// of the haze well below the horizon (the island floats among them)
 		// to rounded tops that rise and fall round the ring.
-		vec3 flat_dir = turn(normalize(vec3(dir.x, 0.0, dir.z) + vec3(1e-4, 0.0, 0.0)), drift * TAU);
+		vec3 flat_dir = turn(normalize(vec3(dir.x, 0.0, dir.z) + vec3(1e-4, 0.0, 0.0)), xoria_sky_drift * TAU);
 		float ridge = fbm(flat_dir * 1.6, 2) * 0.7 + fbm(flat_dir * 4.5 + vec3(7.0), 2) * 0.3;
 		float top = tower * pow(smoothstep(0.5 - cover * 0.25, 0.78, ridge), 0.6);
 		// Cauliflower billows: rounded lumps along the edge, smaller up top.
-		vec3 bq = turn(dir, drift * TAU) * vec3(16.0, 26.0, 16.0);
+		vec3 bq = turn(dir, xoria_sky_drift * TAU) * vec3(16.0, 26.0, 16.0);
 		float billow = 1.0 - abs(fbm(bq, OCTAVES) * 2.0 - 1.0);
 		float lumps = fbm(bq * 0.45 + vec3(3.0), 2);
 		float edge = top - up + (lumps - 0.5) * 0.09 + (billow - 0.6) * 0.03;
@@ -123,7 +125,7 @@ void sky() {
 		// Thin high cloud overhead: streaks on a dome, fading to the horizon.
 		if (up > 0.02) {
 			vec2 uv = dir.xz / (up + 0.25);
-			vec3 hq = vec3(uv * vec2(1.3, 2.6), 0.0) + vec3(drift * 6.0, 0.0, 0.0);
+			vec3 hq = vec3(uv * vec2(1.3, 2.6), 0.0) + vec3(xoria_sky_drift * 6.0, 0.0, 0.0);
 			float h = fbm(hq, OCTAVES);
 			float high_a = smoothstep(1.0 - high_cover * 0.6, 1.05, h + 0.2) * smoothstep(0.02, 0.3, up);
 			vec3 high_col = mix(cloud_lit, cloud_lit * mix(vec3(1.0), sun_col, 0.3 * sun_on), 0.5);

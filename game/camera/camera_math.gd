@@ -84,40 +84,48 @@ static func fit_points(points: PackedVector3Array, vfov_deg: float, aspect: floa
 	var band := (top - bottom) * 0.5
 	var target := centre
 	var distance := 10.0
+	var tv := tan(deg_to_rad(vfov_deg) * 0.5)
+	var th := tv * maxf(aspect, 0.0001)
+	var to_cam := pose_basis(pitch_deg).inverse()
 	for round_i in 6:
-		# The nearest distance at which the points fit the band's height and
-		# the screen's width, found by halving.
+		# The points as the camera sees them from the target itself. Backing
+		# off by a distance only adds it to every point's depth.
+		var seen := Transform3D(to_cam, -(to_cam * target)) * points
+		# The nearest distance at which the points fit the screen's width...
 		var lo := 1.0
-		var hi := 400.0
-		for step in 40:
-			var mid := (lo + hi) * 0.5
-			var r := _spread(points, target, mid, pitch_deg, vfov_deg, aspect)
-			if r.x * margin <= 1.0 and r.y * margin <= band:
-				hi = mid
-			else:
-				lo = mid
+		for v in seen:
+			lo = maxf(lo, v.z + maxf(absf(v.x) * margin / th, 0.01))
+		var hi := lo
+		if _half_height(seen, hi, tv) * margin > band:
+			# ...and, when that is too near for the band's height, the nearest
+			# at which they fit that too, found by halving.
+			hi = 400.0
+			while hi - lo > 0.00001:
+				var mid := (lo + hi) * 0.5
+				if mid <= lo or mid >= hi:
+					break
+				if _half_height(seen, mid, tv) * margin <= band:
+					hi = mid
+				else:
+					lo = mid
 		distance = hi
 		# Then slide the target north or south so they sit in the band's middle.
 		var off := _vertical_centre(points, target, distance, pitch_deg, vfov_deg, aspect) \
 			- (top + bottom) * 0.5
-		var tv := tan(deg_to_rad(vfov_deg) * 0.5)
 		target.z -= off * distance * tv / sin(deg_to_rad(-pitch_deg))
 	return {"target": target, "distance": distance, "pitch": pitch_deg}
 
 
-## Half the points' spread on screen, as (widest |x|, half their height).
-static func _spread(points: PackedVector3Array, target: Vector3, distance: float, pitch_deg: float,
-		vfov_deg: float, aspect: float) -> Vector2:
-	var eye := pose_position(target, distance, pitch_deg)
-	var wide := 0.0
+## Half the points' height on screen from this far off. seen holds them as the
+## camera would see them from its target.
+static func _half_height(seen: PackedVector3Array, distance: float, tv: float) -> float:
 	var lo := INF
 	var hi := -INF
-	for p in points:
-		var s := screen_point(p, eye, pitch_deg, vfov_deg, aspect)
-		wide = maxf(wide, absf(s.x))
-		lo = minf(lo, s.y)
-		hi = maxf(hi, s.y)
-	return Vector2(wide, (hi - lo) * 0.5)
+	for v in seen:
+		var y := v.y / ((distance - v.z) * tv)
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	return (hi - lo) * 0.5
 
 
 static func _vertical_centre(points: PackedVector3Array, target: Vector3, distance: float,

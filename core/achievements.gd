@@ -236,8 +236,9 @@ func leaderboard_scores() -> Dictionary:
 			out["win_rate_" + lv] = win_rate(lv)
 	if stat("expert").wins > 0:
 		out["wins_expert"] = stat("expert").wins
-	if fewest_moves.has("expert"):
-		out["fewest_moves_expert"] = int(fewest_moves["expert"])
+	for lv in XoriaScoreboard.LEVEL_KEYS:
+		if fewest_moves.has(lv):
+			out["fewest_moves_" + lv] = int(fewest_moves[lv])
 	return out
 
 

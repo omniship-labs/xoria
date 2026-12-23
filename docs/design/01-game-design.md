@@ -1,13 +1,14 @@
 # Xoria: Ultimate Tic Tac Toe, game design
 
-Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-one genre of tic-tac-toe, built in Godot 4.7. Each small board is a land in one living 3D world, and a drone camera carries the player between them. This tab owns the rules, the modes, the camera and the world as the player meets it. Anything marked **Default, to confirm** is a proposal still waiting for a yes.
+Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-one genre of tic-tac-toe, built in Godot 4.8. Each small board is a land in one living 3D world, and a drone camera carries the player between them. This tab owns the rules, the modes, the camera and the world as the player meets it. Anything marked **Default, to confirm** is a proposal still waiting for a yes.
 
 ## At a glance
 
-- **Pitch:** ultimate tic-tac-toe played across nine lands of a living 3D world, painted in one style with a flavour for each land, with two cloud giants as the players.
+- **Pitch:** ultimate tic-tac-toe played across nine lands of a living 3D world, painted in one style with a flavour for each land.
 - **Pillars:** the rules stay pure and easy to read; one painted world where every land has its own flavour; the world reacts to every move; it plays anywhere, offline.
 - **Audience, Default, to confirm:** board and puzzle game players from about age 10, families, and anyone who knows tic-tac-toe and wants more depth.
-- **First release:** the web, iOS, Android and desktop, with local two players, five computer opponents (one of them Mirrow, which learns from your games), nearby play and Explore mode.
+- **First release:** the web, iOS, Android and desktop, with local two players, five computer opponents (one of them Mirrow, which learns from your games), play with a friend on their own device, close by or far away, and Explore mode.
+- **Playable now:** all of the above, in early access. The README has where to play it and the state of each milestone.
 - **After the first release:** Meta Quest, then Apple Vision Pro, then phone AR, with no rework or change of engine.
 - **Where everything lives:** the look, logo and art pipeline in Art bible; each land in detail in Land sheets; the world's backstory and names in Story bible; how it is built in Technical design; one brief per feature in Feature specs; every screen in UX spec; the sound in Audio brief; team, stages and cuts in Production plan; checks, decisions and open questions in Handoff.
 
@@ -29,7 +30,7 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 **Draw.** If every small board is closed and nobody has three in a row, the game is a draw. With early draw on (the default), the game ends as soon as neither player can still make three lands in a row, instead of being played out.
 
-**Rule toggles for later, off by default:**
+**Rule toggles, off by default:**
 
 - Most boards wins: on a draw, the player with more won small boards wins.
 - Open won boards: a won small board stays playable until it is full.
@@ -40,24 +41,24 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 ## 2. Game modes
 
 1. **Local two players** on one device, taking turns (Offline in New game). First release.
-2. **Versus computer** with five opponents: Beginner, Casual, Strong, Expert and Mirrow (section 6). First release.
+2. **Versus computer** with five opponents: Wisp, Mist, Nimbus, Thunderhead and Mirrow (section 6). First release.
 3. **Nearby play:** two devices near each other play with no account and no internet, between phones, tablets, computers and a plain browser. There is no hosting or joining to choose: on Play online (A friend, then Online, in New game), friends close by appear by the name they picked, you tap one, they accept, and the game starts. The game picks the link itself and never shows it. Several nearby games can be in progress; if a friend goes away the game is saved and picks up when they return, and you can ping a friend close by to carry on or start a new game. A code and QR code sit behind "Have a code?" for a friend without the app or when finding each other fails. Moves sync turn by turn. First release, with the phone apps.
 4. **Explore mode:** no game and no timer. From the title you fly the drone freely over all nine lands, from just above the ground to high over the whole map, skimming grass, diving into the cove or climbing until all nine lands and the horizon fit in one view. The drone never lands, and there is no walking. A photo mode pauses the world to frame and save a shot. During a game, while the other side takes its turn, you can drift around the current land, and the camera eases back on your turn. First release.
 5. **Puzzles, later:** set positions where you must win in N moves, checked by the Expert computer.
 6. **Replay and analysis, later:** step through a finished game, with Expert showing which moves were mistakes. Plain replay may come earlier, as a low-priority part of play mode 2 (Feature specs, feature 11).
-7. **Online play:** friends in different places play each other, between phones, tablets, computers and a plain browser. You pick A friend and Online, tap Invite a friend and send the link the game gives you, or read out its 6-letter code; the friend taps the link and plays, in the app or in the browser without it. On iPhone and iPad you can also invite a Game Center friend. Like nearby play there is no hosting or joining to choose, and no technical words. A game waits while a friend is away, so a game can also be played a turn a day. A nearby game moves online on its own when a friend walks away, and a game on one device can Go online mid-game or between games. For players, nearby play and online play are one mode, Online: the game picks how to reach the friend and never says (Decision, 18 Dec). Milestone M6, after nearby play.
+7. **Online play:** friends in different places play each other, between phones, tablets, computers and a plain browser. You pick A friend and Online, tap Invite a friend and send the link the game gives you, or read out its 6-letter code; the friend taps the link and plays, in the app or in the browser without it. Like nearby play there is no hosting or joining to choose, and no technical words. A game waits while a friend is away, so a game can also be played a turn a day. A nearby game moves online on its own when a friend walks away, and a game on one device can Go online mid-game or between games. For players, nearby play and online play are one mode, Online: the game picks how to reach the friend and never says (Decision, 18 Dec). Milestone M6, after nearby play.
 
-**Achievements and stats.** Every device keeps its own achievements and win rates, shown on an Achievements screen and announced with a short toast. On Apple devices they also show in Game Center, and on Android in Google Play Games, with leaderboards for online play and for each computer opponent.
+**Achievements and stats.** Every device keeps its own achievements and win rates, shown on an Achievements screen and announced with a short toast. On Apple devices they also show in Game Center, and later on Android in Google Play Games, with leaderboards for online play and for each computer opponent.
 
-**Headsets, after the first release.** In a headset you are the giant. Xoria sits on your real table as a living diorama you play with your hands, or you look down on it from a cloud in full VR. The view never flies: a trail of light shows the next land instead. The UX spec has the player's side and the Technical design tab the build.
+**Headsets, after the first release.** In a headset you tower over the world. Xoria sits on your real table as a living diorama you play with your hands, or you look down on it from a cloud in full VR. The view never flies: a trail of light shows the next land instead. The UX spec has the player's side and the Technical design tab the build.
 
 ## 3. Camera and interaction
 
 **The play view.** While you play, the camera looks down on the land you must play in at a slant, 60 degrees off straight down, so the land fills the screen and looks like a place while every field stays easy to read and tap. The whole-world view looks down at 30 degrees off straight down, so all nine lands stay in view.
 
-**The drone flight.** Between turns the camera flies like a drone at the height of the people living there: it dips down from above the land just played, levelling out and turning to face the next land, flies level at villager eye height (about 2 to 3 m) across the land and over the low border, then rises over the next land and turns back to the play view, north up. You see each land from the ground, as its villagers do.
+**The drone flight.** Between turns the camera flies like a bird: it swoops down from above the land just played while it turns to face the next land and lifts its gaze to the horizon, follows the land closely (just over the roofs, trees and hills, sinking back after them), then climbs over the next land and turns back into the play view, north up. It always faces the way it flies. It comes down just as low on a phone held upright, whose play views stand near 30 m.
 
-- About 3 seconds between neighbouring lands and about 4 seconds corner to corner. The flight is one smooth curve that slows to rest exactly on the play view, with nothing snapping on arrival. A tap or click during the flight eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight to the next land.
+- About 3 to 5 seconds between neighbouring lands and up to about 6 seconds corner to corner: turning round to fly south takes the longest, and a phone held upright has further to come down. The flight is one smooth curve that slows to rest exactly on the play view, with nothing snapping on arrival. A tap or click during the flight eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight to the next land.
 - Today the drone flies a straight line between the lands. Once the land models exist, a land can give its own route in and out, along its lanes, rivers or over its bridges (the Import format in the repo's docs has the format).
 - When the next player may play anywhere, including the first move of a game, the camera rises to show the whole world instead of flying to one land.
 - The game itself never moves the camera: it says the turn changed, and the camera rig flies.
@@ -74,7 +75,7 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 **Around the board.** Whose turn it is, undo (local and computer games only), move history, restart and settings.
 
-**Teaching without pop-ups.** No rule is ever explained in a pop-up: the glow, the beam of light and the preview of where a move sends do the teaching, and the menu's How to play shows the rules in five illustrated steps. The UX spec has the wording rules.
+**Teaching by playing.** A new player's first game starts by itself and teaches the rules in three steps: three in a row on one land, which most people know already; then all nine lands and three lands in a row; then, as it happens, how the field you play sends the other player. Wisp explains in short spoken lines, never more than one at a time, and one line of help each turn stays for the first three games. The glow and the preview of where a move sends carry on teaching after that, and How to play, in the menu and Settings, keeps the rules in five illustrated steps. In the one-land lesson Wisp leaves the player's row open and doesn't finish its own, so the first win comes easily, and nothing about the lesson is counted.
 
 ## 4. The world
 
@@ -98,17 +99,19 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 
 **Fields grow out of the land.** Each field is a clearing kept open and evenly lit in the middle, where marks land. Its edge is a lane, path, plank walk or leaf litter that suits its land, never a line drawn on top.
 
-**The two giants.** The players are two huge cloud figures at the edge of the sky, the cross player cool blue and the ring player warm amber. The giant whose turn it is reaches out and a beam of light falls on the field being chosen; the other waits with arms folded. Villagers look up, wave and point.
+**The players.** Nobody stands for the players in the world: earlier drafts had two cloud giants, which were dropped (decision, 17 Dec). Two cards at the top of the screen show who is playing, whose move it is and when the computer is thinking, with cool blue for the cross, warm amber for the ring and violet for a computer player's name.
 
 **Marks are made of the land.** Every land builds its crosses and rings from its own material (the Art bible lists them). The shape never changes and the material keeps its natural colour: the cross and ring shapes alone tell them apart. A subtle glow on the ground round every mark, in the light of its land and the same for both players, helps it stand out.
 
-**Placing a mark.** About one second. Light falls from the giant onto the field, the material rises out of the ground into the shape, throwing up dust, and settles with a soft ring of light while villagers rush in to cheer. A rumble as it rises, a chime as it settles, and a light buzz on phones for your own mark. The next turn can start as it settles.
+**Placing a mark.** About one second. The material rises out of the ground into the shape, throwing up dust, and settles with a soft ring of light while villagers rush in to cheer. A rumble as it rises, a chime as it settles, and a light buzz on phones for your own mark. The next turn can start as it settles.
 
-**Winning a land.** About two and a half seconds, then the flight. The winning line lights up, joined by a streak of light. The land takes the winner's tint, its small marks sink, and one great mark of the same material rises across the whole land in a column of light while villagers celebrate. A tied land keeps its marks and fades to grey.
+**Winning a land.** About two and a half seconds, then the flight. The winning line lights up, joined by a streak of light. Its small marks sink, and one great mark of the same material rises across the whole land in a column of light while villagers celebrate. A tied land keeps its marks and fades to grey.
 
-**Rafts that sway.** In the pirate cove the fields are rafts riding the waves. They rise and fall together on a slow swell and each tilts a little on its own (**Default, to confirm:** up to about 30 cm of rise and 3 degrees of tilt, one swell every 4 to 6 seconds). Play stays easy: in the play view the camera rides the shared swell so only the small tilts show, the field you hover steadies under the beam, marks ride their raft, and taps match where each raft is right now. When a giant wins the cove the sea calms; reduced motion stills it.
+**Rafts that sway.** In the pirate cove the fields are rafts riding the waves. They rise and fall together on a slow swell and each tilts a little on its own (**Default, to confirm:** up to about 30 cm of rise and 3 degrees of tilt, one swell every 4 to 6 seconds). Play stays easy: in the play view the camera rides the shared swell so only the small tilts show, the field you hover steadies, marks ride their raft, and taps match where each raft is right now. When a player wins the cove the sea calms; reduced motion stills it.
 
 ## 5. Villagers
+
+**Today** simple stand-in figures walk the lands, step off a field that is about to be played and gather round new marks. The rest of this section is the plan for the real villagers.
 
 Every land has its own people (the Story bible says who), and every villager is a person, not part of a crowd. Each has a look, a home land, a job, a favourite spot and a day: work in the morning, a meal at noon, gathering by the lamps at dusk. Nothing on screen names them or puts words in their mouths, so you learn who they are by watching. A saved game keeps the same villagers.
 
@@ -119,16 +122,16 @@ Every land has its own people (the Story bible says who), and every villager is 
 **Quirks.** Each villager gets two from a shared list:
 
 - The baker leaves a loaf at the foot of every new mark in their land.
-- The old fisher turns their back and grumbles whenever the cove is won, by either giant.
-- A child copies the giant in the sky, reaching when it reaches and folding their arms when it waits.
+- The old fisher turns their back and grumbles whenever the cove is won, by either player.
+- A child copies the lead villager, pointing when they point and folding their arms when they wait.
 - The shy one only comes to a mark once the crowd has gone.
 - The show-off climbs onto every new mark and waves at the sky.
 - The napper falls asleep leaning on a warm mark.
-- A dog follows one villager everywhere and barks at the beam of light.
+- A dog follows one villager everywhere and barks at every new mark.
 - A ferry-keeper lets a small reed boat drift past each mark on the village green.
 - An orchard keeper shakes a branch so petals fall on each new mark in the blossom hills.
 - The worrier runs to the edge of the field being chosen and holds their head.
-- The fan always cheers for one giant and sulks when the other wins.
+- The fan always cheers for one player and sulks when the other wins.
 - The piper plays a tune whenever a land is won.
 - The collector carries off a pebble or a leaf after each mark rises.
 - The stargazer only comes out at dusk.
@@ -137,9 +140,9 @@ Every land has its own people (the Story bible says who), and every villager is 
 - The sledder rides down the ridge after every move there.
 - The lamplighter lights the lamps as the light turns gold.
 
-**Moods, bonds and memory.** A villager's mood drifts with the game: pleased when their land goes to the giant they favour, gloomy when it goes the other way, restless when the game is close. Some are friends, couples or families who walk together, and two who favour different giants argue by the well. They remember the last few things that happened near them, visit the mark on their own field, and after a land is won hold a small celebration at dusk.
+**Moods, bonds and memory.** A villager's mood drifts with the game: pleased when their land goes to the player they favour, gloomy when it goes the other way, restless when the game is close. Some are friends, couples or families who walk together, and two who favour different players argue by the well. They remember the last few things that happened near them, visit the mark on their own field, and after a land is won hold a small celebration at dusk.
 
-**How it's built.** Simple behaviour rules, not an AI model: a daily routine, a few needs (rest, company, curiosity) and quirks that each react to one game event, such as a mark placed, a land won, the beam over a field or the drone flying past. About 6 to 12 villagers per land are on screen at once, sharing one rig and its animations.
+**How it's built.** Simple behaviour rules, not an AI model: a daily routine, a few needs (rest, company, curiosity) and quirks that each react to one game event, such as a mark placed, a land won, a field about to be chosen or the drone flying past. About 6 to 12 villagers per land are on screen at once, sharing one rig and its animations.
 
 ## 6. Computer opponents
 
@@ -157,7 +160,7 @@ The game is too big to solve by brute force, so the levels mix three methods. Ev
 
 **MCTS** plays thousands of quick random games from the current position and picks the move that wins most often. It needs no hand-written score, which is why it is the strongest level.
 
-**Mirrow, the Watcher.** In the story Mirrow is a small storm cloud at the edge of the sky; its name comes from the way it mirrors you.
+**Mirrow, the Watcher.** In the story Mirrow is the Watcher, who has seen every game played over Xoria; its name comes from the way it mirrors you.
 
 - **What it learns.** After every game you finish on the device, against the computer or a friend nearby, it saves the moves and updates a small profile: the openings you like, the lands you favour, the boards you tend to send it to and the traps you set.
 - **How it plays.** It runs Expert's search but expects your usual replies instead of random ones, so it steers toward positions you handle badly and stops falling for your favourite trap.
@@ -168,14 +171,14 @@ The game is too big to solve by brute force, so the levels mix three methods. Ev
 
 ## 7. Engine
 
-Godot 4.7, scripted in GDScript. The Technical design tab has why, how the game is built, and the budgets.
+Godot 4.8, scripted in GDScript. The Technical design tab has why, how the game is built, and the budgets.
 
 ## Mockups
 
 The [Xoria mockups canvas](https://claude.ai/artifact/5GcUfP5LrLF35PnbGihACn) is the visual target for whoever builds the game. All its art was made for Xoria and takes nothing from another game.
 
-- **Story tab:** a storyboard of one whole game, from the giants waking to the last cheer, with the action, camera, sound and timing of each shot. Its turn shots show example lands; in a real game the lands follow the moves.
-- **Gameplay tab:** the title screen, the play view of one land, the drone flight between turns, the marks made from each land's material, placing a mark and winning a land, nearby play with a table of how each kind of device connects, a phone in portrait, the lobby, the host's code, joining from a browser, New game, the Menu, Game over (with a draw and a player leaving), Settings, Explore and its photo mode, and a guide to the world.
+- **Story tab:** a storyboard of one whole game, with the action, camera, sound and timing of each shot. Its turn shots show example lands; in a real game the lands follow the moves.
+- **Gameplay tab:** the title screen, the play view of one land, the drone flight between turns, the marks made from each land's material, placing a mark and winning a land, a phone in portrait, Play online and its code and invite screens, New game, the Menu, Game over (with a draw and a player leaving), Settings, Explore and its photo mode, and a guide to the world.
 - **Brand tab:** the Xoria logo in Almendra, in colour and in flat light and dark versions, with the app icon and the reading font.
 - **Lands tab:** the shared style with its nine flavours, layout sketches of the nine lands from above and the sky, and one board per land with its concept sketch, story and four villagers.
 

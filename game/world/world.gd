@@ -63,11 +63,17 @@ var detail_range := true
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
 var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
+## Cheaper sun shadows, for phones (XoriaPhoneTier).
+var light_shadows := XoriaPhoneTier.is_phone()
+## With light shadows, one simple shape casts for each land's still props
+## (XoriaShadowShapes). Off only while the shapes are baked.
+var use_shadow_shapes := true
 var _terrain_baked := false
 ## The soft shade baked into the painted lands (XoriaLandShade). Off for the
 ## bake tool itself and for before-and-after pictures.
 var use_baked_shade := true
 var _shade: XoriaBakedShade
+var _shadow_shapes: XoriaShadowShapes
 ## Each land's weather, which runs only while the camera is down at that land.
 var weather := XoriaLandWeather.new()
 ## Which lands draw their small props (XoriaLandDetail): phones only.
@@ -224,6 +230,8 @@ func _ready() -> void:
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
 		sun.shadow_enabled = sun_shadows
+		if light_shadows:
+			XoriaPhoneTier.lighten_sun(sun)
 	set_night(night)
 	_land_state.resize(9)
 	_land_map = make_land_map()
@@ -231,6 +239,8 @@ func _ready() -> void:
 	_terrain_baked = use_baked_terrain and terrain.load_baked(BAKED_TERRAIN)
 	if use_baked_shade and ResourceLoader.exists(XoriaLandShade.BAKED):
 		_shade = load(XoriaLandShade.BAKED) as XoriaBakedShade
+	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
+		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
 	_build_placeholder_lands()
 	XoriaBootLog.mark("lands built")
 	_build_island()
@@ -250,15 +260,39 @@ func _ready() -> void:
 ## Lights the world for the night (Dark) or the morning (Light).
 func set_night(on: bool) -> void:
 	night = on
+	_lit_by = []
 	_apply_look(NIGHT if on else MORNING)
 
 
 ## Lights the world from the real sky (the Sky theme): the sun moves with the
 ## clock and casts its shadows by day, the moon by night, as bright as its
 ## phase. Called again as time passes.
+## Every change of light makes the engine rebuild the sky's reflections over
+## the next several frames, so a sky that has barely moved changes nothing.
 func set_sky(sky: XoriaSkyClock) -> void:
+	var now := [sky.sun_elevation, sky.sun_azimuth, sky.moon_elevation, sky.moon_azimuth]
+	if night == (not sky.is_day()) and _same_sky(now):
+		return
+	_lit_by = now
 	night = not sky.is_day()
 	_apply_look(sky_look(sky))
+
+
+## How far the sun or the moon moves, in degrees, before the light follows:
+## about every 24 seconds, a step too small to see.
+const SKY_MOVES := 0.1
+## Where the sun and moon stood when they last lit the world (empty when the
+## light doesn't come from the real sky).
+var _lit_by: Array = []
+
+
+func _same_sky(now: Array) -> bool:
+	if _lit_by.is_empty():
+		return false
+	for i in now.size():
+		if absf(angle_difference(deg_to_rad(_lit_by[i]), deg_to_rad(now[i]))) >= deg_to_rad(SKY_MOVES):
+			return false
+	return true
 
 
 ## The light for a moment of the real sky: night blends to the golden hour and
@@ -455,6 +489,10 @@ func _add_painted_land(land: int) -> void:
 		XoriaPropBatch.batch(node)
 	if detail_range:
 		XoriaDetailRange.apply(node)
+	if light_shadows:
+		XoriaPhoneTier.trim_shadows(node)
+		if _shadow_shapes:
+			_shadow_shapes.apply(land, node)
 	detail.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land

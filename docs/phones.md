@@ -110,7 +110,7 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 ## Nearby play on phones
 
 - Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
-- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Can't find them?) working.
+- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Have a code?) working.
 - Finding friends by broadcast on iPhone also needs Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, iPhones find each other over Bluetooth, or join by code.
 - Bluetooth (iPhone and iPad): the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
 - Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
@@ -129,6 +129,6 @@ The game copies the player's own achievements and scores to Game Center once sig
 
 Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden). Titles and texts are in `core/achievements.gd`.
 
-Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_expert` (lowest first).
+Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` (lowest first). The weekly boards `online_wins.weekly` and `wins_expert.weekly` exist in App Store Connect but the game does not send to them yet (a weekly board needs a count that restarts each week).
 
-Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approved by Apple): `online_wins`, `wins_expert` and `fewest_moves_expert` make good ones. The Achievements screen shows Apple's Game Center badge, which opens the dashboard with achievements, leaderboards and challenges.
+Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approved by Apple): one per `fewest_moves_*` board is set up. The Achievements screen shows Apple's Game Center badge, which opens the dashboard with achievements, leaderboards and challenges.

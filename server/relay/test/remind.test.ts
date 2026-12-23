@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { REMIND_GAP_MS, REMIND_TTL_S, TOPIC, TURN_GAP_MS, type ApnsConfig } from "../src/push.ts";
-import { pullBack, remind, remindedMessage, Signer, type RemindDeps } from "../src/remind.ts";
+import { LIVE_END_SHOW_S, LIVE_GAP_MS, LIVE_TOPIC, LIVE_TTL_S, REMIND_GAP_MS, REMIND_TTL_S, TOPIC, TURN_GAP_MS, type ApnsConfig, type LiveState } from "../src/push.ts";
+import { liveUpdate, pullBack, remind, remindedMessage, Signer, type RemindDeps } from "../src/remind.ts";
 import { Room, type Store } from "../src/room.ts";
 
 const subtle = webcrypto.subtle as unknown as SubtleCrypto;
@@ -37,7 +37,7 @@ async function config(): Promise<ApnsConfig> {
 interface Sent {
   url: string;
   headers: Record<string, string>;
-  body: { aps: Record<string, unknown>; xoria: Record<string, string> };
+  body: { aps: Record<string, unknown>; xoria?: Record<string, string> };
 }
 
 async function setup(answers: { status: number; reason?: string }[] = []) {
@@ -207,4 +207,47 @@ test("a turn ping says it's their turn and has its own short wait", async () => 
   clock.t += TURN_GAP_MS;
   assert.equal(await remind(r, "ABC234", "aaaa", deps, "turn"), "sent");
   assert.equal(await r.nextPullBack(), clock.t + REMIND_TTL_S * 1000);
+});
+
+const STATE: LiveState = { cells: "x" + ".".repeat(80), lands: ".........", last: 0, sent: 0, turn: "o", winner: "" };
+
+test("a move updates the friend's Live Activity, online or not", async () => {
+  const { r, clock, sent, online, deps } = await setup();
+  assert.equal(await liveUpdate(r, "aaaa", STATE, deps), false, "no activity yet");
+  assert.equal(await r.setLive("bbbb", { token: TOKEN, sandbox: true }), true);
+  online.add("bbbb");
+  assert.equal(await liveUpdate(r, "aaaa", STATE, deps), true);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].url, `https://api.sandbox.push.apple.com/3/device/${TOKEN}`);
+  assert.equal(sent[0].headers["apns-push-type"], "liveactivity");
+  assert.equal(sent[0].headers["apns-topic"], LIVE_TOPIC);
+  assert.equal(sent[0].headers["apns-priority"], "10");
+  assert.equal(sent[0].headers["apns-expiration"], String(Math.floor(clock.t / 1000) + LIVE_TTL_S));
+  assert.equal(sent[0].body.aps.event, "update");
+  assert.equal(sent[0].body.aps.timestamp, Math.floor(clock.t / 1000));
+  assert.deepEqual(sent[0].body.aps["content-state"], STATE);
+  assert.equal(await liveUpdate(r, "aaaa", STATE, deps), false, "a moment later");
+  clock.t += LIVE_GAP_MS;
+  assert.equal(await liveUpdate(r, "aaaa", STATE, deps), true);
+  assert.equal(await liveUpdate(r, "bbbb", STATE, deps), false, "Sunny Cloud has no activity");
+});
+
+test("the game's end ends the activity, and the relay forgets it", async () => {
+  const { r, clock, sent, deps } = await setup();
+  await r.setLive("bbbb", { token: TOKEN, sandbox: false });
+  assert.equal(await liveUpdate(r, "aaaa", { ...STATE, winner: "x" }, deps), true);
+  assert.equal(sent[0].body.aps.event, "end");
+  assert.equal(sent[0].body.aps["dismissal-date"], Math.floor(clock.t / 1000) + LIVE_END_SHOW_S);
+  assert.equal(await r.live("bbbb"), null);
+});
+
+test("an activity Apple no longer knows is forgotten; no key sends nothing", async () => {
+  const { r, sent, deps } = await setup([{ status: 410 }]);
+  await r.setLive("bbbb", { token: TOKEN, sandbox: false });
+  assert.equal(await liveUpdate(r, "aaaa", STATE, deps), false);
+  assert.equal(await r.live("bbbb"), null);
+  await r.setLive("bbbb", { token: TOKEN, sandbox: false });
+  assert.equal(await liveUpdate(r, "aaaa", STATE, { ...deps, cfg: null, signer: null }), false);
+  assert.equal(sent.length, 1);
+  assert.equal(await r.setLive("zzzz", { token: TOKEN, sandbox: false }), false);
 });

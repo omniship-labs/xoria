@@ -75,6 +75,45 @@ static func apply(vp: Viewport) -> void:
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.scaling_3d_mode = mode_for(s, method, metalfx)
 	vp.scaling_3d_scale = s
+	vp.mesh_lod_threshold = LOD_PIXELS
+
+
+## How far, in pixels of the 3D picture, a simpler version of a mesh may stray
+## from the full one before the full one is drawn (1 on a desktop).
+const LOD_PIXELS := 4.0
+## Props lower than this many metres cast no sun shadow on a phone: the crops,
+## grass, pebbles and flat ground were nearly half of the triangles drawn into
+## the shadow map, for shadows a phone hardly shows. The shade baked into each
+## land (XoriaLandShade) still grounds them.
+const SHADOW_HEIGHT := 0.5
+
+
+## The sun's shadows for a phone: two passes over the world in place of four.
+static func lighten_sun(sun: DirectionalLight3D) -> void:
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+
+
+## Stops a land's low props casting shadows. Returns how many it stopped.
+static func trim_shadows(land_root: Node3D) -> int:
+	var stopped := 0
+	var to_land := land_root.global_transform.affine_inverse()
+	for g: GeometryInstance3D in land_root.find_children("*", "GeometryInstance3D", true, false):
+		if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		var height := 0.0
+		if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+			height = (to_land * g.global_transform * g.get_aabb()).size.y
+		elif g is MultiMeshInstance3D and g.has_meta(XoriaPropBatch.PLACES):
+			# A batch is as tall as its tallest copy, wherever the copies stand.
+			var box := (g as MultiMeshInstance3D).multimesh.mesh.get_aabb()
+			for place in XoriaPropBatch.places_of(g):
+				height = maxf(height, (place * box).size.y)
+		else:
+			continue
+		if height < SHADOW_HEIGHT:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			stopped += 1
+	return stopped
 
 
 ## Frames a second a phone draws for now (Engine.max_fps), so every frame is

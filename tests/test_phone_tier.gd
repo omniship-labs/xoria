@@ -82,3 +82,10 @@ func test_compiles_in_the_web_build_without_rendering_device() -> void:
 		func(l: String) -> bool: return not l.strip_edges().begins_with("#")))
 	assert_false(code.contains("RenderingDevice."), "no static RenderingDevice member")
 	assert_false(code.contains("get_rendering_device()"), "no direct RenderingServer call")
+
+
+func test_a_desktop_keeps_its_full_detail() -> void:
+	var vp := SubViewport.new()
+	add_child_autofree(vp)
+	T.apply(vp)
+	assert_eq(vp.mesh_lod_threshold, 1.0, "this machine is no phone")
