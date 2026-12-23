@@ -142,6 +142,34 @@ func test_tie_with_expert() -> void:
 	assert_eq(a.record_game("computer:expert", _over(R.TIED), R.CROSS), PackedStringArray(["tie_expert"]))
 
 
+func test_weekly_wins_restart_with_the_week() -> void:
+	var a := _fresh()
+	a.fake_now = A.WEEK_START + 3600
+	a.record_game("friend:aaaa0000aaaa0000", _win(), R.CROSS, true)
+	a.record_game("friend:aaaa0000aaaa0000", _win(), R.CROSS, true)
+	a.record_game("computer:expert", _win(), R.CROSS)
+	var s := a.leaderboard_scores()
+	assert_eq(s["online_wins.weekly"], 2)
+	assert_eq(s["wins_expert.weekly"], 1)
+	assert_eq(s.online_wins, 2, "the all-time board keeps counting")
+	a.fake_now = A.WEEK_START + A.WEEK_SECONDS - 1
+	assert_eq(a.leaderboard_scores()["online_wins.weekly"], 2, "same week until the boundary")
+	a.fake_now = A.WEEK_START + A.WEEK_SECONDS
+	assert_false(a.leaderboard_scores().has("online_wins.weekly"), "a new week starts empty")
+	a.record_game("friend:aaaa0000aaaa0000", _win(), R.CROSS, true)
+	assert_eq(a.leaderboard_scores()["online_wins.weekly"], 1)
+	assert_eq(a.leaderboard_scores().online_wins, 3)
+
+
+func test_weekly_wins_are_saved() -> void:
+	var a := _fresh()
+	a.fake_now = A.WEEK_START + 10
+	a.record_game("friend:aaaa0000aaaa0000", _win(), R.CROSS, true)
+	var b := _fresh()
+	b.fake_now = A.WEEK_START + 20
+	assert_eq(b.leaderboard_scores()["online_wins.weekly"], 1)
+
+
 func test_all_lands_and_no_land() -> void:
 	var a := _fresh()
 	var all := range(9)
