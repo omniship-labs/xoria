@@ -63,6 +63,8 @@ var detail_range := true
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
 var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
+## Cheaper sun shadows, for phones (XoriaPhoneTier).
+var light_shadows := XoriaPhoneTier.is_phone()
 var _terrain_baked := false
 ## The soft shade baked into the painted lands (XoriaLandShade). Off for the
 ## bake tool itself and for before-and-after pictures.
@@ -224,6 +226,8 @@ func _ready() -> void:
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
 		sun.shadow_enabled = sun_shadows
+		if light_shadows:
+			XoriaPhoneTier.lighten_sun(sun)
 	set_night(night)
 	_land_state.resize(9)
 	_land_map = make_land_map()
@@ -455,6 +459,8 @@ func _add_painted_land(land: int) -> void:
 		XoriaPropBatch.batch(node)
 	if detail_range:
 		XoriaDetailRange.apply(node)
+	if light_shadows:
+		XoriaPhoneTier.trim_shadows(node)
 	detail.add_land(land, node)
 	var overlay := MeshInstance3D.new()
 	overlay.name = "Signals%d" % land
