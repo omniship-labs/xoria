@@ -4,6 +4,7 @@ extends GutTest
 ## the game's own by test_rules_cases.gd and XoriaKit's Swift tests).
 
 const DIR := "res://addons/xoria_native/ios/XoriaMessages/"
+const SHARED := "res://addons/xoria_native/ios/XoriaShared/"
 
 
 func test_the_extension_is_a_messages_app_added_with_xoriakit() -> void:
@@ -14,7 +15,7 @@ func test_the_extension_is_a_messages_app_added_with_xoriakit() -> void:
 	assert_string_contains(script, "dir: \"XoriaMessages\"")
 	assert_string_contains(script, "type: :messages_extension")
 	assert_string_contains(script, "dev.omniship.xoria.messages")
-	assert_string_contains(script, "shared: [\"native/XoriaKit/Sources/XoriaKit\"]")
+	assert_string_contains(script, "shared: [\"native/XoriaKit/Sources/XoriaKit\", \"addons/xoria_native/ios/XoriaShared\"]")
 	assert_true(FileAccess.file_exists("res://native/XoriaKit/Sources/XoriaKit/ChatGame.swift"))
 	assert_true(FileAccess.get_file_as_string(DIR + "MessagesViewController.swift").contains("ChatGame(url:"))
 
@@ -34,7 +35,7 @@ func test_its_pictures_and_icon_are_in_its_catalog() -> void:
 
 
 func test_every_picture_the_game_names_is_there() -> void:
-	var text := FileAccess.get_file_as_string(DIR + "XoriaChatView.swift")
+	var text := FileAccess.get_file_as_string(SHARED + "XoriaBoardViews.swift")
 	for name in ["LandPineWood", "LandSnowyRidge", "LandCliffFalls", "LandRustWastes", "LandVillageGreen",
 			"LandPirateCove", "LandBlossomHills", "LandJungleFalls", "LandStandingStones"]:
 		assert_true(text.contains("\"%s\"" % name), name)
@@ -42,7 +43,7 @@ func test_every_picture_the_game_names_is_there() -> void:
 
 
 func test_the_game_never_shows_place_names() -> void:
-	for file in ["XoriaChatView.swift", "MessagesViewController.swift"]:
-		var text := FileAccess.get_file_as_string(DIR + file)
+	for file in [DIR + "XoriaChatView.swift", DIR + "MessagesViewController.swift", SHARED + "XoriaBoardViews.swift"]:
+		var text := FileAccess.get_file_as_string(file)
 		for name in ["Pine", "Snowy", "Cliff", "Rust", "Village", "Pirate", "Blossom", "Jungle", "Stones"]:
 			assert_false(text.contains("\"%s" % name) or text.contains(" %s " % name), "%s in %s" % [name, file])

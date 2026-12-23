@@ -7,10 +7,10 @@
 #
 #   ruby tools/ios/add_targets.rb build/ios
 #
-# For each extension under addons/xoria_native/ios/ (the widgets, the
-# iMessage game) it copies the folder into the project, adds a target built from its Swift files, Info.plist and
-# entitlements, and embeds the product in the app (Embed Foundation
-# Extensions). The extension takes the app's team, version and build number,
+# For each target under addons/xoria_native/ios/ (the widgets, the iMessage
+# game, the App Clip) it copies the folder into the project, adds a target
+# built from its Swift files, Info.plist and entitlements, and embeds the
+# product in the app (Embed Foundation Extensions, or Embed App Clips). The extension takes the app's team, version and build number,
 # so the two always match as Apple requires.
 #
 # Needs the xcodeproj gem (the library CocoaPods uses). Running it twice on
@@ -26,6 +26,7 @@ NATIVE = File.join(ROOT, "addons", "xoria_native", "ios")
 # type: the Xcode product type. shared: folders of Swift files (from the repo
 # root) compiled into the extension too, such as XoriaKit's rules.
 # app_icon: the asset catalog's icon set for the extension's own icon.
+# app_clip: embedded as the app's App Clip, and the app's entitlements name it.
 EXTENSIONS = [
   {
     name: "XoriaWidgets",
@@ -43,8 +44,20 @@ EXTENSIONS = [
     type: :messages_extension,
     bundle_id: "dev.omniship.xoria.messages",
     deployment_target: "17.0",
-    shared: ["native/XoriaKit/Sources/XoriaKit"],
+    shared: ["native/XoriaKit/Sources/XoriaKit", "addons/xoria_native/ios/XoriaShared"],
     app_icon: "iMessage App Icon",
+  },
+  {
+    # The App Clip (issue #311): opens a friend's invite link and plays the
+    # online game natively, with the same board as the iMessage game.
+    name: "XoriaClip",
+    dir: "XoriaClip",
+    type: :application_on_demand_install_capable,
+    bundle_id: "dev.omniship.xoria.Clip",
+    deployment_target: "17.0",
+    shared: ["native/XoriaKit/Sources/XoriaKit", "addons/xoria_native/ios/XoriaShared"],
+    app_icon: "AppIcon",
+    app_clip: true,
   },
 ].freeze
 
@@ -62,6 +75,22 @@ def app_setting(app, key)
     return value if value && !value.to_s.empty?
   end
   nil
+end
+
+# The app names its App Clip in its own entitlements (Associated App Clip App
+# Identifiers), as Xcode does when it adds an App Clip.
+APPCLIP_KEY = "com.apple.developer.associated-appclip-app-identifiers"
+
+def name_app_clip(export_dir, app, bundle_id)
+  path = app_setting(app, "CODE_SIGN_ENTITLEMENTS")
+  fail!("the app has no entitlements file to name its App Clip in") unless path
+  file = File.join(export_dir, path)
+  fail!("no #{file}") unless File.file?(file)
+  text = File.read(file)
+  return if text.include?(APPCLIP_KEY)
+  entry = "\t<key>#{APPCLIP_KEY}</key>\n\t<array>\n\t\t<string>$(AppIdentifierPrefix)#{bundle_id}</string>\n\t</array>\n"
+  at = text.rindex("</dict>") or fail!("#{file} isn't a property list")
+  File.write(file, text.insert(at, entry))
 end
 
 def add_extension(project, app, export_dir, ext)
@@ -123,8 +152,12 @@ def add_extension(project, app, export_dir, ext)
     s["SWIFT_VERSION"] = "5.0"
     s["SKIP_INSTALL"] = "YES"
     s["ASSETCATALOG_COMPILER_APPICON_NAME"] = ext[:app_icon] if ext[:app_icon]
-    s["LD_RUNPATH_SEARCH_PATHS"] = ["$(inherited)", "@executable_path/Frameworks",
-                                    "@executable_path/../../Frameworks"]
+    s["LD_RUNPATH_SEARCH_PATHS"] = if ext[:app_clip]
+                                     ["$(inherited)", "@executable_path/Frameworks"]
+                                   else
+                                     ["$(inherited)", "@executable_path/Frameworks",
+                                      "@executable_path/../../Frameworks"]
+                                   end
     # The same team, version and build number as the app.
     %w[DEVELOPMENT_TEAM MARKETING_VERSION CURRENT_PROJECT_VERSION CODE_SIGN_STYLE].each do |key|
       value = app_setting(app, key)
@@ -132,12 +165,21 @@ def add_extension(project, app, export_dir, ext)
     end
   end
 
-  # Built before the app, and copied into Xoria.app/PlugIns.
+  # Built before the app, and copied into Xoria.app/PlugIns (an App Clip
+  # into Xoria.app/AppClips).
   app.add_dependency(target)
-  embed = app.copy_files_build_phases.find { |p| p.name == "Embed Foundation Extensions" } ||
-          app.new_copy_files_build_phase("Embed Foundation Extensions")
-  embed.symbol_dst_subfolder_spec = :plug_ins
-  embed.dst_path = ""
+  if ext[:app_clip]
+    embed = app.copy_files_build_phases.find { |p| p.name == "Embed App Clips" } ||
+            app.new_copy_files_build_phase("Embed App Clips")
+    embed.symbol_dst_subfolder_spec = :products_directory
+    embed.dst_path = "$(CONTENTS_FOLDER_PATH)/AppClips"
+    name_app_clip(export_dir, app, ext[:bundle_id])
+  else
+    embed = app.copy_files_build_phases.find { |p| p.name == "Embed Foundation Extensions" } ||
+            app.new_copy_files_build_phase("Embed Foundation Extensions")
+    embed.symbol_dst_subfolder_spec = :plug_ins
+    embed.dst_path = ""
+  end
   file = embed.add_file_reference(target.product_reference, true)
   file.settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
 

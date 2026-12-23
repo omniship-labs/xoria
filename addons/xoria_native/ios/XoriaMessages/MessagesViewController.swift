@@ -107,7 +107,7 @@ enum XoriaChatText {
 		if b.moves.isEmpty {
 			return "A new game. Play anywhere"
 		}
-		return b.sentTo >= 0 ? "Sent to the \(XoriaChatLands.places[b.sentTo])" : "Play anywhere"
+		return b.sentTo >= 0 ? "Sent to the \(XoriaLands.places[b.sentTo])" : "Play anywhere"
 	}
 
 	static func summary(_ game: ChatGame) -> String {
