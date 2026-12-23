@@ -15,11 +15,11 @@ Xoria is built with free tools only (MJ, 11 Dec 2026). Godot, Blender and the Go
 | Code reviewer | Reviews every pull request before MJ merges it | AI agent | Aider or OpenCode with a free OpenRouter model such as Qwen3-Coder, a different model so it catches different mistakes | About 50 requests a day |
 | Art lead | Leads the Graphics track: the look, the Art bible, reviewing every asset against it | AI agent; MJ signs off | Claude Code, reading renders and screenshots | Shares the plan's limits |
 | Concept and texture painter | Concept art, land paintings, textures, store art | AI agent | Z-Image-Turbo (Apache 2.0) for everything: the key art, the sky and store art on MJ's Mac (Draw Things or mflux, in model mode), and the lands, borders, villagers, marks and textures pooled across MJ's Mac, Kaggle, Colab, Modal and Lightning AI's free tiers. No ChatGPT, Gemini or Cloudflare (MJ, 12 Dec 2026). The art prompts doc says how | Each free tier has its own limit (about 30 GPU hours a week on Kaggle, $30 a month on Modal). Check Kaggle's terms for commercial projects, and how Modal bills past its free $30, before using them |
-| 3D artist | Lands, marks, villagers, giants | AI agent | TRELLIS.2 (MIT) through the trellis-mac port on MJ's Mac, in model mode (20 GB cap), for starting shapes of props, mark pieces, villagers and giants from concept pictures with transparent backgrounds; finishing, the shared villager rig and export in Blender through a Blender MCP server | It makes vertex colours, not texture maps, so pieces are repainted in Blender. It uses Meta's DINOv3, whose licence MJ accepted (12 Dec 2026). Hunyuan3D, RMBG-2.0 (CC BY-NC) and Meshy's free plan (CC BY) are left out |
+| 3D artist | Lands, marks, villagers | AI agent | TRELLIS.2 (MIT) through the trellis-mac port on MJ's Mac, in model mode (12 GB cap), for starting shapes of props, mark pieces and villagers from concept pictures with transparent backgrounds; finishing, the shared villager rig and export in Blender through a Blender MCP server | It makes vertex colours, not texture maps, so pieces are repainted in Blender. It uses Meta's DINOv3, whose licence MJ accepted (12 Dec 2026). Hunyuan3D, RMBG-2.0 (CC BY-NC) and Meshy's free plan (CC BY) are left out |
 | Audio designer | The Audio track: everything in the Audio brief | AI agent | ACE-Step 1.5 (MIT) on MJ's Mac, in model mode, for music, one-shots and ambient beds; Kaggle, Colab and Modal for batches; Kenney and Freesound CC0 sounds only. No Stable Audio (MJ, 12 Dec 2026). The Audio brief says how | One-shots from a music model may need trimming; CC0 packs fill the gaps |
 | Testers | Playtests on phones and browsers at each stage | Friends and family, plus an AI agent | Claude Code through the Godot MCP server plays scripted games and runs the one-second readability check on screenshots; people judge the feel | Shares the plan's limits |
 
-**What free costs (checked 11 Dec 2026):** the work is slower, because the free GPU, chat and review quotas are small and can change without notice, and the art is less polished, because the open image and 3D models trail the paid ones. Only the store fees can't be free: the App Store charges US$99 a year and Google Play a one-time US$25. The web build goes on itch.io or GitHub Pages for nothing.
+**What free costs (checked 11 Dec 2026):** the work is slower, because the free GPU, chat and review quotas are small and can change without notice, and the art is less polished, because the open image and 3D models trail the paid ones. Only the store fees can't be free: the App Store charges US$99 a year and Google Play a one-time US$25. The web build is on GitHub Pages for nothing.
 
 **If paid tools are ever wanted:** the strongest picks on 11 Dec 2026 were Claude Fable 5.2 in Claude Code for coding and art review, Claude Sonnet 5.5 for small issues and testing, GPT-6.1 Sol in Codex for code review, GPT Image 2.6 for pictures, Meshy 7.1 and Tripo P2.0 for 3D, and ElevenLabs for sound and music. Models change fast, so recheck this table at the start of each stage.
 
@@ -30,8 +30,8 @@ The work splits into four tracks (MJ, 12 Dec 2026). Each track is a GitHub label
 | Priority | Track | Builds | Owns | Depends on |
 | --- | --- | --- | --- | --- |
 | 1 | Game | The rules core (feature 1); the play view, drone flight, placing marks, land wins, game over and every screen (features 2 to 7, 11 to 13); each play mode's flow; how villagers and rafts move (14, 15); nearby play (10); Explore (16); CI, exports and the release | `core/` except `core/ai/`, `game/`, `net/`, `tools/`, `.github/` and their tests | Nothing. It uses grey placeholders until Graphics and Audio deliver |
-| 2 | Computer players | Beginner, Casual, Strong, Expert and Mirrow (features 8 and 9), and the Master level later, all behind think(state, time budget) | `core/ai/` and `tests/ai/` | The rules core from Game. Until that merges, it builds against the board and move format in the Technical design tab |
-| 2 | Graphics | The look, the lands and borders, marks, villagers' models and animations, giants, rafts, the sky, the logo, the icon and store art | `assets/art/`, and `art/` except `art/audio/` | The Art bible, and Game's import format for lands and marks before the first land goes in |
+| 2 | Computer players | The levels: Beginner, Casual, Strong, Expert and Mirrow (features 8 and 9), and the Master level later, all behind think(state, time budget) | `core/ai/` and `tests/ai/` | The rules core from Game. Until that merges, it builds against the board and move format in the Technical design tab |
+| 2 | Graphics | The look, the lands and borders, marks, villagers' models and animations, rafts, the sky, the logo, the icon and store art | `assets/art/`, and `art/` except `art/audio/` | The Art bible, and Game's import format for lands and marks before the first land goes in |
 | 3 | Audio | All of the Audio brief | `assets/audio/` and `art/audio/` | Game's sound hooks and the land map. Starts at alpha |
 
 Inside the tracks, the game is built one play mode at a time, and local play on one device comes first (MJ, 12 Dec 2026). Each play mode is a GitHub milestone.
@@ -42,18 +42,21 @@ Inside the tracks, the game is built one play mode at a time, and local play on 
 | 2 | Against the computer | 8 and 9, and the computer choice in New game | Computer players and Game | Local play working end to end | Beginner in the slice, the other four levels at alpha |
 | 3 | Explore and photo mode | 16 | Game and Graphics | The world, camera and drone from local play | Alpha |
 | 4 | Nearby play: Wi-Fi and browser join first, Bluetooth after | 10 | Game | The game record from local play, and the phone builds | Alpha |
-| 5 | Headsets: Quest, then Vision Pro, then phone AR | 17 to 19 | Game and Graphics | The first release | Later |
+| 5 | Online play with friends far away, and achievements (milestone M6) | 10a and 13b | Game | Nearby play | Alpha |
+| 6 | Headsets: Quest, then Vision Pro, then phone AR | 17 to 19 | Game and Graphics | The first release | Later |
 
 Save and resume (12), settings and themes (13), villagers (14) and the pirate cove rafts (15) serve every play mode, so they come in by alpha, each with the first mode that needs it.
 
 ## Stages and what each must prove
+
+**Where it stands (22 Dec 2026):** play modes 1 to 4 and online play are built and playable, and all nine lands are in the game as first models. Still open before beta: the villagers' models, all sound and music, and checks on more real devices.
 
 1. **Prototype. Done:** the Xoria 3D world prototype and the canvas.
 2. **Vertical slice: proves the look and the feel.** The repo with a headless test run in CI and an empty web export live on GitHub Pages; the rules core with tests for every edge case; the camera, the drone flight and its camera touch; local play on one device on grey meshes for every land, mark and win, then the Beginner computer; on the web and desktop. It proves the feel and the readability of the grid early, without waiting for art (MJ, 12 Dec 2026). The painted look is proved by the Land art epic: one issue per land, each with its borders, marks and win looks, and one Game task that puts every land into the grid.
 3. **Alpha: proves the whole game works.** Every first-release feature in, with placeholder art where needed: play modes 1 to 4, including Explore, all five computer opponents including Mirrow, undo, save and resume, settings and themes from design-beacon, nearby play and the phone builds.
 4. **Beta: proves the content.** All nine lands and their borders, marks, villagers, the logo and sound. After this, only fixes, speed and polish.
 5. **Release.** Every acceptance check in the Handoff tab passes, the web build is live and listed on the org homepage, the store apps are submitted, and desktop builds ship from release tags.
-6. **Later.** Headsets (play mode 5), puzzles, replay analysis, and the Master computer level. Online play and achievements come before them, as milestone M6 (Decision, 17 Dec).
+6. **Later.** Headsets (milestone M5), puzzles, replay analysis, and the Master computer level. Online play and achievements come before them, as milestone M6 (Decision, 17 Dec).
 
 Game starts at once on grey meshes; Graphics starts at once on the key art and the Land art epic, which nothing in play mode 1 waits for; Computer players starts as soon as the rules core merges; Audio starts at alpha.
 

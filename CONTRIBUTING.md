@@ -1,6 +1,6 @@
 # Contributing to Xoria
 
-Thanks for helping. Xoria is in early development, so the design still moves; open an issue before starting anything large.
+Thanks for helping. Xoria is playable and in early access, but the design still moves; open an issue before starting anything large.
 
 ## Before you start
 
@@ -21,7 +21,7 @@ Thanks for helping. Xoria is in early development, so the design still moves; op
 4. Follow the GDScript style guide of the Godot docs: static types, `snake_case` names, and no warnings in the editor.
 5. Fill in the pull request template. Say what is done, what is left, and what was only checked by hand. Link the issue with `Closes #123`.
 
-CI runs the tests, a web build and visual screenshot tests on every pull request. All checks must pass before a merge.
+CI runs the tests and builds the web and phone versions on every pull request; one that only changes documents skips them. Pull requests that can change what the game shows also get screenshot tests, posted as a comment ([`tests/visual/README.md`](tests/visual/README.md)). All checks must pass before a merge.
 
 ## Art, sound and story
 

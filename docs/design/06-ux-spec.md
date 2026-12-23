@@ -8,11 +8,11 @@ Every screen, what it holds, how players move between them, and the states each 
 | --- | --- | --- |
 | Title | The world from high above, the Xoria logo, Play, Explore, Achievements, Settings. A drone's view low over the south edge, reached by a glide at launch and from Explore (decision log, 19 Dec) | Title screen; Brand tab |
 | New game | Who to play: the computer (with its level) or a friend; for a friend, Offline (take turns on this device) or Online (each on your own device). Who starts (Online too: You, Your friend or a coin toss, carried by the invite) and the rule toggles. Level cards show only the character's name. With Online picked, Start reads Find a friend and opens Play online | New game: the computer or a friend, offline or online; Phone: new game, a friend online |
-| Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
+| Play view | The land at a slant, a card for each player (name, mark and whose move it is), undo, moves, menu, All lands, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
 | Menu | Resume, Restart, Rules, Settings, Leave game; in an offline game with a friend, Go online | Menu; Phone: Menu, go online |
 | How to play | The rules in five short illustrated steps, Back and Next. Opens from Rules in the menu and from Settings | None yet: built in the menus' glass style |
-| Game over | The winning line of lands, the scoreboard against this opponent, Rematch, Replay, Menu; after an offline game with a friend, Play again online | Game over, with a draw and a player leaving |
+| Game over | The winning line of lands, the scoreboard against this opponent, Rematch, Menu (and Replay once it exists); after an offline game with a friend, Play again online | Game over, with a draw and a player leaving |
 | First game | Starts by itself for a new player, before the name is asked. Wisp says hello and tells how the first land rose, over the title view with the logo; then three in a row on the village green alone, with no map or Undo; then the whole world and a real game against Wisp. Wisp's lines sit in a glass bubble at the bottom, with Next where they wait, and Skip while the story is told. An invite from a friend comes first instead | None yet: built in the menus' glass style |
 | First open | After the first game: What should friends call you?, a playful default name, shuffle, Play | Phone: first open, your name |
 | Play online | Ready to play: friends the game can reach right now, by name with Play; Your games with Continue, Their turn or Away (and a row for an invite still waiting); Invite a friend (the share sheet); Have a code? | Phone: play online |
@@ -47,7 +47,7 @@ Every screen, what it holds, how players move between them, and the states each 
 ## States every screen must handle
 
 - **Loading:** the world fades in; buttons wait until it can play.
-- **The computer thinking:** the computer's giant gathers a small storm; input stays open for camera moves only.
+- **The computer thinking:** the computer player's card says Thinking; input stays open for camera moves only.
 - **Reconnecting:** a quiet banner, Reconnecting, with a count; the board stays visible.
 - **Friend away:** Your friend is away, your game is saved, with Play something else and Wait here; the game waits in Your games and picks up when they return.
 - **Versions differ:** Update to play together, on the older device.
@@ -72,10 +72,10 @@ Every screen, what it holds, how players move between them, and the states each 
 
 ## Layout
 
-- **Phone portrait** is the main layout: the land fills the width, the giants sit above it, and controls sit in the bottom third within thumb reach.
-- **Phone landscape and desktop:** the land sits in the middle, the giants at the sides, and controls along one edge.
+- **Phone portrait** is the main layout: the land fills the width, the players' cards and the overview map sit above it, and controls sit in the bottom third within thumb reach.
+- **Phone landscape and desktop:** the land fills the screen, the players' cards sit in the top corners with the overview map between them, and the controls along the bottom.
 - **Small phones:** every menu fits a 390 by 700 point screen (iPhone SE, a 360 by 640 dp Android phone) without scrolling, using a compact layout of its own where the wide one would not fit:
-  - New game keeps its choices side by side with short words (Two players, Computer, Nearby; Coin toss), the computer's level cards shrink to a picture and a name, and the rules fold into one row (which rules are on, and Change) that opens a sheet with the switches. Back and Start stay pinned at the bottom, and the top Back arrow goes.
+  - New game keeps its choices side by side with short words (Computer, A friend; Coin toss), the computer's level cards shrink to fit their names, and the rules fold into one row (which rules are on, and Change) that opens a sheet with the switches. Back and Start stay pinned at the bottom, and the top Back arrow goes.
   - Settings is a short list of its sections, each with a line under its name; a section opens alone on its own page, titled with its name, and Back returns to the list.
   - Only larger text, a long scoreboard or a long list of friends may still make a screen scroll.
 - **Phones held sideways** (the apps, and the website on a phone) use the wide layouts on a short base about 480 points tall, so text and buttons keep about their upright size instead of shrinking to the desktop's. Every menu fits without scrolling, down to an iPhone SE sideways (854 by 480 base):
@@ -104,7 +104,7 @@ Menus and labels use the reading font and titles the display font, as set in the
   - **Text size:** Normal, Large (15% bigger) or Largest (30% bigger). The whole interface grows with it. On a phone with larger text the New game choices stack with their full words, and a menu may then scroll.
   - **High contrast:** solid panels and buttons, stronger edges, lines and switch tracks, small text close to the strong text colour, and a blue focus ring.
 - Reduced motion (in Look) turns flights into fades, stills the pirate cove waves, calms the villagers and holds the How to play pictures still.
-- Screen readers: every button, switch, slider and text field has a name (icon buttons use their tooltip's words, and short phone labels keep their full names), and switches say whether they are on. During play a quiet line reads out each move by position and whose move it is next, or how the game ended. Godot 4.7 reaches screen readers on Windows, macOS and Linux; phones follow when Godot adds mobile support.
+- Screen readers: every button, switch, slider and text field has a name (icon buttons use their tooltip's words, and short phone labels keep their full names), and switches say whether they are on. During play a quiet line reads out each move by position and whose move it is next, or how the game ended. Godot 4.8 reaches screen readers on Windows, macOS and Linux; phones follow when Godot adds mobile support.
 - Every action works from the keyboard on desktop; switches flip with Enter or Space.
 - Vibration can be turned off.
 
@@ -119,4 +119,4 @@ Menus and labels use the reading font and titles the display font, as set in the
 
 ## Boards still to draw on the canvas
 
-Achievements and the unlock toast; the states above and Xoria on a table in a headset, so the builder has a picture for every screen.
+The states above and Xoria on a table in a headset, so the builder has a picture for every screen.

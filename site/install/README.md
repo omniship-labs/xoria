@@ -20,7 +20,7 @@ visit, closed for good on that device by its cross.
 | `microsoftStoreId` | The Microsoft Store product ID. Set it once that listing is live: Windows then gets the store. |
 | `macAppStore` | The Mac App Store link, once there is one. |
 | `releases` | The GitHub Releases page, for "other devices". |
-| `downloads` | Left empty here. The Pages deploy fills each one with the newest file for that device from GitHub Releases (`tools/web/install_links.py`). |
+| `downloads` | Left empty here. The Pages deploy fills each one with the newest file for that device from GitHub Releases (`tools/web/install_links.mjs`). |
 
 Chrome's own install prompt for a Play Store app needs the site to be an
 installable web app (a web app manifest naming the Play listing), which the

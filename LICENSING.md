@@ -8,7 +8,7 @@ Xoria has two parts with different terms: the code, which is open source, and th
 | Game content | Pictures, textures, 3D models, animation, music, sound, voices, story and character text, store and key art, under `assets/`, `art/` and `site/` unless a file says otherwise | Copyright 2026 omniship-labs. All rights reserved (see Game content) |
 | Fonts | `assets/ui/fonts/` | Each font's own open licence (see Fonts) |
 | Third-party code | See Third-party code | Its own licence |
-| Name and logo | "Xoria", the Xoria logo and the player characters' names and looks | Not licensed (see Name and logo) |
+| Name and logo | "Xoria", the Xoria logo and the characters' names and looks | Not licensed (see Name and logo) |
 
 `LICENSE` holds the AGPL text only. Where it and this file differ on what counts as content, this file wins.
 
@@ -32,7 +32,7 @@ Every piece of content belongs to omniship-labs or to no one: outputs of open mo
 
 ## Name and logo
 
-The name Xoria, its logo and the player characters (Ixen, Olu and Mirrow) identify the official game. A version you build and share from this code must use another name and logo and must not suggest it is the official game.
+The name Xoria, its logo and the characters (Mirrow, Wisp, Mist, Nimbus and Thunderhead, and the earlier Ixen and Olu) identify the official game. A version you build and share from this code must use another name and logo and must not suggest it is the official game.
 
 ## Contributions
 
@@ -60,7 +60,7 @@ Record every asset here when it is added, with enough to show its origin later (
 
 | Asset | Path | Made by or from | Licence or owner | Prompt, seed or link | Approved |
 | --- | --- | --- | --- | --- | --- |
-| Pages screenshots (title, New game, phone title) | `site/screens/` | Captured from the game's web build by the visual tests, 12 Dec 2026 | omniship-labs | `tests/visual/shots.mjs` | Pending |
+| Site and README screenshots (title, play, New game, Explore; title and play on a phone) | `site/screens/` | Captured from the live web build (main at `9c45f1e`) in Chromium at the visual tests' desktop and phone sizes, 22 Dec 2026 | omniship-labs | none, played by hand | Pending |
 | Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for omniship-labs, 12 Dec 2026 | omniship-labs | none, hand-written SVG | Pending |
 | Pine wood concepts and 3D piece pictures | `art/lands/pine_wood/paintings/concepts/`, `art/lands/pine_wood/paintings/pieces/` | Z-Image-Turbo (Apache 2.0, rev `f332072aa7`, Q4 GGUF) in ComfyUI on MJ's Mac, 12 and 13 Dec 2026 | omniship-labs or no one | `art/lands/pine_wood/prompts/pine_wood.batch.json`, seed in each file name | Concepts liked, pieces pending |
 | Key art tries | `art/key_art/paintings/`, `art/lands/jungle_falls/paintings/` | Z-Image-Turbo as above; the `grid` versions painted over a layout drawn by `art/key_art/lands/pine_wood/scripts/key_art_layout.py` | omniship-labs or no one | `art/key_art/key_art.batch.json`, seed in each file name | `key-art-v4-grid-rich_s103` liked |
@@ -71,7 +71,7 @@ Record every asset here when it is added, with enough to show its origin later (
 | Pine wood rebuild: shared palette, smooth shapes, soft peak range, animals | `art/lands/pine_wood/models/pine_wood.blend`, `assets/art/pine_wood/pine_wood.glb` and its extracted `pine_wood_*.png` | Built by script in Blender (`art/lands/pine_wood/scripts/pine_wood_land.py`, with `art/tools/palette.py`, `art/tools/figures.py` and `art/tools/animals.py`), 20 Dec 2026; the textures are the ones above, graded onto the shared palette by `palette.grade_image()` | omniship-labs or no one | none, hand-written scripts; the palette's colours were sampled from the concept `pw-concept-slant` s103 above | Draft, waiting for MJ |
 | Snowy ridge concepts | `art/lands/snowy_ridge/paintings/concepts/` | Z-Image-Turbo (Apache 2.0, rev `f332072aa7`, Q4 GGUF) in ComfyUI on MJ's Mac, 14 Dec 2026 | omniship-labs or no one | `art/lands/snowy_ridge/prompts/snowy_ridge.batch.json`, seed in each file name | Picked by MJ, 14 Dec |
 | Snowy ridge land, cross and ring | `art/lands/snowy_ridge/models/`, `art/lands/snowy_ridge/textures/ground.png`, `assets/art/snowy_ridge/` | Built and painted by script (`art/lands/snowy_ridge/scripts/`) in Blender and Pillow, following the approved pictures, 14 Dec 2026 | omniship-labs or no one | none, hand-written scripts | Pending |
-| OmniShip Labs app icon (studio card, `omniship-mark.svg`) | `assets/ui/studio/` | From omniship-labs/design-beacon `src/assets`, commit `b08fc09342e5cb2432c2ea72f5bab1057acd4d57`, used unmodified | omniship-labs | none, the studio's own mark | Studio mark |
+| OmniShip Labs app icon (studio card, `omniship-mark.svg`) | `assets/ui/studio/`, `site/omniship-mark.svg` | From omniship-labs/design-beacon `src/assets`, commit `b08fc09342e5cb2432c2ea72f5bab1057acd4d57`, used unmodified | omniship-labs | none, the studio's own mark | Studio mark |
 | Xoria logo, app icon, favicons, social preview | `assets/ui/logo/`, `site/mark.svg`, `site/wordmark.svg` | Vector shapes drawn by hand in `art/brand/make_logo.py`, lettering from Almendra Bold and Inter Bold turned into outlines | omniship-labs (Name and logo) | No model used | Picked by MJ, 14 Dec |
 | Cliff falls concepts and piece pictures | `art/lands/cliff_falls/paintings/` | Z-Image-Turbo (Apache 2.0, rev `f332072aa7`, Q4 GGUF) in ComfyUI on MJ's Mac, 14 Dec 2026 | omniship-labs or no one | `art/lands/cliff_falls/prompts/cliff_falls.batch.json`, seed in each file name | Concept E (`cf-concept-slant_s103_v2`) and the pieces approved by MJ, 14 Dec |
 | Cliff falls land, cross and ring | `art/lands/cliff_falls/models/`, `art/lands/cliff_falls/textures/`, `assets/art/cliff_falls/` | Built by script (`art/lands/cliff_falls/scripts/`) in Blender and Pillow. The slate, wall, cliff and fall textures are cut from the approved Z-Image-Turbo pictures above (14 Dec 2026); the ground and the fields' grass, flowers, ferns and stones are made by script, 22 Dec 2026 | omniship-labs or no one | none, hand-written scripts | Pending |
