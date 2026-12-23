@@ -112,6 +112,9 @@ permissions:
 
 env:
   GODOT_VERSION: "4.8"
+  # The X.Y.Z that phone and Mac App Store builds show (TestFlight, About)
+  # until there is a stable vX.Y.Z tag. Raise it to start a new test version.
+  TEST_VERSION: "0.2.0"
 
 jobs:
   # The same GUT shards as build.yml's pull request checks
@@ -285,7 +288,7 @@ jobs:
           # build on TestFlight carries the same numbers as the iPhone one.
           CODE=$(( ($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60 ))
           SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true)
-          if [ -z "$SHORT" ] || [ "$SHORT" = "0.0.0" ]; then SHORT=0.1.0; fi
+          if [ -z "$SHORT" ] || [ "$SHORT" = "0.0.0" ]; then SHORT="$TEST_VERSION"; fi
           sed -i \
             -e "s/^version\/code=.*/version\/code=$CODE/" \
             -e "s/^application\/version=.*/application\/version=\"$CODE\"/" \
@@ -296,7 +299,7 @@ jobs:
       - name: Stamp the build number for About
         if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
         run: |
-          # About shows "0.1.0 (506885)": the store version and the build
+          # About shows "0.2.0 (506885)": the store version and the build
           # number the step above gave the phone builds, read back so every
           # export in this run shows the same pair.
           CODE=$(grep -m1 '^version/code=' "$PROJECT_DIR/export_presets.cfg" | cut -d= -f2)
@@ -383,6 +386,11 @@ jobs:
               || { echo "::error::The iMessage game isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
             grep -q "dev.omniship.xoria.Clip" build/ios/Xoria.xcodeproj/project.pbxproj \
               || { echo "::error::The App Clip isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
+            # Xcode only compares these when it archives for TestFlight, which
+            # pull requests don't do.
+            python3 -c 'import plistlib, sys; a, c = (plistlib.load(open(p, "rb")).get("UIRequiredDeviceCapabilities", []) for p in sys.argv[1:]); sys.exit(a != c)' \
+              build/ios/Xoria/Xoria-Info.plist build/ios/XoriaClip/Info.plist \
+              || { echo "::error::The App Clip and the app ask for different device capabilities (tools/ios/add_targets.rb)"; exit 1; }
           fi
 
       - name: Signing

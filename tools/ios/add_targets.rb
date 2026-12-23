@@ -93,6 +93,23 @@ def name_app_clip(export_dir, app, bundle_id)
   File.write(file, text.insert(at, entry))
 end
 
+# An App Clip must ask for the same device capabilities as its app, or Xcode
+# refuses to archive it. Godot writes the app's (the A12 chip Metal needs), so
+# they are copied from there and not kept a second time in the clip's file.
+CAPABILITIES = %r{[ \t]*<key>UIRequiredDeviceCapabilities</key>\s*(?:<array\s*/>|<array>.*?</array>)\n?}m
+
+def match_capabilities(export_dir, app, plist)
+  path = app_setting(app, "INFOPLIST_FILE")
+  fail!("the app has no Info.plist to read its device capabilities from") unless path
+  file = File.join(export_dir, path)
+  fail!("no #{file}") unless File.file?(file)
+  entry = File.read(file)[CAPABILITIES]
+  return unless entry
+  text = File.read(plist).sub(CAPABILITIES, "")
+  at = text.rindex("</dict>") or fail!("#{plist} isn't a property list")
+  File.write(plist, text.insert(at, entry.chomp + "\n"))
+end
+
 def add_extension(project, app, export_dir, ext)
   if project.targets.any? { |t| t.name == ext[:name] }
     puts "add_targets: #{ext[:name]} is already in the project"
@@ -174,6 +191,7 @@ def add_extension(project, app, export_dir, ext)
     embed.symbol_dst_subfolder_spec = :products_directory
     embed.dst_path = "$(CONTENTS_FOLDER_PATH)/AppClips"
     name_app_clip(export_dir, app, ext[:bundle_id])
+    match_capabilities(export_dir, app, plist)
   else
     embed = app.copy_files_build_phases.find { |p| p.name == "Embed Foundation Extensions" } ||
             app.new_copy_files_build_phase("Embed Foundation Extensions")

@@ -20,6 +20,8 @@ func test_it_is_added_as_the_apps_app_clip() -> void:
 	assert_string_contains(script, "\"Embed App Clips\"")
 	assert_string_contains(script, "$(CONTENTS_FOLDER_PATH)/AppClips")
 	assert_string_contains(script, "com.apple.developer.associated-appclip-app-identifiers")
+	assert_string_contains(script, "match_capabilities(export_dir, app, plist)",
+		"the App Clip asks for the same device capabilities as the app, or Xcode refuses the archive")
 
 
 func test_its_entitlements_tie_it_to_the_app_and_the_links() -> void:
