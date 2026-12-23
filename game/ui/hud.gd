@@ -239,6 +239,8 @@ static func seat_name(session: XoriaGameSession, seat: int, capital: bool = true
 ## position, then whose move it is and where, or how the game ended.
 func announcement(session: XoriaGameSession) -> String:
 	var b := session.board()
+	if session.is_lesson_over():
+		return "" # Wisp says how it went.
 	var bits: Array[String] = []
 	if not b.moves.is_empty():
 		var last := b.moves[b.moves.size() - 1]
@@ -268,6 +270,11 @@ func turn_text() -> String:
 func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) -> void:
 	var b := session.board()
 	map.board = b
+	# The first lesson is one land: no map, no other lands and nothing to undo.
+	for c in [map_box, undo_button, moves_button, view_button]:
+		(c as Control).visible = not session.is_lesson()
+	if session.is_lesson():
+		_list_panel.visible = false
 	var over := b.is_over()
 	for seat in 2:
 		var mark := session.seat_marks[seat]
@@ -277,6 +284,9 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 		if over:
 			status = "Draw" if b.winner == R.TIED else ("Wins" if b.winner == mark else "")
 			active = b.winner == mark
+		elif session.is_lesson_over():
+			active = b.land_owner[session.lesson_land] == mark
+			status = "Wins" if active else ""
 		elif b.to_move == mark:
 			status = "Thinking" if is_computer else ("Their move" if seat == session.friend_seat \
 				else "Your move")

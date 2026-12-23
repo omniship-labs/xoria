@@ -46,9 +46,6 @@ var current: Control
 var in_game := false
 ## Where Rules goes back to.
 var _rules_return: Control
-## Called instead of going back when How to play shown before a first game
-## closes.
-var _rules_done := Callable()
 ## Where Settings goes back to.
 var _settings_return: Control
 
@@ -333,28 +330,11 @@ func _backdrop_of(screen: Control) -> Node:
 
 func show_rules(return_to: Control) -> void:
 	_rules_return = return_to
-	_rules_done = Callable()
-	rules.first_time = false
-	show_screen(rules)
-
-
-## How to play on its own, before the player's first game. Skip, Escape or
-## Play at the end all call done, which starts the game.
-func show_first_rules(done: Callable) -> void:
-	_rules_return = null
-	_rules_done = done
-	rules.first_time = true
 	show_screen(rules)
 
 
 func _close_rules() -> void:
-	if _rules_done.is_valid():
-		var done := _rules_done
-		_rules_done = Callable()
-		rules.first_time = false
-		done.call()
-	else:
-		show_screen(_rules_return)
+	show_screen(_rules_return)
 
 
 func show_settings(return_to: Control) -> void:

@@ -11,9 +11,10 @@ Every screen, what it holds, how players move between them, and the states each 
 | Play view | The land from above, the two giants, turn, undo, menu, overview map | Play view, phone in portrait |
 | Flight | The drone flight; a tap skips it | Drone flight frames |
 | Menu | Resume, Restart, Rules, Settings, Leave game; in an offline game with a friend, Go online | Menu; Phone: Menu, go online |
-| How to play | The rules in five short illustrated steps, Back and Next. Shown on its own once, before the first game, with Skip and Play | None yet: built in the menus' glass style |
+| How to play | The rules in five short illustrated steps, Back and Next. Opens from Rules in the menu and from Settings | None yet: built in the menus' glass style |
 | Game over | The winning line of lands, the scoreboard against this opponent, Rematch, Replay, Menu; after an offline game with a friend, Play again online | Game over, with a draw and a player leaving |
-| First open | What should friends call you?, a playful default name, shuffle, Play | Phone: first open, your name |
+| First game | Starts by itself for a new player, before the name is asked. Wisp says hello and tells how the first land rose, over the title view with the logo; then three in a row on the village green alone, with no map or Undo; then the whole world and a real game against Wisp. Wisp's lines sit in a glass bubble at the bottom, with Next where they wait, and Skip while the story is told. An invite from a friend comes first instead | None yet: built in the menus' glass style |
+| First open | After the first game: What should friends call you?, a playful default name, shuffle, Play | Phone: first open, your name |
 | Play online | Ready to play: friends the game can reach right now, by name with Play; Your games with Continue, Their turn or Away (and a row for an invite still waiting); Invite a friend (the share sheet); Have a code? | Phone: play online |
 | A friend wants to play | A banner with the friend's name, Later and Play | Phone: a friend wants to play |
 | Have a code? | Their code and Join; your code and its QR code, which a friend can read out or scan to play in the browser. Kept above the phone's keyboard | Phone: one code screen |
@@ -26,6 +27,7 @@ Every screen, what it holds, how players move between them, and the states each 
 
 ## How players move between screens
 
+0. A new player: the First game at once, then First open for the name when they leave it, then Title.
 1. Title, then Play, then New game, then the Play view.
 2. Title, then Play, then New game with A friend and Online, then Find a friend, then Play next to a friend in Ready to play (who taps Play on their banner), then the Play view.
 3. Title, then Play, then New game with A friend and Online, then Find a friend, then Invite a friend; the friend taps the link and Play on their banner, then the Play view.
@@ -89,7 +91,11 @@ Every screen, what it holds, how players move between them, and the states each 
 
 A game with a friend is Offline (one device) or Online (each on their own device). How an online game reaches the friend, on the same network or over the internet, is for the team only: no screen, button or line says nearby, close by or far away (Decision, 18 Dec).
 
-Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The How to play screen shows the rules in five short illustrated steps, each picture a short loop that builds up the idea (still under Reduced motion). It shows on its own once, the first time a player starts a game from New game, where Skip or Play at the end starts the game; after that it opens from Rules in the menu and from Settings. Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
+Short labels that say what a button does, like Rematch or Explore. Lands carry no names during play. The How to play screen shows the rules in five short illustrated steps, each picture a short loop that builds up the idea (still under Reduced motion). It opens from Rules in the menu and from Settings, and never by itself.
+
+**Learning by playing.** New players are taught inside the game, in the words of Wisp, the easiest opponent (Game design, Teaching by playing). In a player's first three finished games, one line at the bottom each turn says where to play and why, such as "You played the top right field, so I have to play in the top right land." Against Wisp it is Wisp talking; in any other game it is a plain line with the players' names. It never covers a field that can be played or takes a tap meant for the board, and it steps aside for menus.
+
+Menus and labels use the reading font and titles the display font, as set in the Art bible's Logo and type section. Xoria is always written with a capital X.
 
 ## Accessibility
 

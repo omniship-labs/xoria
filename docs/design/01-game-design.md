@@ -74,7 +74,7 @@ Xoria: Ultimate Tic Tac Toe is a game for omniship-labs in the nine-boards-in-on
 
 **Around the board.** Whose turn it is, undo (local and computer games only), move history, restart and settings.
 
-**Teaching without pop-ups.** No rule is ever explained in a pop-up: the glow, the beam of light and the preview of where a move sends do the teaching, and the menu's How to play shows the rules in five illustrated steps. The UX spec has the wording rules.
+**Teaching by playing.** A new player's first game starts by itself and teaches the rules in three steps: three in a row on one land, which most people know already; then all nine lands and three lands in a row; then, as it happens, how the field you play sends the other player. Wisp explains in short spoken lines, never more than one at a time, and one line of help each turn stays for the first three games. The glow and the preview of where a move sends carry on teaching after that, and How to play, in the menu and Settings, keeps the rules in five illustrated steps. In the one-land lesson Wisp leaves the player's row open and doesn't finish its own, so the first win comes easily, and nothing about the lesson is counted.
 
 ## 4. The world
 
