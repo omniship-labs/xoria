@@ -17,6 +17,11 @@ var push := {}
 ## Notifications the real relay would send through Apple, oldest first:
 ## {"code", "to", "kind": "remind" or "turn", "token"}.
 var pings: Array = []
+## code -> {player id: Live Activity token} the games gave (_live).
+var live := {}
+## Live Activity updates the real relay would push, oldest first:
+## {"code", "to", "token", "state"}.
+var live_updates: Array = []
 ## Remind answers "off" like a relay with no Apple push key.
 var push_off := false
 
@@ -79,7 +84,7 @@ func _relay(s: Socket, text: String) -> void:
 	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		return
 	var t: Variant = json.data.get("t")
-	if t in ["_push", "_remind", "_turn"]:
+	if t in ["_push", "_remind", "_turn", "_live", "_state"]:
 		_control(s, t, json.data)
 		return
 	if typeof(t) != TYPE_STRING or (t as String).begins_with("_"):
@@ -101,6 +106,25 @@ func _relay(s: Socket, text: String) -> void:
 ## them (without the waits between reminders).
 func _control(s: Socket, t: String, msg: Dictionary) -> void:
 	var room: Dictionary = codes[s.code]
+	if t == "_live":
+		if not live.has(s.code):
+			live[s.code] = {}
+		var live_token := str(msg.get("token", ""))
+		if live_token.is_empty():
+			live[s.code].erase(s.id)
+		else:
+			live[s.code][s.id] = live_token
+		return
+	if t == "_state":
+		for p: Array in room["players"]:
+			var friend: String = p[0]
+			if friend == s.id or not live.get(s.code, {}).has(friend):
+				continue
+			live_updates.append({"code": s.code, "to": friend, "token": live[s.code][friend],
+				"state": msg.get("state", {})})
+			if str(msg.get("state", {}).get("winner", "")) != "":
+				live[s.code].erase(friend)
+		return
 	if t == "_push":
 		if not push.has(s.code):
 			push[s.code] = {}

@@ -53,11 +53,10 @@ func test_a_narrow_screen_backs_off_to_keep_the_board_in() -> void:
 		* maxf(1.0, (16.0 / 9.0) / main.rig.aspect()), 0.01)
 
 
-func test_the_world_has_clouds_and_no_peaks() -> void:
+func test_the_world_has_no_peaks() -> void:
 	var main := _main()
 	await wait_frames(2)
 	var world: XoriaWorld = main.world
-	assert_not_null(world.clouds)
 	assert_null(world.get_node_or_null("Mountains"), "no peaks behind the island (decision, 17 Dec)")
 
 
@@ -66,17 +65,17 @@ func test_the_clouds_follow_the_look() -> void:
 	await wait_frames(2)
 	var world: XoriaWorld = main.world
 	world.set_night(false)
-	var day: Color = world.clouds.mat.get_shader_parameter("white")
+	var day: Color = world.atmosphere.sky_mat.get_shader_parameter("cloud_lit")
 	world.set_night(true)
-	var night: Color = world.clouds.mat.get_shader_parameter("white")
+	var night: Color = world.atmosphere.sky_mat.get_shader_parameter("cloud_lit")
 	assert_lt(night.v, day.v, "darker clouds at night")
 
 
-func test_reduced_motion_holds_the_clouds_still() -> void:
+func test_reduced_motion_holds_the_sky_still() -> void:
 	var main := _main()
 	await wait_frames(2)
 	main.world.set_reduced_motion(true)
-	assert_true(main.world.clouds.still)
+	assert_true(main.world.atmosphere.still)
 
 
 func test_the_start_shows_the_studio_card_then_the_title() -> void:
@@ -135,17 +134,3 @@ func test_the_boot_splash_is_the_studio_card() -> void:
 	# A light grey, close to the clouds of the world behind the card.
 	var bg: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
 	assert_gt(bg.v, 0.85)
-
-
-func test_the_web_clouds_take_the_light_path() -> void:
-	# Safari compiles the web build's shaders before the first frame; the
-	# full clouds, with their samples toward the sun, held a phone on the
-	# boot screen for about 20 s. The web renderer takes a lighter path.
-	var code: String = (load("res://game/world/sky_clouds.gdshader") as Shader).code
-	var compat := code.find("#if CURRENT_RENDERER == RENDERER_COMPATIBILITY\n// The web build (WebGL)")
-	assert_gt(compat, -1, "a web-only block")
-	assert_gt(code.find("#define LITE_CLOUDS", compat), compat)
-	var lite := code.find("#ifdef LITE_CLOUDS")
-	var full := code.find("#else", lite)
-	assert_gt(lite, -1)
-	assert_eq(code.substr(lite, full - lite).find("density("), -1, "no extra cloud reads per step on the web")

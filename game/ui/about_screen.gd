@@ -50,6 +50,7 @@ func _init() -> void:
 	# Where the screen is too short for the panel (a phone held sideways) it
 	# scrolls, by a drag of the finger too.
 	var scroll := ScrollContainer.new()
+	XoriaUI.clip_only_to_scroll(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 12
@@ -158,7 +159,8 @@ func _build_footer() -> void:
 	b.accessibility_name = "An OmniShip Labs project, omniship.dev"
 	b.tooltip_text = "omniship.dev"
 	_flat(b)
-	var row := HBoxContainer.new()
+	# The mark sits beside the words, or above them where both do not fit.
+	var row := BoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
@@ -189,9 +191,16 @@ func _build_footer() -> void:
 	tag.set_meta(XoriaThemeSwitch.FIXED, true)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(tag)
-	row.minimum_size_changed.connect(func() -> void:
-		b.custom_minimum_size.x = row.get_combined_minimum_size().x + 24)
-	b.custom_minimum_size.x = row.get_combined_minimum_size().x + 24
+	var fit := func() -> void:
+		var beside: float = mark.custom_minimum_size.x + 12 + words.get_combined_minimum_size().x + 24
+		# The panel's width less its padding.
+		var room := minf(size.x - 24.0, _panel.custom_minimum_size.x) - 60.0
+		row.vertical = size.x > 0.0 and beside > room
+		var need := row.get_combined_minimum_size()
+		b.custom_minimum_size = Vector2(need.x + 24, maxf(52, need.y + 8))
+	row.minimum_size_changed.connect(fit)
+	resized.connect(fit)
+	fit.call()
 	b.pressed.connect(func() -> void: link_pressed.emit(STUDIO_URL))
 	links[STUDIO_URL] = b
 	_col.add_child(b)
@@ -328,10 +337,12 @@ func _centred(text: String, size: int, colour: Color, weight: int = 400) -> Labe
 
 
 ## A centred row of words, icons and links that keep to one line each.
-func _centred_row(parts: Array) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 4)
+## Words and links centred on one line, broken onto a second where they do
+## not fit.
+func _centred_row(parts: Array) -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", 4)
 	for p in parts:
 		if p is Label:
 			(p as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -366,7 +377,7 @@ func set_short(on: bool) -> void:
 
 
 func _lay_out() -> void:
-	_panel.custom_minimum_size = Vector2(366 if _portrait else 440, 0)
+	XoriaUI.keep_within(self, _panel, 366.0 if _portrait else 440.0)
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 22 if _portrait else 30

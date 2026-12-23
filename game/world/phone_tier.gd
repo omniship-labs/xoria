@@ -1,17 +1,14 @@
 class_name XoriaPhoneTier
 extends RefCounted
-## What a phone's GPU can afford. Measured on the play view: the cloud
-## raymarch is over half the frame, MSAA another third, and a retina screen
-## has far more pixels than the game needs for its soft painted look. So on a
-## phone (the native app or a phone's browser) the clouds are lit from their
-## own thickness with fewer steps, MSAA is off and the 3D picture is drawn at
-## a lower scale, then stretched up; the interface stays sharp at full size.
+## What a phone's GPU can afford. MSAA costs a large part of the play view,
+## and a retina screen has far more pixels than the game needs for its soft
+## painted look. So on a phone (the native app or a phone's browser) MSAA is
+## off and the 3D picture is drawn at a lower scale, then stretched up; the
+## interface stays sharp at full size.
 ## The stretch uses a spatial upscaler where the device has one (mode_for),
 ## which keeps edges and painted detail much crisper than a plain bilinear
 ## stretch for a small, fixed cost per frame.
 
-## Steps through the clouds on a phone, against 80 on a desktop.
-const CLOUD_STEPS := 24
 ## The most 3D pixels drawn: the scale drops until the picture fits.
 const MAX_3D_PIXELS := 1_300_000
 ## The scale never drops below this, so the picture stays clean.

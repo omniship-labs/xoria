@@ -43,7 +43,7 @@ func set_short(on: bool) -> void:
 func _lay_out() -> void:
 	var on := _portrait
 	var short := _short and not on
-	_panel.custom_minimum_size = Vector2(366 if on else 420, 0)
+	XoriaUI.keep_within(self, _panel, 366.0 if on else 420.0)
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 22 if on else 32
@@ -67,6 +67,7 @@ func _init() -> void:
 	# The panel sits in the middle; where the screen is too short for it (a
 	# phone held sideways) it scrolls, by a drag of the finger too.
 	scroll = ScrollContainer.new()
+	XoriaUI.clip_only_to_scroll(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 12

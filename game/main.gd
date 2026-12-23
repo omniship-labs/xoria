@@ -59,8 +59,14 @@ var game_center: XoriaGameCenter
 var game_center_reports: XoriaGameCenterReports
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
-## The villagers of every land (issue #50), on stand-in figures for now.
+## The villagers of every land (issues #50 and #54).
 var villagers := XoriaVillagers.new()
+## Where the villagers' memories are kept (tests point it elsewhere before _ready).
+var villagers_path := XoriaVillagers.DEFAULT_MEMORY
+## Ambience, music and the sounds of play (issue #44).
+var soundscape := XoriaSoundscape.new()
+## Stands in for the world behind a menu on a phone.
+var still_world := XoriaStillWorld.new()
 ## Explore's drone controls (play mode 3).
 var explore_controls := XoriaExploreControls.new()
 ## Where photos go; empty means this device's usual place (tests set it).
@@ -75,6 +81,9 @@ func _ready() -> void:
 	XoriaBootLog.apply_switches(world)
 	play_view.attach(session)
 	_setup_villagers()
+	soundscape.scene_now = sound_scene
+	add_child(soundscape)
+	soundscape.attach(rig, session)
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
@@ -91,7 +100,9 @@ func _ready() -> void:
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
 	achievements = XoriaAchievements.load_from(achievements_path)
 	achievements.unlocked.connect(screens.toast.push)
+	screens.toast.shown.connect(soundscape.achievement)
 	_setup_nearby()
+	_setup_still_world()
 	settings.changed.connect(apply_settings)
 	apply_settings()
 	screens.settings.show_settings(settings)
@@ -113,6 +124,7 @@ func _ready() -> void:
 	screens.explore.back_pressed.connect(show_title)
 	explore_controls.name = "ExploreControls"
 	explore_controls.rig = rig
+	explore_controls.dpad = screens.explore.dpad
 	add_child(explore_controls)
 	explore_controls.used.connect(screens.explore.drone_used)
 	screens.explore.photo_pressed.connect(open_photo_mode)
@@ -135,6 +147,9 @@ func _ready() -> void:
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
 	screens.menu.leave_pressed.connect(show_title)
 	play_view.menu_requested.connect(open_menu)
+	screens.frame_meter.can_test = can_speed_test
+	screens.frame_meter.speed_test_pressed.connect(start_speed_test)
+	screens.speed_test.closed.connect(close_menu)
 	play_view.undo_requested.connect(undo)
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
@@ -196,8 +211,12 @@ func _process(delta: float) -> void:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
+	if widget_feed:
+		widget_feed.poll()
 	if turn_pings:
 		turn_pings.poll()
+	if live_feed:
+		live_feed.poll()
 	share.poll()
 	lobby.poll()
 	_update_reconnect(delta)
@@ -226,7 +245,7 @@ func apply_settings() -> void:
 	screens.rules.set_still(settings.reduced_motion)
 	screens.toast.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
-	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
+	set_frame_cap()
 	effects = XoriaPostEffects.settings_for(XoriaPostEffects.current_renderer(),
 		XoriaPhoneTier.is_phone(), settings.battery_saver, XoriaPostEffects.in_headset())
 	XoriaPostEffects.apply_to_world(world, effects)
@@ -238,6 +257,24 @@ func apply_settings() -> void:
 		lobby.player_name = settings.player_name
 		if _visible_nearby:
 			lobby.open()
+
+
+## Menus on a phone hold the world still behind them (still_world.gd).
+func _setup_still_world() -> void:
+	still_world.may_hold = func() -> bool:
+		return not holding_3d and boot_cover == null
+	still_world.resting = [villagers]
+	still_world.changed.connect(set_frame_cap)
+	screens.screen_changing.connect(func(dimmed: bool) -> void: still_world.covered = dimmed)
+	world.relit.connect(func() -> void: still_world.wait(XoriaStillWorld.LIGHT_FRAMES))
+	add_child(still_world)
+
+
+## A menu over the still world (still_world.gd) runs at twice a phone's cap.
+func set_frame_cap() -> void:
+	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
+	if still_world.holding and not settings.battery_saver:
+		Engine.max_fps = XoriaStillWorld.MENU_FPS
 
 
 ## Light is the morning and Dark the night, in the menus and in the world.
@@ -273,6 +310,17 @@ func open_settings(return_to: Control) -> void:
 	screens.settings.show_mirrow(computer.mirrow_games())
 	screens.settings.show_scoreboard(scoreboard)
 	screens.show_settings(return_to)
+
+
+## Which music and ambience fit what is on screen: the game under play and on
+## Game over, Explore and photo mode; the title; and every other screen.
+func sound_scene() -> XoriaSoundscape.Scene:
+	var at := screens.current
+	if at in [screens.explore, screens.photo, screens.game_over] or (in_game and at == null):
+		return XoriaSoundscape.Scene.PLAY
+	if at == null or at in [screens.title, screens.first_open]:
+		return XoriaSoundscape.Scene.TITLE
+	return XoriaSoundscape.Scene.MENUS
 
 
 ## How long the light tap lasts when a mark lands, in milliseconds.
@@ -473,6 +521,7 @@ func show_title() -> void:
 		screens.title.set_reveal(0.0, 0.0)
 	_title_shown = true
 	_show_link_invite()
+	_open_widget_link()
 
 
 ## Someone new starts playing at once, and gives their name afterwards. A
@@ -610,12 +659,15 @@ func take_photo() -> void:
 func _setup_villagers() -> void:
 	villagers.world = world
 	world.board.add_child(villagers)
+	villagers.memory_path = villagers_path
 	villagers.populate()
 	world.mark_landed.connect(func(land: int, field: int, _mark: Node3D) -> void:
-		villagers.on_mark(R.move_of(land, field)))
+		villagers.on_mark(R.move_of(land, field), session.board().field_owner(land, field)))
 	session.land_closed.connect(func(land: int, owner: int, _line: int, _b: XoriaBoard) -> void:
 		if owner == R.CROSS or owner == R.RING:
-			villagers.on_land_won(land))
+			villagers.on_land_won(land, owner))
+	session.game_ended.connect(func(_w: int, _n: int, b: XoriaBoard) -> void:
+		villagers.on_game_over(b))
 	for sig in ["started", "undone"]:
 		session.connect(sig, func(a = null, b = null) -> void:
 			villagers.sync(b if b is XoriaBoard else a))
@@ -681,6 +733,22 @@ func open_menu() -> void:
 	ray_input.set_process_unhandled_input(false)
 	screens.menu.show_game(session)
 	screens.show_screen(screens.menu)
+
+
+## The speed test runs over a game on this device, so no friend waits for it,
+## and only between turns' flights.
+func can_speed_test() -> bool:
+	return in_game and screens.current == null and not session.is_nearby() and not rig.is_flying()
+
+
+## Times what each part of the picture costs (speed_test.gd). The game waits
+## under it as it does under the menu.
+func start_speed_test() -> void:
+	if not can_speed_test():
+		return
+	open_menu()
+	screens.show_screen(screens.speed_test)
+	screens.speed_test.run(world, rig, villagers)
 
 
 func close_menu() -> void:
@@ -907,6 +975,8 @@ func _setup_nearby() -> void:
 	game_center = XoriaGameCenter.create()
 	game_center.start()
 	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
+	widget_feed = XoriaWidgetFeed.new(native, achievements, lobby.games)
+	native.opened.connect(func(_features: PackedStringArray) -> void: widget_feed.resend())
 	if not from_app.is_empty():
 		# Opened from a friend's QR code: straight to them after the name.
 		lobby.ask_first_found()
@@ -1170,6 +1240,10 @@ var native := XoriaNativeBridge.new()
 var push_notes: XoriaPushNotes
 ## Pings a friend far away who leaves on their move.
 var turn_pings: XoriaTurnPings
+## What the Home and Lock Screen widgets show (iPhone and iPad).
+var widget_feed: XoriaWidgetFeed
+## The Live Activity for a game with a friend online (iPhone and iPad).
+var live_feed: XoriaLiveFeed
 
 
 func _setup_far() -> void:
@@ -1200,6 +1274,8 @@ func _setup_far() -> void:
 			# Back again: a later Remind is a new one.
 			online.reminded.erase(id))
 		turn_pings = XoriaTurnPings.new(relay, lobby.games)
+		live_feed = XoriaLiveFeed.new(native, relay, lobby.games)
+		live_feed.current = func() -> XoriaNearbyMatch: return lobby.current
 		online.remind_pressed.connect(func(friend_id: String) -> void:
 			if not relay.remind(friend_id):
 				online.show_note(REMIND_FAILED))
@@ -1438,10 +1514,39 @@ func _read_link() -> void:
 		opened_link = XoriaInviteLink.parse(XoriaInviteLink.opened_with())
 
 
+## What a tapped widget asked for (XoriaWidgetFeed.parse_link), until the
+## title is up to open it.
+var widget_link := {}
+
+
+## A widget was tapped (iPhone and iPad): its game opens as if Continue were
+## pressed on it in Play online, or Achievements opens. A game in progress is
+## left alone, so a tap never pulls the player out of a game.
+func _open_widget_link() -> void:
+	var link := widget_link
+	widget_link = {}
+	if link.is_empty() or in_game:
+		return
+	match link["open"]:
+		"achievements":
+			open_achievements()
+		"game":
+			open_nearby()
+			var game_id: String = link["id"]
+			if lobby.games.has(game_id):
+				screens.nearby.continue_pressed.emit(game_id)
+
+
 ## An invite link opened the app on iPhone or iPad (it was closed, or open in
 ## the background): the friend's banner shows as on the web, at once when the
 ## title has been shown, else once it is.
 func _on_native_link(url: String) -> void:
+	var widget := XoriaWidgetFeed.parse_link(url)
+	if widget["open"] != "":
+		widget_link = widget
+		if _title_shown:
+			_open_widget_link()
+		return
 	var link := XoriaInviteLink.parse(url)
 	if (link["code"] as String).is_empty():
 		return

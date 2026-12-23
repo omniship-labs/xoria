@@ -16,7 +16,13 @@ var _top: MarginContainer
 var _bottom: MarginContainer
 var _explore: Button
 var _row: HBoxContainer
+## Holds the row, with Play on a line of its own where four do not fit.
+var _stack: VBoxContainer
 var _portrait := false
+
+
+var _logo_px := 140
+var _logo_shown := 0
 
 
 func _init() -> void:
@@ -45,10 +51,13 @@ func _init() -> void:
 	var bar := XoriaUI.glass_panel(28, 14, 14)
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bottom.add_child(bar)
+	_stack = VBoxContainer.new()
+	_stack.add_theme_constant_override("separation", 10)
+	bar.add_child(_stack)
 	var row := HBoxContainer.new()
 	_row = row
 	row.add_theme_constant_override("separation", 12)
-	bar.add_child(row)
+	_stack.add_child(row)
 	play_button = XoriaUI.button("Play", true, true, 52)
 	play_button.custom_minimum_size.x = 168
 	play_button.pressed.connect(func() -> void: play_pressed.emit())
@@ -79,15 +88,55 @@ func set_portrait(on: bool) -> void:
 	for c in _top.get_children():
 		c.queue_free()
 		_top.remove_child(c)
-	_top.add_child(XoriaUI.logo(76, 0.14) if on else XoriaUI.logo(140))
+	_logo_px = 76 if on else 140
+	_top.add_child(XoriaUI.logo(_fit_logo_px(), 0.14) if on else XoriaUI.logo(_fit_logo_px()))
+	if not resized.is_connected(_fit_logo):
+		resized.connect(_fit_logo)
 	_top.add_theme_constant_override("margin_top", 44 if on else 16)
 	_bottom.add_theme_constant_override("margin_bottom", 40 if on else 48)
 	# Four buttons across a 390 px phone: slimmer pills and round buttons.
-	_explore.custom_minimum_size.x = 100 if on else 140
-	play_button.custom_minimum_size.x = 120 if on else 168
+	_explore.custom_minimum_size.x = 0 if on else 140
+	play_button.custom_minimum_size.x = 0 if on else 168
 	for b in [achievements_button, settings_button]:
 		b.custom_minimum_size = Vector2(48, 48) if on else Vector2(52, 52)
 	_row.add_theme_constant_override("separation", 10 if on else 12)
+	if not resized.is_connected(_fit_buttons):
+		resized.connect(_fit_buttons)
+	_fit_buttons.call_deferred()
+
+
+## Moves Play above the other three where one line of four is too wide.
+func _fit_buttons() -> void:
+	if size.x <= 0.0:
+		return
+	var gap := _row.get_theme_constant("separation")
+	var need := 28.0 + 3.0 * gap
+	for b: Button in [play_button, _explore, achievements_button, settings_button]:
+		need += b.get_combined_minimum_size().x
+	var home: BoxContainer = _stack if need > size.x - 16.0 else _row
+	if play_button.get_parent() != home:
+		play_button.get_parent().remove_child(play_button)
+		home.add_child(play_button)
+		home.move_child(play_button, 0)
+
+
+## The wordmark's letter height this screen has room for: as wanted, or
+## smaller where the screen is narrower than the wordmark (a 360 wide phone,
+## or larger text). The art is 529 wide at 140.
+func _fit_logo_px() -> int:
+	if size.x <= 0.0:
+		return _logo_px
+	return mini(_logo_px, floori((size.x - 24.0) / 529.0 * 140.0))
+
+
+func _fit_logo() -> void:
+	if _top.get_child_count() == 0 or _fit_logo_px() == _logo_shown:
+		return
+	_logo_shown = _fit_logo_px()
+	for c in _top.get_children():
+		c.queue_free()
+		_top.remove_child(c)
+	_top.add_child(XoriaUI.logo(_logo_shown, 0.14) if _portrait else XoriaUI.logo(_logo_shown))
 
 
 ## The mockup's soft dark pool behind the wordmark: an ellipse 60% of the

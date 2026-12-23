@@ -9,6 +9,9 @@
 # tag, nightly-v<latest stable>-<YYYYMMDD-HHMMSS>, because immutable releases
 # never let a tag be reused. Only the newest 3 nightly Releases are kept; the
 # tags stay for history. Same design as eyeread.in's daily prerelease workflow.
+#
+# It runs no tests itself: build.yml runs them on every pull request and on
+# main. So check main is green before trusting a nightly.
 name: Release nightly
 
 on:
@@ -67,7 +70,7 @@ jobs:
           echo "tag=nightly-v${BASE}-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Build and test
+    name: Build
     needs: stamp
     if: needs.stamp.outputs.should_run != 'false'
     uses: ./.github/workflows/build-xoria.yml
@@ -75,6 +78,9 @@ jobs:
       channel: nightly
       version: ${{ needs.stamp.outputs.version }}
       targets: all
+      # build.yml already tests every pull request and main, so the nightly
+      # doesn't run the tests again. Stable releases still do (release.yml).
+      run-tests: false
       # testflight.yml compiles the Xcode project anyway (signed when the
       # App Store Connect secrets are set, unsigned when not), so the separate
       # iOS check would only queue for a second macOS runner and hold back
@@ -95,7 +101,7 @@ jobs:
     # notarize it (mac-notarize.yml). Without its secrets it does nothing and
     # publish keeps the unsigned zip; a failed notarization never holds back
     # publish either.
-    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' }}
     uses: ./.github/workflows/mac-notarize.yml
     with:
       artifact: xoria-nightly
@@ -105,10 +111,9 @@ jobs:
   testflight:
     name: TestFlight
     needs: [stamp, build]
-    # Runs once the files are built and every test passed, even when the iOS
-    # check in build failed or never got a macOS runner, so desktop and
-    # Android still go out.
-    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    # Runs once the files are built, even when the iOS check in build failed
+    # or never got a macOS runner, so desktop and Android still go out.
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' }}
     uses: ./.github/workflows/testflight.yml
     with:
       artifact: xoria-nightly
@@ -119,9 +124,9 @@ jobs:
   google-play:
     name: Google Play
     needs: [stamp, build]
-    # Like testflight: once the bundle is built and every test passed. It
+    # Like testflight: once the bundle is built (main runs the tests). It
     # uploads only a bundle signed with the release key.
-    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.play-uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.play-uploaded == 'true' }}
     uses: ./.github/workflows/google-play.yml
     with:
       artifact: xoria-nightly-play
@@ -133,11 +138,11 @@ jobs:
   publish:
     name: Publish the nightly release
     needs: [stamp, build, notarize]
-    # Runs once the files are built and every test passed, even when the iOS
-    # check in build failed or never got a macOS runner, so desktop and
-    # Android still go out. It waits for notarize but not for it to succeed:
-    # without a signed zip the unsigned one goes out.
-    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    # Runs once the files are built, even when the iOS check in build failed
+    # or never got a macOS runner, so desktop and Android still go out. It
+    # waits for notarize but not for it to succeed: without a signed zip the
+    # unsigned one goes out.
+    if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: nightly

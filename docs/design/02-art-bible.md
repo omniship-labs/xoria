@@ -23,7 +23,7 @@ What the key art and flights aim for:
 
 **The play space as a place.** A round stone plateau with a ring of carved glyphs, fenced by posts and rope over a misty chasm with rope bridges to the cliffs around it, is the model for cliff falls: its fields cut into the plateau top, bridges as paths to the neighbouring lands, and one warm shaft of light on the field in play.
 
-**Keeping play readable.** The full painted haze belongs to the flights, the title and the menus. At the play view the fields, paths and marks stay crisp and evenly lit, and the mist sits at the land's edges and in the distance.
+**Keeping play readable.** The painted haze belongs to the flights, the title and the menus, and even there it only softens the farthest land: every land keeps its full colour. At the play view the fields, paths and marks stay crisp and evenly lit, and the mist sits at the land's edges and in the distance.
 
 **Default, to confirm:** the same lighting model, brush texture, shading softness and outline (none) in every land. It lives in the materials, not in screen effects, so phones and headsets show the same world as desktop.
 
@@ -61,7 +61,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 - **Marks and player colours.** The marks on the board keep their material's natural colour, told apart by shape alone; the game adds a subtle glow in the land's own light on the ground round every one, the same for both players. Where a player is shown by colour (logo, interface), the cross is cool blue (#55c8ff) and the ring warm amber (#ffa04d); no land uses those two hues near its fields. A computer player's name is violet instead, whichever mark it plays, so it never reads as a person's.
 - **Play signals.** The glow on the land to play in, and the see-through mark look the same everywhere.
 - **Fields.** Clearings stay open and evenly lit, so the 3 by 3 reads in every land.
-- **Villagers.** One shared look and rig; their clothes and props take a touch of their home land's colours.
+- **Villagers.** One shared look and one way of moving; their clothes and props take a touch of their home land's colours.
 
 ## How the borders blend
 
@@ -77,11 +77,11 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 1. **Set up.** An official Blender release. Sources in `art/` with an empty `.gdignore` so Godot skips it, exports into `assets/art/<land>/`. One .blend per land, plus shared files for marks, villagers and props.
 2. **Scale.** 1 Blender unit is 1 metre, as in Godot. A field is 4 m across, a land 12 m, the whole board 36 m, a villager 1 m tall and a mark about 3 m wide; every other prop follows the scale reference below. Apply rotation and scale before every export. A prop's origin sits at the centre of its base, a land's at its centre.
 3. **Look.** Soft rounded shapes, coloured with vertex colours or one shared palette texture, not a large texture per object. A material name ending in `-vcol` makes Godot use its vertex colours. Switch backface culling on in each material before export. Only the marks' seams and the rune stones glow.
-4. **Triangle budgets.** A tree 300 to 800, a rock 50 to 200, a cottage 1,000 to 2,000, a villager 500 to 1,000, a mark piece 50 to 150. Grass, flowers and falling leaves are scattered in the engine, not modelled. Godot builds the lower-detail versions on import.
+4. **Triangle budgets.** A tree 300 to 800, a rock 50 to 200, a cottage 1,000 to 2,000, a villager 900 to 1,500, a mark piece 50 to 150. Grass, flowers and falling leaves are scattered in the engine, not modelled. Godot builds the lower-detail versions on import.
 5. **Lands.** Model each land's ground with its own height and shape, but keep the nine field centres flat and clear. Keep every edge at the shared border height so neighbours meet without a step. Add an empty at each field centre named `field_0` to `field_8`, top left to bottom right. Draw the lanes, paths and walls to match the grid exactly.
 6. **Paths for villagers.** A flat mesh over the lanes named with `-navmesh` becomes the navigation mesh. Lands need no collision meshes, since fields are picked by position.
 7. **Marks.** For each land, the pieces of one cross and one ring in its material, with the same footprint everywhere. Each piece is a separate object with its pivot at its base so the engine can raise them one by one, plus a thin seam strip with a material named `seam`, in a plain natural colour that the game leaves alone. The animations are made in the engine.
-8. **Villagers.** One rig for all, with different hats, colours and things they carry. Actions named `walk_loop`, `idle_loop`, `wave`, `point_up`, `cheer`, `sit` and `dance_loop`, plus each land's work and goofing loops and the quirk actions, each on an NLA track. Godot loops any action whose name starts or ends with `loop` or `cycle`.
+8. **Villagers.** One body for all, with different hats, colours, sizes and things they carry. `art/villagers/scripts/people.py` lists who lives in each land and `figure.py` builds them, all into one `villagers.glb`. There is no rig: every corner says in its UV which part it belongs to (body, head, arms, legs) and `villager.gdshader` turns the parts round shared joints, so a villager is one mesh, one material and one draw. The poses (walk, wave, point, cheer, dance, sit, nap, work, sulk, clap) are in `game/villagers/villager_figure.gd`.
 9. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
 10. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
 
@@ -91,7 +91,7 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 
 | Prop | Size | Examples |
 | --- | --- | --- |
-| Villager | 1 m | the stand-in figures, later the rigged villagers |
+| Villager | 1 m | the lead villagers; a child is about 0.7 m |
 | Door | 1 to 1.4 m tall | cottage doors, hut doors: a villager walks through without ducking |
 | Sheep, goat | 0.35 to 0.55 m | village green and standing stones sheep |
 | Bush, fern | 0.3 to 1 m | |

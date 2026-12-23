@@ -101,7 +101,7 @@ Menus and labels use the reading font and titles the display font, as set in the
 
 - Cross and ring differ in shape as well as colour, so the game works for colour-blind players.
 - Settings has an Accessibility section:
-  - **Text size:** Normal, Large (15% bigger) or Largest (30% bigger). The whole interface grows with it. On a phone with larger text the New game choices stack with their full words, and a menu may then scroll.
+  - **Text size:** Normal, Large (15% bigger) or Largest (30% bigger). The whole interface grows with it. Nothing runs off a screen or is cut at any size: a segmented choice slims and then stacks, a row of buttons stacks, panels keep within the screen, and a menu may then scroll (`tests/test_no_clipping.gd` checks every screen on a small phone, a 360 wide phone and a sideways phone at all three sizes).
   - **High contrast:** solid panels and buttons, stronger edges, lines and switch tracks, small text close to the strong text colour, and a blue focus ring.
 - Reduced motion (in Look) turns flights into fades, stills the pirate cove waves, calms the villagers and holds the How to play pictures still.
 - Screen readers: every button, switch, slider and text field has a name (icon buttons use their tooltip's words, and short phone labels keep their full names), and switches say whether they are on. During play a quiet line reads out each move by position and whose move it is next, or how the game ended. Godot 4.8 reaches screen readers on Windows, macOS and Linux; phones follow when Godot adds mobile support.

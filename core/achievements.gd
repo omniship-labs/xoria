@@ -87,9 +87,40 @@ var lands_won := 0
 var friends := {}
 ## Fewest moves in a game won, by computer level key ("expert": 31).
 var fewest_moves := {}
+## Wins this week for the weekly boards: {week, online_wins, wins_expert}.
+var week_wins := {}
+## Tests set this to pretend it is another time (Unix seconds); -1 is now.
+var fake_now := -1
 
 ## Where save() writes; tests point it elsewhere.
 var path := DEFAULT_PATH
+
+
+## Game Center's weekly boards restart every 7 days from Monday 21 December
+## 2026, 00:00 in GMT-8 (08:00 UTC): their start date in App Store Connect.
+const WEEK_START := 1797840000
+const WEEK_SECONDS := 604800
+
+
+## Which week a time (Unix seconds) falls in, counted from WEEK_START.
+static func week_number(unix: int) -> int:
+	return floori(float(unix - WEEK_START) / WEEK_SECONDS)
+
+
+func _now() -> int:
+	return fake_now if fake_now >= 0 else int(Time.get_unix_time_from_system())
+
+
+## Starts a fresh week count when the week has changed.
+func _roll_week() -> void:
+	var w := week_number(_now())
+	if int(week_wins.get("week", -999999)) != w:
+		week_wins = {"week": w}
+
+
+func _bump_week(board: String) -> void:
+	_roll_week()
+	week_wins[board] = int(week_wins.get(board, 0)) + 1
 
 
 static func ids() -> PackedStringArray:
@@ -140,6 +171,10 @@ func record_game(key: String, board: XoriaBoard, my_mark: int, online: bool = fa
 		_:
 			s.ties += 1
 	stats[kind] = s
+	if outcome == Outcome.WIN and kind == ONLINE:
+		_bump_week("online_wins")
+	if outcome == Outcome.WIN and kind == "expert":
+		_bump_week("wins_expert")
 	lands_won |= board.lands_won_by(my_mark)
 	if kind == NEARBY or kind == ONLINE:
 		friends[key.trim_prefix(XoriaScoreboard.FRIEND_PREFIX)] = true
@@ -236,6 +271,10 @@ func leaderboard_scores() -> Dictionary:
 			out["win_rate_" + lv] = win_rate(lv)
 	if stat("expert").wins > 0:
 		out["wins_expert"] = stat("expert").wins
+	if int(week_wins.get("week", -999999)) == week_number(_now()):
+		for board in ["online_wins", "wins_expert"]:
+			if int(week_wins.get(board, 0)) > 0:
+				out[board + ".weekly"] = int(week_wins[board])
 	for lv in XoriaScoreboard.LEVEL_KEYS:
 		if fewest_moves.has(lv):
 			out["fewest_moves_" + lv] = int(fewest_moves[lv])
@@ -247,6 +286,7 @@ func to_dict() -> Dictionary:
 		"format": FORMAT, "version": VERSION, "earned": earned.duplicate(),
 		"stats": stats.duplicate(true), "lands_won": lands_won, "friends": friends.keys(),
 		"fewest_moves": fewest_moves.duplicate(),
+		"week_wins": week_wins.duplicate(),
 	}
 
 
@@ -296,6 +336,12 @@ static func load_from(p: String = DEFAULT_PATH) -> XoriaAchievements:
 		for id in fr:
 			if typeof(id) == TYPE_STRING and not id.is_empty():
 				a.friends[id] = true
+	var ww: Variant = data.get("week_wins", {})
+	if typeof(ww) == TYPE_DICTIONARY and _is_number(ww.get("week")):
+		a.week_wins = {"week": int(ww["week"])}
+		for k in ["online_wins", "wins_expert"]:
+			if _is_number(ww.get(k)) and int(ww[k]) > 0:
+				a.week_wins[k] = int(ww[k])
 	var fm: Variant = data.get("fewest_moves", {})
 	if typeof(fm) == TYPE_DICTIONARY:
 		for k in fm:

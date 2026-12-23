@@ -1,0 +1,13 @@
+X:1
+T:Xoria
+C:Main theme, read from the music box waltz sketch (b_music_box_waltz_s29)
+N:Written an octave below the music box; play it an octave up for the sketch's sound.
+N:16 bars, loops from the last bar back to the first.
+M:3/4
+L:1/8
+Q:1/4=84
+K:C
+"C" c z e e3 | "F" F z2 f3 | "C" g6 | "F" z6 |
+"C" c z e e3 | "F" F z2 f3 | "C" g6 | "C" z6 |
+"C" c2 c z e2 | "F" A3 c'2 A | "C" g6 | "F" A6 |
+"C" c2 z c g2 | "F" c2 A3 A | "Dm" G z D2 A2 | "G" E2 D2 B,2 |]

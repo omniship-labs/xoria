@@ -7,10 +7,10 @@
 #
 #   ruby tools/ios/add_targets.rb build/ios
 #
-# For each extension under addons/xoria_native/ios/ it copies the folder into
-# the project, adds a target built from its Swift files, Info.plist and
-# entitlements, and embeds the product in the app (Embed Foundation
-# Extensions). The extension takes the app's team, version and build number,
+# For each target under addons/xoria_native/ios/ (the widgets, the iMessage
+# game, the App Clip) it copies the folder into the project, adds a target
+# built from its Swift files, Info.plist and entitlements, and embeds the
+# product in the app (Embed Foundation Extensions, or Embed App Clips). The extension takes the app's team, version and build number,
 # so the two always match as Apple requires.
 #
 # Needs the xcodeproj gem (the library CocoaPods uses). Running it twice on
@@ -23,14 +23,41 @@ ROOT = File.expand_path("../..", __dir__)
 NATIVE = File.join(ROOT, "addons", "xoria_native", "ios")
 
 # One entry per extension. dir: the folder under addons/xoria_native/ios.
+# type: the Xcode product type. shared: folders of Swift files (from the repo
+# root) compiled into the extension too, such as XoriaKit's rules.
+# app_icon: the asset catalog's icon set for the extension's own icon.
+# app_clip: embedded as the app's App Clip, and the app's entitlements name it.
 EXTENSIONS = [
   {
     name: "XoriaWidgets",
     dir: "XoriaWidgets",
+    type: :app_extension,
     bundle_id: "dev.omniship.xoria.widgets",
     # WidgetKit's containerBackground and interactive widgets need iOS 17;
     # the app itself still runs on older versions, without the widgets.
     deployment_target: "17.0",
+  },
+  {
+    # The iMessage game (issue #308): plays with XoriaKit's rules, no Godot.
+    name: "XoriaMessages",
+    dir: "XoriaMessages",
+    type: :messages_extension,
+    bundle_id: "dev.omniship.xoria.messages",
+    deployment_target: "17.0",
+    shared: ["native/XoriaKit/Sources/XoriaKit", "addons/xoria_native/ios/XoriaShared"],
+    app_icon: "iMessage App Icon",
+  },
+  {
+    # The App Clip (issue #311): opens a friend's invite link and plays the
+    # online game natively, with the same board as the iMessage game.
+    name: "XoriaClip",
+    dir: "XoriaClip",
+    type: :application_on_demand_install_capable,
+    bundle_id: "dev.omniship.xoria.Clip",
+    deployment_target: "17.0",
+    shared: ["native/XoriaKit/Sources/XoriaKit", "addons/xoria_native/ios/XoriaShared"],
+    app_icon: "AppIcon",
+    app_clip: true,
   },
 ].freeze
 
@@ -50,6 +77,39 @@ def app_setting(app, key)
   nil
 end
 
+# The app names its App Clip in its own entitlements (Associated App Clip App
+# Identifiers), as Xcode does when it adds an App Clip.
+APPCLIP_KEY = "com.apple.developer.associated-appclip-app-identifiers"
+
+def name_app_clip(export_dir, app, bundle_id)
+  path = app_setting(app, "CODE_SIGN_ENTITLEMENTS")
+  fail!("the app has no entitlements file to name its App Clip in") unless path
+  file = File.join(export_dir, path)
+  fail!("no #{file}") unless File.file?(file)
+  text = File.read(file)
+  return if text.include?(APPCLIP_KEY)
+  entry = "\t<key>#{APPCLIP_KEY}</key>\n\t<array>\n\t\t<string>$(AppIdentifierPrefix)#{bundle_id}</string>\n\t</array>\n"
+  at = text.rindex("</dict>") or fail!("#{file} isn't a property list")
+  File.write(file, text.insert(at, entry))
+end
+
+# An App Clip must ask for the same device capabilities as its app, or Xcode
+# refuses to archive it. Godot writes the app's (the A12 chip Metal needs), so
+# they are copied from there and not kept a second time in the clip's file.
+CAPABILITIES = %r{[ \t]*<key>UIRequiredDeviceCapabilities</key>\s*(?:<array\s*/>|<array>.*?</array>)\n?}m
+
+def match_capabilities(export_dir, app, plist)
+  path = app_setting(app, "INFOPLIST_FILE")
+  fail!("the app has no Info.plist to read its device capabilities from") unless path
+  file = File.join(export_dir, path)
+  fail!("no #{file}") unless File.file?(file)
+  entry = File.read(file)[CAPABILITIES]
+  return unless entry
+  text = File.read(plist).sub(CAPABILITIES, "")
+  at = text.rindex("</dict>") or fail!("#{plist} isn't a property list")
+  File.write(plist, text.insert(at, entry.chomp + "\n"))
+end
+
 def add_extension(project, app, export_dir, ext)
   if project.targets.any? { |t| t.name == ext[:name] }
     puts "add_targets: #{ext[:name]} is already in the project"
@@ -62,9 +122,19 @@ def add_extension(project, app, export_dir, ext)
   FileUtils.rm_rf(dest)
   FileUtils.cp_r(source, dest)
   # Godot's import files and the editor's .uid files aren't Xcode's business.
-  Dir.glob(File.join(dest, "**", "*.{uid,import}")).each { |f| File.delete(f) }
+  # .gdignore keeps Godot from importing the widget pictures as game textures.
+  Dir.glob(File.join(dest, "**", "{*.uid,*.import,.gdignore}"), File::FNM_DOTMATCH).each { |f| File.delete(f) }
+  # Shared Swift (XoriaKit) is copied in beside the extension's own files and
+  # built into the same module, so it needs no import.
+  (ext[:shared] || []).each do |dir|
+    from = File.join(ROOT, dir)
+    fail!("no folder #{from}") unless File.directory?(from)
+    into = File.join(dest, "Shared", File.basename(dir))
+    FileUtils.mkdir_p(into)
+    Dir.glob(File.join(from, "*.swift")).sort.each { |f| FileUtils.cp(f, into) }
+  end
 
-  target = project.new_target(:app_extension, ext[:name], :ios, ext[:deployment_target],
+  target = project.new_target(ext[:type] || :app_extension, ext[:name], :ios, ext[:deployment_target],
                               project.products_group, :swift)
   group = project.main_group.new_group(ext[:name], ext[:name])
 
@@ -72,6 +142,10 @@ def add_extension(project, app, export_dir, ext)
   fail!("#{ext[:name]} has no Swift files") if swift.empty?
   refs = swift.map { |path| group.new_reference(path.delete_prefix("#{dest}/")) }
   target.add_file_references(refs)
+
+  # Pictures (asset catalogs) are compiled into the extension's bundle.
+  catalogs = Dir.glob(File.join(dest, "*.xcassets")).sort
+  target.add_resources(catalogs.map { |path| group.new_reference(File.basename(path)) })
 
   plist = File.join(dest, "Info.plist")
   fail!("#{ext[:name]} has no Info.plist") unless File.file?(plist)
@@ -94,8 +168,13 @@ def add_extension(project, app, export_dir, ext)
     s["FRAMEWORK_SEARCH_PATHS"] = ""
     s["SWIFT_VERSION"] = "5.0"
     s["SKIP_INSTALL"] = "YES"
-    s["LD_RUNPATH_SEARCH_PATHS"] = ["$(inherited)", "@executable_path/Frameworks",
-                                    "@executable_path/../../Frameworks"]
+    s["ASSETCATALOG_COMPILER_APPICON_NAME"] = ext[:app_icon] if ext[:app_icon]
+    s["LD_RUNPATH_SEARCH_PATHS"] = if ext[:app_clip]
+                                     ["$(inherited)", "@executable_path/Frameworks"]
+                                   else
+                                     ["$(inherited)", "@executable_path/Frameworks",
+                                      "@executable_path/../../Frameworks"]
+                                   end
     # The same team, version and build number as the app.
     %w[DEVELOPMENT_TEAM MARKETING_VERSION CURRENT_PROJECT_VERSION CODE_SIGN_STYLE].each do |key|
       value = app_setting(app, key)
@@ -103,16 +182,26 @@ def add_extension(project, app, export_dir, ext)
     end
   end
 
-  # Built before the app, and copied into Xoria.app/PlugIns.
+  # Built before the app, and copied into Xoria.app/PlugIns (an App Clip
+  # into Xoria.app/AppClips).
   app.add_dependency(target)
-  embed = app.copy_files_build_phases.find { |p| p.name == "Embed Foundation Extensions" } ||
-          app.new_copy_files_build_phase("Embed Foundation Extensions")
-  embed.symbol_dst_subfolder_spec = :plug_ins
-  embed.dst_path = ""
+  if ext[:app_clip]
+    embed = app.copy_files_build_phases.find { |p| p.name == "Embed App Clips" } ||
+            app.new_copy_files_build_phase("Embed App Clips")
+    embed.symbol_dst_subfolder_spec = :products_directory
+    embed.dst_path = "$(CONTENTS_FOLDER_PATH)/AppClips"
+    name_app_clip(export_dir, app, ext[:bundle_id])
+    match_capabilities(export_dir, app, plist)
+  else
+    embed = app.copy_files_build_phases.find { |p| p.name == "Embed Foundation Extensions" } ||
+            app.new_copy_files_build_phase("Embed Foundation Extensions")
+    embed.symbol_dst_subfolder_spec = :plug_ins
+    embed.dst_path = ""
+  end
   file = embed.add_file_reference(target.product_reference, true)
   file.settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
 
-  puts "add_targets: added #{ext[:name]} (#{ext[:bundle_id]}, iOS #{ext[:deployment_target]}+, #{swift.size} Swift files)"
+  puts "add_targets: added #{ext[:name]} (#{ext[:bundle_id]}, iOS #{ext[:deployment_target]}+, #{swift.size} Swift files, #{catalogs.size} asset catalogs)"
 end
 
 export_dir = ARGV[0] or fail!("usage: ruby tools/ios/add_targets.rb <folder holding Xoria.xcodeproj>")

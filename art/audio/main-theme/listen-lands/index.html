@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xoria land arrangements</title>
+<meta name="claude:search" content="Nine arrangements of one waltz theme, one for each land of a game, each with its own instruments, rhythm and mood, with a play button and clickable waveform for each. Like an arranger's demo reel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151c);--ink:light-dark(#18202b,#eef2f6);--soft:light-dark(#5a6573,#a7b1bd);--sky:light-dark(#2f7fd8,#1d4f8c);--line:light-dark(#e3e8ee,#26303c);--acc:#ff6b4a;--wave:light-dark(#b9c7d8,#3b4a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);color:#fff;padding:48px 16px 40px}
+header div,main{max-width:1040px;margin:0 auto}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+header p{max-width:62ch;margin:14px 0 0;font-size:17px}
+main{padding:24px 16px 56px}
+section{padding:28px 0;border-bottom:1px solid var(--line)}
+h2{font-size:28px}
+section>p{color:var(--soft);margin:6px 0 16px;max-width:70ch}
+.takes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.take{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}
+button{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:20px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+canvas{width:100%;height:64px;display:block;cursor:pointer}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header><div>
+<h1>One tune, all of Xoria's music</h1>
+<p>The lead sheet arranged nine ways: each land has its own instruments, rhythm, harmony and ornaments, but the same notes, bars and tempo, so neighbours can crossfade. Played with open, public-domain instrument samples (VCSL and VSCO 2 from Versilian Studios, and FreePats); choir, wind, crickets, the glassy pad and the cauldron are synthesised. The metal land's guitars and bass are FreePats recordings, also public domain. Which lands feel right, and which need a different character?</p>
+</div></header>
+<main id="list"></main>
+<footer>Arranged by script from art/audio/main-theme/sheet/theme.abc (arrange_lands.py), played twice round with CC0 samples (render_samples.py). MIDI per land in sheet/lands/. All rights reserved.</footer>
+<script>
+{
+const lands=[
+ ['waltz_sketch','The sketch it came from','The music box waltz as ACE-Step made it, for comparison.',[['','Sketch','']]],
+ ['title','Title screen','Small orchestra: string section on the tune, a flute an octave above, rolling harp, cellos, a timpani stroke each bar.',[['','Arrangement','']]],
+ ['menus','Menus, pause and night','Storybook folk: a soft alto recorder, one slow guitar chord a bar, pizzicato bass.',[['','Arrangement','']]],
+ ['win','Land won or game won','Village band flourish: the last four bars on trumpet, horn and tuba with snare, ending on a held chord and a cymbal.',[['','Arrangement','']]],
+ ['lose','Game lost','The last four bars softly in minor on recorder, guitar and pizzicato bass, ending on a quiet minor chord. Kind, not harsh.',[['','Arrangement','']]],
+ ['whole_world','Whole world in view','The music box theme from the same sheet music: glockenspiel melody, kalimba arpeggios, harp bass. Plays when the camera shows all nine lands and crossfades bar for bar into each land.',[['','Arrangement','']]],
+ ['pine_wood','Pine wood','Calm, with wind: a soft legato flute, a slow rolled guitar chord each bar, upright bass, and gusts of wind swelling through the pines every two bars.',[['','Arrangement','']]],
+ ['snowy_ridge','Snowy ridge','Sparse and glassy: bell melody an octave up, held pad chords with an added ninth, celesta sparkle.',[['','Arrangement','']]],
+ ['cliff_falls','Cliff falls','Sweeping: violin melody, strings that swell every four bars, rolling harp runs, cello.',[['','Arrangement','']]],
+ ['rust_wastes','Rust wastes','Metal: an overdriven lead guitar with blue notes, palm-muted power chord chugs, a driving bass, heavy kick and snare, a crash every four bars and scrap metal clangs.',[['','Arrangement','']]],
+ ['blossom_hills','Blossom hills','Gentle and pentatonic: bamboo flute with grace notes, koto, open fifths, wind chimes.',[['','Arrangement','']]],
+ ['village_green','Village green','Cheerful farm: a bouncy whistle, rolling banjo picking, a fiddle that fills the gaps, a bouncy bass, claps, a cowbell and the village bell.',[['','Arrangement','']]],
+ ['pirate_cove','Pirate cove','Swaying 6/8 shanty: concertina, stomping bass, barrel drum, a fiddle answering where the tune rests.',[['','Arrangement','']]],
+ ['jungle_falls','Jungle falls','Mysterious: low breathy flute with a strange raised fourth, soft marimba drops, a deep drum every other bar, cricket ticks and a rain stick. Real crickets, frogs and dripping leaves go in the land\'s ambience.',[['','Arrangement','']]],
+ ['standing_stones','Standing stones','Witchy: a spooky celesta in C harmonic minor, sneaky pizzicato tiptoeing underneath, a low choir, a frame drum, and a cauldron bubbling at the end of each phrase.',[['','Arrangement','']]]];
+document.getElementById('list').innerHTML=lands.map(([id,name,desc,vs])=>`<section><h2>${name}</h2><p>${desc}</p><div class="takes">${vs.map(([v,label,m])=>{const src=`${id}.mp3`;return `<div class="take" data-src="${src}"><button aria-label="Play ${name}, ${label}">▶</button><div><canvas></canvas><div class="meta"><span>${label}${m?` (tune match ${m})`:''}</span><span class="t">0:00</span></div></div></div>`}).join('')}</div></section>`).join('');
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+let ctx=null,current=null;
+const takes=[...document.querySelectorAll('.take')].map(el=>{
+ const a=new Audio(el.dataset.src);a.preload='metadata';
+ const cv=el.querySelector('canvas'),btn=el.querySelector('button'),tl=el.querySelector('.t');
+ const tk={el,a,cv,btn,peaks:null};
+ const draw=()=>{const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);
+  const cs=getComputedStyle(document.documentElement),wave=cs.getPropertyValue('--wave'),acc=cs.getPropertyValue('--acc');
+  const n=Math.max(40,Math.floor(w/4)),p=tk.peaks,f=a.duration?a.currentTime/a.duration:0;
+  for(let i=0;i<n;i++){const v=p?p[Math.floor(i/n*p.length)]:0.08;const bh=Math.max(2,v*h);g.fillStyle=i/n<f?acc:wave;g.fillRect(i*4,(h-bh)/2,2.5,bh)}};
+ tk.draw=draw;
+ fetch(el.dataset.src).then(r=>r.arrayBuffer()).then(b=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();return ctx.decodeAudioData(b)}).then(buf=>{
+  const d=buf.getChannelData(0),N=300,step=Math.floor(d.length/N),pk=[];let mx=0;
+  for(let i=0;i<N;i++){let m=0;for(let j=i*step;j<(i+1)*step;j+=16)m=Math.max(m,Math.abs(d[j]));pk.push(m);mx=Math.max(mx,m)}
+  tk.peaks=pk.map(v=>v/(mx||1));draw()}).catch(()=>{});
+ btn.onclick=()=>{if(a.paused){if(current&&current!==tk)current.a.pause();current=tk;a.play().catch(()=>{})}else a.pause()};
+ a.onplay=()=>{btn.textContent='❚❚'};a.onpause=a.onended=()=>{btn.textContent='▶'};
+ a.ontimeupdate=()=>{tl.textContent=`${fmt(a.currentTime)} / ${fmt(a.duration||45)}`;draw()};
+ cv.onclick=e=>{const r=cv.getBoundingClientRect();if(a.duration){a.currentTime=(e.clientX-r.left)/r.width*a.duration;draw()}};
+ const ro=new ResizeObserver(draw);ro.observe(cv);
+ return tk});
+}
+</script>
+</body>
+</html>

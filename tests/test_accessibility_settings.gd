@@ -77,18 +77,20 @@ func test_high_contrast_tokens_stay_distinct() -> void:
 			seen[k] = key
 
 
-func test_a_phone_with_larger_text_stacks_new_game_choices() -> void:
+func test_a_phone_too_narrow_for_the_choices_stacks_them() -> void:
+	var host := Control.new()
+	host.size = Vector2(180, 600)
+	add_child_autofree(host)
 	var ng := XoriaNewGameScreen.new()
-	add_child_autofree(ng)
+	host.add_child(ng)
 	ng.set_portrait(true)
-	XoriaUI.text_scale = 1.3
-	ng.fit_text()
-	assert_true((ng._who.get_meta("row") as BoxContainer).vertical)
-	assert_eq(ng.who_segments[0].text, "The computer")
-	XoriaUI.text_scale = 1.0
-	ng.fit_text()
-	assert_false((ng._who.get_meta("row") as BoxContainer).vertical)
-	assert_eq(ng.who_segments[0].text, "Computer")
+	await wait_process_frames(3)
+	var row: BoxContainer = ng._who.get_meta("row")
+	assert_true(row.vertical, "one above the other where both do not fit")
+	assert_eq(ng.who_segments[0].text, "Computer", "the short words stay")
+	host.size = Vector2(600, 600)
+	await wait_process_frames(3)
+	assert_false(row.vertical, "side by side again with room")
 
 
 func test_mirrow_stays_readable_on_light_glass() -> void:

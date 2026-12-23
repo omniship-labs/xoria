@@ -16,6 +16,8 @@ const HINT_SECONDS := 6.0
 
 var back_button: Button
 var photo_button: Button
+## Phones only: the fly pad at the bottom left (decision 23 Dec).
+var dpad: XoriaDPad
 var hints: PanelContainer
 var _hint_row: BoxContainer
 var _portrait := false
@@ -55,7 +57,13 @@ func _init() -> void:
 	hints.size_flags_vertical = Control.SIZE_SHRINK_END
 	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hints.modulate.a = 0.92
-	_bottom.add_child(hints)
+	# The hints sit in their own box, so on phones they can stand above the pad.
+	_hint_box = MarginContainer.new()
+	_hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_hint_box.size_flags_vertical = Control.SIZE_SHRINK_END
+	_bottom.add_child(_hint_box)
+	_hint_box.add_child(hints)
 
 	photo_button = XoriaUI.icon_button(XoriaIcon.CAMERA, "Photo mode")
 	photo_button.custom_minimum_size = Vector2(68, 68)
@@ -66,16 +74,33 @@ func _init() -> void:
 
 	_touch = DisplayServer.is_touchscreen_available() and (OS.has_feature("mobile")
 		or OS.has_feature("web_ios") or OS.has_feature("web_android"))
+	dpad = XoriaDPad.new()
+	dpad.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	dpad.size_flags_vertical = Control.SIZE_SHRINK_END
+	_bottom.add_child(dpad)
+	set_touch(_touch)
+
+
+## On phones the fly pad shows and the hints sit above it.
+func set_touch(on: bool) -> void:
+	_touch = on
+	dpad.visible = on
+	_hint_box.add_theme_constant_override("margin_bottom", int(XoriaDPad.PAD + 16.0) if on else 0)
 	_fill_hints()
+
+
+var _hint_box: MarginContainer
 
 
 ## The controls for this device, as short pairs: the key in bold, then what
 ## it does.
 func hint_pairs() -> Array:
 	if _touch:
-		return [["Left thumb", "to fly"], ["Right thumb", "to look"], ["Pinch", "to rise and sink"]]
-	return [["WASD", "or arrows to fly"], ["Mouse", "drag to look"],
-		["Space", "and Shift to rise and sink"], ["Scroll", "for speed"]]
+		return [["Drag", "to move"], ["Pinch", "to zoom"], ["Twist", "to turn"],
+			["Two fingers", "up or down to tilt"], ["Double tap", "to fly there"],
+			["Pad", "to fly, up and down"]]
+	return [["Drag", "to move"], ["Scroll", "to zoom"], ["Right-drag", "to turn and tilt"],
+		["Double-click", "to fly there"], ["WASD", "to fly"]]
 
 
 func _fill_hints() -> void:
@@ -106,6 +131,7 @@ func set_portrait(on: bool) -> void:
 	_portrait = on
 	_bottom.add_theme_constant_override("margin_bottom", 28 if on else 32)
 	hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if on else Control.SIZE_SHRINK_CENTER
+	_hint_box.size_flags_horizontal = hints.size_flags_horizontal
 	_fill_hints()
 
 

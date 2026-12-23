@@ -1,6 +1,7 @@
-// Guards for the CI pipeline: nightly and stable builds test the way pull
-// requests do (sharded GUT, alongside the exports) and never publish before
-// every test passed; the visual tests run one job per route.
+// Guards for the CI pipeline: stable builds test the way pull requests do
+// (sharded GUT, alongside the exports) and never publish before every test
+// passed; nightly leaves the tests to build.yml, which runs them on main; the
+// visual tests run one job per route.
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +29,7 @@ test('the reusable build shards the GUT suite like the pull request checks', () 
     assert.ok(gut.includes(shardList));
   }
   const gut = job(reusable, 'gut');
-  assert.ok(!gut.includes('XORIA_SKIP_LADDER'), 'nightly and stable always run the AI ladder');
+  assert.ok(!gut.includes('XORIA_SKIP_LADDER'), 'stable always runs the AI ladder');
   assert.ok(!reusable.includes('-gconfig=res://.gutconfig.json'), 'no unsharded full-suite run');
 });
 
@@ -41,9 +42,10 @@ test('pull requests and the reusable build run the same non-Godot checks', () =>
   }
 });
 
-test('the required test check only gathers results, after the shards and checks', () => {
+test('the required test check only gathers results, after the shards, checks and XoriaKit', () => {
   const required = job(read('build.yml'), 'test');
-  assert.ok(required.includes('needs: [gut, checks]'));
+  assert.ok(required.includes('needs: [gut, checks, xoriakit]'));
+  assert.ok(required.includes('test "$XORIAKIT_RESULT" = success'));
   assert.ok(!required.includes('actions/checkout'), 'runs no tests itself');
 });
 
@@ -57,14 +59,17 @@ test('exports run alongside the tests, and tested reports the result', () => {
 });
 
 for (const caller of ['nightly.yml', 'release.yml']) {
-  test(`${caller} publishes only after every test passed`, () => {
+  const tests = caller === 'release.yml';
+  test(`${caller} publishes only after ${tests ? 'every test passed' : 'the files are built, and runs no tests'}`, () => {
     const text = read(caller);
     // testflight.yml compiles the Xcode project, so no second macOS job.
     assert.ok(job(text, 'build').includes('ios-check: false'));
+    assert.equal(job(text, 'build').includes('run-tests: false'), !tests);
     for (const name of ['publish', 'testflight']) {
       const body = job(text, name);
       assert.ok(body.includes("needs.build.outputs.uploaded == 'true'"), `${name} waits for the files`);
-      assert.ok(body.includes("needs.build.outputs.tested == 'true'"), `${name} waits for the tests`);
+      // `tested` stays empty without tests, so waiting for it would stop the nightly.
+      assert.equal(body.includes("needs.build.outputs.tested == 'true'"), tests, `${name} and the tests`);
     }
   });
 }
@@ -75,7 +80,9 @@ for (const caller of ['nightly.yml', 'release.yml']) {
     assert.ok(job(text, 'build').includes('play-bundle: true'));
     const play = job(text, 'google-play');
     assert.ok(play.includes("needs.build.outputs.play-uploaded == 'true'"));
-    assert.ok(play.includes("needs.build.outputs.tested == 'true'"), 'waits for the tests');
+    // Like testflight: release waits for its tests; nightly runs none, and
+    // `tested` stays empty there, so waiting for it would stop the upload.
+    assert.equal(play.includes("needs.build.outputs.tested == 'true'"), caller === 'release.yml');
     assert.ok(play.includes('signing: ${{ needs.build.outputs.android-signing }}'));
     assert.ok(play.includes('track: internal'), 'testers only, never production');
   });
@@ -158,6 +165,41 @@ test('the visual tests run only for changes that can alter the picture', () => {
     assert.ok(on.includes(`- ${path}`), `visual.yml paths has ${path}`);
   }
   assert.ok(!on.includes('paths-ignore'), 'one list of paths, not two');
+});
+
+test('closing a pull request cancels its checks and starts none', () => {
+  const build = read('build.yml');
+  assert.ok(build.includes('types: [opened, synchronize, reopened, closed]'));
+  // A merged PR's closed event has the base branch as its ref, so by number.
+  assert.ok(build.includes('group: build-${{ github.event.pull_request.number || github.ref }}'));
+  assert.ok(build.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"), 'main finishes its run');
+  for (const name of ['changes', 'gut', 'checks', 'xoriakit', 'test']) {
+    assert.ok(job(build, name).includes("github.event.action != 'closed'"), name);
+  }
+  for (const name of ['web', 'phones']) assert.ok(job(build, name).includes('needs: changes'), name);
+  const visual = read('visual.yml');
+  assert.ok(visual.includes('group: visual-${{ github.event.pull_request.number || github.ref }}'));
+  assert.ok(job(visual, 'plan').includes("github.event.action != 'closed'"));
+});
+
+test('pull requests build the web version once', () => {
+  const build = read('build.yml');
+  assert.ok(job(build, 'web').includes("github.event_name != 'pull_request'"));
+  assert.ok(job(build, 'phones').includes('targets: phones'));
+  // phones exports the web build whatever its targets.
+  assert.ok(/\n {10}export_one Web /.test(read('build-xoria.yml')));
+  assert.ok(job(build, 'pages').includes('needs: [test, web]'), 'the site never waits for the phone builds');
+});
+
+test('pull requests take screenshots only with the screenshots label', () => {
+  const text = read('visual.yml');
+  assert.ok(text.includes('types: [opened, synchronize, reopened, labeled, closed]'));
+  const plan = job(text, 'plan');
+  assert.ok(plan.includes("github.event_name != 'pull_request' ||"), 'main always takes its own');
+  assert.ok(plan.includes("contains(github.event.pull_request.labels.*.name, 'screenshots')"));
+  // Every other job stops when plan is skipped.
+  for (const name of ['build-base', 'build-head']) assert.ok(job(text, name).includes('needs: plan'), name);
+  for (const name of ['capture', 'compare']) assert.ok(job(text, name).includes("needs.plan.result == 'success'"), name);
 });
 
 test('pull requests reuse main\'s screenshots of their base when they exist', () => {

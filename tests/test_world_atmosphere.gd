@@ -1,6 +1,6 @@
 extends GutTest
 ## The air round the island (atmosphere.gd, sky_dome.gdshader): towering
-## clouds in the sky, haze that turns far land pale on flights, in Explore and
+## clouds in the sky, haze that softens far land on flights, in Explore and
 ## at the title, low mist on the seams and round the rim, and shafts of light.
 ## At the play view the fields stay crisp (art bible, Keeping play readable).
 
@@ -73,13 +73,14 @@ func test_the_play_look_keeps_the_haze_past_the_board() -> void:
 	assert_eq(A.haze_at(haze, G.HALF_BOARD * 2.0 + 40.0), 0.0)
 
 
-func test_scenic_haze_turns_the_far_peaks_pale_and_leaves_the_near_land() -> void:
+func test_scenic_haze_softens_the_far_peaks_and_keeps_their_colour() -> void:
 	var haze := A.haze_for(TITLE_EYE.length(), 1.0)
 	var far := A.haze_at(haze, TITLE_EYE.distance_to(NORTH_PEAKS))
 	var near := A.haze_at(haze, TITLE_EYE.distance_to(NEAR_LAND))
-	assert_gt(far, 0.2, "the snowy peaks stand back in haze (%.2f)" % far)
-	assert_lt(near, 0.05, "the land under the drone stays clear (%.2f)" % near)
-	assert_lt(far, A.SCENIC_HAZE_DENSITY + 0.001, "never hidden")
+	assert_between(far, 0.001, 0.15, "the snowy peaks stand back a little, never washed out (%.2f)" % far)
+	assert_lt(near, 0.001, "the land under the drone stays clear (%.2f)" % near)
+	# Seen along the ground the mist is deep, so there is less of it.
+	assert_lt(A.MIST_SCENIC, A.MIST_PLAY)
 
 
 func test_a_far_camera_never_turns_the_island_white() -> void:
@@ -106,6 +107,11 @@ func test_mist_keeps_off_the_fields_at_the_play_view() -> void:
 func test_scenic_views_lay_thin_mist_over_the_lands_too() -> void:
 	var m := A.mist_mask(Vector2(0.0, 0.0), 1.0)
 	assert_between(m, 0.4, 0.7, "a thin bank over the middle land")
+
+
+func test_the_apps_thin_the_mist_to_match_the_web() -> void:
+	assert_eq(A.mist_share(true), 1.0)
+	assert_between(A.mist_share(false), 0.3, 0.6)
 
 
 func test_the_shafts_fade_at_the_play_view_and_at_night() -> void:
@@ -170,7 +176,7 @@ func test_the_haze_follows_the_camera() -> void:
 	cam.global_transform = Transform3D(M.pose_basis(-8.0), Vector3(0, 3, 20))
 	world.atmosphere.follow_camera(cam)
 	assert_eq(world.atmosphere.scenic, 1.0)
-	assert_lt(env.fog_depth_begin, 30.0, "the haze comes in on a flight")
+	assert_lt(env.fog_depth_begin, XoriaWorld.HAZE_BEGIN * 0.5, "the haze comes in on a flight")
 	assert_eq(world.atmosphere.mist_mat.get_shader_parameter("scenic"), 1.0)
 
 
@@ -191,6 +197,71 @@ func test_small_gpus_take_fewer_steps_through_the_mist() -> void:
 	var lite := code.find("#if CURRENT_RENDERER == RENDERER_COMPATIBILITY || CURRENT_RENDERER == RENDERER_MOBILE")
 	assert_gt(lite, -1, "the web and the phones draw the sky with fewer octaves")
 	assert_gt(code.find("AT_CUBEMAP_PASS"), -1, "reflections leave the clouds out")
+
+
+## Reading the picture's depth makes a phone's graphics chip draw it in two
+## goes, which cost more than anything else in the speed test (issue #71).
+func test_a_phones_air_never_reads_the_pictures_depth() -> void:
+	var air := A.new()
+	air.phone = true
+	add_child_autofree(air)
+	var shaders: Array[Shader] = [(air.mist.material_override as ShaderMaterial).shader]
+	assert_eq((air.land_mist.material_override as ShaderMaterial).shader, shaders[0])
+	for shaft: MeshInstance3D in air.shafts:
+		var shader := (shaft.material_override as ShaderMaterial).shader
+		if shader not in shaders:
+			shaders.append(shader)
+	assert_eq(shaders.size(), 2, "the mist and the shafts")
+	for shader in shaders:
+		assert_true(shader.code.contains("#define NO_DEPTH") or not shader.code.contains("depth_tex"),
+			shader.resource_path)
+	var shared := FileAccess.get_file_as_string("res://game/world/light_shafts.gdshaderinc")
+	assert_lt(shared.find("#ifndef NO_DEPTH"), shared.find("hint_depth_texture"))
+	assert_false(FileAccess.get_file_as_string("res://game/world/ground_mist.gdshaderinc").contains("depth_tex"))
+
+
+func test_a_phones_sheets_cover_the_seams_and_the_rim_and_leave_the_rest_for_scenic_views() -> void:
+	var play := A.sheet_mesh(false).get_faces()
+	var over_lands := A.sheet_mesh(true).get_faces()
+	assert_gt(play.size(), 0)
+	assert_gt(over_lands.size(), 0)
+	assert_false(_covers(play, Vector2(0.9, 0.5)), "the middle of a land stays clear of sheets in play")
+	assert_true(_covers(over_lands, Vector2(0.9, 0.5)))
+	for spot: Vector2 in [Vector2(6.1, 0.7), Vector2(-0.7, 17.9), Vector2(24.1, 0.7)]:
+		assert_gt(A.mist_mask(spot, 0.0), 0.0)
+		assert_true(_covers(play, spot), str(spot))
+		assert_false(_covers(over_lands, spot), "no spot has both")
+
+
+func test_a_phones_sheets_hold_as_much_mist_as_the_layer() -> void:
+	var total := 0.0
+	var low := A.MIST_GROUND
+	for sheet: Array in A.SHEETS:
+		assert_between(sheet[0], low, sheet[1], "each lies inside its share")
+		total += A.mist_between(low, sheet[1])
+		low = sheet[1]
+	assert_almost_eq(total, A.mist_between(A.MIST_GROUND, INF), 0.0001)
+
+
+func test_a_phones_sheets_over_the_lands_show_only_in_scenic_views() -> void:
+	var air := A.new()
+	air.phone = true
+	add_child_autofree(air)
+	air.scenic = 0.0
+	air._push_light()
+	assert_true(air.mist.visible)
+	assert_false(air.land_mist.visible)
+	air.scenic = 1.0
+	air._push_light()
+	assert_true(air.land_mist.visible)
+
+
+func _covers(faces: PackedVector3Array, spot: Vector2) -> bool:
+	for i in range(0, faces.size(), 3):
+		if Geometry2D.point_is_inside_triangle(spot, Vector2(faces[i].x, faces[i].z),
+				Vector2(faces[i + 1].x, faces[i + 1].z), Vector2(faces[i + 2].x, faces[i + 2].z)):
+			return true
+	return false
 
 
 func test_added_light_in_the_sky_takes_no_haze() -> void:

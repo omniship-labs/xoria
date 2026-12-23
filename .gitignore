@@ -12,3 +12,5 @@ xoria-web.zip
 
 # Python caches
 __pycache__/
+native/XoriaKit/.build/
+art/audio/main-theme/sheet/rendered/

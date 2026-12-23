@@ -1,4 +1,6 @@
-# Visual tests: screenshots of the web build on pull requests.
+# Visual tests: screenshots of the web build, on main and on pull requests
+# that ask for them with the `screenshots` label. They take about four times
+# the runner time of every other check together, so they don't run by default.
 #
 # Screenshots the screens in tests/visual/shots.mjs at desktop and phone sizes
 # in Chromium, for the PR's head and its base commit, diffs them
@@ -21,6 +23,8 @@ name: Visual tests
 
 on:
   pull_request:
+    # `closed` skips every job and only cancels a run still going (concurrency).
+    types: [opened, synchronize, reopened, labeled, closed]
     # Only changes that can alter what the web build shows: the scenes and
     # interface, assets, the shared rules and settings behind the screens,
     # nearby play, project and export settings, and these tests and the build
@@ -55,8 +59,10 @@ on:
       - '.github/workflows/build-xoria.yml'
       - '.github/actions/setup-godot/**'
 
+# Adding some other label gets a group of its own, so it can't cancel a run
+# that is taking screenshots.
 concurrency:
-  group: visual-${{ github.head_ref || github.ref }}
+  group: visual-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'screenshots' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -67,6 +73,8 @@ jobs:
   # it), on a pull request the head, plus the base when main's run left no
   # screenshots of it.
   plan:
+    # Every other job waits for this one, so without the label nothing runs.
+    if: ${{ github.event_name != 'pull_request' || (github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'screenshots') && (github.event.action != 'labeled' || github.event.label.name == 'screenshots')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -162,6 +170,7 @@ jobs:
           retention-days: 3
 
   build-head:
+    needs: plan
     uses: ./.github/workflows/build-xoria.yml
     with:
       channel: visual-head
@@ -280,7 +289,7 @@ jobs:
 
   compare:
     needs: [plan, capture]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

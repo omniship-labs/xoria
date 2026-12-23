@@ -65,7 +65,7 @@ func _choose() -> void:
 
 
 func set_portrait(on: bool) -> void:
-	_panel.custom_minimum_size.x = 366 if on else 420
+	XoriaUI.keep_within(self, _panel, 366.0 if on else 420.0)
 	_title.add_theme_font_size_override("font_size", 30 if on else 34)
 
 

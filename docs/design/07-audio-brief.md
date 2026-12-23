@@ -1,6 +1,6 @@
 # Audio brief
 
-What Xoria sounds like, for the audio designer. Owner: the audio designer, an AI agent (Production plan tab). None of it is in the game yet: the Sound and Music sliders work, but there is nothing to play. Everything here, except the ownership rule under Making it free, is **Default, to confirm**.
+What Xoria sounds like, for the audio designer. Owner: the audio designer, an AI agent (Production plan tab). The music, ambience, placing sounds, land and game stings and achievement sounds are in the game (`game/audio/`, 23 Dec 2026); the shared sounds for screens, flight, turns, villagers and Mirrow are not made yet. Everything here, except the ownership rule under Making it free, is **Default, to confirm**.
 
 ## Direction
 
@@ -8,9 +8,9 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 
 ## What each land needs
 
-- An ambient loop of 60 to 90 seconds.
-- A placing sound: the land's material rising and settling, in a cross and a ring version.
-- A short sting when the land is won, and a softer one for a tie.
+- An ambient loop of 60 to 90 seconds. Each land has one of 72 seconds, `assets/audio/<land>/<key>_ambient.ogg`, made by `art/audio/ambience/make_ambience.py` (23 Dec 2026): mostly synthesised, with a few CC0 samples.
+- A placing sound: the land's material, a note on its music's plucked instrument and a touch of its feel (wind, crickets, bubbles), bent the way its music bends the tune; one for each of the seven notes of C major, cross an octave above ring. The game plays the note that fits the chord of the music at that moment, so marks join the tune (23 Dec 2026). Win, tie and lose stings play the theme's opening on the land's lead instrument: in full for a win, cut off on an open chord for a tie, falling in minor for a loss. Made by `art/audio/sfx/make_sfx.py` from the same CC0 samples as the music.
+- A short sting when the land is won, a softer open one for a tie, and a gentle falling one in minor when the player loses it (23 Dec 2026).
 - A few villager reactions: a murmur, a cheer and a groan, with no words.
 
 | Land | Ambient | Placing | Win |
@@ -29,11 +29,37 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 
 One main theme, played on the instruments of whichever land the camera is over, so the flight between lands changes the colour of the same tune. It stays quiet under play and rises on the title, on a land win and at the end of a game.
 
+All music is code (MJ, 23 Dec 2026): written as notes from the one main theme and played with CC0 instrument samples by script, with no AI audio in the game. Each piece comes from `art/audio/main-theme/sheet/arrange_lands.py` (notes, as MIDI) and `render_samples.py` (sound).
+
+| Piece | Instruments | Job |
+| --- | --- | --- |
+| Main theme | Music box: glockenspiel, kalimba, harp | The whole world in view; a version for each of the nine lands |
+| Title | Small orchestra: string section, flute, harp, cellos, timpani | The title screen |
+| Menus | Storybook folk: alto recorder, nylon guitar, pizzicato bass | Menus, pauses and night |
+| Win | Village band: trumpet, horn, tuba, snare and cymbal; the last four bars and a held chord | A land won, and a game won |
+| Lose | Storybook folk in minor: the last four bars softly, ending on a quiet minor chord; kind, not harsh | A game lost |
+
+The four ACE-Step sketches of 23 Dec 2026 (`art/audio/theme-sketches/`) set the styles and gave the main theme its tune (music box waltz take 2, `b_music_box_waltz_s29`, in C major though F was asked for); they are reference only.
+
+**Samples.** VCSL and VSCO 2 Community Edition (Versilian Studios) and FreePats' distorted guitars and finger bass, all CC0, kept outside the repo in `~/dev/_git/omniship-labs/tools/samples` (`XORIA_SAMPLES`). Choir, wind, crickets, the glassy pad and the cauldron bubbles are synthesised in the script.
+
+A choice of theme in Settings can come later, once the main theme's land versions are done.
+
+**Land versions.** The main theme is written down once as a 16-bar lead sheet, `art/audio/main-theme/sheet/theme.abc`, read from the sketch with Basic Pitch and tidied by hand, and built into `theme.mid` (melody, bass, chords) on one exact grid. Each land has its own character as well as its own instruments (MJ, 23 Dec 2026): rhythm, accompaniment, harmony colour and ornaments change, while the notes, 16 bars and 84 bpm stay, so every version lines up for crossfades. `sheet/arrange_lands.py` writes one MIDI arrangement per land into `sheet/lands/` and `render_samples.py` plays them. Re-voicing the sketch with ACE-Step (audio-to-audio, then cover mode from its melody codes) was tried first on 23 Dec 2026: the first kept the sketch's sound in every land, the second loosened the tune (`art/audio/main-theme/make_land_version.py`).
+
+**What plays where.**
+
+- Over one land: that land's version.
+- Across a border: the two versions crossfade, weighted by where the camera is, like the ambience.
+- On the title: the title piece. On menus: the menus piece. Game over: the win or lose piece once, then the whole world.
+- The whole world in view: the music box version of the main theme, written from the same sheet so it crossfades bar for bar, with each land's ambience low under it. Nine versions at once would be mud.
+
 ## Shared sounds
 
 - **Mirrow:** a small rolling storm, distant thunder that grows a little each game it learns.
 - **Flight:** a gentle rush of air that rises and falls with the camera, with the swish of grass, a splash on water and a muffled hush under it where the drone touches the world.
 - **Screens:** soft taps and a confirm sound, the same in every land.
+- **Achievements:** three unlock sounds from the theme's opening, in `assets/audio/ui/`: a music box chime for every achievement, a string and harp swell for the hard ones (beating Thunderhead or Mirrow, the whole world), and a silly sliding tuba for the hidden Humble pie (23 Dec 2026).
 - **Turn change:** a short two-note cue in the next player's key, cool for the cross and warm for the ring.
 
 ## Mixing rules
@@ -60,7 +86,7 @@ Not used, because someone else keeps ownership or adds conditions: Stable Audio 
 
 ## Delivery
 
-- Ogg Vorbis at 48 kHz; loops cut on a zero crossing with loop points marked.
+- Ogg Vorbis at 48 kHz; loops run end to start with no loop points, and the game sets them looping. `art/audio/main-theme/sheet/export_game.py` cuts the music's.
 - Loudness around minus 16 LUFS for the full mix.
 - Names follow land, thing and variant, such as `cove_place_ring_a`, into `assets/audio/<land>/`.
 - Sources kept in `art/audio/`.

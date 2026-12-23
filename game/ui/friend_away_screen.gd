@@ -36,7 +36,7 @@ func _init() -> void:
 
 
 func set_portrait(on: bool) -> void:
-	_panel.custom_minimum_size.x = 366 if on else 420
+	XoriaUI.keep_within(self, _panel, 366.0 if on else 420.0)
 
 
 func on_shown() -> void:

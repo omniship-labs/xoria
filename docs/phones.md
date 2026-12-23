@@ -43,7 +43,7 @@ Set up once, by the Apple Developer account holder:
 
 Once the team's `APPLE_APP_STORE_CERTIFICATE` secrets are set (see "Mac through TestFlight"), the iPhone build signs with that Apple Distribution certificate and an App Store profile that fastlane fetches or makes. Without them Xcode's automatic signing makes a new Apple Development certificate on every run, because the runner forgets its key each time, and Apple stops signing once the team holds too many. Old certificates made that way ("Created via API" under Certificates) can be revoked; nothing uses them after the run that made them.
 
-Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag (0.1.0 until there is one).
+Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag, or `TEST_VERSION` in `build-xoria.yml` (0.2.0) until there is one.
 
 ## Mac through TestFlight
 
@@ -113,6 +113,16 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 - A macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added.
 - How it feels on a real phone is only known once someone has played it there.
 
+## Finding what slows a phone down
+
+1. Start a game on this device and tap the screen with three fingers. The frame meter shows at the top left, with a **Speed test** button under it (F3 on a keyboard).
+2. Press **Speed test** and leave the phone alone for about two minutes. It draws flat out for a few seconds to bring the phone up to speed, then times each of the nine lands twice, there and back, and keeps the faster time. Then, over the land that came out slowest and over the whole board, it takes one part of the picture away at a time (shadows, plants, villagers, mist and so on) and times the frames with and without it.
+3. Take a screenshot of the results. Each part's cost is in milliseconds a frame; a phone has 33 for 30 frames a second. A cost with a + is at least that much: without the part, the frames ran into the screen's own limit. **Tested at ×1.5** means the picture was drawn 1.5 times larger each way so the costs would show, so compare the parts with each other, not with **Frame as played**.
+
+A phone that is warm, low on battery or in Low Power Mode can draw more slowly, and two runs of the same build have differed by more than half. Before comparing builds, let the phone cool down, charge it above half and turn Low Power Mode off.
+
+The test can't run in a game with a friend on another device. The code is in `game/ui/speed_test.gd`.
+
 ## Nearby play on phones
 
 - Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
@@ -135,6 +145,6 @@ The game copies the player's own achievements and scores to Game Center once sig
 
 Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden). Titles and texts are in `core/achievements.gd`.
 
-Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` (lowest first). The weekly boards `online_wins.weekly` and `wins_expert.weekly` exist in App Store Connect but the game does not send to them yet (a weekly board needs a count that restarts each week).
+Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` (lowest first). The weekly boards `online_wins.weekly` and `wins_expert.weekly` get the wins counted this week: the game keeps that count on the device and restarts it every Monday 08:00 UTC, the start date and 7-day repeat set on the boards in App Store Connect (21 Dec 2026, 00:00 GMT-8). Change both together if the boards' schedule ever changes (`WEEK_START` in `core/achievements.gd`).
 
 Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approved by Apple): one per `fewest_moves_*` board is set up. The Achievements screen shows Apple's Game Center badge, which opens the dashboard with achievements, leaderboards and challenges.

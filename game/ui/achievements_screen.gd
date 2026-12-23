@@ -254,8 +254,7 @@ func set_portrait(on: bool) -> void:
 	_tabs_track.offset_left = 16
 	_tabs_track.offset_right = -16
 	_tabs_track.offset_top = 80
-	_margin.add_theme_constant_override("margin_left", 12 if on else 120)
-	_margin.add_theme_constant_override("margin_right", 12 if on else 120)
+	_fit_margins()
 	_margin.add_theme_constant_override("margin_top", 146 if on else 108)
 	_margin.add_theme_constant_override("margin_bottom", 12 if on else 24)
 	_grid.columns = 3 if on else 4
@@ -277,6 +276,20 @@ func set_portrait(on: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and _title != null:
 		_fit_title()
+		_fit_margins()
+
+
+## The side margins: 12 on an upright phone, and up to 120 on a wider screen,
+## less where the two panels need the room.
+func _fit_margins() -> void:
+	var side := 12
+	if not _portrait:
+		side = 120
+		if size.x > 0.0:
+			var spare := int((size.x - _body.get_combined_minimum_size().x) / 2.0) - 4
+			side = clampi(spare, 12, 120)
+	_margin.add_theme_constant_override("margin_left", side)
+	_margin.add_theme_constant_override("margin_right", side)
 
 
 ## On a phone the title sits between the Back button and the same space on

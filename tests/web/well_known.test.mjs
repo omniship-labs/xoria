@@ -29,6 +29,7 @@ test('a real Team ID writes the Apple file for join links', () => {
   const aasa = JSON.parse(readFileSync(join(out, 'apple-app-site-association'), 'utf8'));
   assert.deepEqual(aasa.applinks.details[0].appIDs, ['ABCDE12345.dev.omniship.xoria']);
   assert.equal(aasa.applinks.details[0].components[0]['?'].join, '??????');
+  assert.deepEqual(aasa.appclips.apps, ['ABCDE12345.dev.omniship.xoria.Clip'], 'the App Clip opens them without the app');
   assert.equal(existsSync(join(out, 'assetlinks.json')), false);
 });
 

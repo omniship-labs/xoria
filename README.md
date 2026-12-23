@@ -25,7 +25,7 @@
 Xoria is ultimate tic-tac-toe played on a 3D world of nine lands. Each small board is a land, a drone camera flies you between them, and every move decides where the other player goes next.
 
 <p align="center">
-  <img src="site/screens/play-desktop.jpg" alt="A game in progress: a cross and a ring made of hay lie on the fields of a farm village, and a small map shows the next move goes to the top left land" width="860">
+  <img src="site/screens/play-desktop.jpg" alt="A game in progress: crosses and rings made of hay lie on the fields of a farm village, and a small map shows the next move goes there" width="860">
 </p>
 
 <table align="center">
@@ -111,14 +111,14 @@ Everything runs in GitHub Actions on Linux runners; Godot exports web, macOS, Wi
 
 | Channel | When | Where |
 | --- | --- | --- |
-| Test | Every pull request and push to main (`build.yml`) | Web build and phone builds (Android APK, iOS Xcode project) as run artifacts (not hosted) |
+| Test | Every pull request and push to main (`build.yml`) | One run artifact with the web build, Android APK and iOS Xcode project (not hosted). Checks still going stop when the pull request is merged or closed |
 | Nightly | Daily at 03:00 UTC when main changed, or by hand (`nightly.yml`) | A prerelease on the Releases page with all six builds (the newest 3 are kept), and the iPhone build on TestFlight |
 | Stable | Push a tag like `v0.1.0` on main (`release.yml`) | A draft Release with all six builds (web zip included), and the iPhone build on TestFlight |
 
-- All three channels share `build-xoria.yml`. Every channel runs the tests the same way: the GUT suite in six parallel shards (`tools/ci/shard_tests.py`) next to the exports, and nightly and stable publish nothing until every test passed.
+- All three channels share `build-xoria.yml`. Pull requests, main and stable builds run the tests the same way: the GUT suite in six parallel shards (`tools/ci/shard_tests.py`) next to the exports, and a stable release opens nothing until every test passed. Nightly runs no tests of its own, since main has already run them.
 - Versions come from tags only: CI stamps `application/config/version` in `project.godot` on every build (test builds read like `0.1.0-dev.42.ab12cd3`).
 - Every push to main puts its web build live at https://xoria.omniship.dev/ (`pages.yml`, called from `build.yml`). The info page in `site/` (pitch, screenshots, press kit, links to source and Releases) is at https://xoria.omniship.dev/about/, together with `omniship-project.json` for the omniship-labs homepage, made from `project.config.json`.
-- Pull requests that can change what the game shows (scenes, assets, the rules and settings behind the screens, nearby play, project and export settings) also get visual tests (`visual.yml`): screenshots of the web build at desktop and phone sizes, base against head, posted as a PR comment. Other pull requests skip them to save runners. Each push to main caches its own screenshots, which pull requests on that commit reuse as their base.
+- Pull requests that can change what the game shows (scenes, assets, the rules and settings behind the screens, nearby play, project and export settings) can also get visual tests (`visual.yml`) when you add the `screenshots` label: screenshots of the web build at desktop and phone sizes, base against head, posted as a PR comment. Without the label they don't run, to save runners. Each push to main caches its own screenshots, which pull requests on that commit reuse as their base.
 - The relay server deploys on its own when `server/relay` changes on main (`relay.yml`).
 - Windows builds are unsigned. The macOS zip on the Releases page is signed with Developer ID and notarized once those secrets are set (docs/signing.md); until then it is ad-hoc signed and needs right-click, Open the first time. The Android APK is signed with a throwaway key made for each build until a release key is added as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets, so uninstall the old build before installing a new one.
 
