@@ -307,7 +307,7 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
 test('fastlane is asked for a profile file name it accepts', () => {
   const text = read('.github/workflows/testflight.yml');
   const names = [...text.matchAll(/filename:(\S+)/g)].map((m) => m[1]);
-  assert.equal(names.length, 2, 'one for the iPhone, one for the Mac');
+  assert.equal(names.length, 3, 'one for the iPhone app, one for its widgets, one for the Mac');
   for (const name of names) assert.ok(name.endsWith('.mobileprovision'), name);
 });
 
@@ -325,7 +325,13 @@ test('the iPhone upload signs with the team certificate when it is there', () =>
   }
   const archive = steps.find((s) => s.startsWith('name: Archive the iPhone app'));
   assert.ok(archive.includes('CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution"'));
-  assert.ok(archive.includes('PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME"'));
+  // Each target gets its own profile in the project, so the app and its
+  // widgets don't share one profile on the command line.
+  assert.ok(!archive.includes('PROVISIONING_PROFILE_SPECIFIER'));
+  const profiles = steps.find((s) => s.includes('tools/ios/set_profiles.rb'));
+  assert.ok(profiles, 'sets a profile per target');
+  assert.ok(profiles.includes("if: steps.secrets.outputs.manual == 'true'"));
+  assert.ok(profiles.includes('"$BUNDLE_ID=$PROFILE_NAME"') && profiles.includes('"$WIDGETS_ID=$WIDGETS_PROFILE_NAME"'));
   const exportStep = steps.find((s) => s.includes('-exportArchive'));
   assert.ok(exportStep.includes('<key>signingStyle</key><string>manual</string>'));
   const cleanup = steps.find((s) => s.includes('if: always()'));
