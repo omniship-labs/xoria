@@ -137,6 +137,10 @@ Online play is one more transport behind the nearby play interface, so the lobby
 
 **Game Center and Google Play Games** sit on top and never carry a game. Game Center through the GameCenterKit add-on (MIT, iOS 14 and up, fetched by CI with a pinned checksum): quiet sign-in, the player's name as a suggestion, achievements and leaderboards. It has no friends or invites, so invites go through relay codes and share links. Google Play Games, not built yet, through the Google Play Games Services plugin for Godot (MIT, Play Games v2): sign-in, achievements and leaderboards; it has no multiplayer, so Android invites go through the share sheet. Store ids stay on the device and are never sent to the relay.
 
+## Widgets and other native surfaces
+
+Widgets, Live Activities and other surfaces outside the game are native code beside it, because Godot can't run there (plan: issue #295). On iPhone and iPad they are app extensions in `addons/xoria_native/ios/<Name>/`; CI adds each to the exported Xcode project with `tools/ios/add_targets.rb` (the xcodeproj gem), with the app's team, version and build number. The game and its extensions share the App Group `group.dev.omniship.xoria`: the game writes what they show there through the native code, and they never run Godot. The first extension, `XoriaWidgets` (`dev.omniship.xoria.widgets`, iOS 17 and later), holds a widget that opens the game until the Your turn and Stats widgets arrive.
+
 ## Saves and settings
 
 - Everything lives in Godot's user folder, which is browser storage on the web.
