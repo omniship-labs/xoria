@@ -23,7 +23,8 @@ name: Visual tests
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    # `closed` skips every job and only cancels a run still going (concurrency).
+    types: [opened, synchronize, reopened, labeled, closed]
     # Only changes that can alter what the web build shows: the scenes and
     # interface, assets, the shared rules and settings behind the screens,
     # nearby play, project and export settings, and these tests and the build
@@ -61,7 +62,7 @@ on:
 # Adding some other label gets a group of its own, so it can't cancel a run
 # that is taking screenshots.
 concurrency:
-  group: visual-${{ github.head_ref || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'screenshots' && format('-{0}', github.run_id) || '' }}
+  group: visual-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'screenshots' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -73,7 +74,7 @@ jobs:
   # screenshots of it.
   plan:
     # Every other job waits for this one, so without the label nothing runs.
-    if: ${{ github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'screenshots') && (github.event.action != 'labeled' || github.event.label.name == 'screenshots')) }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'screenshots') && (github.event.action != 'labeled' || github.event.label.name == 'screenshots')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
