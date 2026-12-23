@@ -29,6 +29,25 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 
 One main theme, played on the instruments of whichever land the camera is over, so the flight between lands changes the colour of the same tune. It stays quiet under play and rises on the title, on a land win and at the end of a game.
 
+Four tunes were sketched with ACE-Step on 23 Dec 2026 (`art/audio/theme-sketches/`), and all four stay in the game, each with one job (MJ, 23 Dec 2026):
+
+| Tune | Sketch | Job |
+| --- | --- | --- |
+| Storybook folk: wooden flute, nylon guitar, pizzicato strings, D major, 92 bpm | `a_storybook_folk_s29` | The main theme, with a version for each of the nine lands |
+| Small orchestra: oboe, strings, harp, glockenspiel | `d_small_orchestra`, take to pick | The title screen |
+| Village band: accordion, fiddle, frame drum | `c_village_band`, take to pick | The end of a game and land wins |
+| Music box waltz: celesta, harp, cello | `b_music_box_waltz`, take to pick | Menus, pauses and night |
+
+A choice of theme in Settings can come later, once the main theme's land versions are done.
+
+**Land versions.** Each land re-voices the main theme sketch with ACE-Step audio-to-audio: the sketch is the starting point and the land's instruments are the prompt, so the tune stays and the sound changes (`art/audio/main-theme/make_land_version.py`). Every version keeps the sketch's tempo, key and length, and all of them play in step, so a crossfade changes only the instruments.
+
+**What plays where.**
+
+- Over one land: that land's version.
+- Across a border: the two versions crossfade, weighted by where the camera is, like the ambience.
+- The whole world in view: the main theme as sketched, with each land's ambience low under it. Nine versions at once would be mud.
+
 ## Shared sounds
 
 - **Mirrow:** a small rolling storm, distant thunder that grows a little each game it learns.
