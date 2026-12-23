@@ -10,12 +10,12 @@ and length stay while the sound changes. Runs against a ComfyUI started with
 import json, sys, time, urllib.request
 
 URL = "http://127.0.0.1:8190"
-SRC = "xoria_main_theme_src.flac"  # storybook folk, seed 29, copied into ComfyUI/input
-SECS, BPM, KEY, TS = 45, 92, "D major", "4"
-BASE = "gentle storybook fable theme, same melody, playful and calm, instrumental"
+SRC = "xoria_main_theme_src.flac"  # music box waltz, seed 29, copied into ComfyUI/input
+SECS, BPM, KEY, TS = 45, 84, "F major", "3"
+BASE = "gentle lullaby waltz, same melody, calm and whimsical fable, instrumental"
 
 LANDS = {
-    "pine_wood": "wooden flute lead, marimba, wooden chimes, plucked acoustic guitar, soft log drum, forest folk",
+    "pine_wood": "wooden music box and wooden flute lead, marimba, wooden chimes, plucked acoustic guitar, soft log drum, forest folk",
     "snowy_ridge": "glass bells and celesta lead, music box, soft airy pads, sleigh bells, crystalline winter",
     "cliff_falls": "solo violin lead, rising string ensemble, harp, misty and soaring",
     "rust_wastes": "harmonica lead, twangy electric guitar, metal percussion, junkyard clanks, dusty western",

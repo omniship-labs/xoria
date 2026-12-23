@@ -152,7 +152,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 23 Dec | Characters may speak. Wisp tells a little of the backstory and teaches the rules in a few short lines around the first game, and one line of help each turn shows in a player's first three games. This replaces the rule that nothing is explained in words during play |
 | 23 Dec | The title, the flights and Explore are clear and in full colour too: the haze only softens the farthest land and the mist is thin. The wash behind the interface is drawn in the Dark theme only, since in the Light theme it paled the lands. This replaces the 20 Dec look of pale far lands in those views |
 | 23 Dec | The iPhone, Android and desktop apps show the same full colour as the web game: no bloom over the whole picture, thinner mist and a touch more saturation and contrast in their renderers |
-| 23 Dec | Music: four tunes, each with one job. Storybook folk is the main theme with a version per land; small orchestra plays on the title screen, village band at the end of a game and on land wins, music box waltz in menus, pauses and at night. Land versions stay in step so they crossfade; with the whole world in view, the main theme plays as sketched. A theme choice in Settings may come later |
+| 23 Dec | Music: four tunes, each with one job. The music box waltz is the main theme with a version per land; small orchestra plays on the title screen, village band at the end of a game and on land wins, storybook folk in menus, pauses and at night. Land versions stay in step so they crossfade; with the whole world in view, the main theme plays as sketched. A theme choice in Settings may come later |
 
 ## Open questions
 
