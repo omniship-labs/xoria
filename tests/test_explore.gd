@@ -214,3 +214,58 @@ func test_mouse_drags_scrolls_and_right_drags() -> void:
 	var look := c.take_look(0.0)
 	assert_gt(look.x, 0.0, "right-drag right turns right")
 	assert_gt(look.y, 0.0, "right-drag up looks up")
+
+
+func test_a_double_tap_glides_toward_the_spot() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var rig: XoriaCameraRig = main.rig
+	var start := rig.free.position
+	var t := touch(0, Vector2(640, 360))
+	t.double_tap = true
+	c.handle(t)
+	assert_true(rig.is_gliding())
+	for i in 60:
+		rig.advance_free(1.0 / 60.0)
+	assert_false(rig.is_gliding(), "there in under a second")
+	assert_lt(rig.free.position.y, start.y - 1.0, "closer to the ground")
+	c.handle(touch(0, Vector2(640, 360), false))
+	var again := touch(0, Vector2(640, 360))
+	again.double_tap = true
+	c.handle(again)
+	c.handle(touch(1, Vector2(800, 360)))
+	assert_false(rig.is_gliding(), "a second finger stops the glide")
+
+
+## Decision (23 Dec): phones get a fly pad. A finger that starts on it flies
+## the way it points (forward at the top), the pill beside it rises and sinks,
+## and it never slides the ground like a drag.
+func test_the_fly_pad_flies_and_rises() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var pad: XoriaDPad = main.screens.explore.dpad
+	main.screens.explore.set_touch(true)
+	await wait_frames(2)
+	assert_true(pad.is_visible_in_tree())
+	var r := pad.get_global_rect()
+	var top := r.position + Vector2(XoriaDPad.PAD * 0.5, 8.0)
+	var start: Vector3 = main.rig.free.position
+	c.handle(touch(0, top))
+	assert_gt(c.move_vector().z, 0.9, "the top of the pad flies forward")
+	c.handle(drag(0, top, Vector2(0, XoriaDPad.PAD - 16.0)))
+	assert_lt(c.move_vector().z, -0.9, "slid to the bottom: back")
+	assert_eq(main.rig.free.position, start, "no ground slide from the pad")
+	c.handle(touch(0, top + Vector2(0, XoriaDPad.PAD - 16.0), false))
+	assert_eq(c.move_vector(), Vector3.ZERO, "letting go stops")
+	var lift := r.position + Vector2(XoriaDPad.PAD + XoriaDPad.GAP + 20.0, 20.0)
+	c.handle(touch(1, lift))
+	assert_eq(c.move_vector().y, 1.0, "the top of the pill rises")
+
+
+func test_no_fly_pad_on_a_computer() -> void:
+	var s := XoriaExploreScreen.new()
+	add_child_autofree(s)
+	s.set_touch(false)
+	assert_false(s.dpad.visible)
+	s.set_touch(true)
+	assert_true(s.dpad.visible)

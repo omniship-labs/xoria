@@ -6,9 +6,13 @@ extends Node
 ##
 ## Decision (23 Dec): Explore moves like a maps app, so it needs no learning.
 ## - Phone: drag to move over the lands, pinch to go closer or further, twist
-##   two fingers to turn, and drag two fingers up or down to tilt.
+##   two fingers to turn, drag two fingers up or down to tilt, and double tap
+##   a spot to glide there. A fly pad at the bottom left flies forward, back
+##   and to the sides, with a pill beside it to rise and sink (XoriaDPad): a
+##   finger that starts on it steers and takes no part in the gestures.
 ## - Computer: drag to move, scroll to go closer or further (toward the
-##   pointer), right-drag to turn and tilt. WASD or the arrow keys still fly,
+##   pointer), right-drag to turn and tilt, double-click a spot to glide
+##   there. WASD or the arrow keys still fly,
 ##   with Space and Shift to rise and sink.
 ## - Controller: left stick to fly, right stick to look, the triggers to rise
 ##   and sink, the shoulder buttons for speed.
@@ -30,6 +34,10 @@ signal used
 const DEAD_ZONE := 0.18
 
 var rig: XoriaCameraRig
+## Explore's fly pad on phones, or null.
+var dpad: XoriaDPad
+## Fingers that started on the fly pad: index -> where it is now.
+var _pad_fingers := {}
 var active := false:
 	set(v):
 		active = v
@@ -49,6 +57,7 @@ var _look := Vector2.ZERO
 func _reset() -> void:
 	_keys.clear()
 	_touches.clear()
+	_pad_fingers.clear()
 	_last_dy.clear()
 	_mouse_look = false
 	_mouse_pan = false
@@ -90,6 +99,10 @@ func handle(event: InputEvent) -> bool:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				_mouse_pan = event.pressed
+				if event.pressed and rig:
+					rig.stop_glide()
+					if event.double_click:
+						rig.free_glide_to(event.position)
 				return true
 			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				_mouse_look = event.pressed
@@ -140,9 +153,22 @@ func _add_look(px_turn: Vector2) -> void:
 
 
 func _touch(event: InputEventScreenTouch) -> void:
+	if event.pressed and dpad and dpad.contains(event.position):
+		_pad_fingers[event.index] = event.position
+		used.emit()
+		if rig:
+			rig.stop_glide()
+		return
+	if not event.pressed and _pad_fingers.has(event.index):
+		_pad_fingers.erase(event.index)
+		return
 	if event.pressed:
 		_touches[event.index] = event.position
 		used.emit()
+		if rig:
+			rig.stop_glide()
+			if event.double_tap and _touches.size() == 1:
+				rig.free_glide_to(event.position)
 	else:
 		_touches.erase(event.index)
 		_last_dy.erase(event.index)
@@ -151,6 +177,9 @@ func _touch(event: InputEventScreenTouch) -> void:
 ## One finger slides the ground; two pinch to go closer or further, twist to
 ## turn round the middle of the screen, and drag up or down together to tilt.
 func _drag(event: InputEventScreenDrag) -> void:
+	if _pad_fingers.has(event.index):
+		_pad_fingers[event.index] = event.position
+		return
 	var before: Vector2 = _touches.get(event.index, event.position - event.relative)
 	_touches[event.index] = event.position
 	used.emit()
@@ -199,6 +228,12 @@ func move_vector() -> Vector3:
 		_held(KEY_D, KEY_RIGHT) - _held(KEY_A, KEY_LEFT),
 		_held(KEY_SPACE, KEY_E) - _held(KEY_SHIFT, KEY_Q),
 		_held(KEY_W, KEY_UP) - _held(KEY_S, KEY_DOWN))
+	var pad := Vector3.ZERO
+	if dpad:
+		for i in _pad_fingers:
+			pad += dpad.move_at(_pad_fingers[i])
+		dpad.move = pad
+	m += pad
 	# A controller, if one is plugged in.
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
