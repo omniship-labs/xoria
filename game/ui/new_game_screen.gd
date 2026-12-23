@@ -124,6 +124,7 @@ func _init() -> void:
 	add_child(centre)
 	# On a phone in portrait the panel moves into a full-height scroll.
 	_scroll = ScrollContainer.new()
+	XoriaUI.clip_only_to_scroll(_scroll)
 	_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scroll.offset_top = 80
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -282,7 +283,10 @@ func _build_rules_sheet() -> void:
 	rules_sheet.mouse_filter = Control.MOUSE_FILTER_STOP
 	rules_sheet.visible = false
 	add_child(rules_sheet)
-	XoriaUI.overlay(rules_sheet, 0.5)
+	# The choices give way to the sheet, so nothing shows through its glass.
+	rules_sheet.visibility_changed.connect(func() -> void:
+		for c: Control in [_scroll, _centre, _pin]:
+			c.modulate.a = 0.0 if rules_sheet.visible else 1.0)
 	var dock := MarginContainer.new()
 	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	dock.grow_vertical = Control.GROW_DIRECTION_BEGIN

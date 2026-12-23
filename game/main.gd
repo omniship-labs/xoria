@@ -61,6 +61,8 @@ var game_center_reports: XoriaGameCenterReports
 var nearby_match: XoriaNearbyMatch
 ## The villagers of every land (issue #50), on stand-in figures for now.
 var villagers := XoriaVillagers.new()
+## Stands in for the world behind a menu on a phone.
+var still_world := XoriaStillWorld.new()
 ## Explore's drone controls (play mode 3).
 var explore_controls := XoriaExploreControls.new()
 ## Where photos go; empty means this device's usual place (tests set it).
@@ -92,6 +94,7 @@ func _ready() -> void:
 	achievements = XoriaAchievements.load_from(achievements_path)
 	achievements.unlocked.connect(screens.toast.push)
 	_setup_nearby()
+	_setup_still_world()
 	settings.changed.connect(apply_settings)
 	apply_settings()
 	screens.settings.show_settings(settings)
@@ -231,7 +234,7 @@ func apply_settings() -> void:
 	screens.rules.set_still(settings.reduced_motion)
 	screens.toast.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
-	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
+	set_frame_cap()
 	effects = XoriaPostEffects.settings_for(XoriaPostEffects.current_renderer(),
 		XoriaPhoneTier.is_phone(), settings.battery_saver, XoriaPostEffects.in_headset())
 	XoriaPostEffects.apply_to_world(world, effects)
@@ -243,6 +246,24 @@ func apply_settings() -> void:
 		lobby.player_name = settings.player_name
 		if _visible_nearby:
 			lobby.open()
+
+
+## Menus on a phone hold the world still behind them (still_world.gd).
+func _setup_still_world() -> void:
+	still_world.may_hold = func() -> bool:
+		return not holding_3d and boot_cover == null
+	still_world.resting = [villagers]
+	still_world.changed.connect(set_frame_cap)
+	screens.screen_changing.connect(func(dimmed: bool) -> void: still_world.covered = dimmed)
+	world.relit.connect(func() -> void: still_world.wait(XoriaStillWorld.LIGHT_FRAMES))
+	add_child(still_world)
+
+
+## A menu over the still world (still_world.gd) runs at twice a phone's cap.
+func set_frame_cap() -> void:
+	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
+	if still_world.holding and not settings.battery_saver:
+		Engine.max_fps = XoriaStillWorld.MENU_FPS
 
 
 ## Light is the morning and Dark the night, in the menus and in the world.
