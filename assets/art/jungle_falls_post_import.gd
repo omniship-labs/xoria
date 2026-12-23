@@ -11,7 +11,7 @@ const STILL := preload("res://assets/art/still_water.gdshader")
 const MEADOW := preload("res://assets/art/meadow_sway.gdshader")
 const REACTOR := preload("res://assets/art/jungle_falls_reactor.gd")
 ## Where the fall lands in the river, as jungle_falls_land_layout.py places it (Godot axes).
-const SPRAY := Vector3(-4.88, 0.1, -0.02)
+const SPRAY := Vector3(4.88, 0.1, -0.02)
 
 
 func _post_import(scene: Node) -> Object:

@@ -89,10 +89,10 @@ const LOOKS := {
 	# under the hidden fall glow from below.
 	"jungle_falls": {
 		"glows": [
-			[Vector3(-4.6, 0.15, 0.3), SEA_GLOW, 3.0, 0.0], [Vector3(2.25, 0.15, -1.1), SEA_GLOW, 3.0, 0.0],
-			[Vector3(-1.3, 0.55, 2.4), SPORE, 1.6, 0.07], [Vector3(2.2, 0.55, 2.4), SPORE, 1.6, 0.07],
-			[Vector3(-1.3, 0.55, -1.15), SPORE, 1.6, 0.07], [Vector3(-5.4, 0.5, 4.3), SPORE, 0.0, 0.07],
-			[Vector3(5.7, 0.5, 4.9), SPORE, 0.0, 0.07], [Vector3(-3.0, 0.5, -5.3), SPORE, 0.0, 0.07],
+			[Vector3(4.6, 0.15, 0.3), SEA_GLOW, 3.0, 0.0], [Vector3(-2.25, 0.15, -1.1), SEA_GLOW, 3.0, 0.0],
+			[Vector3(1.3, 0.55, 2.4), SPORE, 1.6, 0.07], [Vector3(-2.2, 0.55, 2.4), SPORE, 1.6, 0.07],
+			[Vector3(1.3, 0.55, -1.15), SPORE, 1.6, 0.07], [Vector3(5.3, 0.5, 4.3), SPORE, 0.0, 0.07],
+			[Vector3(-5.7, 0.5, 4.9), SPORE, 0.0, 0.07], [Vector3(3.0, 0.5, -5.3), SPORE, 0.0, 0.07],
 		],
 		"sparkles": [[Vector3(0.0, 1.8, 0.0), Vector3(5.6, 1.2, 5.6), SPORE, 50, 0.08]],
 	},
