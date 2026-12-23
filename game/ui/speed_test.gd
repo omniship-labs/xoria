@@ -35,6 +35,10 @@ const CAP_SLACK := 1.06
 ## Seconds to let a change settle, and to time after that.
 var settle := 0.35
 var measure := 0.9
+## How long to draw flat out before the first timing. A phone's graphics chip
+## runs slowly while there is little to do and takes a moment to speed up, which
+## can make the lands timed first look dearer than they are.
+var warm_up := 3.0
 var running := false
 ## One entry per view: { name, plain_ms, load, base_ms, gpu_ms, script_ms,
 ## draws, triangles, costs: { part: { ms, capped } } }.
@@ -224,6 +228,7 @@ func _measure_lands(vp: Viewport) -> void:
 	var mode := vp.scaling_3d_mode
 	_rig.view_land(XoriaLandArt.LANDS.keys()[0], true)
 	_say("Getting ready")
+	await _wait(warm_up)
 	await _load_up(vp, await _time(vp))
 	var load := vp.scaling_3d_scale / scale
 	vp.scaling_3d_scale = scale

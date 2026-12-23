@@ -48,3 +48,21 @@ test('the build stamps the phone build number into the game after the phone pres
   assert.ok(step.includes("grep -m1 '^version/code='"));
   assert.ok(step.includes('stamp_version.py --build "$CODE" "$SHORT"'));
 });
+
+// Runs the build step's own version lines, as the workflow would.
+function shownVersion(version) {
+  const testVersion = workflow.match(/^  TEST_VERSION: "(.+)"$/m)[1];
+  const start = workflow.indexOf('          SHORT=$(echo "$VERSION"');
+  const end = workflow.indexOf('          sed -i', start);
+  assert.ok(start !== -1 && end > start);
+  const script = `${workflow.slice(start, end)}\necho "$SHORT"`;
+  const env = { ...process.env, VERSION: version, TEST_VERSION: testVersion };
+  return execFileSync('bash', ['-e', '-c', script], { env, encoding: 'utf8' }).trim();
+}
+
+test('phone builds show the test version until there is a stable tag', () => {
+  assert.equal(shownVersion('0.0.0-nightly.202612230936'), '0.2.0');
+  assert.equal(shownVersion('0.0.0-dev.57.a3152f5'), '0.2.0');
+  assert.equal(shownVersion('1.0.0'), '1.0.0', 'a stable tag wins');
+  assert.equal(shownVersion('1.0.0-nightly.202612230936'), '1.0.0');
+});
