@@ -12,6 +12,7 @@ signal submitted(code: String)
 const PAL = preload("res://game/ui/palette.gd")
 const BOX := Vector2(44, 56)
 const GAP := 7.0
+const MIN_BOX := 28.0
 
 var length := XoriaRelayTransport.CODE_LENGTH
 ## The typing box when editable, else null.
@@ -20,8 +21,10 @@ var _text := ""
 
 
 func _init(editable: bool = false) -> void:
-	custom_minimum_size = Vector2(BOX.x * length + GAP * (length - 1), BOX.y)
-	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# The boxes are 44 wide when there is room, and narrower on a narrow
+	# screen (down to MIN_BOX), never wider than the room they have.
+	custom_minimum_size = Vector2(MIN_BOX * length + GAP * (length - 1), BOX.y)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not editable:
 		return
@@ -74,11 +77,12 @@ var text: String:
 
 func _draw() -> void:
 	var font := PAL.reading(700)
-	var w := (size.x - GAP * (length - 1)) / length
+	var w := minf((size.x - GAP * (length - 1)) / length, BOX.x)
 	var h := minf(size.y, BOX.y)
+	var left := (size.x - (w * length + GAP * (length - 1))) * 0.5
 	var lit := edit != null and edit.has_focus()
 	for i in length:
-		var r := Rect2(Vector2(i * (w + GAP), (size.y - h) * 0.5), Vector2(w, h))
+		var r := Rect2(Vector2(left + i * (w + GAP), (size.y - h) * 0.5), Vector2(w, h))
 		var box := StyleBoxFlat.new()
 		box.bg_color = PAL.ROW
 		var next := lit and i == mini(_text.length(), length - 1)

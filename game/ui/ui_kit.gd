@@ -318,6 +318,105 @@ static func fit_words_size(l: Label, width: float, size: int, min_size: int) -> 
 	return clampi(floori(size * width / widest), min_size, size)
 
 
+## Keeps a panel (or card) no wider than its screen leaves room for: the
+## preferred width, or the screen's width less 12 px each side on a narrower
+## base (a 360 wide phone, or larger text, which shrinks the base). It follows
+## the screen as it resizes.
+static func keep_within(screen: Control, panel: Control, preferred: float) -> void:
+	panel.set_meta("pref_w", preferred)
+	if not screen.has_meta("keep_within"):
+		screen.set_meta("keep_within", [] as Array[Control])
+		screen.resized.connect(func() -> void:
+			for p: Control in screen.get_meta("keep_within"):
+				_apply_within(screen, p))
+	var list: Array = screen.get_meta("keep_within")
+	if not list.has(panel):
+		list.append(panel)
+	_apply_within(screen, panel)
+
+
+static func _apply_within(screen: Control, panel: Control) -> void:
+	if not is_instance_valid(panel):
+		return
+	var room := screen.size.x - 24.0 if screen.size.x > 0.0 else 9999.0
+	panel.custom_minimum_size.x = minf(float(panel.get_meta("pref_w")), maxf(room, 160.0))
+
+
+## A row of buttons that becomes a column where they do not fit side by side
+## (larger text on a narrow screen).
+static func stack_when_tight(row: BoxContainer) -> void:
+	var refit := func() -> void: _fit_row.call_deferred(row)
+	row.resized.connect(refit)
+	row.item_rect_changed.connect(refit)
+	row.tree_entered.connect(refit)
+	for child: Control in row.get_children():
+		child.minimum_size_changed.connect(refit)
+
+
+static func _fit_row(node: Variant) -> void:
+	# Untyped: the control may be gone by the time the deferred call runs.
+	if not is_instance_valid(node) or not (node as Control).is_inside_tree():
+		return
+	var row: BoxContainer = node
+	var need := -float(row.get_theme_constant("separation"))
+	for child: Control in row.get_children():
+		if child.visible:
+			need += child.get_combined_minimum_size().x + row.get_theme_constant("separation")
+	row.vertical = need > _room_for(row)
+
+
+## The width the screen leaves for `c`, keeping its left margin on both sides
+## and some room for a scroll bar.
+static func _room_for(c: Control) -> float:
+	var top := c
+	while top.get_parent() is Control:
+		top = top.get_parent() as Control
+	return top.size.x - 2.0 * (c.global_position.x - top.global_position.x) - 10.0
+
+
+## Lays a segmented control out in the room the screen leaves it: side by
+## side, else with slim segments, else stacked. A segment holding a mark icon
+## keeps room for it.
+static func _fit_segments(node: Variant) -> void:
+	# Untyped: the control may be gone by the time the deferred call runs.
+	if not is_instance_valid(node) or not (node as Control).is_inside_tree():
+		return
+	var track: PanelContainer = node
+	var row: BoxContainer = track.get_meta("row")
+	var segs: Array = track.get_meta("segments")
+	# The room is the whole screen (the topmost Control), with the same margin
+	# at each side as the track has at its left.
+	var top: Control = track
+	while top.get_parent() is Control:
+		top = top.get_parent()
+	# A little less: a screen that scrolls keeps 8 px for its scroll bar.
+	var room := top.size.x - 2.0 * (track.get_global_rect().position.x - top.get_global_rect().position.x) - 10.0
+	row.vertical = false
+	for pad in [-1, 6]:
+		for b in segs:
+			_set_segment_pad(b, pad)
+		if track.get_combined_minimum_size().x <= room:
+			return
+	# Still too wide: stacked, with the slim pads (they keep the words in).
+	row.vertical = true
+
+
+## Pads a segment's words with `pad` on each side, or the theme's own for -1.
+## A segment with a mark icon keeps more at both ends.
+static func _set_segment_pad(b: Button, pad: int) -> void:
+	var icon := false
+	for c in b.get_children():
+		icon = icon or c is XoriaIcon
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		if pad < 0:
+			b.remove_theme_stylebox_override(state)
+			continue
+		var box := theme().get_stylebox(state, "Segment").duplicate() as StyleBoxFlat
+		box.content_margin_left = maxi(pad, ICON_EDGE) if icon else pad
+		box.content_margin_right = maxi(pad, ICON_EDGE) if icon else pad
+		b.add_theme_stylebox_override(state, box)
+
+
 ## A segment with only a little room beside its words, so a two-way choice
 ## with long words fits a narrow screen (on) or the theme's roomy pill (off).
 static func slim_segment(b: Button, on: bool, pad: int = 8) -> void:
@@ -347,6 +446,9 @@ static func segmented(labels: Array, chosen: int = 0) -> PanelContainer:
 	var track := PanelContainer.new()
 	var box := pill(PAL.TRACK, PAL.TRACK_EDGE, 5)
 	box.set_content_margin_all(5)
+	# Round the ends of one 44 px row; stacked segments then make a rounded
+	# panel rather than an oval.
+	box.set_corner_radius_all(27)
 	track.add_theme_stylebox_override("panel", box)
 	# A BoxContainer, so a narrow screen can stack the segments (vertical).
 	var row := BoxContainer.new()
@@ -369,10 +471,24 @@ static func segmented(labels: Array, chosen: int = 0) -> PanelContainer:
 		row.add_child(b)
 		segments.append(b)
 	track.set_meta("segments", segments)
+	# However long the words or large the text, the segments never run off
+	# the screen: they slim down, then stack.
+	var refit := func() -> void: _fit_segments.call_deferred(track)
+	track.resized.connect(refit)
+	track.item_rect_changed.connect(refit)
+	for b in segments:
+		b.minimum_size_changed.connect(refit)
+	track.tree_entered.connect(refit)
 	var thumb := SegmentThumb.new(row, segments)
 	track.add_child(thumb)
 	track.set_meta("thumb", thumb)
 	return track
+
+
+## How far a mark icon stays in from a segment's rounded end.
+const ICON_EDGE := 14
+## Extra space between a mark icon and its words.
+const ICON_GAP := 4.0
 
 
 ## A segment with a mark icon before its words (Who starts).
@@ -387,7 +503,8 @@ static func add_mark_to_segment(b: Button, player: int) -> void:
 	b.resized.connect(func() -> void:
 		var w := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			b.get_theme_font_size("font_size")).x
-		icon.position = Vector2((b.size.x - w) * 0.5 - 4, (b.size.y - 18) * 0.5))
+		# The icon takes the place of the spaces before the words.
+		icon.position = Vector2(maxf((b.size.x - w) * 0.5, float(ICON_EDGE)) - ICON_GAP, (b.size.y - 18) * 0.5))
 
 
 ## A dark overlay over the world, behind a screen's panel.

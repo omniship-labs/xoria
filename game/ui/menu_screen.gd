@@ -43,7 +43,7 @@ func set_short(on: bool) -> void:
 func _lay_out() -> void:
 	var on := _portrait
 	var short := _short and not on
-	_panel.custom_minimum_size = Vector2(366 if on else 420, 0)
+	XoriaUI.keep_within(self, _panel, 366.0 if on else 420.0)
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 22 if on else 32

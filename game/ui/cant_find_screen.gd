@@ -186,7 +186,7 @@ func _column_height() -> float:
 
 func set_portrait(on: bool) -> void:
 	for c in _cards:
-		c.custom_minimum_size = Vector2(366 if on else 440, 0)
+		XoriaUI.keep_within(self, c, 366.0 if on else 440.0)
 
 
 func on_shown() -> void:
