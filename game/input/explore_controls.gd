@@ -4,10 +4,12 @@ extends Node
 ## the mouse, fingers and a controller into the drone's move and look, and
 ## hands them to the camera rig each frame.
 ##
-## - Desktop: WASD or the arrow keys to fly, drag the mouse to look, Space and
-##   Shift to rise and sink, scroll to change speed.
-## - Phone: one thumb drags to fly, the other to look (left and right halves of
-##   the screen), and two fingers on the same half pinch to rise and sink.
+## Decision (23 Dec): Explore moves like a maps app, so it needs no learning.
+## - Phone: drag to move over the lands, pinch to go closer or further, twist
+##   two fingers to turn, and drag two fingers up or down to tilt.
+## - Computer: drag to move, scroll to go closer or further (toward the
+##   pointer), right-drag to turn and tilt. WASD or the arrow keys still fly,
+##   with Space and Shift to rise and sink.
 ## - Controller: left stick to fly, right stick to look, the triggers to rise
 ##   and sink, the shoulder buttons for speed.
 ##
@@ -19,10 +21,10 @@ signal used
 
 ## Radians of turn per pixel of mouse or look-thumb drag.
 @export var look_per_px := 0.004
-## Pixels of thumb drag that make full speed on the fly thumb.
-@export var stick_px := 70.0
-## Pixels of pinch per second of full climb.
-@export var pinch_px := 120.0
+## Radians of tilt per pixel of two-finger drag up or down.
+@export var tilt_per_px := 0.006
+## How much closer one scroll step goes (a share of the way to the ground).
+@export var scroll_zoom := 1.15
 ## Radians per second of turn at full right stick.
 @export var stick_turn := 2.2
 const DEAD_ZONE := 0.18
@@ -36,18 +38,20 @@ var active := false:
 ## Keys held, by physical keycode.
 var _keys := {}
 var _mouse_look := false
-## Fingers on the screen: index -> {"role": "fly"|"look"|"pinch", "start", "at"}.
+var _mouse_pan := false
+## Fingers on the screen: index -> where it is now.
 var _touches := {}
-var _pinch_climb := 0.0
-var _pinch_last := 0.0
+## Each finger's last move up or down, to tell a tilt from a pinch.
+var _last_dy := {}
 var _look := Vector2.ZERO
 
 
 func _reset() -> void:
 	_keys.clear()
 	_touches.clear()
+	_last_dy.clear()
 	_mouse_look = false
-	_pinch_climb = 0.0
+	_mouse_pan = false
 	_look = Vector2.ZERO
 	if rig:
 		rig.free_move = Vector3.ZERO
@@ -84,20 +88,41 @@ func handle(event: InputEvent) -> bool:
 		return true
 	if event is InputEventMouseButton:
 		match event.button_index:
-			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+			MOUSE_BUTTON_LEFT:
+				_mouse_pan = event.pressed
+				return true
+			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				_mouse_look = event.pressed
 				return true
-			MOUSE_BUTTON_WHEEL_UP:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 				if event.pressed and rig:
-					rig.free.change_speed(1)
+					var f := scroll_zoom if event.button_index == MOUSE_BUTTON_WHEEL_UP \
+						else 1.0 / scroll_zoom
+					rig.free_zoom_at(pow(f, maxf(event.factor, 1.0)), event.position)
+					used.emit()
 				return true
-			MOUSE_BUTTON_WHEEL_DOWN:
-				if event.pressed and rig:
-					rig.free.change_speed(-1)
-				return true
-	if event is InputEventMouseMotion and _mouse_look:
-		_add_look(event.relative * look_per_px)
+	if event is InputEventMagnifyGesture:
+		# A trackpad pinch.
+		if rig:
+			rig.free_zoom_at(event.factor, event.position)
+			used.emit()
 		return true
+	if event is InputEventPanGesture:
+		# Two fingers on a trackpad slide the ground, like a drag.
+		if rig:
+			rig.free_pan_pixels(-event.delta * 8.0)
+			used.emit()
+		return true
+	if event is InputEventMouseMotion:
+		if _mouse_look:
+			# Right-drag: across turns, up and down tilts.
+			_add_look(event.relative * look_per_px)
+			return true
+		if _mouse_pan:
+			if rig:
+				rig.free_pan_pixels(event.relative)
+			used.emit()
+			return true
 	if event is InputEventJoypadButton and event.pressed and rig:
 		if event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 			rig.free.change_speed(1)
@@ -115,58 +140,53 @@ func _add_look(px_turn: Vector2) -> void:
 
 
 func _touch(event: InputEventScreenTouch) -> void:
-	if not event.pressed:
-		var gone: Dictionary = _touches.get(event.index, {})
+	if event.pressed:
+		_touches[event.index] = event.position
+		used.emit()
+	else:
 		_touches.erase(event.index)
-		if gone.get("role") == "pinch":
-			# The other finger of the pinch goes back to its stick.
-			for i in _touches:
-				if _touches[i]["role"] == "pinch":
-					_touches[i]["role"] = _role_for(_touches[i]["at"])
-					_touches[i]["start"] = _touches[i]["at"]
-			_pinch_climb = 0.0
-		return
-	var role := _role_for(event.position)
-	# A second finger on the same half pinches with the first.
-	for i in _touches:
-		if _touches[i]["role"] == role:
-			_touches[i]["role"] = "pinch"
-			role = "pinch"
-			_pinch_last = (_touches[i]["at"] as Vector2).distance_to(event.position)
-			break
-	_touches[event.index] = {"role": role, "start": event.position, "at": event.position}
-	used.emit()
+		_last_dy.erase(event.index)
 
 
+## One finger slides the ground; two pinch to go closer or further, twist to
+## turn round the middle of the screen, and drag up or down together to tilt.
 func _drag(event: InputEventScreenDrag) -> void:
-	if not _touches.has(event.index):
-		_touches[event.index] = {"role": _role_for(event.position), "start": event.position,
-			"at": event.position}
-	var t: Dictionary = _touches[event.index]
-	t["at"] = event.position
-	match t["role"]:
-		"look":
-			_add_look(event.relative * look_per_px)
-		"pinch":
-			var pts := []
-			for i in _touches:
-				if _touches[i]["role"] == "pinch":
-					pts.append(_touches[i]["at"])
-			if pts.size() == 2:
-				var d: float = (pts[0] as Vector2).distance_to(pts[1])
-				# Spreading the fingers rises, pinching them sinks.
-				_pinch_climb = clampf((d - _pinch_last) / maxf(pinch_px * 0.1, 1.0), -1.0, 1.0)
-				_pinch_last = d
-		_:
-			used.emit()
+	var before: Vector2 = _touches.get(event.index, event.position - event.relative)
+	_touches[event.index] = event.position
+	used.emit()
+	if _touches.size() == 1:
+		if rig:
+			rig.free_pan_pixels(event.relative)
+		return
+	if _touches.size() != 2:
+		return
+	var other: Vector2
+	for i in _touches:
+		if i != event.index:
+			other = _touches[i]
+	var was := before - other
+	var now := event.position - other
+	if was.length() < 1.0 or now.length() < 1.0:
+		return
+	var centre := (event.position + other) * 0.5
+	if rig:
+		rig.free_zoom_at(now.length() / was.length(), centre)
+		rig.free_twist(-was.angle_to(now))
+		# Both fingers sliding up together tilts toward the horizon, down
+		# toward the ground (each event moves one finger, so half its move is
+		# the middle's move).
+		var dy := event.relative.y
+		var other_dy: float = _last_dy.get(_other_index(event.index), 0.0)
+		if absf(dy) > absf(event.relative.x) and dy * other_dy > 0.0:
+			rig.free_tilt(-dy * 0.5 * tilt_per_px)
+	_last_dy[event.index] = event.relative.y
 
 
-## Left half of the screen flies, right half looks.
-func _role_for(pos: Vector2) -> String:
-	var w := 1280.0
-	if is_inside_tree():
-		w = get_viewport().get_visible_rect().size.x
-	return "fly" if pos.x < w * 0.5 else "look"
+func _other_index(index: int) -> int:
+	for i in _touches:
+		if i != index:
+			return i
+	return -1
 
 
 func _held(a: int, b: int = -1) -> float:
@@ -179,14 +199,6 @@ func move_vector() -> Vector3:
 		_held(KEY_D, KEY_RIGHT) - _held(KEY_A, KEY_LEFT),
 		_held(KEY_SPACE, KEY_E) - _held(KEY_SHIFT, KEY_Q),
 		_held(KEY_W, KEY_UP) - _held(KEY_S, KEY_DOWN))
-	for i in _touches:
-		var t: Dictionary = _touches[i]
-		if t["role"] == "fly":
-			var d: Vector2 = (t["at"] - t["start"]) / stick_px
-			d = d.limit_length(1.0)
-			m.x += d.x
-			m.z -= d.y
-	m.y += _pinch_climb
 	# A controller, if one is plugged in.
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
@@ -211,8 +223,6 @@ func take_look(delta: float) -> Vector2:
 	if not pads.is_empty():
 		var p: int = pads[0]
 		l += Vector2(_axis(p, JOY_AXIS_RIGHT_X), -_axis(p, JOY_AXIS_RIGHT_Y)) * stick_turn * delta
-	# The pinch only climbs while the fingers move.
-	_pinch_climb = move_toward(_pinch_climb, 0.0, delta * 4.0)
 	return l
 
 

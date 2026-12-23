@@ -814,6 +814,94 @@ func advance_free(delta: float) -> void:
 	_apply_free()
 
 
+# --- Explore's gestures, like a maps app -------------------------------------
+# Decision (23 Dec): Explore moves like a maps app rather than by invisible
+# thumb sticks. A drag holds the ground and slides it, a pinch or the scroll
+# wheel goes closer or further toward the point under the fingers or the
+# pointer, a twist turns the view round the spot in the middle, and a
+# two-finger drag up or down tilts it.
+
+## The nearest the drone glides to the ground point it zooms toward, metres.
+const FREE_ZOOM_NEAREST := 2.0
+## How far a ground point is taken to be when the view looks at the sky.
+const FREE_SKY_DISTANCE := 40.0
+
+
+## The board-space ray through a point on the screen (the screen's middle if
+## none is given), from the drone.
+func free_ray(screen_pos: Vector2 = Vector2(-1, -1)) -> Vector3:
+	var basis := free.basis()
+	if not is_inside_tree() or screen_pos.x < 0.0:
+		return -basis.z
+	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
+	var global_ray := camera.project_ray_normal(screen_pos)
+	return (board_xf.basis.orthonormalized().inverse() * global_ray).normalized()
+
+
+## How far along the ray the ground is, in metres (FREE_SKY_DISTANCE when it
+## looks up or along the ground).
+func free_ground_distance(ray: Vector3) -> float:
+	var ground := 0.0
+	if world:
+		ground = maxf(world.terrain.height_at(free.position.x, free.position.z), 0.0)
+	if ray.y > -0.05:
+		return FREE_SKY_DISTANCE
+	return minf((free.position.y - ground) / -ray.y, FREE_SKY_DISTANCE * 2.0)
+
+
+## A drag of relative pixels: the ground under the finger moves with it.
+func free_pan_pixels(relative: Vector2) -> void:
+	if view != View.FREE:
+		return
+	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	var d := free_ground_distance(free_ray())
+	var metres_per_px := 2.0 * d * tan(deg_to_rad(vfov) * 0.5) / maxf(h, 1.0)
+	# Looking at a slant, a pixel up the screen covers more ground.
+	var stretch := 1.0 / maxf(sin(-free.pitch), 0.35)
+	var p := free.position - free.right() * relative.x * metres_per_px \
+		+ free.forward() * relative.y * metres_per_px * stretch
+	free.move_to(p)
+	_apply_free()
+
+
+## Goes closer (factor over 1) or further (under 1) toward the ground point
+## under screen_pos, as a pinch or a scroll step does.
+func free_zoom_at(factor: float, screen_pos: Vector2 = Vector2(-1, -1)) -> void:
+	if view != View.FREE or factor <= 0.0:
+		return
+	var ray := free_ray(screen_pos)
+	var d := free_ground_distance(ray)
+	var step := d * (1.0 - 1.0 / factor)
+	# Never right onto the ground.
+	step = minf(step, d - FREE_ZOOM_NEAREST)
+	if factor > 1.0 and step <= 0.0:
+		return
+	free.move_to(free.position + ray * step)
+	_apply_free()
+
+
+## Turns the view by angle radians (positive turns right) round the ground
+## spot in the middle of the screen, which stays where it is.
+func free_twist(angle: float) -> void:
+	if view != View.FREE:
+		return
+	var ray := free_ray()
+	var pivot := free.position + ray * free_ground_distance(ray)
+	var arm := free.position - pivot
+	arm = arm.rotated(Vector3.UP, -angle)
+	free.turn(Vector2(angle, 0.0))
+	free.move_to(pivot + arm)
+	_apply_free()
+
+
+## Tilts the view by angle radians (positive looks up).
+func free_tilt(angle: float) -> void:
+	if view != View.FREE:
+		return
+	free.turn(Vector2(0.0, angle))
+	_apply_free()
+
+
 func _apply_free() -> void:
 	if not is_inside_tree():
 		return

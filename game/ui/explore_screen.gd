@@ -73,9 +73,10 @@ func _init() -> void:
 ## it does.
 func hint_pairs() -> Array:
 	if _touch:
-		return [["Left thumb", "to fly"], ["Right thumb", "to look"], ["Pinch", "to rise and sink"]]
-	return [["WASD", "or arrows to fly"], ["Mouse", "drag to look"],
-		["Space", "and Shift to rise and sink"], ["Scroll", "for speed"]]
+		return [["Drag", "to move"], ["Pinch", "to zoom"], ["Twist", "to turn"],
+			["Two fingers", "up or down to tilt"]]
+	return [["Drag", "to move"], ["Scroll", "to zoom"], ["Right-drag", "to turn and tilt"],
+		["WASD", "to fly"]]
 
 
 func _fill_hints() -> void:
