@@ -9,8 +9,8 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 ## What each land needs
 
 - An ambient loop of 60 to 90 seconds.
-- A placing sound: the land's material rising and settling, in a cross and a ring version.
-- A short sting when the land is won, and a softer one for a tie.
+- A placing sound: the land's material, a note on its music's plucked instrument and a touch of its feel (wind, crickets, bubbles), bent the way its music bends the tune; one for each of the seven notes of C major, cross an octave above ring. The game plays the note that fits the chord of the music at that moment, so marks join the tune (23 Dec 2026). Win, tie and lose stings play the theme's opening on the land's lead instrument: in full for a win, cut off on an open chord for a tie, falling in minor for a loss. Made by `art/audio/sfx/make_sfx.py` from the same CC0 samples as the music.
+- A short sting when the land is won, a softer open one for a tie, and a gentle falling one in minor when the player loses it (23 Dec 2026).
 - A few villager reactions: a murmur, a cheer and a groan, with no words.
 
 | Land | Ambient | Placing | Win |
@@ -36,7 +36,8 @@ All music is code (MJ, 23 Dec 2026): written as notes from the one main theme an
 | Main theme | Music box: glockenspiel, kalimba, harp | The whole world in view; a version for each of the nine lands |
 | Title | Small orchestra: string section, flute, harp, cellos, timpani | The title screen |
 | Menus | Storybook folk: alto recorder, nylon guitar, pizzicato bass | Menus, pauses and night |
-| Win | Village band: trumpet, horn, tuba, snare and cymbal; the last four bars and a held chord | A land won, and the end of a game |
+| Win | Village band: trumpet, horn, tuba, snare and cymbal; the last four bars and a held chord | A land won, and a game won |
+| Lose | Storybook folk in minor: the last four bars softly, ending on a quiet minor chord; kind, not harsh | A game lost |
 
 The four ACE-Step sketches of 23 Dec 2026 (`art/audio/theme-sketches/`) set the styles and gave the main theme its tune (music box waltz take 2, `b_music_box_waltz_s29`, in C major though F was asked for); they are reference only.
 
@@ -57,6 +58,7 @@ A choice of theme in Settings can come later, once the main theme's land version
 - **Mirrow:** a small rolling storm, distant thunder that grows a little each game it learns.
 - **Flight:** a gentle rush of air that rises and falls with the camera, with the swish of grass, a splash on water and a muffled hush under it where the drone touches the world.
 - **Screens:** soft taps and a confirm sound, the same in every land.
+- **Achievements:** three unlock sounds from the theme's opening, in `assets/audio/ui/`: a music box chime for every achievement, a string and harp swell for the hard ones (beating Thunderhead or Mirrow, the whole world), and a silly sliding tuba for the hidden Humble pie (23 Dec 2026).
 - **Turn change:** a short two-note cue in the next player's key, cool for the cross and warm for the ring.
 
 ## Mixing rules

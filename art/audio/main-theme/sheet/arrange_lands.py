@@ -93,6 +93,10 @@ SCENES = {
         tracks={"Trumpet melody": 56, "Horn chords": 60, "Tuba": 58, "Snare and cymbal": None},
         melody=dict(octave=0), chord_kind="triad", pattern="oompah",
         perc=[(0, "kick"), (2, "snare"), (4, "snare")], bars=(12, 16), ending=True, loops=1),
+    "lose": dict(  # the game lost: the last four bars softly in minor on the storybook instruments, kind not harsh
+        tracks={"Recorder melody": 74, "Nylon guitar": 24, "Pizzicato bass": 45},
+        melody=dict(octave=0, colour="minor", legato=True), chord_kind="triad", pattern="calm_pluck",
+        bars=(12, 16), ending="minor", loops=1),
 }
 
 
@@ -321,8 +325,10 @@ if __name__ == "__main__":
             by[name].notes = [pm.Note(n.velocity - 14, n.pitch + shift, n.start, n.end) for n in mid.instruments[0].notes]
         if spec.get("ending"):  # a held home chord to finish on, with a cymbal
             t0, t1 = (hi - lo) * 6 * eighth, (hi - lo + 1) * 6 * eighth
-            for inst, ps in zip(mid.instruments, ([72], [60, 64, 67], [36])):
+            home = ([72], [60, 63, 67], [36]) if spec["ending"] == "minor" else ([72], [60, 64, 67], [36])
+            for inst, ps in zip(mid.instruments, home):
                 inst.notes += [pm.Note(96, p, t0, t1) for p in ps]
-            mid.instruments[-1].notes += [pm.Note(110, 49, t0, t0 + 2), pm.Note(110, 36, t0, t0 + 0.5)]
+            if mid.instruments[-1].is_drum:
+                mid.instruments[-1].notes += [pm.Note(110, 49, t0, t0 + 2), pm.Note(110, 36, t0, t0 + 0.5)]
         mid.write(os.path.join(out, f"{land}.mid"))
         print(land, sum(len(i.notes) for i in mid.instruments), "notes,", ", ".join(spec["tracks"]))
