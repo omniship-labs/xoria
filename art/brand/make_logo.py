@@ -94,9 +94,10 @@ def wordmark_file(on_dark, tagline):
 def title_wordmark():
     """The title screen's wordmark: XORIA in Almendra Bold at 140 px with 0.06 em tracking,
     the X and O drawn as the game's cross and ring in the bright player colours (spaced as
-    in wordmark()) and RIA in cream, then 14 px below its line ULTIMATE TIC TAC TOE in
-    Almendra Bold at 24 px, 0.38 em apart, at 92% opacity. Units are the mockup's pixels."""
-    pad, size, tsize = 40, 140.0, 24.0
+    in wordmark()) and RIA in cream, then its line ULTIMATE TIC TAC TOE in Inter Bold, sized,
+    spaced and placed as in wordmark(), at 92% opacity. Units are the mockup's pixels."""
+    pad, size = 40, 140.0
+    tsize = size * 0.15
     upm = ALMENDRA["head"].unitsPerEm
     asc, desc = ALMENDRA["hhea"].ascent / upm, -ALMENDRA["hhea"].descent / upm
 
@@ -114,15 +115,15 @@ def title_wordmark():
     x = 2 * r + sw + size * 0.08 + 2 * ro + swo + size * 0.06
     d, x = glyphs(ALMENDRA, "RIA", size, x, base, 0.06)
     width = x
-    td, tw = glyphs(ALMENDRA, "ULTIMATE TIC TAC TOE", tsize, 0, 0, 0.38)
-    tbase = line_base(pad + size + 14, tsize, tsize * 1.2)
+    td, tw = glyphs(INTER, "ULTIMATE TIC TAC TOE", tsize, 0, 0, 0.32)
+    tbase = base + size * 0.35
     W = max(width, tw) + 2 * pad
     off = (W - width) / 2
     body = (cross(off + cross_cx, mid, r, sw, CROSS) + ring(off + ring_cx, mid, ro, swo, RING)
             + f'<path transform="translate({off:.2f} 0)" fill="{CREAM}" d="{d}"/>')
     body += (f'<path transform="translate({(W - tw) / 2:.2f} {tbase:.2f})" fill="{CREAM}" '
              f'fill-opacity="0.92" d="{td}"/>')
-    H = pad + size + 14 + tsize * 1.2 + pad
+    H = 263  # the height the title screen is laid out around
     return svg(W, H, body, "Xoria, Ultimate Tic Tac Toe")
 
 
