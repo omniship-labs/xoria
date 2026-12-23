@@ -38,6 +38,7 @@ func test_a_phone_draws_fewer_shadows_but_keeps_the_tall_ones() -> void:
 	add_child_autofree(full)
 	var phone: XoriaWorld = WORLD.instantiate()
 	phone.light_shadows = true
+	phone.use_shadow_shapes = false  # tests/test_shadow_shapes.gd
 	add_child_autofree(phone)
 	assert_eq((full.get_node("Sun") as DirectionalLight3D).directional_shadow_mode,
 		DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
