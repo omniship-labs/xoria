@@ -29,6 +29,9 @@ def minor(p):
 def bluesy(p, i):
     return p - 1 if p % 12 == 4 and i % 3 == 1 else p - 1 if p % 12 == 11 else p  # some blue thirds, flat sevenths
 
+def harmonic_minor(p):
+    return p - 1 if p % 12 in (4, 9) else p  # E A -> Eb Ab, B stays: the raised seventh's eerie pull
+
 def lydian(p):
     return p + 1 if p % 12 == 5 else p  # F -> F#: the raised fourth sounds strange and wondering
 
@@ -68,10 +71,10 @@ LANDS = {
         tracks={"Low wooden flute melody": 75, "Marimba drops": 12, "Deep drum bass": 116, "Crickets and rain stick": None},
         melody=dict(octave=-12, colour="lydian", legato=True), chord_kind="sus2",
         pattern="mystery", crickets=True),
-    "standing_stones": dict(
-        tracks={"Choir melody": 52, "Low drone": 89, "Frame drum": None},
-        melody=dict(octave=-12, colour="minor", legato=True), chord_kind="drone",
-        pattern="drone", perc=[(0, "frame")]),
+    "standing_stones": dict(  # witchy: harmonic minor, spooky celesta, sneaky pizzicato, choir, a bubbling cauldron
+        tracks={"Celesta melody": 8, "Sneaky pizzicato": 45, "Low choir": 52, "Cauldron and frame drum": None},
+        melody=dict(octave=12, colour="harmonic_minor"), chord_kind="minor_triad",
+        pattern="sneak", choir=True, cauldron=True, perc=[(0, "frame")]),
 }
 
 
@@ -79,10 +82,16 @@ def chord_pcs(name, kind, colour=None):
     pcs = list(CHORDS[name][:3])
     if colour == "minor":
         pcs = [minor(60 + pc) % 12 for pc in pcs]
+    if colour == "harmonic_minor":
+        pcs = [harmonic_minor(60 + pc) % 12 for pc in pcs]
+        if name == "G":  # keep the dominant major (B natural) for the witchy pull home
+            pcs = [7, 11, 2]
     if kind == "seventh":
         pcs.append((pcs[0] + 10) % 12)
     elif kind == "add9":
         pcs.append((pcs[0] + 2) % 12)
+    elif kind == "minor_triad":
+        pass
     elif kind == "sus2":
         pcs = [pcs[0], (pcs[0] + 2) % 12, (pcs[0] + 7) % 12]
     elif kind == "open5":
@@ -117,7 +126,7 @@ def arrange(land, spec, bars, chords, eighth):
             if p is not None:
                 q = p + 12 + m.get("octave", 0)  # sheet is an octave below the sound
                 c = m.get("colour")
-                q = minor(q) if c == "minor" else bluesy(q, i) if c == "bluesy" else pentatonic(q) if c == "pentatonic" else lydian(q) if c == "lydian" else q
+                q = minor(q) if c == "minor" else bluesy(q, i) if c == "bluesy" else pentatonic(q) if c == "pentatonic" else lydian(q) if c == "lydian" else harmonic_minor(q) if c == "harmonic_minor" else q
                 a, z = pos, pos + n
                 if m.get("staccato"):
                     z = a + 0.6 if n == 1 else a + n - 0.5
@@ -168,6 +177,10 @@ def arrange(land, spec, bars, chords, eighth):
             v = voice(pcs, 67)
             note(acc, 50, v[-1] + 12, start + 1, start + 3)
             note(acc, 42, v[0], start + 4, start + 6)
+        elif pat == "sneak":  # tiptoeing pizzicato: root, fifth, third, short
+            v = voice(pcs, 48)
+            for k, p in zip((0, 2, 3, 4), (v[0], v[2], v[1], v[2])):
+                note(acc, 66 if k == 0 else 52, p, start + k, start + k + 0.4)
         elif pat == "drone":  # one low note, the key's root, all bar
             note(acc, 50, 36, start, start + 6, gap=0)
             note(acc, 40, 43, start, start + 6, gap=0)
@@ -194,6 +207,9 @@ def arrange(land, spec, bars, chords, eighth):
         if spec.get("strings"):
             for p in voice(pcs, 60):
                 note(insts["Rising strings"], 40 + 3 * (b % 4) * 4, p, start, start + 6, gap=0)
+        if spec.get("choir"):  # low "ooh" holding the chord all bar
+            for p in voice(pcs, 48):
+                note(insts["Low choir"], 44, p, start, start + 6, gap=0)
         if spec.get("answers") and rest_bar:  # fiddle answers where the melody rests
             v = voice(pcs, 72)
             for k, p in enumerate([v[2], v[1], v[0], v[1], v[2], v[0] + 12]):
@@ -205,6 +221,9 @@ def arrange(land, spec, bars, chords, eighth):
             if land == "blossom_hills" and b % 4 == 3:
                 for k, h in enumerate((84, 86, 88)):
                     note(drums, 40, DRUM["bell"], start + 2 * k + 1, start + 2 * k + 2, gap=0)
+            if spec.get("cauldron") and b % 4 == 3:  # bubbles rising in the last bar of each phrase
+                for j in range(8):
+                    note(drums, 30 + j * 5, [60, 61, 62, 63, 60, 62, 64, 63][j], start + 2 + j * 0.45, start + 2 + j * 0.45 + 0.3, gap=0)
             if spec.get("crickets"):  # quick chirps of three high ticks, never on the beat
                 for k, off in ((1.5, 0), (4.5, 1)):
                     if (b + off) % 2 == 0:
@@ -227,7 +246,7 @@ if __name__ == "__main__":
     for land, spec in LANDS.items():
         mid = pm.PrettyMIDI(initial_tempo=bpm)
         mid.time_signature_changes = [pm.TimeSignature(6 if spec["pattern"] == "shanty" else 3, 8 if spec["pattern"] == "shanty" else 4, 0)]
-        mid.key_signature_changes = [pm.KeySignature(pm.key_name_to_key_number("C minor" if spec["melody"].get("colour") == "minor" else "C Major"), 0)]
+        mid.key_signature_changes = [pm.KeySignature(pm.key_name_to_key_number("C minor" if spec["melody"].get("colour") in ("minor", "harmonic_minor") else "C Major"), 0)]
         mid.instruments = arrange(land, spec, bars, chords, eighth)
         mid.write(os.path.join(out, f"{land}.mid"))
         print(land, sum(len(i.notes) for i in mid.instruments), "notes,", ", ".join(spec["tracks"]))

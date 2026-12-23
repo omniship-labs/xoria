@@ -49,7 +49,7 @@ const lands=[
  ['village_green','Village green','Bouncy and bright: short tin whistle notes, accordion oom-pah-pah, claps, a bell every four bars.',[['','Arrangement','']]],
  ['pirate_cove','Pirate cove','Swaying 6/8 shanty: concertina, stomping bass, barrel drum, a fiddle answering where the tune rests.',[['','Arrangement','']]],
  ['jungle_falls','Jungle falls','Mysterious: low breathy flute with a strange raised fourth, soft marimba drops, a deep drum every other bar, cricket ticks and a rain stick. Real crickets, frogs and dripping leaves go in the land\'s ambience.',[['','Arrangement','']]],
- ['standing_stones','Standing stones','Slow and old: choir an octave down in C minor, a low drone, a frame drum on one.',[['','Arrangement','']]]];
+ ['standing_stones','Standing stones','Witchy: a spooky celesta in C harmonic minor, sneaky pizzicato tiptoeing underneath, a low choir, a frame drum, and a cauldron bubbling at the end of each phrase.',[['','Arrangement','']]]];
 document.getElementById('list').innerHTML=lands.map(([id,name,desc,vs])=>`<section><h2>${name}</h2><p>${desc}</p><div class="takes">${vs.map(([v,label,m])=>{const src=`${id}.mp3`;return `<div class="take" data-src="${src}"><button aria-label="Play ${name}, ${label}">▶</button><div><canvas></canvas><div class="meta"><span>${label}${m?` (tune match ${m})`:''}</span><span class="t">0:00</span></div></div></div>`}).join('')}</div></section>`).join('');
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 let ctx=null,current=null;
