@@ -114,7 +114,7 @@ class RenderTests(unittest.TestCase):
         self.assertLessEqual(len(text), 1000)
         self.assertIn("Change number 79", text)
         self.assertNotIn("Change number 0 ", text)
-        self.assertRegex(text, r"And \d+ more changes\.")
+        self.assertRegex(text, r"And \d+ earlier changes\.")
         self.assertIn("What to test", text)
 
 

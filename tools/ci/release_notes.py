@@ -219,7 +219,7 @@ def render(changes: list[Change], repo: str = "", markdown: bool = False,
         tail = ["", f"Also {hidden} change{'s' if hidden != 1 else ''} to builds, tests or documentation."]
 
     def assemble(new: list[str], test: list[str], dropped: int) -> str:
-        extra = [f"- And {dropped} more change{'s' if dropped != 1 else ''}."] if dropped else []
+        extra = [f"- And {dropped} earlier change{'s' if dropped != 1 else ''}."] if dropped else []
         return "\n".join([head_new, "", *new, *extra, "", head_test, "", *test, *tail]).strip() + "\n"
 
     text = assemble(new_lines, test_lines, 0)
