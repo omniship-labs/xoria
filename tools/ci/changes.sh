@@ -4,7 +4,7 @@
 #
 # Run on the PR's merge commit (actions/checkout, fetch-depth 2), so HEAD^1 is
 # the base. Anything that is not a pull request (push to main, manual run)
-# runs everything.
+# runs everything, except that a push to main skips the iPhone check.
 #
 #   docs_only   every changed file is documentation or the info site, so the
 #               Godot tests and the exports can't be affected.
@@ -15,6 +15,8 @@
 #               presets, project settings, plugins, the build workflows), so
 #               the Mac-only iOS check must run. macOS runners are scarce, so
 #               a pull request that doesn't touch these skips it.
+#               So does main: the pull request already ran it, and every
+#               nightly compiles the project anyway (testflight.yml).
 set -euo pipefail
 
 out="${GITHUB_OUTPUT:-/dev/stdout}"
@@ -22,7 +24,11 @@ out="${GITHUB_OUTPUT:-/dev/stdout}"
 if [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ]; then
   echo "docs_only=false" >> "$out"
   echo "ai_changed=true" >> "$out"
-  echo "ios_changed=true" >> "$out"
+  if [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
+    echo "ios_changed=false" >> "$out"
+  else
+    echo "ios_changed=true" >> "$out"
+  fi
   exit 0
 fi
 

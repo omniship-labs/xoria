@@ -98,9 +98,6 @@ on:
       version:
         description: The version that was stamped.
         value: ${{ jobs.export.outputs.version }}
-      built:
-        description: true when there was something to export (false at a commit without export_presets.cfg).
-        value: ${{ jobs.export.outputs.built }}
       uploaded:
         description: true once the export job has uploaded the artifact. Callers publish on this, not on the whole workflow's result, so a slow or failed iOS check (macOS runners) never holds back the other files.
         value: ${{ jobs.export.outputs.uploaded }}
@@ -197,31 +194,19 @@ jobs:
     environment: ${{ inputs.channel == 'nightly' && 'nightly' || inputs.channel == 'stable' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
-      built: ${{ steps.presets.outputs.found }}
       uploaded: ${{ steps.uploaded.outputs.uploaded }}
     env:
       PROJECT_DIR: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check for export presets
-        id: presets
-        run: |
-          if [ -f "$PROJECT_DIR/export_presets.cfg" ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No export_presets.cfg at this commit, so there is nothing to build."
-          fi
-
       - name: Find latest stable version
         id: latest
-        if: steps.presets.outputs.found == 'true' && inputs.version == ''
+        if: inputs.version == ''
         uses: ./.github/actions/latest-stable-version
 
       - name: Resolve version
         id: version
-        if: steps.presets.outputs.found == 'true'
         env:
           GIVEN: ${{ inputs.version }}
           BASE: ${{ steps.latest.outputs.version }}
@@ -235,18 +220,16 @@ jobs:
           echo "Building Xoria $VERSION (${{ inputs.channel }})" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: ./.github/actions/setup-godot
-        if: steps.presets.outputs.found == 'true'
         with:
           version: ${{ env.GODOT_VERSION }}
           templates: 'true'
 
       - name: Stamp version
-        if: steps.presets.outputs.found == 'true'
         run: python3 tools/ci/stamp_version.py "${{ steps.version.outputs.version }}" "$PROJECT_DIR/project.godot"
 
       - name: Set up Android SDK and signing
         id: android
-        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        if: inputs.targets == 'all' || inputs.targets == 'phones'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -278,7 +261,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Stamp phone build numbers
-        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        if: inputs.targets == 'all' || inputs.targets == 'phones'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -298,7 +281,7 @@ jobs:
           echo "Phone builds: version $SHORT, build number $CODE" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Stamp the build number for About
-        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        if: inputs.targets == 'all' || inputs.targets == 'phones'
         run: |
           # About shows "0.2.0 (506885)": the store version and the build
           # number the step above gave the phone builds, read back so every
@@ -308,7 +291,7 @@ jobs:
           python3 tools/ci/stamp_version.py --build "$CODE" "$SHORT" "$PROJECT_DIR/project.godot"
 
       - name: Set the iOS team
-        if: steps.presets.outputs.found == 'true' && (inputs.targets == 'all' || inputs.targets == 'phones')
+        if: inputs.targets == 'all' || inputs.targets == 'phones'
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
@@ -319,11 +302,9 @@ jobs:
           fi
 
       - name: Import project
-        if: steps.presets.outputs.found == 'true'
         run: godot --headless --import --path "$PROJECT_DIR" || true
 
       - name: Export
-        if: steps.presets.outputs.found == 'true'
         working-directory: ${{ env.PROJECT_DIR }}
         env:
           TARGETS: ${{ inputs.targets }}
@@ -395,7 +376,6 @@ jobs:
           fi
 
       - name: Signing
-        if: steps.presets.outputs.found == 'true'
         run: |
           echo "::notice::macOS is ad-hoc signed here (nightly and stable sign and notarize it afterwards when the Developer ID secrets are set) and Windows is unsigned. See the header of build-xoria.yml."
           if [ -n "${{ steps.android.outputs.kind }}" ]; then
@@ -403,7 +383,6 @@ jobs:
           fi
 
       - name: Package
-        if: steps.presets.outputs.found == 'true'
         working-directory: ${{ env.PROJECT_DIR }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -426,7 +405,6 @@ jobs:
           for f in dist/*; do echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"; done
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: steps.presets.outputs.found == 'true'
         with:
           name: xoria-${{ inputs.channel }}${{ inputs.targets == 'phones' && '-phones' || '' }}
           path: dist/*
@@ -438,7 +416,7 @@ jobs:
       # uploaded, so callers that wait for `uploaded` find it too.
       - name: Package the Mac App Store app
         id: mac-app-store
-        if: steps.presets.outputs.found == 'true' && inputs.mac-app-store && inputs.targets == 'all'
+        if: inputs.mac-app-store && inputs.targets == 'all'
         working-directory: ${{ env.PROJECT_DIR }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -457,7 +435,6 @@ jobs:
 
       - name: Mark the artifact uploaded
         id: uploaded
-        if: steps.presets.outputs.found == 'true'
         run: echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
   ios-check:
@@ -466,7 +443,7 @@ jobs:
     # export shows up here and not first in Xcode on a Mac. (Godot's simulator
     # library is Intel only, so the check builds for real devices.)
     needs: export
-    if: ${{ !cancelled() && needs.export.result == 'success' && needs.export.outputs.built == 'true' && inputs.ios-check && (inputs.targets == 'all' || inputs.targets == 'phones') }}
+    if: ${{ !cancelled() && needs.export.result == 'success' && inputs.ios-check && (inputs.targets == 'all' || inputs.targets == 'phones') }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
