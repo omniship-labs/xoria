@@ -278,45 +278,70 @@ func test_a_double_tap_glides_toward_the_spot() -> void:
 	assert_false(rig.is_gliding(), "a second finger stops the glide")
 
 
-## Decision (23 Dec): phones get a fly pad. A finger that starts on it flies
-## the way it points (forward at the top), the pill beside it rises and sinks,
-## and it never slides the ground like a drag.
-func test_the_fly_pad_flies_and_rises() -> void:
+## Where a point on the thumb sticks is on the screen: a stick's middle (or
+## the look slider's), and off from it in pixels.
+func _on_stick(main: Node, side: XoriaFlySticks.Stick, off := Vector2.ZERO) -> Vector2:
+	var s: XoriaFlySticks = main.screens.explore.sticks
+	return s.get_global_transform_with_canvas() * (s.centre_of(side) + off)
+
+
+## Decision (24 Dec): phones get two thumb sticks laid out like a drone
+## controller's. Left climbs, sinks and turns; right flies; a finger on them
+## never slides the ground.
+func test_the_thumb_sticks_fly_like_a_drone_controller() -> void:
 	var main: Node = await _exploring()
 	var c: XoriaExploreControls = main.explore_controls
-	var pad: XoriaDPad = main.screens.explore.dpad
 	main.screens.explore.set_touch(true)
 	await wait_frames(2)
-	assert_true(pad.is_visible_in_tree())
-	var r := pad.get_global_rect()
-	var top := r.position + Vector2(XoriaDPad.PAD * 0.5, XoriaDPad.TOP + 8.0)
+	c.set_process(false)
 	var start: Vector3 = main.rig.free.position
-	c.handle(touch(0, top))
-	assert_gt(c.move_vector().z, 0.9, "the top of the pad flies forward")
-	c.handle(drag(0, top, Vector2(0, XoriaDPad.PAD - 16.0)))
-	assert_lt(c.move_vector().z, -0.9, "slid to the bottom: back")
-	assert_eq(main.rig.free.position, start, "no ground slide from the pad")
-	c.handle(touch(0, top + Vector2(0, XoriaDPad.PAD - 16.0), false))
-	assert_eq(c.move_vector(), Vector3.ZERO, "letting go stops")
-	var lift := r.position + Vector2(XoriaDPad.PAD + XoriaDPad.GAP + 20.0, XoriaDPad.TOP + 20.0)
-	c.handle(touch(1, lift))
-	assert_eq(c.move_vector().y, 1.0, "the top of the pill rises")
-	c.handle(touch(1, lift, false))
-	# The turn pill above the pad: right half turns right, left half left.
-	var right := r.position + Vector2(XoriaDPad.PAD * 0.8, XoriaDPad.TURN_H * 0.5)
-	c.handle(touch(2, right))
-	assert_eq(c.pad_turn(), 1.0)
-	assert_gt(c.take_look(0.1).x, 0.0, "holding it turns right")
-	assert_eq(c.move_vector(), Vector3.ZERO, "turning does not fly")
-	c.handle(touch(2, right, false))
-	c.handle(touch(3, r.position + Vector2(XoriaDPad.PAD * 0.2, XoriaDPad.TURN_H * 0.5)))
-	assert_eq(c.pad_turn(), -1.0)
+	const FULL := XoriaFlySticks.THROW
+	var left := XoriaFlySticks.Stick.LEFT
+	var right := XoriaFlySticks.Stick.RIGHT
+	c.handle(touch(0, _on_stick(main, right)))
+	assert_eq(c.move_vector(), Vector3.ZERO, "a thumb resting in the middle asks for nothing")
+	c.handle(drag(0, _on_stick(main, right), Vector2(0, -FULL)))
+	assert_almost_eq(c.move_vector().z, 1.0, 0.02, "right stick up: forward")
+	c.handle(drag(0, _on_stick(main, right), Vector2(FULL, 0)))
+	assert_almost_eq(c.move_vector().x, 1.0, 0.02, "right stick right: sideways")
+	c.take_look(0.1)
+	assert_eq(c.take_look(0.1), Vector2.ZERO, "the right stick never turns")
+	c.handle(touch(1, _on_stick(main, left)))
+	c.handle(drag(1, _on_stick(main, left), Vector2(0, -FULL)))
+	assert_almost_eq(c.move_vector().y, 1.0, 0.02, "left stick up: climb")
+	assert_almost_eq(c.move_vector().x, 1.0, 0.02, "both sticks work at once")
+	c.handle(drag(1, _on_stick(main, left), Vector2(-FULL, 0)))
+	assert_lt(c.take_look(0.1).x, -0.05, "left stick left: turns left")
+	assert_eq(main.rig.free.position, start, "a stick never slides the ground")
+	c.handle(touch(0, Vector2.ZERO, false))
+	c.handle(touch(1, Vector2.ZERO, false))
+	assert_eq(c.move_vector(), Vector3.ZERO, "let go, it holds still")
+	assert_eq(c.take_look(0.1), Vector2.ZERO)
 
 
-func test_no_fly_pad_on_a_computer() -> void:
+## Decision (24 Dec): the slider above the right stick looks up and down.
+func test_the_look_slider_looks_up_and_down() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	main.screens.explore.set_touch(true)
+	await wait_frames(2)
+	c.set_process(false)
+	var at := _on_stick(main, XoriaFlySticks.Stick.TILT)
+	c.handle(touch(0, at))
+	c.handle(drag(0, at, Vector2(0, -60)))
+	assert_gt(c.take_look(0.1).y, 0.05, "up looks up")
+	assert_eq(c.move_vector(), Vector3.ZERO, "looking does not fly")
+	c.handle(drag(0, at, Vector2(0, 60)))
+	assert_lt(c.take_look(0.1).y, -0.05, "down looks down")
+	# Photo mode hides the sticks with the thumb still down.
+	main.screens.explore.sticks.visible = false
+	assert_eq(c.take_look(0.1), Vector2.ZERO, "hidden, nothing stays pushed")
+
+
+func test_no_thumb_sticks_on_a_computer() -> void:
 	var s := XoriaExploreScreen.new()
 	add_child_autofree(s)
 	s.set_touch(false)
-	assert_false(s.dpad.visible)
+	assert_false(s.sticks.visible)
 	s.set_touch(true)
-	assert_true(s.dpad.visible)
+	assert_true(s.sticks.visible)

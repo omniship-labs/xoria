@@ -8,16 +8,17 @@ extends Node
 ## - Phone: drag to move over the lands, pinch to go closer or further, twist
 ##   two fingers to turn, drag two fingers up or down to tilt, and double tap
 ##   a spot to glide there. A quick drag let go keeps sliding and slows to
-##   a stop. A fly pad at the bottom left flies forward, back
-##   and to the sides, with a pill beside it to rise and sink and one above
-##   it to turn left and right (XoriaDPad): a
-##   finger that starts on it steers and takes no part in the gestures.
+##   a stop. Two thumb sticks work like a drone controller's (decision
+##   24 Dec, XoriaFlySticks): the left climbs, sinks and turns, the right
+##   flies forward, back and sideways, and a slider looks up and down. A
+##   finger that starts on them takes no part in the gestures.
 ## - Computer: drag to move, scroll to go closer or further (toward the
 ##   pointer), right-drag to turn and tilt, double-click a spot to glide
 ##   there. WASD or the arrow keys still fly,
 ##   with Space and Shift to rise and sink.
-## - Controller: left stick to fly, right stick to look, the triggers to rise
-##   and sink, the shoulder buttons for speed.
+## - Controller: the same as the thumb sticks: left stick to climb, sink and
+##   turn, right stick to fly, the triggers to look down (left) and up
+##   (right), the shoulder buttons for speed.
 ##
 ## Events come in through handle(), so tests can feed them; _unhandled_input
 ## calls it while the controls are on.
@@ -31,15 +32,15 @@ signal used
 @export var tilt_per_px := 0.006
 ## How much closer one scroll step goes (a share of the way to the ground).
 @export var scroll_zoom := 1.15
-## Radians per second of turn at full right stick.
-@export var stick_turn := 2.2
+## Radians per second of turn at full left stick.
+@export var stick_turn := 1.4
+## Radians per second of tilt at full look slider or trigger.
+@export var stick_tilt := 1.0
 const DEAD_ZONE := 0.18
 
 var rig: XoriaCameraRig
-## Explore's fly pad on phones, or null.
-var dpad: XoriaDPad
-## Fingers that started on the fly pad: index -> where it is now.
-var _pad_fingers := {}
+## Explore's thumb sticks on phones, or null.
+var sticks: XoriaFlySticks
 var active := false:
 	set(v):
 		active = v
@@ -71,7 +72,8 @@ const FLING_HOLD_USEC := 120000
 func _reset() -> void:
 	_keys.clear()
 	_touches.clear()
-	_pad_fingers.clear()
+	if sticks:
+		sticks.clear()
 	_last_dy.clear()
 	_mouse_look = false
 	_mouse_pan = false
@@ -169,14 +171,13 @@ func _add_look(px_turn: Vector2) -> void:
 
 
 func _touch(event: InputEventScreenTouch) -> void:
-	if event.pressed and dpad and dpad.contains(event.position):
-		_pad_fingers[event.index] = event.position
+	if event.pressed and sticks and sticks.press(event.index, event.position):
+		_fling = Vector2.ZERO
 		used.emit()
 		if rig:
 			rig.stop_glide()
 		return
-	if not event.pressed and _pad_fingers.has(event.index):
-		_pad_fingers.erase(event.index)
+	if not event.pressed and sticks and sticks.release(event.index):
 		return
 	if event.pressed:
 		_touches[event.index] = event.position
@@ -201,8 +202,8 @@ func _touch(event: InputEventScreenTouch) -> void:
 ## One finger slides the ground; two pinch to go closer or further, twist to
 ## turn round the middle of the screen, and drag up or down together to tilt.
 func _drag(event: InputEventScreenDrag) -> void:
-	if _pad_fingers.has(event.index):
-		_pad_fingers[event.index] = event.position
+	if sticks and sticks.owns(event.index):
+		sticks.move_finger(event.index, event.position)
 		return
 	var before: Vector2 = _touches.get(event.index, event.position - event.relative)
 	_touches[event.index] = event.position
@@ -269,20 +270,15 @@ func move_vector() -> Vector3:
 		_held(KEY_D, KEY_RIGHT) - _held(KEY_A, KEY_LEFT),
 		_held(KEY_SPACE, KEY_E) - _held(KEY_SHIFT, KEY_Q),
 		_held(KEY_W, KEY_UP) - _held(KEY_S, KEY_DOWN))
-	var pad := Vector3.ZERO
-	if dpad:
-		for i in _pad_fingers:
-			pad += dpad.move_at(_pad_fingers[i])
-		dpad.move = pad
-		dpad.turn = pad_turn()
-	m += pad
+	if sticks:
+		m += Vector3(sticks.right.x, sticks.left.y, sticks.right.y)
 	# A controller, if one is plugged in.
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var p: int = pads[0]
-		m.x += _axis(p, JOY_AXIS_LEFT_X)
-		m.z -= _axis(p, JOY_AXIS_LEFT_Y)
-		m.y += Input.get_joy_axis(p, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(p, JOY_AXIS_TRIGGER_LEFT)
+		m.x += _axis(p, JOY_AXIS_RIGHT_X)
+		m.z -= _axis(p, JOY_AXIS_RIGHT_Y)
+		m.y -= _axis(p, JOY_AXIS_LEFT_Y)
 	return Vector3(clampf(m.x, -1, 1), clampf(m.y, -1, 1), clampf(m.z, -1, 1))
 
 
@@ -291,25 +287,18 @@ func _axis(pad: int, axis: int) -> float:
 	return 0.0 if absf(v) < DEAD_ZONE else v
 
 
-## The turn the pad's turn pill asks for now: -1 left to 1 right.
-func pad_turn() -> float:
-	var t := 0.0
-	if dpad:
-		for i in _pad_fingers:
-			t += dpad.turn_at(_pad_fingers[i])
-	return clampf(t, -1.0, 1.0)
-
-
 ## The turn gathered since the last call, in radians (x right, y up),
-## including the right stick over delta seconds.
+## including the sticks and the look slider over delta seconds.
 func take_look(delta: float) -> Vector2:
 	var l := _look
 	_look = Vector2.ZERO
-	l.x += pad_turn() * stick_turn * 0.6 * delta
+	if sticks:
+		l += Vector2(sticks.left.x * stick_turn, sticks.tilt * stick_tilt) * delta
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var p: int = pads[0]
-		l += Vector2(_axis(p, JOY_AXIS_RIGHT_X), -_axis(p, JOY_AXIS_RIGHT_Y)) * stick_turn * delta
+		var look := _axis(p, JOY_AXIS_TRIGGER_RIGHT) - _axis(p, JOY_AXIS_TRIGGER_LEFT)
+		l += Vector2(_axis(p, JOY_AXIS_LEFT_X) * stick_turn, look * stick_tilt) * delta
 	return l
 
 

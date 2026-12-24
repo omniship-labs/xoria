@@ -132,7 +132,7 @@ func _ready() -> void:
 	screens.explore.back_pressed.connect(show_title)
 	explore_controls.name = "ExploreControls"
 	explore_controls.rig = rig
-	explore_controls.dpad = screens.explore.dpad
+	explore_controls.sticks = screens.explore.sticks
 	add_child(explore_controls)
 	explore_controls.used.connect(screens.explore.drone_used)
 	screens.explore.photo_pressed.connect(open_photo_mode)

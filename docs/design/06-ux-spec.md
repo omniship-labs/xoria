@@ -37,9 +37,9 @@ Every screen, what it holds, how players move between them, and the states each 
 
 **Explore mode:** the Explore button on the Title opens free flight with only a Back button and a camera button for photo mode on screen.
 
-- **Desktop:** WASD or the arrow keys to fly, the mouse to look, Space and Shift to rise and sink, scroll to change speed.
-- **Phone:** one thumb drags to fly, the other to look, pinch to rise and sink.
-- **Controller:** left stick to fly, right stick to look, the triggers to rise and sink.
+- **Desktop:** drag to move, scroll to zoom, right-drag to turn and tilt, double-click a spot to fly there; WASD or the arrow keys to fly, Space and Shift to rise and sink.
+- **Phone:** two thumb sticks laid out like a drone controller's: the left climbs, sinks and turns, the right flies forward, back and sideways. A slider above the right stick looks up and down. Everywhere else on the screen, drag to move (a quick drag slides on and slows to a stop), pinch to zoom, twist to turn, double tap to fly there.
+- **Controller:** the same as the thumb sticks: left stick to climb, sink and turn, right stick to fly, the triggers to look down and up.
 - **Photo mode:** pauses the world, hides the buttons, and saves to the photo library or downloads on the web.
 - **Edges:** near the ground the drone glides at its lowest height and rises softly over rocks, roofs and trees, and it never lands. At the top or at the outer edge it slows and stops softly, with no wall or message.
 - **During a game:** dragging while the other side plays lets you drift around the current land; on your turn the camera eases back by itself.
