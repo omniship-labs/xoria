@@ -187,6 +187,7 @@ func _lift(at: Vector3) -> GPUParticles3D:
 	puff.position = at
 	puff.amount = 22
 	puff.lifetime = 3.2
+	puff.emitting = false  # a new one starts switched on, and then never says it finished
 	puff.one_shot = true
 	puff.explosiveness = 0.8
 	puff.process_material = kick
