@@ -7,7 +7,8 @@ extends Node
 ## Decision (23 Dec): Explore moves like a maps app, so it needs no learning.
 ## - Phone: drag to move over the lands, pinch to go closer or further, twist
 ##   two fingers to turn, drag two fingers up or down to tilt, and double tap
-##   a spot to glide there. A fly pad at the bottom left flies forward, back
+##   a spot to glide there. A quick drag let go keeps sliding and slows to
+##   a stop. A fly pad at the bottom left flies forward, back
 ##   and to the sides, with a pill beside it to rise and sink and one above
 ##   it to turn left and right (XoriaDPad): a
 ##   finger that starts on it steers and takes no part in the gestures.
@@ -53,6 +54,18 @@ var _touches := {}
 ## Each finger's last move up or down, to tell a tilt from a pinch.
 var _last_dy := {}
 var _look := Vector2.ZERO
+## A one-finger drag let go while moving keeps sliding and slows down, as in
+## a maps app: pixels per second, or zero.
+var _fling := Vector2.ZERO
+## The last one-finger drag's speed, pixels per second, and when it came.
+var _drag_velocity := Vector2.ZERO
+var _drag_usec := 0
+## Fling slows by this share each second (e^-FLING_SLOW per second).
+const FLING_SLOW := 4.0
+## A drag let go slower than this, or longer than FLING_HOLD after its last
+## move, just stops.
+const FLING_MIN := 150.0
+const FLING_HOLD_USEC := 120000
 
 
 func _reset() -> void:
@@ -63,6 +76,8 @@ func _reset() -> void:
 	_mouse_look = false
 	_mouse_pan = false
 	_look = Vector2.ZERO
+	_fling = Vector2.ZERO
+	_drag_velocity = Vector2.ZERO
 	if rig:
 		rig.free_move = Vector3.ZERO
 
@@ -165,12 +180,20 @@ func _touch(event: InputEventScreenTouch) -> void:
 		return
 	if event.pressed:
 		_touches[event.index] = event.position
+		_fling = Vector2.ZERO
+		_drag_velocity = Vector2.ZERO
 		used.emit()
 		if rig:
 			rig.stop_glide()
 			if event.double_tap and _touches.size() == 1:
 				rig.free_glide_to(event.position)
 	else:
+		# The last finger off after a quick slide: the ground keeps going.
+		if _touches.size() == 1 and _touches.has(event.index) \
+				and _drag_velocity.length() > FLING_MIN \
+				and Time.get_ticks_usec() - _drag_usec < FLING_HOLD_USEC:
+			_fling = _drag_velocity
+		_drag_velocity = Vector2.ZERO
 		_touches.erase(event.index)
 		_last_dy.erase(event.index)
 
@@ -187,7 +210,10 @@ func _drag(event: InputEventScreenDrag) -> void:
 	if _touches.size() == 1:
 		if rig:
 			rig.free_pan_pixels(event.relative)
+		_drag_velocity = event.velocity
+		_drag_usec = Time.get_ticks_usec()
 		return
+	_drag_velocity = Vector2.ZERO
 	if _touches.size() != 2:
 		return
 	var other: Vector2
@@ -221,6 +247,20 @@ func _other_index(index: int) -> int:
 
 func _held(a: int, b: int = -1) -> float:
 	return 1.0 if _keys.has(a) or (b >= 0 and _keys.has(b)) else 0.0
+
+
+## Slides the ground on by a fling's speed over delta seconds, slowing it.
+func step_fling(delta: float) -> void:
+	if _fling == Vector2.ZERO or rig == null:
+		return
+	rig.free_pan_pixels(_fling * delta)
+	_fling *= exp(-FLING_SLOW * delta)
+	if _fling.length() < 20.0:
+		_fling = Vector2.ZERO
+
+
+func is_flinging() -> bool:
+	return _fling != Vector2.ZERO
 
 
 ## The move asked for now: x right, y up, z forward, each -1 to 1.
@@ -283,5 +323,9 @@ func _process(_delta: float) -> void:
 	_last_usec = now
 	if not active or rig == null:
 		return
-	rig.free_move = move_vector()
+	var m := move_vector()
+	if m != Vector3.ZERO:
+		_fling = Vector2.ZERO
+	step_fling(dt)
+	rig.free_move = m
 	rig.add_free_look(take_look(dt))

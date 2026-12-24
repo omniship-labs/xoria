@@ -151,6 +151,47 @@ func test_a_drag_slides_the_ground() -> void:
 	assert_lt((free.position - mid).dot(free.right()), -0.5, "drag right: the view goes left")
 
 
+## A quick slide let go keeps the ground going and slows to a stop; a slow
+## one, or a finger held still before letting go, just stops.
+func test_a_quick_drag_let_go_keeps_sliding_then_stops() -> void:
+	var main: Node = await _exploring()
+	var c: XoriaExploreControls = main.explore_controls
+	var free: XoriaFreeFlight = main.rig.free
+	c.handle(touch(0, Vector2(300, 300)))
+	var d := drag(0, Vector2(300, 300), Vector2(0, 40))
+	d.velocity = Vector2(0, 1500)
+	c.handle(d)
+	c.handle(touch(0, Vector2(300, 340), false))
+	assert_true(c.is_flinging(), "let go moving: it slides on")
+	var start := free.position
+	c.step_fling(0.1)
+	var first := (free.position - start).dot(free.forward())
+	assert_gt(first, 0.1, "the land ahead keeps coming closer")
+	var mid := free.position
+	c.step_fling(0.1)
+	assert_lt((free.position - mid).dot(free.forward()), first, "and slows")
+	for i in 40:
+		c.step_fling(0.1)
+	assert_false(c.is_flinging(), "it comes to a stop")
+	# A new touch catches it.
+	c.handle(touch(0, Vector2(300, 300)))
+	d = drag(0, Vector2(300, 300), Vector2(0, 40))
+	d.velocity = Vector2(0, 1500)
+	c.handle(d)
+	c.handle(touch(1, Vector2(500, 500)))
+	c.handle(touch(1, Vector2(500, 500), false))
+	c.handle(touch(0, Vector2(300, 340), false))
+	assert_false(c.is_flinging(), "two fingers: no fling")
+	c.handle(touch(0, Vector2(300, 300)))
+	d = drag(0, Vector2(300, 300), Vector2(0, 4))
+	d.velocity = Vector2(0, 60)
+	c.handle(d)
+	c.handle(touch(0, Vector2(300, 304), false))
+	assert_false(c.is_flinging(), "a slow drag just stops")
+	c.handle(touch(0, Vector2(300, 300)))
+	assert_false(c.is_flinging())
+
+
 func test_a_pinch_goes_closer_and_further() -> void:
 	var main: Node = await _exploring()
 	var c: XoriaExploreControls = main.explore_controls
