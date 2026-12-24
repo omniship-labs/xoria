@@ -91,6 +91,7 @@ func _ready() -> void:
 	voices.awake = func() -> bool: return sound_scene() == XoriaSoundscape.Scene.PLAY
 	add_child(voices)
 	voices.attach(villagers)
+	animals.called.connect(voices.animal)
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))

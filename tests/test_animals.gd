@@ -312,6 +312,7 @@ func test_the_game_wires_them_up() -> void:
 	assert_eq(a.get_parent(), main.world.board)
 	assert_gt(a.brains.size(), 30)
 	assert_true(a in main.still_world.resting, "they rest behind the menus")
+	assert_true(a.called.is_connected(main.voices.animal), "and are heard")
 	# Those the lands came with make way for the ones that move.
 	for l in 9:
 		var land: Node = main.world.lands.get_node_or_null("Land%d" % l)
