@@ -7,7 +7,7 @@ assets/art/snowy_ridge/snowy_ridge.glb and previews in renders/. The Ice Hall, t
 the peaks with their frozen fall stand beyond the north edge, which is the board's north rim.
 
 Every colour and the ground picture go through the shared palette (art/tools/palette.py), solid
-things shade smooth (kit.Shape) and the north rim is one soft range (art/tools/rim.py). Its animals
+things shade smooth (kit.Shape), apart from the craggy peaks, which keep their facets. Its animals
 live in assets/art/animals/ (art/animals/scripts/).
 """
 import math, os, random, sys
@@ -22,7 +22,6 @@ from kit import Shape, blob, box, disc, material, tube  # noqa: E402
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
 sys.path.insert(0, os.path.join(repo, "art/tools"))
 import palette  # noqa: E402
-import rim as rim_range  # noqa: E402
 
 LAND = "snowy_ridge"
 art = os.path.join(repo, "art/lands/snowy_ridge")
@@ -289,29 +288,38 @@ for i in range(30):  # cut blocks ringed round it
 place("cut_lake", lake.mesh("lake"))
 
 
+def peak(s, x, y, height, radius, seed):
+    """A craggy slate peak, snow on its shoulders and tip."""
+    r = random.Random(seed)
+    n = 9
+    levels = [(0.0, 1.0), (0.42, 0.66), (0.72, 0.36)]
+    rings = []
+    for z, k in levels:
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * (i + 0.5 * len(rings)) / n
+            d = radius * k * r.uniform(0.75, 1.2)
+            ring.append(Vector((x + math.cos(a) * d, y + math.sin(a) * d * 0.62, height * z * r.uniform(0.85, 1.15))))
+        rings.append(ring)
+    tip = Vector((x + r.uniform(-0.3, 0.3), y, height))
+    for low, high in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            for tri in ((low[i], low[j], high[j]), (low[i], high[j], high[i])):
+                tone = r.uniform(0.75, 1.15)
+                colour = SNOW_SHADE if r.random() < 0.16 else tuple(c * tone for c in SLATE)
+                s.face(list(tri), PLAIN, colour)
+    for i in range(n):
+        s.face([rings[-1][i], rings[-1][(i + 1) % n], tip], PLAIN, SNOW if i % 3 else linear((246, 222, 218)))
+
+
 peaks = Shape()
 # Rising toward cliff falls, so the north rim climbs west to east; the low one on the east
-# end sits under the rope bridge that leaves the tallest peak's shoulder. One soft range,
-# with snow lower down than the pine wood's.
-RIM = ((-5.4, 10.6, 6.8, 2.9, 1), (-2.8, 11.2, 8.6, 3.1, 2), (0.3, 12.0, 7.2, 2.6, 3),
-       (3.6, 11.3, 11.0, 3.3, 4), (5.9, 10.4, 5.0, 2.1, 5))
-FALL = ((9.45, 0.03), (9.75, 0.5), (9.95, 1.5), (10.35, 2.7), (11.0, 3.5), (11.6, 4.6))  # (y, z) of the frozen fall
-
-
-def keep_clear(x, y, h):
-    """Nothing rises in front of the cut lake, and a gully holds the frozen fall."""
-    h *= max(0.0, min(1.0, (y - 9.7) / 0.9)) ** 1.5
-    z = FALL[-1][1] + (y - FALL[-1][0]) * 2.0
-    for (ya, za), (yb, zb) in zip(FALL, FALL[1:]):
-        if ya <= y <= yb:
-            z = za + (zb - za) * (y - ya) / (yb - ya)
-    side = abs(x - 1.35) / 1.3
-    return min(h, z - 0.12 + 6.0 * side * side) if side < 1 else h
-
-
-rim_range.mountain_range(peaks.face, RIM, LAND, (-9.0, 9.0, 9.0, 14.4), PLAIN, step=0.45, snowline=3.6, steep=0.17,
-                         foot="snow_shade", shape=keep_clear)
-place("peaks", peaks.mesh("peaks"))
+# end sits under the rope bridge that leaves the tallest peak's shoulder.
+for x, y, h, rr, seed in ((-5.4, 10.6, 6.8, 2.9, 1), (-2.8, 11.2, 8.6, 3.1, 2), (0.3, 12.0, 7.2, 2.6, 3),
+                          (3.6, 11.3, 11.0, 3.3, 4), (5.9, 10.4, 5.0, 2.1, 5)):
+    peak(peaks, x, y, h, rr, seed)
+place("peaks", peaks.mesh("peaks", soft=False))  # the craggy, faceted peaks stay as they were
 
 fall = Shape()
 steps = [(1.1, 11.0, 3.5, 0.28), (1.2, 10.35, 2.7, 0.34), (1.35, 9.95, 1.5, 0.42), (1.5, 9.75, 0.5, 0.56), (1.6, 9.45, 0.03, 0.9)]

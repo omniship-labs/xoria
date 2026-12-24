@@ -76,8 +76,7 @@ SHARED = {
 FLAVOUR = {
     "pine_wood": {"tint": (0.97, 1.0, 1.0), "air": (170, 182, 180),
                   "colours": {"needle_deep": (34, 52, 50), "meadow": (168, 154, 90)}},
-    "snowy_ridge": {"tint": (0.97, 0.99, 1.03), "air": (186, 196, 210),
-                    "colours": {"rock": (100, 110, 128), "rock_lit": (138, 150, 170), "rock_shade": (74, 84, 104)}},
+    "snowy_ridge": {"tint": (0.97, 0.99, 1.03), "air": (186, 196, 210), "colours": {}},
     "cliff_falls": {"tint": (1.0, 1.0, 1.02), "air": (170, 190, 210), "colours": {}},
     "rust_wastes": {"tint": (1.04, 0.98, 0.94), "air": (196, 168, 140), "colours": {}},
     "village_green": {"tint": (1.03, 1.0, 0.95), "air": (196, 186, 160), "colours": {}},
