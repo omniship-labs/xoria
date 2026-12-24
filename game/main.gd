@@ -1088,6 +1088,14 @@ func _hold_3d_for_first_frame() -> void:
 	if not is_inside_tree() or boot_cover == null:
 		return
 	XoriaBootLog.mark("world drawn")
+	if not XoriaMarkRehearsal.is_done():
+		var rehearsal := XoriaMarkRehearsal.new()
+		rehearsal.start(world, rig.camera)
+		await _a_frame_drawn()
+		if not is_inside_tree() or boot_cover == null:
+			return
+		rehearsal.free()
+		XoriaBootLog.mark("marks rehearsed")
 	if _launch_pending:
 		get_tree().create_timer(BOOT_COVER_FADE + LAUNCH_HOLD).timeout.connect(_start_launch_glide)
 	var fade := create_tween()

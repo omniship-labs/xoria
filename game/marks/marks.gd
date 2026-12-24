@@ -285,13 +285,14 @@ func rise(mark: Node3D) -> void:
 	if glow:
 		glow.scale = Vector3(0.2, 1, 0.2)
 		tween.tween_property(glow, "scale", Vector3.ONE, 0.4).set_delay(0.6)
-	_dust(mark)
+	throw_dust(mark)
 	var settle := mark.create_tween()
 	settle.tween_interval(RISE_SECONDS * 0.8)
-	settle.tween_callback(func() -> void: _ring_of_light(mark))
+	settle.tween_callback(func() -> void: ring_of_light(mark))
 
 
-func _dust(mark: Node3D) -> void:
+## The dust thrown up round a rising mark.
+static func throw_dust(mark: Node3D) -> void:
 	var p := CPUParticles3D.new()
 	p.name = "dust"
 	p.one_shot = true
@@ -324,7 +325,8 @@ func _dust(mark: Node3D) -> void:
 	p.finished.connect(p.queue_free)
 
 
-func _ring_of_light(mark: Node3D) -> void:
+## The soft ring of light as a mark settles.
+static func ring_of_light(mark: Node3D) -> void:
 	if not is_instance_valid(mark):
 		return
 	var ring := MeshInstance3D.new()
