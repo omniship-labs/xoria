@@ -5,7 +5,7 @@
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -288,10 +288,9 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
     assert.ok(mac.includes(`inputs.${secret}`), secret);
   }
   assert.ok(!/inputs\.[A-Z_]*PROFILE/.test(mac), 'the profile comes from the API, not a secret');
-  assert.ok(mac.includes('fastlane run get_provisioning_profile'), 'fastlane fetches the profile');
-  assert.ok(mac.includes('platform:macos'));
+  assert.ok(mac.includes('app_store_profile.sh "$BUNDLE_ID" macos app'), 'fastlane fetches the profile');
   const steps = mac.split('\n    - ');
-  const gated = steps.filter((s) => /signing_keychain\.sh setup|get_provisioning_profile|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
+  const gated = steps.filter((s) => /signing_keychain\.sh setup|app_store_profile\.sh|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
   assert.equal(gated.length, 5);
   for (const step of gated) {
     assert.ok(step.includes("if: steps.secrets.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
@@ -305,10 +304,11 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
 // Seen in the 20 Dec nightly: fastlane refuses any other file name, even for
 // a Mac profile ("The output name must end with .mobileprovision").
 test('fastlane is asked for a profile file name it accepts', () => {
-  const text = ['iphone', 'mac'].map((part) => read(`.github/actions/testflight-${part}/action.yml`)).join('\n');
-  const names = [...text.matchAll(/filename:(\S+)/g)].map((m) => m[1]);
-  assert.equal(names.length, 5, 'one for the iPhone app, its widgets, its iMessage game, its App Clip, and the Mac');
-  for (const name of names) assert.ok(name.endsWith('.mobileprovision'), name);
+  const calls = ['iphone', 'mac'].flatMap((part) => read(`.github/actions/testflight-${part}/action.yml`)
+    .match(/app_store_profile\.sh "\$\w+" \w+ \w+/g));
+  assert.equal(calls.length, 5, 'one for the iPhone app, its widgets, its iMessage game, its App Clip, and the Mac');
+  assert.equal(new Set(calls.map((c) => c.split(' ').at(-1))).size, 5, 'each in a file of its own');
+  assert.ok(read('tools/ci/app_store_profile.sh').includes('filename:"$name.mobileprovision"'));
 });
 
 // Seen in the 20 Dec nightly: Xcode's automatic signing made a new
@@ -318,7 +318,7 @@ test('the iPhone upload signs with the team certificate when it is there', () =>
   assert.ok(upload.includes('inputs.APPLE_APP_STORE_CERTIFICATE'));
   assert.ok(upload.includes('echo "manual=true"'));
   const steps = upload.split('\n    - ');
-  for (const marker of ['signing_keychain.sh setup', 'platform:ios']) {
+  for (const marker of ['signing_keychain.sh setup', 'app_store_profile.sh']) {
     const step = steps.find((s) => s.includes(marker));
     assert.ok(step, marker);
     assert.ok(step.includes("if: steps.secrets.outputs.manual == 'true'"), `only with the certificate: ${marker}`);
@@ -397,13 +397,33 @@ test('every build and release job has a name of its own on the run page', () => 
 // Seen in the 20 Dec rerun: fastlane 2.243 refused a key file that pointed at
 // the .p8 ("missing field(s): key"); it wants the key's text in "key".
 test("fastlane's API key file carries the key's text", () => {
-  const text = ['iphone', 'mac'].map((part) => read(`.github/actions/testflight-${part}/action.yml`)).join('\n');
-  const writes = text.split('\n').filter((l) => l.includes('asc_api_key.json') && l.includes("'{key_id"));
-  assert.equal(writes.length, 2, 'one for the iPhone, one for the Mac');
-  for (const line of writes) {
-    assert.ok(line.includes('key: $key') && !line.includes('key_filepath'), line.trim());
-  }
-  assert.equal((text.match(/--rawfile key "\$KEY_PATH"/g) || []).length, 2);
+  const script = read('tools/ci/app_store_profile.sh');
+  assert.ok(script.includes('--rawfile key "$KEY_PATH"'));
+  assert.ok(script.includes('key: $key') && !script.includes('key_filepath'));
+});
+
+// Runs the script with stand-ins for the Mac tools.
+test('the profile script hands back only the profile\'s name, and stops when fastlane fails', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'profile-'));
+  const tool = (name, body) => writeFileSync(join(dir, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+  tool('fastlane', 'echo "fastlane log"; echo "$@" > "$RUNNER_TEMP/args"; exit "${FASTLANE_EXIT:-0}"');
+  tool('security', 'echo "<plist/>"');
+  tool('PlistBuddy', 'echo "Xoria App Store"');
+  writeFileSync(join(dir, 'key.p8'), 'KEY TEXT');
+  const script = join(dir, 'script.sh');
+  writeFileSync(script, read('tools/ci/app_store_profile.sh').replaceAll('/usr/libexec/PlistBuddy', 'PlistBuddy'));
+  const run = (extra = {}) => spawnSync('bash', [script, 'some.app', 'ios', 'widgets'], {
+    encoding: 'utf8',
+    env: { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, KEY_ID: 'K', ISSUER_ID: 'I', KEY_PATH: join(dir, 'key.p8'), ...extra },
+  });
+  const ok = run();
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, 'Xoria App Store\n');
+  assert.match(readFileSync(join(dir, 'args'), 'utf8'), /app_identifier:some\.app platform:ios .*filename:widgets\.mobileprovision/);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'asc_api_key.json'), 'utf8')).key, 'KEY TEXT');
+  const failed = run({ FASTLANE_EXIT: '1' });
+  assert.notEqual(failed.status, 0);
+  assert.equal(failed.stdout, '');
 });
 
 test('folder access entitlements use the keys App Store Connect accepts', () => {

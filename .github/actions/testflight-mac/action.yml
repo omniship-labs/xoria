@@ -106,19 +106,8 @@ runs:
         ISSUER_ID: ${{ inputs.APPSTORE_API_ISSUER_ID }}
       shell: bash -e {0}
       run: |
-        # fastlane sigh downloads the app's Mac App Store profile, or makes
-        # one with the team's distribution certificate when none fits.
-        command -v fastlane > /dev/null || brew install fastlane
-        # fastlane's key file holds the key's text itself (field "key"); it
-        # refuses a path to the .p8.
-        jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --rawfile key "$KEY_PATH" \
-          '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/asc_api_key.json"
-        fastlane run get_provisioning_profile \
-          app_identifier:"$BUNDLE_ID" platform:macos \
-          api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
-          output_path:"$RUNNER_TEMP" filename:app.mobileprovision
-        # fastlane names every profile .mobileprovision, Mac ones too; the
-        # signing script embeds it as Contents/embedded.provisionprofile.
+        bash tools/ci/app_store_profile.sh "$BUNDLE_ID" macos app
+        # The signing script embeds it as Contents/embedded.provisionprofile.
         echo "PROFILE_PATH=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
 
     - name: Sign and package the Mac app for the App Store

@@ -46,7 +46,7 @@ xoria/
   tests/           test suites for core/ and net/, with tests/ai/ for the Computer players track
   site/            the info page, privacy page and install banner served at /about/
   tools/           design-beacon theme export, light baking, CI and site scripts, the one that writes omniship-project.json
-  .github/workflows/  build.yml (tests on every PR), pages.yml (web to Pages), nightly.yml, release.yml, testflight.yml, relay.yml, visual.yml
+  .github/workflows/  build.yml (every PR and main), tests.yml (every test, shared by build.yml and release.yml), pages.yml (web to Pages), nightly.yml, release.yml, testflight.yml, relay.yml, visual.yml
   project.config.json (the project's facts for the homepage manifest), AGENTS.md, README.md, LICENSE (AGPL-3.0), LICENSING.md
 ```
 

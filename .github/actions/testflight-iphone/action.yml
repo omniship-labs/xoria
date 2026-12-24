@@ -71,12 +71,7 @@ runs:
 
     - name: Use the newest Xcode on the runner
       shell: bash -e {0}
-      run: |
-        # The newest SDK makes the app native on the newest devices (iPhone
-        # Duo needs the iOS 27.1 SDK).
-        XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
-        sudo xcode-select -s "$XCODE"
-        echo "Using $XCODE" >> "$GITHUB_STEP_SUMMARY"
+      run: bash tools/ci/ios_xcode.sh use-newest
 
     - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
       with:
@@ -91,14 +86,8 @@ runs:
 
     - name: Build for iPhone, unsigned (no secrets, nothing uploaded)
       if: steps.secrets.outputs.ready != 'true'
-      working-directory: ios
       shell: bash -e {0}
-      run: |
-        xcodebuild -version
-        xcodebuild -project Xoria.xcodeproj -scheme Xoria -configuration Release \
-          -sdk iphoneos -destination 'generic/platform=iOS' \
-          CODE_SIGNING_ALLOWED=NO build | tail -n 40
-        exit "${PIPESTATUS[0]}"
+      run: bash tools/ci/ios_xcode.sh build-unsigned ios
 
     - name: Write the API key
       if: steps.secrets.outputs.ready == 'true'
@@ -119,49 +108,25 @@ runs:
       shell: bash -e {0}
       run: bash tools/ci/signing_keychain.sh setup
 
-    - name: Get the iPhone App Store profile
+    - name: Get the iPhone App Store profiles
       if: steps.secrets.outputs.manual == 'true'
       env:
         KEY_ID: ${{ inputs.APPSTORE_API_KEY_ID }}
         ISSUER_ID: ${{ inputs.APPSTORE_API_ISSUER_ID }}
       shell: bash -e {0}
       run: |
-        # fastlane sigh downloads the app's App Store profile for the
-        # certificate in the keychain (making one when none fits) and
-        # installs it where Xcode looks.
-        command -v fastlane > /dev/null || brew install fastlane
-        # fastlane's key file holds the key's text itself (field "key"); it
-        # refuses a path to the .p8.
-        jq -n --arg id "$KEY_ID" --arg issuer "$ISSUER_ID" --rawfile key "$KEY_PATH" \
-          '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/asc_api_key.json"
-        fastlane run get_provisioning_profile \
-          app_identifier:"$BUNDLE_ID" platform:ios \
-          api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
-          output_path:"$RUNNER_TEMP" filename:ios.mobileprovision
-        security cms -D -i "$RUNNER_TEMP/ios.mobileprovision" > "$RUNNER_TEMP/ios-profile.plist"
-        echo "PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/ios-profile.plist")" >> "$GITHUB_ENV"
-        # The widget extension (tools/ios/add_targets.rb) has its own bundle
-        # id, so its own profile.
-        fastlane run get_provisioning_profile \
-          app_identifier:"$WIDGETS_ID" platform:ios \
-          api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
-          output_path:"$RUNNER_TEMP" filename:widgets.mobileprovision
-        security cms -D -i "$RUNNER_TEMP/widgets.mobileprovision" > "$RUNNER_TEMP/widgets-profile.plist"
-        echo "WIDGETS_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/widgets-profile.plist")" >> "$GITHUB_ENV"
-        # So has the iMessage game.
-        fastlane run get_provisioning_profile \
-          app_identifier:"$MESSAGES_ID" platform:ios \
-          api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
-          output_path:"$RUNNER_TEMP" filename:messages.mobileprovision
-        security cms -D -i "$RUNNER_TEMP/messages.mobileprovision" > "$RUNNER_TEMP/messages-profile.plist"
-        echo "MESSAGES_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/messages-profile.plist")" >> "$GITHUB_ENV"
-        # And the App Clip.
-        fastlane run get_provisioning_profile \
-          app_identifier:"$CLIP_ID" platform:ios \
-          api_key_path:"$RUNNER_TEMP/asc_api_key.json" \
-          output_path:"$RUNNER_TEMP" filename:clip.mobileprovision
-        security cms -D -i "$RUNNER_TEMP/clip.mobileprovision" > "$RUNNER_TEMP/clip-profile.plist"
-        echo "CLIP_PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/clip-profile.plist")" >> "$GITHUB_ENV"
+        # The app, and each extension tools/ios/add_targets.rb adds, has its own
+        # bundle id, so its own profile.
+        PROFILE_NAME=$(bash tools/ci/app_store_profile.sh "$BUNDLE_ID" ios ios)
+        WIDGETS_PROFILE_NAME=$(bash tools/ci/app_store_profile.sh "$WIDGETS_ID" ios widgets)
+        MESSAGES_PROFILE_NAME=$(bash tools/ci/app_store_profile.sh "$MESSAGES_ID" ios messages)
+        CLIP_PROFILE_NAME=$(bash tools/ci/app_store_profile.sh "$CLIP_ID" ios clip)
+        {
+          echo "PROFILE_NAME=$PROFILE_NAME"
+          echo "WIDGETS_PROFILE_NAME=$WIDGETS_PROFILE_NAME"
+          echo "MESSAGES_PROFILE_NAME=$MESSAGES_PROFILE_NAME"
+          echo "CLIP_PROFILE_NAME=$CLIP_PROFILE_NAME"
+        } >> "$GITHUB_ENV"
 
     - name: Give each target its profile
       if: steps.secrets.outputs.manual == 'true'

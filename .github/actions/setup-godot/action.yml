@@ -7,8 +7,9 @@ description: >-
 
 inputs:
   version:
-    description: Godot version, such as 4.8.
-    required: true
+    description: Godot version. Every workflow uses this default, so change it here only.
+    required: false
+    default: '4.8'
   templates:
     description: Also install export templates (true or false).
     required: false

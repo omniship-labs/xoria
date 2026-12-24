@@ -1,10 +1,11 @@
 # Stable release: push a vX.Y.Z tag on main (git tag v0.1.0 && git push origin v0.1.0).
 #
 #   prepare  checks the tag is a valid version, newer than the last one
-#   build    tests (sharded, as on pull requests) alongside the web, macOS,
-#            Windows, Linux, Android and iOS exports (build-xoria.yml)
-#   notarize signs and notarizes the Mac zip when the Developer ID secrets
-#            are set (testflight.yml)
+#   tests    every test, the same ones as on pull requests (tests.yml)
+#   build    the web, macOS, Windows, Linux, Android and iOS exports, at the
+#            same time (build-xoria.yml)
+#   testflight  uploads the iPhone and Mac apps, and signs and notarizes the
+#            Mac zip, when their secrets are set (testflight.yml)
 #   publish  opens a DRAFT GitHub Release with every build and notes
 #            generated from merged pull requests
 #
@@ -64,8 +65,14 @@ jobs:
             echo "::error::v$VERSION is not newer than v$CURRENT." && exit 1
           fi
 
+  tests:
+    name: Tests
+    needs: prepare
+    uses: ./.github/workflows/tests.yml
+
+  # Alongside the tests. Nothing goes out unless they pass.
   build:
-    name: Build and test
+    name: Build
     needs: prepare
     uses: ./.github/workflows/build-xoria.yml
     with:
@@ -84,11 +91,11 @@ jobs:
 
   testflight:
     name: TestFlight and Mac download
-    needs: [prepare, build]
+    needs: [prepare, tests, build]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
     # Android still go out.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.tests.result == 'success' }}
     permissions:
       contents: read
       actions: read
@@ -101,13 +108,13 @@ jobs:
 
   publish:
     name: Draft the GitHub release
-    needs: [prepare, build, testflight]
+    needs: [prepare, tests, build, testflight]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
     # Android still go out. It waits for the Mac machine's work
     # (testflight.yml) but not for it to succeed:
     # without a signed zip the unsigned one goes out.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
