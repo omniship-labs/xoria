@@ -36,6 +36,10 @@ window/dpi/allow_hidpi=true
 
 enabled=PackedStringArray("res://addons/gut/plugin.cfg", "res://addons/xoria_native/plugin.cfg")
 
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
 [rendering]
 
 camera/depth_of_field/depth_of_field_bokeh_quality=2

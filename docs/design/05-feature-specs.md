@@ -148,7 +148,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 16. Explore mode and photo mode
 
 - **Player gets:** free drone flight over all nine lands from the title, with no game, and a photo mode to frame and save a shot.
-- **Rules:** flies from just above the ground to high over the whole map; never lands, no walking; the camera touches the world as on flights. Controls as in the UX spec.
+- **Rules:** flies from just above the ground to high over the whole map; never lands; Walk (a prototype on one land) goes about on foot and swims, as one of the land's people; the camera touches the world as on flights. Controls as in the UX spec.
 - **Edge cases:** flying into a roof, rock or tree (the drone rises softly over it); the map edge or the ceiling (it slows and stops softly); drifting during the other side's turn in a game (clamped to the current land, eases back on your turn).
 - **Depends on:** 3 and every land's ground-level art.
 - **Done when:** a tester flies every land low and high without clipping, the frame rate holds the budget, and a photo saves on every platform.

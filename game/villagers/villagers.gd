@@ -39,6 +39,19 @@ extends Node3D
 ## other.
 signal met(one: int, other: int, seconds: float)
 
+## Whoever the player is walking about as (Explore's Walk), or -1. They do
+## nothing by themselves meanwhile; everyone else still sees them there.
+var borrowed := -1
+## Someone who has just waved at the player walking by doesn't again for this
+## long, in seconds, and only waves from this near, in metres.
+const WAVES_AGAIN := 14.0
+const WAVES_AT_WALKER := 2.4
+var _waved := {}
+## Someone this near the line from the camera to the player's person is in the
+## way, in metres, and is drawn this faintly.
+const IN_VIEW := 0.42
+const FADED := 0.2
+
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
 const Act = XoriaVillagerFigure.Act
@@ -238,6 +251,8 @@ func populate(per_land: int = -1) -> void:
 			fig.become(who)
 			add_child(fig)
 			figures.append(fig)
+	borrowed = -1
+	_waved.clear()
 	_shown.resize(figures.size())
 	_leap_from.resize(figures.size())
 	_leap.resize(figures.size())
@@ -1379,6 +1394,9 @@ func _greet() -> void:
 	if cam == null:
 		return
 	var eye := to_local(cam.global_position)
+	if borrowed >= 0:
+		_greet_walker()
+		return
 	for i in brains.size():
 		var b: XoriaVillagerBrain = brains[i]
 		if b.state != BRAIN.State.PAUSE or b.act() == Act.NAP:
@@ -1386,6 +1404,99 @@ func _greet() -> void:
 		var far := eye.distance_to(_shown[i])
 		if far < ALL_GREET_FROM or (far < GREETS_FROM and minds[i].has(Quirk.GREETER)):
 			b.busy([Act.WAVE], 1.5, Vector2(eye.x, eye.z))
+
+
+## Those standing about wave as the player walks up to them.
+func _greet_walker() -> void:
+	var at := _shown[borrowed]
+	for i in brains.size():
+		var b: XoriaVillagerBrain = brains[i]
+		if i == borrowed or b.state != BRAIN.State.PAUSE or b.act() == Act.NAP \
+				or _shown[i].distance_to(at) > WAVES_AT_WALKER or _waved.get(i, -INF) > _clock - WAVES_AGAIN:
+			continue
+		_waved[i] = _clock
+		b.busy([Act.WAVE], 1.5, Vector2(at.x, at.z))
+
+
+# --- Someone to walk about as (Explore's Walk) ------------------------------------
+
+## Picks someone in a land for the player to walk about as: of those on the
+## ground there, the tallest with their hands free. Returns who, or -1.
+func borrow(l: int) -> int:
+	give_back()
+	var best := -1.0
+	for i in brains.size():
+		var b: XoriaVillagerBrain = brains[i]
+		if whereabouts(i) != l or _riding[i] >= 0 or b.is_crossing() or not figures[i].visible \
+				or (walk != null and walk.stretch_at(b.position) == 0):
+			continue
+		var suits := figures[i].tall + (0.0 if figures[i].still else 10.0)
+		if suits > best:
+			best = suits
+			borrowed = i
+	if borrowed >= 0:
+		_chores[borrowed] = {}
+		_to_meet[borrowed] = -1
+		_leap[borrowed] = 1.0
+		brains[borrowed].busy([Act.STAND], INF)
+	return borrowed
+
+
+## Where someone is drawn now, in board space.
+func standing_at(i: int) -> Vector3:
+	return _shown[i]
+
+
+## Where whoever the player walks about as has got to, so that the others step
+## round them, wave and come up to them.
+func borrowed_at(at: Vector3, heading: float) -> void:
+	if borrowed < 0:
+		return
+	_shown[borrowed] = at
+	brains[borrowed].position = Vector2(at.x, at.z)
+	brains[borrowed].target = brains[borrowed].position
+	brains[borrowed].heading = heading
+
+
+## They go back to their own life, from the nearest ground they can stand on.
+func give_back() -> void:
+	if borrowed < 0:
+		return
+	var i := borrowed
+	borrowed = -1
+	for f in figures:
+		f.seen = 1.0
+	var b: XoriaVillagerBrain = brains[i]
+	if walk and walk.stretch_at(b.position) == 0:
+		b.position = _way_off(b)
+	b.busy([Act.STAND], 1.0)
+
+
+## Fades whoever stands between the camera and the player's person, and brings
+## the others back.
+func fade_between(eye: Vector3, person: Vector3, delta: float) -> void:
+	for i in figures.size():
+		var blocks := false
+		if i != borrowed and _shown[i].distance_squared_to(person) < 40.0:
+			var middle := _shown[i] + Vector3.UP * 0.5 * figures[i].tall
+			var near := Geometry3D.get_closest_point_to_segment(middle, eye, person)
+			var off := near - middle
+			blocks = Vector2(off.x, off.z).length() < IN_VIEW and absf(off.y) < 0.75 \
+				and near.distance_to(person) > IN_VIEW
+		figures[i].seen = move_toward(figures[i].seen, FADED if blocks else 1.0, delta * 5.0)
+
+
+## How far to move to make room for the people round a spot, in metres.
+func room_push(at: Vector3, room: float) -> Vector2:
+	var push := Vector2.ZERO
+	for i in figures.size():
+		if i == borrowed or not figures[i].visible or absf(_shown[i].y - at.y) > 0.7:
+			continue
+		var off := Vector2(at.x - _shown[i].x, at.z - _shown[i].z)
+		var far := off.length()
+		if far < room and far > 0.001:
+			push += off / far * (room - far)
+	return push
 
 
 # --- Every frame ----------------------------------------------------------------
@@ -1411,6 +1522,8 @@ func advance(delta: float) -> void:
 		if ways:
 			_run_into()
 	for i in brains.size():
+		if i == borrowed:
+			continue
 		var b: XoriaVillagerBrain = brains[i]
 		minds[i].live(delta)
 		if _looked > 0 and b.state == BRAIN.State.PAUSE and b.timer <= delta:
@@ -1473,6 +1586,8 @@ func _standing(b: XoriaVillagerBrain, i: int = -1) -> Vector3:
 
 func _place_figures(delta: float) -> void:
 	for i in figures.size():
+		if i == borrowed:
+			continue
 		var b: XoriaVillagerBrain = brains[i]
 		var at := _standing(b, i)
 		if _shown[i].distance_squared_to(at) > LEAP_FROM * LEAP_FROM and _leap[i] >= 1.0 and not b.is_crossing():

@@ -213,7 +213,7 @@ func build(world: XoriaWorld) -> void:
 		var xf := to_board * mi.global_transform
 		for s in mi.mesh.get_surface_count():
 			var material := mi.get_active_material(s)
-			var kind := _kind(material)
+			var kind := kind_of(material)
 			if kind == 0:
 				if material and material.resource_name.contains("rope"):
 					_add_surface(decks, mi.mesh, s, xf)
@@ -238,8 +238,13 @@ static func _add_trunk(into: PackedVector2Array, mesh: Mesh, surface: int, xf: T
 			into.append(Vector2(p.x, p.z))
 
 
+const SOFT_KIND := 0
+const HARD_KIND := 1
+const WATER_KIND := 2
+
+
 ## 1 for something hard, 2 for water, 0 for what villagers walk through.
-static func _kind(material: Material) -> int:
+static func kind_of(material: Material) -> int:
 	if material == null:
 		return 0
 	if material.resource_name.begins_with("water"):

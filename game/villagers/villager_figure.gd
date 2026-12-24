@@ -6,10 +6,11 @@ extends MeshInstance3D
 
 ## What a villager can be seen doing.
 enum Act { STAND, WALK, CHEER, WAVE, POINT, DANCE, SIT, NAP, WORK, SULK, CLAP, WORRY, PAT, LEAP,
-	CLIMB }
+	CLIMB, RUN, FALL, SWIM, TREAD }
 
 const PEOPLE := preload("res://assets/art/villagers/villagers.glb")
 const SHADER := preload("res://assets/art/villagers/villager.gdshader")
+const FADING := preload("res://assets/art/villagers/villager_fading.gdshader")
 ## Steps: how far the legs swing and how many strides a metre takes.
 const STRIDE := 0.62
 const STRIDES_PER_METRE := 1.9
@@ -20,6 +21,7 @@ const SEAT := 0.165
 
 static var _cast: Dictionary = {}
 static var _material: ShaderMaterial
+static var _fading: ShaderMaterial
 
 ## Their height in metres.
 var tall := 1.0
@@ -33,6 +35,17 @@ var arms := Vector4.ZERO
 var legs_head := Vector4.ZERO
 var sunk := 0.0
 var lean := 0.0
+## How much of them is drawn, 0 to 1: less while they are in the player's view.
+var seen := 1.0:
+	set(v):
+		if v == seen:
+			return
+		seen = v
+		if _fading == null:
+			_fading = ShaderMaterial.new()
+			_fading.shader = FADING
+		material_override = _material if seen >= 1.0 else _fading
+		set_instance_shader_parameter(&"seen", seen if seen < 1.0 else null)
 
 
 ## The people of a land, by its folder name: name, mesh, height and so on, the
@@ -123,6 +136,25 @@ static func look_of(act: Act, t: float, distance: float, holding: bool, calm: bo
 			# Hand over hand, the legs following.
 			var u := sin(distance * STRIDES_PER_METRE * TAU * 1.5)
 			return [Vector4(2.3 + u * 0.55, 2.3 - u * 0.55, -0.1, -0.1), Vector4(0.55 - u * 0.45, 0.55 + u * 0.45, 0.2, 0), 0.0, 0.0]
+		Act.RUN:
+			# Longer strides than a walk, elbows pumping, leaning into it.
+			var r := sin(distance * STRIDES_PER_METRE * 0.62 * TAU) * STRIDE * 1.45
+			var pump := 0.0 if holding else 1.0
+			return [Vector4(0.35 - r * 0.9, 0.35 + r * 0.9 * pump, 0.12, 0.12), Vector4(r, -r, 0.05, 0.0), 0.0, 0.17]
+		Act.FALL:
+			# Arms out for balance, legs a little apart.
+			var f := sin(t * 12.0) * 0.12 * small
+			return [Vector4(1.5 + f, 1.5 - f, 1.0, 1.0), Vector4(0.35, -0.3, -0.08, 0), 0.0, 0.03]
+		Act.SWIM:
+			# Lying forward in the water: arm over arm, legs kicking, head up.
+			var a := distance * 1.15 * TAU
+			var k := sin(distance * 3.4 * TAU) * 0.32
+			return [Vector4(1.55 + sin(a) * 1.35, 1.55 - sin(a) * 1.35, 0.25 + 0.2 * cos(a), 0.25 - 0.2 * cos(a)),
+				Vector4(k - 0.1, -k - 0.1, 0.95, 0), 0.0, 1.22]
+		Act.TREAD:
+			# Upright in the water: arms sculling, legs cycling.
+			var q := sin(t * 3.2) * small
+			return [Vector4(0.7 + q * 0.2, 0.7 - q * 0.2, 0.9 + q * 0.3, 0.9 + q * 0.3), Vector4(q * 0.5, -q * 0.5, 0.12, 0), 0.0, 0.12]
 	return [Vector4(sin(t * 1.4) * 0.05, 0, 0, 0), Vector4(0, 0, 0, sin(t * 0.5) * 0.35), 0.0, 0.0]
 
 
