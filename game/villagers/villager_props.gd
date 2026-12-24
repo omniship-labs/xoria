@@ -13,8 +13,8 @@ extends Node3D
 const LOAVES_PER_LAND := 9
 ## Petals in one fall, how far round the mark they come down (metres), how
 ## high they start over it and how fast they fall (metres per second).
-const PETALS := 28
-const PETAL_SPREAD := 0.95
+const PETALS := 64
+const PETAL_SPREAD := 0.8
 const PETAL_FROM := 1.6
 const PETAL_FALL := 0.42
 ## Falls kept at once; the oldest goes first.
@@ -24,10 +24,11 @@ const FALLS := 12
 const DRIFT := 0.32
 const SINKS := 1.5
 
-const LOAF_COLOUR := Color(0.72, 0.45, 0.2)
+const LOAF_COLOUR := Color(0.78, 0.42, 0.16)
 const CRUST_COLOUR := Color(0.86, 0.64, 0.36)
-const PETAL_COLOURS := [Color(1.0, 0.8, 0.86), Color(1.0, 0.9, 0.93), Color(0.98, 0.72, 0.8)]
-const REED_COLOUR := Color(0.74, 0.64, 0.38)
+const PETAL_COLOURS := [Color(0.98, 0.74, 0.8), Color(1.0, 0.86, 0.9), Color(0.95, 0.64, 0.74)]
+const REED_COLOUR := Color(0.55, 0.4, 0.18)
+const SAIL_COLOUR := Color(0.93, 0.89, 0.76)
 
 var reduced_motion := false
 ## Each loaf, with the land it lies in and the mark it was left for.
@@ -42,7 +43,7 @@ var boats: Array[Dictionary] = []
 
 static var _loaf_mesh: Mesh
 static var _boat_mesh: Mesh
-static var _petal_mesh: QuadMesh
+static var _petal_mesh: Mesh
 
 
 func _init() -> void:
@@ -78,7 +79,8 @@ func leave_loaf(mv: int, at: Vector3, heading: float) -> MeshInstance3D:
 	return loaf
 
 
-## A round-ended country loaf with a paler slashed top, about 22 cm long.
+## A round-ended country loaf with a paler slashed top, about a third of a
+## metre long: big enough to see from the play view.
 static func loaf_mesh() -> Mesh:
 	if _loaf_mesh:
 		return _loaf_mesh
@@ -90,8 +92,8 @@ static func loaf_mesh() -> Mesh:
 	top.roughness = 1.0
 	var st := SurfaceTool.new()
 	var body := SphereMesh.new()
-	body.radius = 0.06
-	body.height = 0.09
+	body.radius = 0.09
+	body.height = 0.13
 	body.radial_segments = 12
 	body.rings = 6
 	var arrays := body.get_mesh_arrays()
@@ -101,7 +103,7 @@ static func loaf_mesh() -> Mesh:
 	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	for i in verts.size():
 		var v := verts[i]
-		verts[i] = Vector3(v.x * 1.9, maxf(v.y, -0.02) + 0.03, v.z * 1.15)
+		verts[i] = Vector3(v.x * 1.8, maxf(v.y, -0.03) + 0.04, v.z * 1.1)
 		norms[i] = Vector3(norms[i].x / 1.9, norms[i].y, norms[i].z / 1.15).normalized()
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
@@ -110,12 +112,12 @@ static func loaf_mesh() -> Mesh:
 	# Three pale slashes across the top.
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 3:
-		var x := (k - 1) * 0.045
-		var y := 0.077
-		var a := Vector3(x - 0.012, y, -0.035)
-		var b := Vector3(x + 0.012, y, -0.035)
-		var c := Vector3(x + 0.02, y, 0.035)
-		var d := Vector3(x - 0.004, y, 0.035)
+		var x := (k - 1) * 0.065
+		var y := 0.112
+		var a := Vector3(x - 0.016, y, -0.05)
+		var b := Vector3(x + 0.016, y, -0.05)
+		var c := Vector3(x + 0.028, y, 0.05)
+		var d := Vector3(x - 0.004, y, 0.05)
 		st.set_normal(Vector3.UP)
 		for p: Vector3 in [a, b, c, a, c, d]:
 			st.add_vertex(p)
@@ -185,16 +187,31 @@ static func all_down(seeds: Array, ground: float, t: float, calm: bool = false) 
 	return true
 
 
-static func petal_mesh() -> QuadMesh:
+static func petal_mesh() -> Mesh:
 	if _petal_mesh:
 		return _petal_mesh
 	var look := StandardMaterial3D.new()
 	look.vertex_color_use_as_albedo = true
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
-	look.roughness = 1.0
-	_petal_mesh = QuadMesh.new()
-	_petal_mesh.size = Vector2(0.045, 0.035)
-	_petal_mesh.material = look
+	# Flat colour, like the land's own drifting petals.
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# A small rounded petal with a notch at its tip, about 6 by 4 cm, lying
+	# in its own x-y plane like the quad it replaces.
+	var outline := PackedVector2Array()
+	for k in 10:
+		var a := TAU * k / 10.0
+		var r := 1.0 - (0.35 if k == 0 else 0.0)
+		outline.append(Vector2(cos(a) * 0.03 * r, sin(a) * 0.021) + Vector2(0.004, 0.0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.BACK)
+	for k in outline.size():
+		var a := outline[k]
+		var b := outline[(k + 1) % outline.size()]
+		for p: Vector2 in [Vector2.ZERO, a, b]:
+			st.add_vertex(Vector3(p.x, p.y, 0.0))
+	st.set_material(look)
+	_petal_mesh = st.commit()
 	return _petal_mesh
 
 
@@ -239,7 +256,8 @@ static func boat_at(from: Vector3, to: Vector3, t: float, calm: bool = false) ->
 	return [Transform3D(Basis(Vector3.UP, heading) * Basis(Vector3.BACK, roll), at), sunk]
 
 
-## A small boat of bound reeds, curled up at both ends, about 30 cm long.
+## A small boat of two bound reed bundles, curled up at both ends, about
+## half a metre long, with a stick mast and a pale leaf of a sail.
 static func boat_mesh() -> Mesh:
 	if _boat_mesh:
 		return _boat_mesh
@@ -248,29 +266,51 @@ static func boat_mesh() -> Mesh:
 	reed.roughness = 1.0
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Two bundles side by side, each a tube that lifts at bow and stern.
-	var rings := 10
+	var rings := 12
 	var sides := 6
 	for bundle in 2:
-		var x0 := (bundle - 0.5) * 0.05
+		var x0 := (bundle - 0.5) * 0.085
 		for r in rings:
 			for k in sides:
 				var quad: Array[Vector3] = []
 				for dr: int in [0, 1]:
 					for dk: int in [0, 1]:
 						var u := float(r + dr) / rings
-						var z := (u - 0.5) * 0.3
-						var lift := pow(absf(u - 0.5) * 2.0, 3.0) * 0.07
-						var rad := 0.026 * (1.0 - pow(absf(u - 0.5) * 2.0, 2.0) * 0.6)
+						var z := (u - 0.5) * 0.48
+						var ends := absf(u - 0.5) * 2.0
+						var lift := pow(ends, 3.0) * 0.1
+						var rad := 0.05 * (1.0 - ends * ends * 0.6)
 						var a := TAU * (k + dk) / sides
-						quad.append(Vector3(x0 + cos(a) * rad, 0.022 + sin(a) * rad + lift, z))
-				var n := (quad[1] - quad[0]).cross(quad[2] - quad[0]).normalized()
-				st.set_normal(n)
-				for p in [quad[0], quad[1], quad[3], quad[0], quad[3], quad[2]]:
+						quad.append(Vector3(x0 * (1.0 - ends * ends * 0.5) + cos(a) * rad,
+							0.025 + sin(a) * rad + lift, z))
+				for p in [quad[0], quad[3], quad[1], quad[0], quad[2], quad[3]]:
 					st.add_vertex(p)
-	st.set_material(XoriaPaintedMaterial.painted(reed))
+	# The mast: a thin square stick.
+	var w := 0.006
+	var top := 0.28
+	for c in 4:
+		var a := Vector2(w, w).rotated(PI * 0.5 * c)
+		var b := Vector2(w, w).rotated(PI * 0.5 * (c + 1))
+		for p in [Vector3(a.x, 0.04, a.y), Vector3(b.x, top, b.y), Vector3(b.x, 0.04, b.y),
+				Vector3(a.x, 0.04, a.y), Vector3(a.x, top, a.y), Vector3(b.x, top, b.y)]:
+			st.add_vertex(p)
 	st.generate_normals()
-	_boat_mesh = st.commit()
+	st.set_material(XoriaPaintedMaterial.painted(reed))
+	var mesh := st.commit()
+	# The sail: a leaf shape, both sides showing.
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = SAIL_COLOUR
+	cloth.roughness = 1.0
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sail := SurfaceTool.new()
+	sail.begin(Mesh.PRIMITIVE_TRIANGLES)
+	sail.set_normal(Vector3.RIGHT)
+	var leaf := [Vector3(0, 0.08, 0.012), Vector3(0, 0.16, 0.1), Vector3(0, 0.27, 0.012),
+		Vector3(0, 0.17, -0.05)]
+	for p in [leaf[0], leaf[1], leaf[2], leaf[0], leaf[2], leaf[3]]:
+		sail.add_vertex(p)
+	sail.set_material(cloth)
+	_boat_mesh = sail.commit(mesh)
 	return _boat_mesh
 
 

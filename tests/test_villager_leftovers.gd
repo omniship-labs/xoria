@@ -381,3 +381,31 @@ func test_cove_folk_spend_time_aboard() -> void:
 		for i in v.brains.size():
 			aboard = aboard or v.is_aboard(i)
 	assert_true(aboard)
+
+
+# --- Finding the way --------------------------------------------------------------
+
+func test_the_baker_finds_her_way_round_the_canals() -> void:
+	var main: Node = load("res://game/main.tscn").instantiate()
+	main.ask_name = false
+	main.ask_rules = false
+	main.settings_path = "user://test_villager_leftovers.cfg"
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	var v: XoriaVillagers = main.villagers
+	v.set_process(false)
+	assert_not_null(v.walk, "the painted lands have a walk map")
+	var bryony := _who(v, GREEN, "bryony")
+	var left := 0
+	for field: int in [4, 0, 2, 6, 8, 1]:
+		v.clear_marks()
+		v.on_mark(R.move_of(GREEN, field), R.CROSS)
+		var way: PackedVector2Array = PackedVector2Array([v.brains[bryony].target]) + v.brains[bryony].route
+		assert_eq(way[way.size() - 1], v._chores[bryony].spot as Vector2, "the way ends at her spot")
+		for t in 150:
+			v.advance(0.1)
+			if v._chores[bryony].is_empty():
+				break
+		left += v.props.loaves.size()
+	assert_eq(left, 6, "a loaf by every mark")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_villager_leftovers.cfg"))

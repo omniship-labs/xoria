@@ -30,6 +30,9 @@ const TURN := 6.0
 var land := 0
 var position := Vector2.ZERO
 var target := Vector2.ZERO
+## Where they go after the target, in turn, when the way isn't straight (round
+## a canal, over a bridge); the last is where they mean to get to.
+var route := PackedVector2Array()
 var state := State.PAUSE
 var timer := 0.0
 ## Which way it faces, radians about up (0 faces north, -z).
@@ -103,6 +106,11 @@ func step(delta: float, free: Callable, pick_spot: Callable) -> void:
 				busy([XoriaVillagerFigure.Act.STAND], rng.randf_range(0.5, 2.0))
 		State.WANDER, State.GATHER:
 			var to := target - position
+			if to.length() <= ARRIVED and not route.is_empty():
+				# On to the next turn of the way.
+				target = route[0]
+				route.remove_at(0)
+				return
 			if to.length() <= ARRIVED:
 				var was := state
 				alongside = null
@@ -164,6 +172,7 @@ func will_do(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 func busy(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 	state = State.PAUSE
 	alongside = null
+	route.clear()
 	doing = acts
 	timer = seconds
 	facing = toward
@@ -174,8 +183,16 @@ func busy(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 func gather_at(spot: Vector2, acts: Array = [XoriaVillagerFigure.Act.CHEER],
 		seconds: float = CHEER_SECONDS, toward := Vector2.INF) -> void:
 	will_do(acts, seconds, toward)
+	route.clear()
 	target = spot
 	state = State.GATHER
+
+
+## Hurries somewhere by the turns of a way (the last is where they mean to get
+## to), to do something there.
+func gather_by(way: PackedVector2Array, acts: Array, seconds: float, toward := Vector2.INF) -> void:
+	gather_at(way[0], acts, seconds, toward)
+	route = way.slice(1)
 
 
 ## Celebrates where they stand (or, for some, doesn't).

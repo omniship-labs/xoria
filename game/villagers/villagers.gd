@@ -81,6 +81,8 @@ const BOAT_LEAST := 2.0
 ## Someone sent to do a chore for a mark gives up after this long; a boat sets
 ## off without them then.
 const CHORE_SECONDS := 12.0
+## Near enough to a field to leave something at its foot (metres from its edge).
+const AT_THE_FOOT := 1.4
 ## The pirate cove's rafts: how far a villager hops from the shore to one at
 ## most (metres), and how likely they are to go aboard when they stroll or goof
 ## about (the lookouts whenever they work).
@@ -515,11 +517,11 @@ func _chore_for_mark(i: int, mv: int) -> bool:
 	var acts: Array = [Act.STAND]
 	if mind.does(Chore.LOAF):
 		kind = Chore.LOAF
-		spot = spot_round(mv, b.rng, b.position)
+		spot = _walkable_spot_round(mv, b)
 		acts = [Act.PAT, Act.STAND, Act.CLAP]
 	elif mind.does(Chore.PETALS):
 		kind = Chore.PETALS
-		spot = spot_round(mv, b.rng, b.position)
+		spot = _walkable_spot_round(mv, b)
 		at = _field_centre(mv)
 		acts = [Act.WORK, Act.STAND, Act.POINT]
 	elif mind.does(Chore.BOAT):
@@ -533,12 +535,100 @@ func _chore_for_mark(i: int, mv: int) -> bool:
 		at = way[0]
 		_chores[i] = {"kind": kind, "move": mv, "spot": spot, "at": way[0], "to": way[1],
 			"until": _clock + CHORE_SECONDS}
-		b.gather_at(spot, [Act.WORK, Act.STAND, Act.POINT], 4.0, c)
+		b.gather_by(way(b.land, b.position, spot), [Act.WORK, Act.STAND, Act.POINT], 4.0, c)
 		return true
 	else:
 		return false
 	_chores[i] = {"kind": kind, "move": mv, "spot": spot, "at": at, "until": _clock + CHORE_SECONDS}
-	b.gather_at(spot, acts, b.rng.randf_range(2.5, 4.0), c)
+	b.gather_by(way(b.land, b.position, spot), acts, b.rng.randf_range(2.5, 4.0), c)
+	return true
+
+
+## A spot round a field that someone can walk to in a straight line (they
+## don't find their way round canals), if there is one; any spot round it
+## otherwise.
+func _walkable_spot_round(mv: int, b: XoriaVillagerBrain) -> Vector2:
+	var first := spot_round(mv, b.rng, b.position)
+	if clear_walk(b.land, b.position, first):
+		return first
+	for k in 16:
+		var p := spot_round(mv, b.rng, b.position)
+		if clear_walk(b.land, b.position, p):
+			return p
+	return first
+
+
+## The way from one spot to another on the same ground, by the walk map: the
+## turns of it, the last being where they get to. Straight there where there
+## is no map or no way round.
+func way(l: int, from: Vector2, to: Vector2) -> PackedVector2Array:
+	var straight := PackedVector2Array([to])
+	if walk == null or clear_walk(l, from, to):
+		return straight
+	var start := XoriaWalkMap.cell_of(from)
+	var goal := XoriaWalkMap.cell_of(to)
+	if start < 0 or goal < 0:
+		return straight
+	# Breadth first over the cells of their ground.
+	var came := {start: -1}
+	var queue := PackedInt32Array([start])
+	var head := 0
+	var size := XoriaWalkMap.SIZE
+	while head < queue.size() and not came.has(goal):
+		var c := queue[head]
+		head += 1
+		var here := XoriaWalkMap.middle(c)
+		for dz in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				if dx == 0 and dz == 0:
+					continue
+				@warning_ignore("integer_division")
+				var x: int = c % size + dx
+				@warning_ignore("integer_division")
+				var z: int = c / size + dz
+				if x < 0 or z < 0 or x >= size or z >= size:
+					continue
+				var n: int = z * size + x
+				if came.has(n):
+					continue
+				var there := XoriaWalkMap.middle(n)
+				if n != goal and not can_step(l, here, there):
+					continue
+				came[n] = c
+				queue.append(n)
+	if not came.has(goal):
+		return straight
+	var cells := PackedVector2Array()
+	var at := goal
+	while at != start and at >= 0:
+		cells.insert(0, XoriaWalkMap.middle(at))
+		at = came[at]
+	cells[cells.size() - 1] = to
+	# Only the turns: from each, as far ahead as they can walk straight.
+	var turns := PackedVector2Array()
+	var was := from
+	var i := 0
+	while i < cells.size():
+		var far := i
+		for k in range(cells.size() - 1, i, -1):
+			if clear_walk(l, was, cells[k]):
+				far = k
+				break
+		turns.append(cells[far])
+		was = cells[far]
+		i = far + 1
+	return turns
+
+
+## True when a villager can walk straight from one spot to another.
+func clear_walk(l: int, from: Vector2, to: Vector2) -> bool:
+	var steps := ceili(from.distance_to(to) / (XoriaWalkMap.CELL * 0.8))
+	var was := from
+	for k in range(1, steps + 1):
+		var p := from.lerp(to, float(k) / steps)
+		if not can_step(l, was, p):
+			return false
+		was = p
 	return true
 
 
@@ -549,7 +639,10 @@ func _do_chore(i: int) -> void:
 		return
 	_chores[i] = {}
 	var b: XoriaVillagerBrain = brains[i]
-	if b.position.distance_to(chore.spot) > 0.5 or _marked[chore.move] == 0:
+	# Not quite where they meant to be, but at the foot of the mark will do.
+	var near_enough: bool = chore.kind != Chore.BOAT and b.position.distance_to(_middle(chore.move)) \
+		<= _field_reach(chore.move) + MARGIN + AT_THE_FOOT
+	if (b.position.distance_to(chore.spot) > 0.5 and not near_enough) or _marked[chore.move] == 0:
 		if chore.kind == Chore.BOAT:
 			props.launch_boat(chore.at, chore.to)
 		return
@@ -675,7 +768,7 @@ func _go_to_raft(i: int, landing: Array, acts: Array, seconds: float) -> Vector2
 	_chores[i] = {"kind": -2, "move": landing[0], "spot": landing[1], "aboard": landing[2],
 		"acts": acts, "seconds": seconds, "until": INF}
 	b.will_do([Act.STAND], 0.4, landing[2])
-	return landing[1]
+	return _set_off(b, landing[1])
 
 
 ## They have reached the shore by their raft: they hop aboard, if it is still
@@ -822,9 +915,11 @@ func _next_spot(i: int) -> Vector2:
 	if _riding[i] >= 0:
 		# Done aboard: back ashore, then on with their day.
 		_hop_ashore(i)
+	b.route.clear()
 	if not _lamps_left[i].is_empty():
 		# The lamps come first tonight.
 		return _next_lamp(i)
+	b.route.clear()
 	var plan := mind.decide(_is_night(), marks, b.rng)
 	if XoriaLandArt.LANDS[b.land] == "pirate_cove" and (plan == Plan.STROLL or plan == Plan.PLAY \
 			or (plan == Plan.WORK and mind.job == XoriaVillagerLives.LOOKOUT)):
@@ -888,7 +983,15 @@ func _next_lamp(i: int) -> Vector2:
 	# Reaches up with the taper, then on to the next.
 	b.will_do([Act.WAVE, Act.STAND], 1.6, Vector2(c.x + at.x, c.z + at.z))
 	_chores[i] = {"kind": Chore.LAMPS, "lamp": k, "spot": spots[k], "until": INF}
-	return spots[k]
+	return _set_off(b, spots[k])
+
+
+## Sets someone's way to a spot, round whatever is in the way: gives the first
+## turn of it (the brain walks there and on by the rest).
+func _set_off(b: XoriaVillagerBrain, spot: Vector2) -> Vector2:
+	var turns := way(b.land, b.position, spot)
+	b.route = turns.slice(1)
+	return turns[0]
 
 
 ## Someone setting off: the one they walk with comes too, if they are near and
