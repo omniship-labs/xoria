@@ -18,7 +18,7 @@ where the beds and the water lie.
 """
 import math, os, random, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Vector
 
 here = Path(__file__).resolve()
@@ -26,7 +26,7 @@ sys.path.insert(0, str(here.parents[2] / "snowy_ridge/scripts"))
 from kit import Shape, blob, box, disc, linear, tube  # noqa: E402
 sys.path.insert(0, str(here.parent))
 from blossom_hills_garden import (CENTRES, HALF, HEAD, LANE_X, LANES_Y, POND_LEVEL, PRX, PRY, PX, PY, STREAM,  # noqa: E402
-                                  smoothstep, stream_x, water_level)
+                                  OUTLET, ARM, ARM_HALF, arm, outlet, smoothstep, stream_x, water_level)
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
 art = os.path.join(repo, "art/lands/blossom_hills")
@@ -150,6 +150,14 @@ def height(x, y):
     pd = math.hypot((x - PX) / PRX, (y - PY) / PRY)
     pond = 1 - smoothstep(0.7, 1.4, pd)
     h = h * (1 - pond) + (POND_LEVEL - 0.2) * pond
+    past, beside = outlet(x, y)
+    if past > 0:  # the brook that runs out of it, in a little valley through the hills
+        cut = 1 - smoothstep(0.42, 1.7, beside)
+        h = min(h, h * (1 - cut) + (POND_LEVEL - 0.11 - 0.02 * past) * cut)
+    if x > PX and -9.5 < y < -4.5:  # the arm of the river that feeds it, in a little valley of its own
+        off, level = arm(x, y)
+        cut = 1 - smoothstep(ARM_HALF - 0.02, ARM_HALF + (1.3 if y < -6.2 else 0.3), off)
+        h = min(h, h * (1 - cut) + (level - 0.15) * cut)
     if y > PY:
         # round at the spring where it rises, then an even bed with soft banks
         w = math.hypot(x - stream_x(y), max(0.0, y - HEAD) * 1.3)
@@ -169,7 +177,10 @@ BESIDE = [STREAM + side * d for d in (0.0, 0.12, 0.2, 0.26, 0.31, 0.36, 0.41, 0.
 COLUMNS = sorted(set(BESIDE) | {-6 + 0.15 * k for k in range(81) if abs(-6 + 0.15 * k - STREAM) > 0.68})
 
 
-def ground_mesh(name, columns, y0, y1, step, mat, uv_of):
+def ground_mesh(name, columns, y0, y1, step, mat, uv_of, banks=""):
+    """The ground over some columns. `banks` names the sides where another land begins lower
+    down ("n", "e", and "s" for the south side's last metres): there the hill ends in a mossy bank
+    instead of an open edge."""
     bm = bmesh.new()
     nx, ny = len(columns) - 1, round((y1 - y0) / step)
     rows = [y0 + (y1 - y0) * j / ny for j in range(ny + 1)]
@@ -181,6 +192,24 @@ def ground_mesh(name, columns, y0, y1, step, mat, uv_of):
             f.smooth = True
             for loop in f.loops:
                 loop[uv].uv = uv_of(loop.vert.co)
+    for side in banks:
+        top = {"n": [grid[i][-1] for i in range(nx, -1, -1)], "e": grid[-1], "s": [g[0] for g, u in zip(grid, columns) if u > 3.8]}[side]
+        out = Vector({"n": (0, 1, 0), "e": (1, 0, 0), "s": (0, -1, 0)}[side])
+        lines = [top]
+        for down, far in ((0.25, 0.1), (0.6, 0.2), (1.0, 0.3)):
+            line = []
+            for k, v in enumerate(top):
+                drop = (v.co.z + 0.5) * down
+                bulge = far * (1 + 0.6 * math.sin(k * 1.7 + down * 5) * math.sin(k * 0.61)) * min(1, drop)
+                line.append(bm.verts.new(v.co + out * bulge - Vector((0, 0, drop))))
+            lines.append(line)
+        for upper, lower in zip(lines, lines[1:]):
+            for k in range(len(top) - 1):
+                f = bm.faces.new((upper[k], lower[k], lower[k + 1], upper[k + 1]))
+                f.smooth = True
+                for loop in f.loops:
+                    p = loop.vert.co
+                    loop[uv].uv = uv_of(Vector((p.x, p.y + p.z, 0)) if side != "e" else Vector((p.x + p.z, p.y, 0)))
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -199,8 +228,16 @@ for i, (x, y) in enumerate(CENTRES):
 # --- Ground: the land's painted 12 m picture, and the mossy hills past the west and south edges.
 place("ground", ground_mesh("garden", COLUMNS, -6, 6, 0.15, GARDEN, lambda p: ((p.x + 6) / 12, (p.y + 6) / 12)))
 WEST_COLUMNS = [-14 + 0.4 * k for k in range(20)] + [-6]
-place("hills_west", ground_mesh("hills_west", WEST_COLUMNS, -6, 6, 0.3, HILLS, lambda p: (p.x / 2.5, p.y / 2.5)))
-place("hills_south", ground_mesh("hills_south", WEST_COLUMNS[:-1] + COLUMNS, -12, -6, 0.3, HILLS, lambda p: (p.x / 2.5, p.y / 2.5)))
+place("hills_west", ground_mesh("hills_west", WEST_COLUMNS, -6, 6, 0.3, HILLS, lambda p: (p.x / 2.5, p.y / 2.5), banks="n"))
+place("hills_south", ground_mesh("hills_south", WEST_COLUMNS[:-1] + COLUMNS, -12, -6, 0.3, HILLS, lambda p: (p.x / 2.5, p.y / 2.5), banks="es"))
+
+# A tongue of moss under the jungle's corner, where the arm of the river cuts through both lands' edges.
+tongue = Shape()
+for k in range(10):
+    y0, y1 = -6.9 + 0.13 * k, -6.9 + 0.13 * (k + 1)
+    quad = [(5.98, y0, height(6, y0) - 0.004), (6.6, y0, height(6, y0) - 0.02), (6.6, y1, height(6, y1) - 0.02), (5.98, y1, height(6, y1) - 0.004)]
+    tongue.face(quad, HILLS, (1, 1, 1), [(x / 2.5, y / 2.5) for x, y, _z in quad])
+place("hills_tongue", tongue.mesh("hills_tongue"))
 
 nav = Shape()
 for line in (-6, -2, 2, 6):  # the grid lines, over the bridges where they cross the water
@@ -234,6 +271,24 @@ for y0, y1 in zip(ys, ys[1:]):
         water.face([(a + ACROSS[k] * w0, y0, water_level(y0)), (b + ACROSS[k] * w1, y1, water_level(y1)),
                     (b + ACROSS[k + 1] * w1, y1, water_level(y1)), (a + ACROSS[k + 1] * w0, y0, water_level(y0))],
                    WATER, [TONES[k], TONES[k], TONES[k + 1], TONES[k + 1]])
+# The arm of the river from the jungle falls, into the pond.
+line = []
+for (x0, y0), (x1, y1) in zip(ARM, ARM[1:]):
+    line += [(x0 + (x1 - x0) * k / 4, y0 + (y1 - y0) * k / 4) for k in range(4)]
+line.append(ARM[-1])
+for _ in range(3):  # no corners
+    line = [line[0]] + [tuple((a + 2 * b + c) / 4 for a, b, c in zip(*three)) for three in zip(line, line[1:], line[2:])] + [line[-1]]
+sides = []
+for k, (x, y) in enumerate(line):
+    (xa, ya), (xb, yb) = line[max(k - 1, 0)], line[min(k + 1, len(line) - 1)]
+    long_ = math.hypot(xb - xa, yb - ya)
+    nx, ny, w = -(yb - ya) / long_, (xb - xa) / long_, ARM_HALF + 0.12
+    z = arm(x, y)[1] + 0.002
+    sides.append([(x + nx * w * s_, y + ny * w * s_, z) for s_ in (-1, 0, 1)])
+for p, q in zip(sides, sides[1:]):
+    for k in (0, 1):
+        tones = [SHALLOW, SHALLOW, WATERS, WATERS] if k == 0 else [WATERS, WATERS, SHALLOW, SHALLOW]
+        water.face([p[k], q[k], q[k + 1], p[k + 1]], WATER, tones)
 place("water", water.mesh("water"))
 
 # Stones along the banks, in loose groups.
@@ -246,6 +301,8 @@ for n, (y, side) in enumerate(((3.7, 1), (3.4, 1), (2.9, -1), (1.1, 1), (0.8, 1)
 for k in range(13):  # round the pond
     t = 2 * math.pi * k / 13 + rng.uniform(-0.12, 0.12)
     x, y = PX + PRX * 1.06 * math.cos(t), PY + PRY * 1.08 * math.sin(t)
+    if outlet(x, y)[0] > 0 and outlet(x, y)[1] < 0.6 or arm(x, y)[0] < 0.55:
+        continue
     if abs(x - stream_x(y)) < 0.75 and y > PY:
         continue
     blob(banks, (x, y, POND_LEVEL - 0.06), rng.uniform(0.15, 0.27), PLAIN, rng.choice((STONE, STONE_DARK, MOSS_STONE)),
@@ -367,6 +424,9 @@ def branches(s, base, height_, spread, seed, girth=0.11):
     return fork, tips
 
 
+girth_of = {"sakura": 0.11, "almond": 0.11, "maple": 0.11, "festival": 0.32}
+
+
 def tree(name, x, y, tall, kind, seed):
     """Sakura (pink), almond (white) or maple (red), 2.2 to 3.3 m like the pine wood's trees."""
     s = Shape()
@@ -377,6 +437,7 @@ def tree(name, x, y, tall, kind, seed):
     radius = tall * (0.42 if kind != "festival" else 0.62)
     centre = fork + Vector((0, 0, tall * 0.42))
     crown_cards(s, centre, radius, 0.55, tint, seed, 44 if kind != "festival" else 110)
+    tube(s, fork, centre, girth_of[kind] * 0.6, girth_of[kind] * 0.2, 5, BARK, (1, 1, 1))  # one limb up the middle, into the crown
     for t in tips:  # small clusters at the limb tips, so the crown isn't one ball
         crown_cards(s, t + Vector((0, 0, 0.1)), radius * 0.45, 0.6, tint, seed * 7 + int(t.x * 10), 8)
     return place(name, s.mesh(name))
@@ -403,7 +464,7 @@ def pine(name, x, y, tall, seed):
 # Past the west edge: sakura, almond, a few maples and pines on the hills; past the south edge the same.
 WEST = [(-7.2, -4.6, 2.6, "sakura"), (-7.0, 4.4, 2.4, "almond"), (-11.2, 1.2, 3.0, "sakura"), (-7.4, 0.2, 2.2, "maple"),
         (-11.5, -3.6, 2.7, "almond"), (-12.4, 4.6, 3.1, "sakura"), (-7.3, -1.9, 2.3, "pine")]
-SOUTH = [(-5.6, -7.4, 2.7, "sakura"), (0.6, -7.2, 2.5, "sakura"), (3.6, -7.6, 2.9, "almond"), (5.4, -9.6, 3.2, "sakura"),
+SOUTH = [(-5.6, -7.4, 2.7, "sakura"), (0.9, -8.9, 2.5, "sakura"), (3.6, -7.9, 2.9, "almond"), (5.4, -9.6, 3.2, "sakura"),
          (0.7, -11.2, 2.6, "maple"), (-6.2, -10.6, 3.0, "sakura"), (2.2, -11.0, 2.4, "pine"), (-9.8, -8.6, 2.8, "almond")]
 for k, (x, y, tall, kind) in enumerate(WEST + SOUTH):
     if kind == "pine":
@@ -481,6 +542,8 @@ def pagoda(s, x, y, tall=3.6):
             s.face([mid[i], outer[j], top[j]], PLAIN, ROOF)
             s.face([outer[j], mid[i], outer[i]], PLAIN, tuple(c * 0.7 for c in ROOF))  # the eave's underside
         zc = zt + storey * 0.3
+    for i in range(4):  # the cap over the top storey
+        s.face([top[i], top[(i + 1) % 4], (x, y, zc + 0.12)], PLAIN, ROOF)
     tube(s, (x, y, zc - 0.05), (x, y, zc + tall * 0.2), 0.035, 0.02, 5, PLAIN, linear((120, 96, 60)))  # the spire
     for k in range(5):
         tube(s, (x, y, zc + 0.05 + k * 0.1), (x, y, zc + 0.08 + k * 0.1), 0.07, 0.07, 6, PLAIN, linear((120, 96, 60)))

@@ -546,6 +546,7 @@ func _build_island() -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		XoriaPaintedMaterial.apply(island)
 		add_child(island)
+		add_child(XoriaIslandSides.on(island))
 		return
 	var rock := MeshInstance3D.new()
 	rock.name = "Island"

@@ -64,9 +64,51 @@ for i, (x, y) in enumerate(centres):
     scene.collection.objects.link(e)
 
 # The ground: one painted picture, flat.
+# The river (decision, 24 Dec): the glacier's meltwater leaves the cut lake and runs down the lane between
+# the middle and right panes to the village green's river, and with it on to the lands beyond.
+RIVER, RIVER_HALF, RIVER_Z = 2.0, 0.2, -0.03
+
+
+def river(y):
+    """The river's left and right bank at y."""
+    x = RIVER + 0.05 * math.sin(1.9 * y + 0.6) + 0.03 * math.sin(4.3 * y)
+    half = RIVER_HALF + 0.03 * math.sin(3.1 * y + 1.2)
+    return x - half, x + half
+
+
 g = Shape()
-g.face([(-6, -6, 0), (6, -6, 0), (6, 6, 0), (-6, 6, 0)], GROUND, (1, 1, 1), [(0, 0), (1, 0), (1, 1), (0, 1)])
+rows = [-6 + 0.25 * k for k in range(49)]
+for y0, y1 in zip(rows, rows[1:]):
+    (a0, b0), (a1, b1) = river(y0), river(y1)
+    for quad in ([(-6, y0, 0), (a0, y0, 0), (a1, y1, 0), (-6, y1, 0)], [(b0, y0, 0), (6, y0, 0), (6, y1, 0), (b1, y1, 0)]):
+        g.face(quad, GROUND, (1, 1, 1), [((x + 6) / 12, (y + 6) / 12) for x, y, _z in quad])
 place("ground", g.mesh("ground"))
+
+water = Shape()
+STILL = material("water-vcol")  # the game ripples it
+bed = Shape()
+for y0, y1 in zip(rows, rows[1:]):  # clear water between banks of old ice
+    (a0, b0), (a1, b1) = river(y0), river(y1)
+    m0, m1 = (a0 + b0) / 2, (a1 + b1) / 2
+    pale, deep_ = linear((126, 186, 208)), linear((58, 128, 166))
+    water.face([(a0, y0, RIVER_Z), (m0, y0, RIVER_Z), (m1, y1, RIVER_Z), (a1, y1, RIVER_Z)], STILL, [pale, deep_, deep_, pale])
+    water.face([(m0, y0, RIVER_Z), (b0, y0, RIVER_Z), (b1, y1, RIVER_Z), (m1, y1, RIVER_Z)], STILL, [deep_, pale, pale, deep_])
+    bed.face([(a0, y0, 0), (a0, y0, -0.12), (a1, y1, -0.12), (a1, y1, 0)], PLAIN, ICE)
+    bed.face([(b0, y0, -0.12), (b0, y0, 0), (b1, y1, 0), (b1, y1, -0.12)], PLAIN, ICE)
+    bed.face([(a0, y0, -0.12), (b0, y0, -0.12), (b1, y1, -0.12), (a1, y1, -0.12)], PLAIN, ICE_DEEP)
+(a0, b0), (a1, b1) = river(6), (1.62, 2.38)  # out of the lake, over its sill
+water.face([(a0, 6, RIVER_Z), (b0, 6, RIVER_Z), (b0, 6.06, 0.012), (a0, 6.06, 0.012)], STILL, linear((168, 210, 224)))
+water.face([(a0, 6.06, 0.012), (b0, 6.06, 0.012), (b1, 6.6, 0.024), (a1, 6.6, 0.024)], STILL, linear((92, 158, 190)))
+place("river_water", water.mesh("river_water"))
+for y in (-5.62, -2.0, 2.0, 5.55):  # slabs of ice from the lake, laid across where the lanes cross
+    for k in range(2):
+        box(bed, (RIVER + 0.02 * (-1) ** k, y - 0.17 + 0.34 * k, 0.03), (0.78, 0.31, 0.08), PLAIN, SNOW if k else ICE,
+            Matrix.Rotation(0.05 * (-1) ** k, 3, "Z"), 0.015, rng)
+for k in range(26):  # snow lies along the banks
+    y = -5.8 + 0.45 * k
+    side = k % 2
+    blob(bed, (river(y)[side] + (0.05 if side else -0.05), y, -0.03), 0.08 + 0.03 * math.sin(k * 2.3), PLAIN, SNOW, 0.5, seed=900 + k, rough=0.2)
+place("river_bed", bed.mesh("river_bed"))
 
 nav = Shape()
 for line in (-6, -2, 2, 6):
@@ -77,10 +119,10 @@ nav_object = place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
 
 # --- Marker poles, rope and ice lanterns round the panes ------------------------
-posts = [(x, y) for x in (-5.85, -2, 2, 5.85) for y in (-5.85, -2, 2, 5.85)]
+posts = [(x, y) for x in (-5.85, -2, 2.34, 5.85) for y in (-5.85, -2, 2, 5.85)]
 poles = Shape()
 for i, (x, y) in enumerate(posts):
-    tube(poles, (x, y, 0), (x, y, 0.62), 0.055, 0.045, 6, PLAIN, WOOD)
+    tube(poles, (x, y, -0.45), (x, y, 0.62), 0.055, 0.045, 6, PLAIN, WOOD)
     blob(poles, (x, y, 0.58), 0.085, PLAIN, SNOW, 0.6, seed=i, rough=0.12)
     if i % 2 == 0:
         sx = 0.14 if x < 0 else -0.14
@@ -155,7 +197,7 @@ for i in range(34):  # behind and beside the hall and lake, at the foot of the p
     y = rng.uniform(9.0, 10.1) if -5.8 < x < -1.2 else rng.uniform(10.0, 10.5)
     if 0.2 < x < 3.0:
         continue  # leave the frozen fall in view
-    pine_at(f"back_{i}", x, y, rng.uniform(0.2, 0.34))
+    pine_at(f"back_{i}", x, y, rng.uniform(0.205, 0.34))
 
 
 # --- The border with the pine wood (west): the snow breaks up into patches, the
@@ -213,6 +255,8 @@ for i in range(70):
     t = rng.uniform(-5.7, 5.7)
     edge = rng.uniform(5.68, 5.8)
     x, y = [(t, -edge), (edge, t), (-edge, t)][i % 3]
+    if abs(x - RIVER) < 0.45:
+        x += 0.9
     blob(drifts, (x, y, -0.04), rng.uniform(0.14, 0.28), PLAIN, SNOW, 0.45, seed=i, rough=0.15)
 place("drifts", drifts.mesh("drifts"))
 
@@ -254,6 +298,8 @@ ridge = 2.35
 for a, b in (((HY - 1.05), HY), ((HY + 1.05), HY)):
     quad = [(HX - 2.25, a, 1.68), (HX + 2.25, a, 1.68), (HX + 2.25, b, ridge), (HX - 2.25, b, ridge)]
     hall.face(quad if a < b else quad[::-1], PLAIN, SNOW if a < b else SNOW_SHADE)
+    under = [(x_, y_, z_ - 0.03) for x_, y_, z_ in quad]  # the eaves from below
+    hall.face(under[::-1] if a < b else under, PLAIN, ICE_DEEP)
 for x in (-2.25, 2.25):
     tri = [(HX + x, HY - 1.05, 1.68), (HX + x, HY + 1.05, 1.68), (HX + x, HY, ridge)]
     hall.face(tri if x > 0 else tri[::-1], PLAIN, ICE_DEEP)
@@ -282,45 +328,16 @@ for i in range(20):  # white cracks
 for i in range(30):  # cut blocks ringed round it
     a = 2 * math.pi * i / 30
     x, y = LX + math.cos(a) * (RX + 0.14), LY + math.sin(a) * (RY + 0.12)
+    if abs(x - RIVER) < 0.5 and y < LY:  # open where the river leaves
+        continue
     turn = Matrix.Rotation(math.atan2(math.cos(a) * RY, -math.sin(a) * RX), 3, "Z")
     box(lake, (x, y, 0.13), (0.44, 0.3, 0.26), PLAIN, ICE, turn, 0.025, rng)
     box(lake, (x, y, 0.29), (0.4, 0.27, 0.07), PLAIN, SNOW, turn, 0.03, rng)
 place("cut_lake", lake.mesh("lake"))
 
 
-def peak(s, x, y, height, radius, seed):
-    """A craggy slate peak, snow on its shoulders and tip."""
-    r = random.Random(seed)
-    n = 9
-    levels = [(0.0, 1.0), (0.42, 0.66), (0.72, 0.36)]
-    rings = []
-    for z, k in levels:
-        ring = []
-        for i in range(n):
-            a = 2 * math.pi * (i + 0.5 * len(rings)) / n
-            d = radius * k * r.uniform(0.75, 1.2)
-            ring.append(Vector((x + math.cos(a) * d, y + math.sin(a) * d * 0.62, height * z * r.uniform(0.85, 1.15))))
-        rings.append(ring)
-    tip = Vector((x + r.uniform(-0.3, 0.3), y, height))
-    for low, high in zip(rings, rings[1:]):
-        for i in range(n):
-            j = (i + 1) % n
-            for tri in ((low[i], low[j], high[j]), (low[i], high[j], high[i])):
-                tone = r.uniform(0.75, 1.15)
-                colour = SNOW_SHADE if r.random() < 0.16 else tuple(c * tone for c in SLATE)
-                s.face(list(tri), PLAIN, colour)
-    for i in range(n):
-        s.face([rings[-1][i], rings[-1][(i + 1) % n], tip], PLAIN, SNOW if i % 3 else linear((246, 222, 218)))
-
-
-peaks = Shape()
-# Rising toward cliff falls, so the north rim climbs west to east; the low one on the east
-# end sits under the rope bridge that leaves the tallest peak's shoulder.
-for x, y, h, rr, seed in ((-5.4, 10.6, 6.8, 2.9, 1), (-2.8, 11.2, 8.6, 3.1, 2), (0.3, 12.0, 7.2, 2.6, 3),
-                          (3.6, 11.3, 11.0, 3.3, 4), (5.9, 10.4, 5.0, 2.1, 5)):
-    peak(peaks, x, y, h, rr, seed)
-place("peaks", peaks.mesh("peaks", soft=False))  # the craggy, faceted peaks stay as they were
-
+# The peaks themselves are art/island/scripts/peaks.py: one mass of rock out to the island's rim, which
+# the island's fill carries (decision, 24 Dec), so it can be flown round. Their front lies behind this fall:
 fall = Shape()
 steps = [(1.1, 11.0, 3.5, 0.28), (1.2, 10.35, 2.7, 0.34), (1.35, 9.95, 1.5, 0.42), (1.5, 9.75, 0.5, 0.56), (1.6, 9.45, 0.03, 0.9)]
 for (x0, y0, z0, w0), (x1, y1, z1, w1) in zip(steps, steps[1:]):

@@ -13,11 +13,11 @@ const ROPE := preload("res://assets/art/rope_swing.gdshader")
 const RAINBOW := preload("res://assets/art/rainbow.gdshader")
 const MEADOW := preload("res://assets/art/meadow_sway.gdshader")
 const MIST := preload("res://assets/art/mist.gdshader")
-## Where the two thin falls leave the tops of the eastern crags, as cliff_falls_land.py
-## places those (Godot axes). The build script's ribbons for them run down a straight
-## slope through the air; the water goes over the edge, down the face and along the
-## ground to the stream instead.
-const CRAG_LIPS := [Vector3(9.98, 3.45, -3.2), Vector3(9.98, 2.98, 1.8)]
+## Where the two thin falls leave the top of the crag (art/island/scripts/crags.py), and how
+## far its face comes out below, in Godot's axes. The build script's ribbons for them run
+## down a straight slope through the air; the water goes over the edge, down the face and
+## along the ground to the stream instead.
+const CRAG_FALLS := [[Vector3(9.4, 4.32, -3.2), 9.0], [Vector3(9.5, 3.32, 1.85), 9.1]]
 
 
 func _post_import(scene: Node) -> Object:
@@ -99,9 +99,12 @@ func _pour(scene: Node) -> Array[Node3D]:
 		if run.top().x < 8.0:
 			run.pool = run.width() > 0.5
 			small.append(run)
-	for lip: Vector3 in CRAG_LIPS:
-		var path: Array[Vector3] = [lip + Vector3(0.5, 0.03, 0), lip, lip + Vector3(-0.16, -0.25, 0),
-				lip + Vector3(-0.27, -0.9, 0), Vector3(9.62, 0.12, lip.z), Vector3(9.35, 0.05, lip.z),
+	for over: Array in CRAG_FALLS:
+		var lip: Vector3 = over[0]
+		var face: float = over[1]
+		var path: Array[Vector3] = [lip + Vector3(0.5, 0.06, 0), lip + Vector3(0, 0.03, 0),
+				Vector3(lerpf(lip.x, face, 0.7), lip.y - 0.25, lip.z), Vector3(face, lip.y - 0.9, lip.z),
+				Vector3(face - 0.06, 0.12, lip.z), Vector3(face - 0.3, 0.05, lip.z),
 				Vector3(8.2, 0.04, lip.z), Vector3(6.85, 0.05, lip.z)]
 		small.append(FALLS.ribbon(path, Vector3(0, 0, 1), 0.34, 0.6))
 	FALLS.pour(stream, surface, small)

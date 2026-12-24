@@ -39,7 +39,7 @@ The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, villa
 
 **Borders:**
 
-- North and west: the wood rolls on past the board. Its pines grow taller toward the back and close the north side, with open sky behind them; the mountains start at the snowy ridge (decision, 24 Dec).
+- North and west: the wood rolls on past the board. Its pines grow taller toward the back and close the north side, with open sky behind them; the mountains start at the snowy ridge (decision, 24 Dec). The wood reaches the island's rim, and a brook of meltwater from the glacier runs through it and over the edge.
 - East, to the snowy ridge: the ground rises, the pines thin out and frost appears on the needles, then the first snow.
 - South, to the rust wastes: the pines grow sparse and dry, and the painters' world meets the tinkerers' at a felled-timber yard of stumps, stacked logs and an old rusty saw cart.
 
@@ -89,7 +89,7 @@ Thin blue smoke rises from the camp.
 **Borders:**
 
 - West, to the pine wood: the frosted pines thin out as the ground drops, frost turns to wet needles and the snow ends in patches.
-- North: the snowfield runs up into the tall peaks of the north rim, with a frozen waterfall coming down into the cut lake. The hall, the lake and the peaks stand beyond the board's north edge.
+- North: the snowfield runs up into the tall peaks of the north rim, with a frozen waterfall coming down into the cut lake. The hall, the lake and the peaks stand beyond the board's north edge. The peaks run out to the island's rim, with a glacier high between them that breaks off over the iceberg the land rides on; its meltwater runs across the ridge to the village green and out to both neighbours (decision, 24 Dec).
 - East, to cliff falls: the only border with tall peaks between two lands. A high pass crosses them on a rope bridge over a gorge, and the meltwater under it is where the cliff falls' water begins.
 - South, to the village green: low foothills where the snow melts into small streams, then snowdrops, then grass. The masons trade ice blocks down this road for the bakery's bread.
 
@@ -140,7 +140,7 @@ Thin blue smoke rises from the camp.
 **Borders:**
 
 - North: the slate cliff rises into the tall peaks of the north rim; the Bright Fall comes off its shoulder.
-- East: the outer edge of the board. Past it, mossy slate ground with ferns and boulders runs to a wall of tall crags that wraps round the north-east corner, and two thin falls come down the crags into the stream.
+- East: the outer edge of the board. Past it, mossy slate ground with ferns and boulders runs to a wall of tall crags that wraps round the north-east corner, and two thin falls come down the crags into the stream. The crag runs out to the island's rim; the glacier's meltwater flows along its back into two tarns and falls from them over the edge (decision, 24 Dec).
 - West, to the snowy ridge: the only border with tall peaks between two lands. A high pass crosses them on a long rope bridge over a misty gorge; the snowy ridge's meltwater runs under it and feeds the Bright Fall. Snow patches thin into wet slate and moss on the cliff falls side.
 - South, to the pirate cove: the pool's stream runs south along the east edge and pours over a slate ledge into the cove near its north-east corner (decision, 14 Dec). Pale sand and a few small palms drift up from the cove.
 - South-west, to the village green: the plateau falls away in grassy terraces with a rope bridge or two to the green's lanes.

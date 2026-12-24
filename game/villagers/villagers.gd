@@ -603,7 +603,8 @@ func nearest_free(l: int, p: Vector2, from := Vector2.INF) -> Vector2:
 	var near := INF if from == Vector2.INF else from.distance_squared_to(p)
 	for q in _open_ground(l):
 		var d := q.distance_squared_to(p)
-		if d < near and is_free(l, q) and (from == Vector2.INF or reaches(from, q)):
+		if d < near and is_free(l, q) and (from == Vector2.INF or reaches(from, q)) \
+				and (ways == null or not ways.in_pocket(q)):
 			near = d
 			best = q
 	return best

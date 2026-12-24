@@ -20,7 +20,7 @@ materials here, for the game to wake. Everything that must show stays above -0.0
 """
 import math, os, random, shutil, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Euler, Matrix, Vector
 
 here = Path(__file__).resolve()

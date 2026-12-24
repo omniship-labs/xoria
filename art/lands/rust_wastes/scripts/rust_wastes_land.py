@@ -19,7 +19,7 @@ Made light for phones: metal and plain colours share one picture, what stands lo
 """
 import math, os, random, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Euler, Matrix, Vector, noise
 
 here = Path(__file__).resolve()

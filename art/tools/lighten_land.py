@@ -9,7 +9,7 @@ assets/art/<land>/<land>.glb; this rewrites that file in place, then import and
 run the tests (tests/test_land_triangles.gd holds each land to its budget).
 Running it twice is safe: a light model hardly changes.
 
-Two steps, piece by piece:
+Three steps, piece by piece:
 
 1. Triangles nobody can see go: the undersides of rocks, the parts of a snow
    drift inside the next one, ground under a canal bed. Rays run from each
@@ -19,6 +19,8 @@ Two steps, piece by piece:
 2. What is left is simplified: corners that lie within a few millimetres of the
    surface without them are dropped. Flat ground needs few triangles, a slope
    keeps its own. Colours and pictures are carried over from the old surface.
+3. The game draws a triangle from its front only, so where a camera can see one from behind (the
+   inside of a cart, the underside of a roof) it would look straight through: those get a back.
 
 Pieces whose corners a shader moves (waves, swaying ropes and leaves) keep them
 where the movement needs them.
@@ -58,6 +60,12 @@ COLOUR_WEIGHT = 0.04  # metres of error for a full step from black to white
 NORMAL_WEIGHT = 0.06  # metres of error for a normal turned by one
 FINE = 0.05  # metres between the spots looked at on a big triangle that seems hidden
 REACH = 2.5  # a triangle that can be seen from this far away can be seen
+ROOM = 12.0  # nothing in a land is hollow for longer than this
+BEHIND = 0.2  # a drawn surface this close behind a missing back hides that it is missing
+# Ground: what lies under its open edges is the island's cliffs, and the next land's ground.
+GROUNDS = ("ground", "hills_", "dunes_", "beyond_", "drifts", "north_snow", "east_edge", "south_edge", "cliff_lip", "border_",
+           "tree_")  # and trees, whose crowns are leaves on every side
+GLIMPSE = 3  # a back seen from fewer of the 200 directions than this is a hairline crack
 
 TYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 CODES = {np.dtype(v): k for k, v in TYPES.items()}
@@ -150,8 +158,9 @@ def transform(node):
     return m
 
 
-def views(n=160, lowest=-0.45):
-    """Directions a camera can look from: the whole sky, and a little from below."""
+def views(n=200, lowest=-0.95):
+    """Directions a camera can look from: all round, from straight above to nearly straight below
+    (Explore's drone flies close to the ground and down beside the island)."""
     k = np.arange(n) + 0.5
     y = 1 - (1 - lowest) * k / n
     a, r = np.pi * (1 + 5 ** 0.5) * k, np.sqrt(1 - y * y)
@@ -222,6 +231,41 @@ def look(walls, tris, normal, one_sided, out, left, spots):
         left = left[~out[left]]
         if not len(left):
             break
+
+
+def need_backs(tris, everything):
+    """Which of `tris`, drawn from the front only, a camera above them can see from behind."""
+    scene = rtcore_scene.EmbreeScene()
+    TriangleMesh(scene, everything.reshape(-1, 3).astype(np.float32), np.arange(len(everything) * 3).reshape(-1, 3).astype(np.int32))
+    normal = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    size = np.linalg.norm(normal, axis=1)
+    normal /= np.maximum(size, 1e-12)[:, None]
+    facing = face_normals(everything)
+    times = np.zeros((len(SPOTS), len(tris)), int)
+    for d in VIEWS[VIEWS[:, 1] > 0.05]:
+        some = np.flatnonzero((normal @ d < -0.05) & (size > 2e-4) & (times.max(0) < GLIMPSE))
+        for k, spot in enumerate(SPOTS):
+            start = (np.einsum("k,nkj->nj", spot, tris[some]) - normal[some] * 0.002).astype(np.float32)
+            far = scene.run(start, np.broadcast_to(d, start.shape).copy(), query="DISTANCE")
+            clear = np.flatnonzero(far > ROOM)
+            # With something drawn close behind it, looking through it changes nothing.
+            on = scene.run(start[clear] + (normal[some[clear]] * 0.004).astype(np.float32), np.broadcast_to(-d, (len(clear), 3)).copy(),
+                           query="INTERSECT", output=True)
+            close = (on["primID"] >= 0) & (on["tfar"] < BEHIND) & (facing[on["primID"]] @ d > 0)
+            times[k, some[clear[~close]]] += 1
+    # One that has its back already: another triangle on the same corners, facing the other way.
+    middle = tris.mean(1)
+    tree = cKDTree(np.concatenate([middle, normal], 1))
+    has = tree.query(np.concatenate([middle, -normal], 1))[0] < 0.01
+    return (times.max(0) >= GLIMPSE) & ~has
+
+
+def with_backs(arrays, index, need):
+    """The same triangles, and once more from behind the ones in `need`."""
+    flip = index[need][:, ::-1]
+    n = len(arrays["POSITION"])
+    out = {name: np.concatenate([v, v[flip.reshape(-1)] * (-1 if name == "NORMAL" else 1)]) for name, v in arrays.items()}
+    return {k: v.astype(arrays[k].dtype) for k, v in out.items()}, np.concatenate([index, n + np.arange(flip.size).reshape(-1, 3)])
 
 
 def weld(keys):
@@ -351,7 +395,7 @@ def lighten(path):
             points = model.read(prim["attributes"]["POSITION"]).astype(float) @ xf[:3, :3].T + xf[:3, 3]
             index = model.read(prim["indices"]).reshape(-1, 3).astype(int)
             piece = {"name": name, "key": (mesh, k), "prim": prim, "mat": doc["materials"][prim["material"]],
-                     "tris": points[index], "scale": np.linalg.norm(xf[:3, :3], axis=0).max()}
+                     "tris": points[index], "xf": xf, "scale": np.linalg.norm(xf[:3, :3], axis=0).max()}
             if np.linalg.det(xf[:3, :3]) < 0:
                 piece["tris"] = piece["tris"][:, ::-1]
             pieces.append(piece)
@@ -368,6 +412,7 @@ def lighten(path):
     standing = Path(path).stem != "island_fill"
     big = [p for p in pieces if hides(p) and np.ptp(p["tris"].reshape(-1, 3), 0)[[0, 2]].min() > 6]
     before = after = 0
+    done, backs = [], []
     for (mesh, k), places in uses.items():
         prim, name, mat = places[0]["prim"], places[0]["name"], places[0]["mat"]
         index = model.read(prim["indices"]).reshape(-1, 3).astype(int)
@@ -388,11 +433,26 @@ def lighten(path):
             painted = "pbrMetallicRoughness" in mat and "baseColorTexture" in mat["pbrMetallicRoughness"]
             meadow = "meadow" in mat["name"]  # its picture numbers hold each point's height
             arrays, index = (lighten_faceted if faceted and not painted and not meadow else lighten_smooth)(arrays, index, error)
+        done.append((places, count, arrays, index))
+    lit = [(places, arrays["POSITION"][index].astype(float)) for places, _, arrays, index in done]
+    everything = np.concatenate([(t @ p["xf"][:3, :3].T + p["xf"][:3, 3]) for places, t in lit for p in places])
+    for places, count, arrays, index in done:
+        prim, mat = places[0]["prim"], places[0]["mat"]
+        if standing and not both_ways(mat) and hides(places[0]) and not places[0]["name"].startswith(GROUNDS):
+            need = np.zeros(len(index), bool)
+            for p in places:
+                tris = arrays["POSITION"][index].astype(float) @ p["xf"][:3, :3].T + p["xf"][:3, 3]
+                need |= need_backs(tris if np.linalg.det(p["xf"][:3, :3]) > 0 else tris[:, ::-1], everything)
+            if need.any():
+                backs += [(int(need.sum()) * len(places), places[0]["name"])]
+                arrays, index = with_backs(arrays, index, need)
         arrays, index = pack(arrays, index)
         prim["indices"] = model.replace(prim["indices"], index.reshape(-1, 1).astype(np.uint16 if len(arrays["POSITION"]) < 65535 else np.uint32))
         for n, i in list(prim["attributes"].items()):
             prim["attributes"][n] = model.replace(i, arrays[n])
         before, after = before + count * len(places), after + len(index) * len(places)
+    if backs:
+        print("  backs given:", ", ".join(f"{n} {name}" for n, name in sorted(backs, reverse=True)[:12]))
     model.write(path)
     return before, after
 

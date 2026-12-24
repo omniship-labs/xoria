@@ -157,7 +157,7 @@ static func _flow(run: Ribbon) -> Array[Dictionary]:
 	var straight := 0.0
 	for i in n - 1:
 		straight += mids[i].distance_to(mids[i + 1])
-	var gap := maxf(ROW, straight / MOST_ROWS)
+	var gap := maxf(ROW, straight / maxf(MOST_ROWS, straight / 0.4))
 	# A smooth line through the ribbon's rows, and the half width along it.
 	var places := PackedVector3Array([mids[0]])
 	var halves := PackedVector3Array([(run.right[0] - run.left[0]) * 0.5])
