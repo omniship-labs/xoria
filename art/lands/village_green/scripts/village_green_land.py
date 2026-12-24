@@ -9,8 +9,8 @@ The picked concept is vg-farm-free s101 (decision, 15 Dec): nine farm plots betw
 canals, in the warmest gold light. The canals are the grid lines. Wheat with a standing fringe,
 vegetable rows and hay meadow. Decision (22 Dec): the fields must look grown, not printed, so every
 plant is a model standing in turned soil, the plots have worn edges and the canals are dug by hand.
-The Bell Mill stands astride the river at the north-east corner, wholly inside the land so cliff
-falls' rock never cuts into it, where the snowmelt river splits (decision, 15 Dec): the main
+The Bell Mill, a windmill (decision, 23 Dec), stands by the river at the north-east corner, wholly
+inside the land so cliff falls' rock never cuts into it, where the river splits (15 Dec): the main
 branch leaves east for the pirate cove and a smaller branch runs south along the east edge to the jungle falls.
 The snowmelt comes in from the snowy ridge at the north end of the west inner canal. Field
 middles stay flat at height 0 until fields can carry their own heights (#185).
@@ -622,76 +622,156 @@ cottage("cottage", -5.8, -5.75, math.radians(12), 1.1, 0.8, 1.25, 0.7)
 # The farmhouse on field 3's west side, on the lane: the mark played on field 3 leans on its wall.
 cottage("farmhouse", -5.55, 0.0, math.radians(90), 1.7, 0.9, 1.35, 0.8, chimney=True)
 
-# The Bell Mill: a small square tower astride the river where it splits, with an arch for each
-# branch and a tall cap of thatch. Its walls and eaves stay south and west of cliff falls'
-# nearest pillar, which comes down to (5.67, 5.67).
-MX, MY, MW, MD, wall_h, roof_h = 5.24, 5.28, 0.45, 0.43, 1.85, 0.95
-mill = Shape()
-low = [(MX - MW, MY - MD), (MX + MW, MY - MD), (MX + MW, MY + MD), (MX - MW, MY + MD)]
-high = [(MX + (x - MX) * 0.9, MY + (y - MY) * 0.9) for x, y in low]  # the walls lean in a little
-for k in range(4):
-    (ax, ay), (bx, by) = low[k], low[(k + 1) % 4]
-    (cx, cy), (dx, dy) = high[(k + 1) % 4], high[k]
-    mill.face([(ax, ay, 0.3), (bx, by, 0.3), (cx, cy, wall_h), (dx, dy, wall_h)], PLAIN, (WHITE, WHITE_SHADE, WHITE_SHADE, WHITE)[k])
-box(mill, (MX, MY, 0.14), (2 * MW + 0.06, 2 * MD + 0.06, 0.4), PLAIN, STONE)  # stone footing
-over, z0 = 0.13, wall_h - 0.1
-eave = [(MX - MW * 0.9 - over, MY - MD * 0.9 - over), (MX + MW * 0.9 + over, MY - MD * 0.9 - over),
-        (MX + MW * 0.9 + over, MY + MD * 0.9 + over), (MX - MW * 0.9 - over, MY + MD * 0.9 + over)]
-ridge = [(MX - 0.14, MY), (MX + 0.14, MY)]
-top_z = wall_h + roof_h
-for k, tip in enumerate(((0, 1), (1,), (1, 0), (0,))):  # a hipped cap: two long sides, two hips
-    (ax, ay), (bx, by) = eave[k], eave[(k + 1) % 4]
-    up = [(*ridge[t], top_z) for t in tip[::-1]]
-    uv = [(0, 0), (1, 0), (0.62, 1), (0.38, 1)] if len(tip) == 2 else [(0, 0), (1, 0), (0.5, 1)]
-    both(mill, [(ax, ay, z0), (bx, by, z0), *up], THATCH_T, (1, 1, 1), uv)
-for dx in (-0.1, 0.1):  # the bell cote on the ridge, with its bell
-    for dy in (-0.1, 0.1):
-        tube(mill, (MX + dx, MY + dy, top_z - 0.16), (MX + dx, MY + dy, top_z + 0.3), 0.022, 0.022, 4, PLAIN, WOOD_DARK)
-box(mill, (MX, MY, top_z + 0.33), (0.3, 0.3, 0.06), PLAIN, WOOD_DARK)
-tube(mill, (MX, MY, top_z + 0.06), (MX, MY, top_z + 0.24), 0.08, 0.035, 8, PLAIN, linear((168, 132, 64)))
+# The Bell Mill: a round windmill on the river's bank where it splits. Whitewashed stone that shows
+# its bones at the foot, a timber stage, a thatched cap with the village bell on top, and four big
+# canvas sails. It faces south-west, over the green and to the play camera, so the whole turning
+# circle stays inside the land and in front of cliff falls' nearest pillar, which comes down to
+# (5.67, 5.67).
+MX, MY, MILL_SIDES = 5.2, 5.24, 16
+CLOTH = [linear((238, 224, 192)), linear((230, 212, 176))]
+PATCH = [linear((196, 96, 70)), linear((104, 134, 160))]
+BRASS, GLOW = linear((206, 158, 64)), linear((232, 196, 120))
 DARK, PANE = linear((40, 44, 44)), linear((70, 82, 90))
-south = MY - MD - 0.045
-box(mill, (MX - 0.2, south, 0.6), (0.34, 0.04, 1.05), PLAIN, WOOD_DARK)  # door to the yard
-box(mill, (MX + 0.25, south, 0.1), (0.3, 0.05, 0.26), PLAIN, DARK)  # the south branch leaves under here
-box(mill, (MX, south + 0.06, 1.42), (0.22, 0.04, 0.24), PLAIN, PANE)
-box(mill, (MX - MW + 0.01, MY - 0.08, 1.3), (0.04, 0.2, 0.22), PLAIN, PANE)
-box(mill, (MX - MW - 0.045, MY + 0.2, 0.1), (0.05, 0.34, 0.26), PLAIN, DARK)  # the river runs in under the wall
-box(mill, (MX + MW + 0.045, MY + 0.1, 0.1), (0.05, 0.4, 0.26), PLAIN, DARK)  # and on east to the cove
+mill = Shape()
+mill_rng = random.Random(462)  # its own, so nothing else on the land moves
+
+
+def round_at(angle, r, z):
+    return Vector((MX + math.cos(angle) * r, MY + math.sin(angle) * r, z))
+
+
+def tower_r(z):
+    """The tower's radius at a height: it draws in as it climbs, with a slight curve."""
+    t = z / 2.5
+    return 0.54 - 0.2 * t + 0.045 * t * t
+
+
+def ring_wall(z0, z1, r0, r1, mat, colour_of, k_from=0, k_to=MILL_SIDES, uv=None):
+    for k in range(k_from, k_to):
+        a0, a1 = 2 * math.pi * k / MILL_SIDES, 2 * math.pi * (k + 1) / MILL_SIDES
+        mill.face([round_at(a0, r0, z0), round_at(a1, r0, z0), round_at(a1, r1, z1), round_at(a0, r1, z1)], mat, colour_of(k), uv and uv(k))
+
+
+# The wall in courses, each a hair different, as if limewashed by hand.
+COURSES = (0.24, 0.62, 1.05, 1.5, 2.0, 2.5)
+for z0_, z1_ in zip(COURSES, COURSES[1:]):
+    ring_wall(z0_, z1_, tower_r(z0_), tower_r(z1_), PLAIN, lambda k: tint(WHITE, mill_rng.uniform(0.93, 1.03)))
+# Bare stone at the foot, climbing higher where the limewash has worn away.
+ring_wall(-0.05, 0.24, 0.6, 0.57, STONE_T, lambda k: STONE, uv=lambda k: [(k / 4, 0), ((k + 1) / 4, 0), ((k + 1) / 4, 0.17), (k / 4, 0.17)])
+for k in range(MILL_SIDES):  # the footing's top
+    a0, a1 = 2 * math.pi * k / MILL_SIDES, 2 * math.pi * (k + 1) / MILL_SIDES
+    mill.face([round_at(a0, 0.57, 0.24), round_at(a1, 0.57, 0.24), round_at(a1, 0.5, 0.24), round_at(a0, 0.5, 0.24)], PLAIN, STONE)
+for _ in range(20):
+    a, z = mill_rng.uniform(0, 2 * math.pi), 0.3 + 1.9 * mill_rng.random() ** 2.2
+    w, h = mill_rng.uniform(0.12, 0.2), mill_rng.uniform(0.07, 0.11)
+    r = tower_r(z) * math.cos(math.pi / MILL_SIDES)
+    box(mill, round_at(a, r, z), (0.035, w, h), PLAIN, tint(STONE, mill_rng.uniform(0.85, 1.1)), turn=Matrix.Rotation(a, 3, "Z"),
+        jitter=0.008, rng=mill_rng)
+
+
+def on_wall(angle, z, out, w, h, colour, deep=0.05):
+    """A flat piece on the tower's wall: a door, a frame, a pane."""
+    box(mill, round_at(angle, tower_r(z) * math.cos(math.pi / MILL_SIDES) + out, z), (deep, w, h), PLAIN, colour, turn=Matrix.Rotation(angle, 3, "Z"))
+
+
+FRONT = math.radians(225)  # south-west
+DOOR = math.radians(258)
+on_wall(DOOR, 0.62, 0.03, 0.46, 1.1, STONE, 0.09)  # stone jambs, then the plank door
+on_wall(DOOR, 0.6, 0.06, 0.34, 1.0, WOOD, 0.09)
+for dz in (0.35, 0.85):
+    on_wall(DOOR, dz, 0.075, 0.34, 0.05, IRON, 0.09)
+for angle, z in ((math.radians(200), 0.8), (math.radians(256), 1.86), (math.radians(180), 1.9), (math.radians(330), 1.5)):
+    on_wall(angle, z, 0.0, 0.28, 0.32, WOOD_DARK)
+    on_wall(angle, z, 0.012, 0.19, 0.22, GLOW if z > 1.8 else PANE)
+    on_wall(angle, z, 0.02, 0.025, 0.24, WOOD_DARK)
+    on_wall(angle, z - 0.18, 0.03, 0.34, 0.04, STONE, 0.1)  # the sill
+for angle, w in ((math.radians(140), 0.4), (math.radians(28), 0.36)):  # the river slips past through two low arches
+    box(mill, round_at(angle, 0.575, 0.06), (0.06, w, 0.24), PLAIN, DARK, turn=Matrix.Rotation(angle, 3, "Z"))
+
+# The stage: a timber walk round the front, where the miller sets the sails.
+STAGE_Z, STAGE_R, K0, K1 = 1.26, 0.76, 6, 14
+for k in range(K0, K1):
+    a0, a1 = 2 * math.pi * k / MILL_SIDES, 2 * math.pi * (k + 1) / MILL_SIDES
+    plank = mill_rng.choice((WOOD, WOOD_PALE, WOOD))
+    r_in = tower_r(STAGE_Z) - 0.03
+    for z, order in ((STAGE_Z, 1), (STAGE_Z - 0.05, -1)):
+        mill.face([round_at(a0, r_in, z), round_at(a0, STAGE_R, z), round_at(a1, STAGE_R, z), round_at(a1, r_in, z)][::order], PLAIN, plank if order > 0 else WOOD_DARK)
+    mill.face([round_at(a0, STAGE_R, STAGE_Z - 0.05), round_at(a1, STAGE_R, STAGE_Z - 0.05), round_at(a1, STAGE_R, STAGE_Z), round_at(a0, STAGE_R, STAGE_Z)], PLAIN, WOOD_DARK)
+    tube(mill, round_at(a0, STAGE_R - 0.03, STAGE_Z + 0.22), round_at(a1, STAGE_R - 0.03, STAGE_Z + 0.22), 0.018, 0.018, 4, PLAIN, WOOD_PALE)
+for k in range(K0, K1 + 1):
+    a = 2 * math.pi * k / MILL_SIDES
+    tube(mill, round_at(a, STAGE_R - 0.03, STAGE_Z), round_at(a, STAGE_R - 0.03, STAGE_Z + 0.24), 0.018, 0.018, 4, PLAIN, WOOD_PALE)
+    if k % 2 == 0:  # struts down to the wall
+        tube(mill, round_at(a, STAGE_R - 0.08, STAGE_Z - 0.04), round_at(a, tower_r(0.86) - 0.02, 0.86), 0.026, 0.026, 4, PLAIN, WOOD)
+# A lantern on the stage's corner: the night light of the land's glow table hangs here.
+lamp_at = round_at(2 * math.pi * 13 / MILL_SIDES, STAGE_R + 0.05, STAGE_Z + 0.16)
+box(mill, lamp_at, (0.1, 0.1, 0.14), PLAIN, GLOW)
+box(mill, lamp_at + Vector((0, 0, 0.09)), (0.14, 0.14, 0.035), PLAIN, IRON)
+print("MILL_LANTERN_GODOT", (round(lamp_at.x, 2), round(lamp_at.z, 2), round(-lamp_at.y, 2)))
+
+# The cap: a timber curb, then three skirts of thatch, each hanging over the one below.
+ring_wall(2.42, 2.52, 0.42, 0.42, PLAIN, lambda k: WOOD_DARK)
+for z0_, r0_, z1_, r1_ in ((2.42, 0.56, 2.82, 0.4), (2.76, 0.46, 3.1, 0.27), (3.04, 0.33, 3.34, 0.08)):
+    for k in range(MILL_SIDES):
+        a0, a1 = 2 * math.pi * k / MILL_SIDES, 2 * math.pi * (k + 1) / MILL_SIDES
+        dip = [0.03 * math.sin(2.7 * j + 9 * z0_) for j in (k, (k + 1) % MILL_SIDES)]  # ragged straw ends
+        both(mill, [round_at(a0, r0_, z0_ + dip[0]), round_at(a1, r0_, z0_ + dip[1]), round_at(a1, r1_, z1_), round_at(a0, r1_, z1_)],
+             THATCH_T, (1, 1, 1), [(k / 5, 0), ((k + 1) / 5, 0), ((k + 0.8) / 5, 0.8), ((k + 0.2) / 5, 0.8)])
+# The bell cote on top, big enough to see from the play view.
+for a in (45, 135, 225, 315):
+    tube(mill, round_at(math.radians(a), 0.13, 3.18), round_at(math.radians(a), 0.12, 3.62), 0.02, 0.02, 4, PLAIN, WOOD_DARK)
+for k in range(4):  # its little shingle roof
+    a0, a1 = math.radians(45 + 90 * k), math.radians(135 + 90 * k)
+    mill.face([round_at(a0, 0.21, 3.6), round_at(a1, 0.21, 3.6), Vector((MX, MY, 3.8))], PLAIN, WOOD if k % 2 else WOOD_PALE)
+    mill.face([round_at(a1, 0.21, 3.6), round_at(a0, 0.21, 3.6), Vector((MX, MY, 3.6))], PLAIN, WOOD_DARK)
+tube(mill, (MX, MY, 3.4), (MX, MY, 3.53), 0.1, 0.045, 8, PLAIN, BRASS)
+tube(mill, (MX, MY, 3.53), (MX, MY, 3.6), 0.012, 0.012, 4, PLAIN, IRON)
+
+# The windshaft comes out of a small dormer in the cap, tipped up a little as on a real mill.
+HUB_Z, HUB_OUT, TIP = 2.78, 0.68, math.radians(7)
+turn_front = Matrix.Rotation(FRONT, 3, "Z") @ Matrix.Rotation(-TIP, 3, "Y")
+hub = round_at(FRONT, HUB_OUT, HUB_Z)
+back = lambda d: hub - turn_front @ Vector((d, 0, 0))
+box(mill, back(0.32), (0.26, 0.26, 0.24), PLAIN, WOOD, turn=turn_front)
+box(mill, back(0.31) + Vector((0, 0, 0.14)), (0.32, 0.34, 0.04), PLAIN, WOOD_DARK, turn=turn_front)
+tube(mill, back(0.3), back(0.02), 0.055, 0.055, 8, PLAIN, WOOD_DARK)
 place("bell_mill", mill.mesh("bell_mill"))
 
-# The wheel turns in the north river, hung between two beams from the mill's west wall.
-wheel = Shape()
-WX, WY, WR = 4.22, 6.0 - HW, 0.5
-axis = Vector((0, 1, 0))
-n = 16
-for k in range(n):
-    a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-    p = lambda a, r, side: Vector((WX + math.cos(a) * r, WY + side, 0.12 + math.sin(a) * r))
-    for side in (-0.12, 0.12):
-        q = [p(a0, WR, side), p(a1, WR, side), p(a1, WR * 0.86, side), p(a0, WR * 0.86, side)]
-        wheel.face(q if side > 0 else q[::-1], PLAIN, WOOD)
-    # a paddle every other step
-    if k % 2 == 0:
-        wheel.face([p(a0, WR * 1.08, -0.13), p(a0, WR * 1.08, 0.13), p(a0, WR * 0.7, 0.13), p(a0, WR * 0.7, -0.13)], PLAIN, WOOD_PALE)
-        wheel.face([p(a0, WR * 0.7, -0.13), p(a0, WR * 0.7, 0.13), p(a0, WR * 1.08, 0.13), p(a0, WR * 1.08, -0.13)], PLAIN, WOOD_PALE)
+# The sails: four lattice frames with canvas on, a part of their own so the game can turn them.
+# Modelled round the hub, the wind coming from -Y.
+sails = Shape()
+SAIL_R, SAIL_IN, SAIL_W = 1.4, 0.34, 0.4
+tube(sails, (0, 0.05, 0), (0, -0.09, 0), 0.1, 0.075, 8, PLAIN, WOOD_DARK)
+tube(sails, (0, -0.09, 0), (0, -0.13, 0), 0.075, 0.02, 8, PLAIN, BRASS)
 for k in range(4):
-    a = math.pi * k / 4
-    tube(wheel, (WX - math.cos(a) * WR * 0.86, WY, 0.12 - math.sin(a) * WR * 0.86), (WX + math.cos(a) * WR * 0.86, WY, 0.12 + math.sin(a) * WR * 0.86), 0.03, 0.03, 4, PLAIN, WOOD_DARK)
-axle = Shape()
-tube(axle, (WX, WY - 0.24, 0.12), (WX, WY + 0.24, 0.12), 0.04, 0.04, 6, PLAIN, WOOD_DARK)
-for side in (-0.2, 0.2):  # the beams that carry it, and a post in the river under each
-    box(axle, ((WX + MX - MW) / 2 - 0.05, WY + side, 0.12), (MX - MW - WX + 0.2, 0.07, 0.09), PLAIN, WOOD)
-    box(axle, (WX - 0.08, WY + side, 0.03), (0.08, 0.08, 0.2), PLAIN, WOOD_DARK)
-place("mill_axle", axle.mesh("mill_axle"))
-mesh = wheel.mesh("mill_wheel")
-for v in mesh.vertices:  # origin on the axle, so the game can turn the wheel round it
-    v.co -= Vector((WX, WY, 0.12))
-place("mill_wheel", mesh, (WX, WY, 0.12))
-print("MILL_WHEEL_GODOT", (WX, 0.12, -WY))
+    turn = Matrix.Rotation(math.pi / 2 * k + math.radians(20), 3, "Y")
+    at = lambda x, y, z: turn @ Vector((x, y, z))
+    tube(sails, at(0, 0, 0), at(0, 0, SAIL_R), 0.038, 0.022, 4, PLAIN, WOOD)  # the stock
+    twist = lambda z: 0.10 - 0.05 * (z - SAIL_IN) / (SAIL_R - SAIL_IN)  # set to catch the wind, flatter at the tip
+    lift = lambda x, z: -0.02 + twist(z) * x / SAIL_W
+    for j in range(6):  # the bars across
+        z = SAIL_IN + (SAIL_R - 0.03 - SAIL_IN) * j / 5
+        tube(sails, at(-0.09, lift(-0.09, z), z), at(SAIL_W, lift(SAIL_W, z), z), 0.013, 0.013, 4, PLAIN, WOOD_PALE)
+    for x in (-0.09, SAIL_W):  # and the long laths
+        tube(sails, at(x, lift(x, SAIL_IN), SAIL_IN), at(x, lift(x, SAIL_R - 0.03), SAIL_R - 0.03), 0.014, 0.014, 4, PLAIN, WOOD_PALE)
+    rows, cols = 5, 3
+    cloth = lambda i, j, back=0.0: at(0.03 + (SAIL_W - 0.045) * i / cols, lift(0.03 + (SAIL_W - 0.045) * i / cols, SAIL_IN + (SAIL_R - 0.04 - SAIL_IN) * j / rows)
+                            - 0.02 - 0.035 * math.sin(math.pi * i / cols) + back, SAIL_IN + 0.01 + (SAIL_R - 0.05 - SAIL_IN) * j / rows)
+    for i in range(cols):
+        for j in range(rows):  # canvas, bellied by the wind
+            colour = CLOTH[(i + k) % 2]
+            # The two sides lie a little apart: lighten_land.py drops faces that touch, as hidden.
+            sails.face([cloth(i, j), cloth(i + 1, j), cloth(i + 1, j + 1), cloth(i, j + 1)], PLAIN, colour)
+            sails.face([cloth(i, j + 1, 0.012), cloth(i + 1, j + 1, 0.012), cloth(i + 1, j, 0.012), cloth(i, j, 0.012)], PLAIN, tint(colour, 0.9))
+    # A square patch sewn on: a loose piece, so lightening the model can't smear its colour.
+    i, j = ((1, 3), (1, 1), (0.6, 3.6), (1.2, 2))[k]
+    sails.face([cloth(i, j, -0.014), cloth(i + 1, j, -0.014), cloth(i + 1, j + 0.7, -0.014), cloth(i, j + 0.7, -0.014)], PLAIN, PATCH[k % 2])
+o = place("mill_sails", sails.mesh("mill_sails"), hub)
+o.rotation_euler = (-TIP, 0, FRONT + math.pi / 2)
 
 # By the mill: flour sacks and a hand cart at the edge of field 2; hens in the farmyard (field 3).
 yard = Shape()
-for k, (x, y) in enumerate(((4.66, 5.02), (4.6, 5.22), (5.2, 4.72), (5.26, 3.1))):
+for k, (x, y) in enumerate(((4.46, 5.2), (4.34, 5.32), (5.12, 4.48), (5.26, 3.1))):
     blob(yard, (x, y, height(x, y) - 0.02), 0.13, PLAIN, SACK, 1.15, seed=600 + k, rough=0.12)
 cx_, cy_ = 2.65, 5.45  # the cart, by the bridge to the wheat
 box(yard, (cx_, cy_, 0.36), (0.7, 0.42, 0.06), PLAIN, WOOD)

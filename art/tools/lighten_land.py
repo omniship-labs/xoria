@@ -50,7 +50,7 @@ WAVES = ("water", "rope", "fall", "bush", "door", "surf", "foam", "rainbow")
 # Materials that sway: simplified (their leaves bend as one), but they hide nothing.
 SWAY = ("fern", "needles", "tufts", "meadow")
 # Pieces the game moves: what hides them now may not in a moment, so only they hide themselves.
-MOVES = ("raft", "sheep", "mill_wheel", "deer", "jay", "buggy")
+MOVES = ("raft", "sheep", "mill_sails", "deer", "jay", "buggy")
 # Pieces that hide nothing because you can see through or past them.
 THIN = ("water", "fall", "surf", "ocean", "mist", "pool", "stream")
 

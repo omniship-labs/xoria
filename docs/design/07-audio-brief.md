@@ -19,7 +19,7 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 | Snowy ridge | Soft wind, snow sifting | Ice blocks clinking | A glass bell |
 | Cliff falls | The waterfall, mist, swifts | Slate clacking | A rising string flourish |
 | Rust wastes | Hot wind, creaking metal, engines far off | Scrap clanging | An engine revving under a cheer |
-| Village green | Birds, chatter, slow water round the islands, the mill wheel | Hay and reed bundles thumping | The village bell |
+| Village green | Birds, chatter, slow water round the islands, the windmill's sails | Hay and reed bundles thumping | The village bell |
 | Pirate cove | Waves on the rafts, creaking rope, gulls | Barrels and planks knocking | A squeezebox jig and a cheer |
 | Blossom hills | Bees, breeze in the blossom, a small stream, lantern chimes | Petals settling with a soft hush | A flute and soft chimes |
 | Jungle falls | Falling water, dripping leaves, frogs and birds | Soft wood knocks | A bright wooden flute |
