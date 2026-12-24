@@ -303,12 +303,14 @@ func test_how_close_the_game_is() -> void:
 	won[1] = R.CROSS
 	assert_eq(XoriaVillagers.closeness(won), 0.5, "crosses are a land away")
 	won[3] = R.RING
-	won[6] = R.RING
+	won[4] = R.RING
 	assert_eq(XoriaVillagers.closeness(won), 1.0, "both are")
 	won[2] = R.RING
-	won[0] = R.TIED
-	won[4] = R.CROSS
+	won[5] = R.CROSS
+	won[6] = R.CROSS
 	assert_eq(XoriaVillagers.closeness(won), 0.0, "every line blocked")
+	won[6] = R.TIED
+	assert_eq(XoriaVillagers.closeness(won), 0.0, "a tied land blocks a line too")
 
 
 func test_a_close_game_makes_the_land_restless() -> void:
@@ -316,7 +318,7 @@ func test_a_close_game_makes_the_land_restless() -> void:
 	v.on_land_won(0, R.CROSS)
 	v.on_land_won(1, R.CROSS)
 	v.on_land_won(3, R.RING)
-	v.on_land_won(6, R.RING)
+	v.on_land_won(4, R.RING)
 	assert_eq(v.restless, 1.0)
 	var mind: XoriaVillagerMind = v.minds[_who(v, GREEN, "pell")]
 	assert_eq(mind.restless, 1.0)
