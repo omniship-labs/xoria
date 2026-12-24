@@ -19,6 +19,7 @@ extends Control
 ## Done, or stopped early: the results are put away.
 signal closed
 
+const R = preload("res://core/rules.gd")
 ## Stands for the whole board where a land's number goes.
 const BOARD := -1
 ## How many views are taken apart: the slowest land and the whole board.
@@ -35,6 +36,8 @@ const CAP_SLACK := 1.06
 ## Seconds to let a change settle, and to time after that.
 var settle := 0.35
 var measure := 0.9
+## Seconds a placed mark is watched for, from the tap to its ring of light.
+var placing := 1.2
 ## How long to draw flat out before the first timing. A phone's graphics chip
 ## runs slowly while there is little to do and takes a moment to speed up, which
 ## can make the lands timed first look dearer than they are.
@@ -54,7 +57,7 @@ var _bar: Control
 var _panel_holder: Control
 var _world: XoriaWorld
 var _rig: XoriaCameraRig
-var _villagers: Node3D
+var _living: Array[Node] = []
 var _cancelled := false
 var _step := 0
 var _portrait := false  # as the screens start out
@@ -99,16 +102,16 @@ func set_portrait(tall: bool) -> void:
 		_show_results()
 
 
-## Runs the whole test. The world, the camera and the villagers are the
+## Runs the whole test. The world, the camera, the villagers and animals are the
 ## game's own; the caller has stopped the game from moving on.
-func run(world: XoriaWorld, rig: XoriaCameraRig, villagers: Node3D) -> void:
+func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 	if running:
 		return
 	running = true
 	_cancelled = false
 	_world = world
 	_rig = rig
-	_villagers = villagers
+	_living = living
 	results = []
 	land_results = []
 	_step = 0
@@ -255,8 +258,42 @@ func _measure_lands(vp: Viewport) -> void:
 		var now := {"land": land, "name": land_name(land), "plain_ms": plain.ms, "load": load,
 			"base_ms": base.ms, "draws": plain.draws, "triangles": plain.triangles}
 		timed[land] = faster(timed[land], now) if timed.has(land) else now
+	for land: int in timed:
+		if _cancelled:
+			break
+		_rig.view_land(land, true)
+		_say("Placing a mark, " + land_name(land))
+		timed[land].placing_ms = await _time_placing(land)
+	if _cancelled:
+		return
 	land_results.assign(timed.values())
 	land_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base_ms > b.base_ms)
+
+
+## The longest frame while a mark rises on a land, in milliseconds: a stutter
+## there shows here and not in the average. The mark and what the land throws
+## up are taken away again.
+func _time_placing(land: int) -> float:
+	await _wait(settle)
+	var marks := XoriaMarks.new()
+	marks.layout = _world.fields
+	_world.marks.add_child(marks)
+	var move := R.move_of(land, 4)
+	var longest := 0.0
+	var from := Time.get_ticks_usec()
+	var last := from
+	marks.place(move, R.CROSS, true)
+	var thrown := _world.rehearse_reactions(land, _world.field_world_position(move))
+	while longest == 0.0 or (Time.get_ticks_usec() - from < placing * 1e6 and not _cancelled):
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		longest = maxf(longest, (now - last) / 1000.0)
+		last = now
+	marks.queue_free()
+	for node in thrown:
+		if is_instance_valid(node):
+			node.queue_free()
+	return longest
 
 
 ## Two timings of one land, as one: the shorter of each.
@@ -332,7 +369,7 @@ func _wait(seconds: float) -> void:
 
 func _say(what: String) -> void:
 	_step += 1
-	var steps := VIEWS * (PART_NAMES.size() + 1) + 2 * XoriaLandArt.LANDS.size() + 1
+	var steps := VIEWS * (PART_NAMES.size() + 1) + 3 * XoriaLandArt.LANDS.size() + 1
 	progress.text = "Test %d of %d: %s" % [_step, steps, what.to_lower()]
 
 
@@ -367,7 +404,7 @@ func _parts(vp: Viewport) -> Array[Dictionary]:
 			"on": func() -> void: _cast(leaves, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)},
 		_hiding(PART_NAMES[2], plants),
 		_hiding(PART_NAMES[3], [_world.lands]),
-		_hiding(PART_NAMES[4], [_villagers], true),
+		_hiding(PART_NAMES[4], _living, true),
 		_hiding(PART_NAMES[5], moving),
 		_hiding(PART_NAMES[6], misty),
 		{"name": PART_NAMES[7], "off": func() -> void: _set_glow(env, false),
@@ -480,12 +517,13 @@ static func _grid(table: Array[Array]) -> GridContainer:
 	return grid
 
 
-## Every land, the slowest first: a frame as played, and drawn larger.
+## Every land, the slowest first: a frame as played, and drawn larger, and the
+## longest frame while a mark is placed there.
 static func land_rows(lands: Array[Dictionary]) -> Array[Array]:
 	var load: float = lands[0].load
-	var out: Array[Array] = [["Each land", "As played", "At ×%.1f" % load, "Draws"]]
+	var out: Array[Array] = [["Each land", "As played", "At ×%.1f" % load, "Placing", "Draws"]]
 	for land in lands:
-		out.append([land.name, "%.1f ms" % land.plain_ms, "%.1f ms" % land.base_ms, str(int(land.draws))])
+		out.append([land.name, "%.1f ms" % land.plain_ms, "%.1f ms" % land.base_ms, "%.0f ms" % land.placing_ms, str(int(land.draws))])
 	return out
 
 

@@ -47,6 +47,14 @@ static func mark(land: int, cross: bool, look: int) -> Node3D:
 	return part
 
 
+## Every look of a land's marks, cross and ring together (XoriaMarkRehearsal).
+static func every_look(land: int) -> Array[Node]:
+	var out: Array[Node] = []
+	for path in _paths(land):
+		out.append(_mark_scene(path).instantiate())
+	return out
+
+
 ## The files of a land's marks, one per look.
 static func _paths(land: int) -> Array[String]:
 	if not _mark_paths.has(land):

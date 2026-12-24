@@ -61,6 +61,8 @@ var game_center_reports: XoriaGameCenterReports
 var nearby_match: XoriaNearbyMatch
 ## The villagers of every land (issues #50 and #54).
 var villagers := XoriaVillagers.new()
+## The animals of every land, on the villagers' ground and in the water (#537).
+var animals := XoriaAnimals.new()
 ## Where the villagers' memories are kept (tests point it elsewhere before _ready).
 var villagers_path := XoriaVillagers.DEFAULT_MEMORY
 ## Ambience, music and the sounds of play (issue #44).
@@ -89,6 +91,7 @@ func _ready() -> void:
 	voices.awake = func() -> bool: return sound_scene() == XoriaSoundscape.Scene.PLAY
 	add_child(voices)
 	voices.attach(villagers)
+	animals.called.connect(voices.animal)
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
@@ -246,6 +249,7 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	XoriaUI.reduced_motion = settings.reduced_motion
 	villagers.reduced_motion = settings.reduced_motion
+	animals.reduced_motion = settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
 	screens.toast.reduced_motion = settings.reduced_motion
@@ -268,7 +272,7 @@ func apply_settings() -> void:
 func _setup_still_world() -> void:
 	still_world.may_hold = func() -> bool:
 		return not holding_3d and boot_cover == null
-	still_world.resting = [villagers]
+	still_world.resting = [villagers, animals]
 	still_world.changed.connect(set_frame_cap)
 	screens.screen_changing.connect(func(dimmed: bool) -> void: still_world.covered = dimmed)
 	world.relit.connect(func() -> void: still_world.wait(XoriaStillWorld.LIGHT_FRAMES))
@@ -489,6 +493,7 @@ func show_title() -> void:
 	world.reset_lands()
 	villagers.clear_marks()
 	villagers.set_chosen(-1)
+	animals.step_off()
 	play_view.marks.clear()
 	play_view.land_results.sync_to(XoriaBoard.new_game())
 	screens.speech.hush()
@@ -662,14 +667,20 @@ func take_photo() -> void:
 
 
 ## Villagers follow the game: they come round each new mark and cheer, cheer
-## when their land is won, and step off a field that is being chosen.
+## when their land is won, and step off a field that is being chosen. So do the
+## animals.
 func _setup_villagers() -> void:
 	villagers.world = world
 	world.board.add_child(villagers)
 	villagers.memory_path = villagers_path
 	villagers.populate()
+	animals.world = world
+	animals.villagers = villagers
+	world.board.add_child(animals)
+	animals.populate()
 	world.mark_landed.connect(func(land: int, field: int, _mark: Node3D) -> void:
-		villagers.on_mark(R.move_of(land, field), session.board().field_owner(land, field)))
+		villagers.on_mark(R.move_of(land, field), session.board().field_owner(land, field))
+		animals.on_mark(R.move_of(land, field)))
 	session.land_closed.connect(func(land: int, owner: int, _line: int, _b: XoriaBoard) -> void:
 		if owner == R.CROSS or owner == R.RING:
 			villagers.on_land_won(land, owner))
@@ -677,8 +688,11 @@ func _setup_villagers() -> void:
 		villagers.on_game_over(b))
 	for sig in ["started", "undone"]:
 		session.connect(sig, func(a = null, b = null) -> void:
-			villagers.sync(b if b is XoriaBoard else a))
-	play_view.preview_changed.connect(villagers.set_chosen)
+			villagers.sync(b if b is XoriaBoard else a)
+			animals.step_off())
+	play_view.preview_changed.connect(func(mv: int) -> void:
+		villagers.set_chosen(mv)
+		animals.step_off())
 
 
 ## The rule toggles for a new game, from the settings (the computer plays them
@@ -755,7 +769,7 @@ func start_speed_test() -> void:
 		return
 	open_menu()
 	screens.show_screen(screens.speed_test)
-	screens.speed_test.run(world, rig, villagers)
+	screens.speed_test.run(world, rig, [villagers, animals] as Array[Node])
 
 
 func close_menu() -> void:
@@ -1088,6 +1102,14 @@ func _hold_3d_for_first_frame() -> void:
 	if not is_inside_tree() or boot_cover == null:
 		return
 	XoriaBootLog.mark("world drawn")
+	if not XoriaMarkRehearsal.is_done():
+		var rehearsal := XoriaMarkRehearsal.new()
+		rehearsal.start(world, rig.camera)
+		await _a_frame_drawn()
+		if not is_inside_tree() or boot_cover == null:
+			return
+		rehearsal.free()
+		XoriaBootLog.mark("marks rehearsed")
 	if _launch_pending:
 		get_tree().create_timer(BOOT_COVER_FADE + LAUNCH_HOLD).timeout.connect(_start_launch_glide)
 	var fade := create_tween()

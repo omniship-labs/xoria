@@ -32,6 +32,12 @@ func add_land(land: int, land_root: Node3D) -> void:
 	_small[land] = found
 
 
+## Leaves a prop alone from now on, for one that is put away for good.
+func forget(prop: Node) -> void:
+	for l: int in _small:
+		(_small[l] as Array).erase(prop)
+
+
 func count(land: int) -> int:
 	return (_small.get(land, []) as Array).size()
 

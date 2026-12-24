@@ -94,3 +94,21 @@ func test_sent_off_a_field_they_leap_instead_of_jumping_there_at_once() -> void:
 			assert_gt(far, 1.0)
 			assert_lt(moved, far * 0.5, "partway through the leap")
 			break
+
+
+func test_the_open_water_is_mapped_for_swimmers() -> void:
+	var baked := XoriaWalkMap.new()
+	baked.load_baked()
+	var fresh := XoriaWalkMap.new()
+	fresh.build(world)
+	var cells := PackedInt32Array()
+	cells.resize(9)
+	var differ := 0
+	for i in baked.waters.size():
+		differ += int((baked.waters[i] == 0) != (fresh.waters[i] == 0))
+		if baked.waters[i] != 0:
+			assert_eq(baked.stretches[i], 0, "nobody walks where fish swim")
+			cells[maxi(XoriaWalkMap.land_at(XoriaWalkMap.middle(i)), 0)] += 1
+	assert_lt(differ, 20, "baked walk map is out of date: run tools/world/bake_walk.gd")
+	for l: int in [4, 5, 6, 7, 8]:
+		assert_gt(cells[l], 16, "water in land %d" % l)
