@@ -9,6 +9,12 @@ signal explore_pressed
 signal settings_pressed
 signal achievements_pressed
 
+## How tall the four buttons are, and the glass around them.
+const WIDE_BUTTON := 52
+const PHONE_BUTTON := 48
+const WIDE_BAR_PAD := 14
+const PHONE_BAR_PAD := 10
+
 var play_button: Button
 var settings_button: Button
 var achievements_button: Button
@@ -16,6 +22,7 @@ var _top: MarginContainer
 var _bottom: MarginContainer
 var _explore: Button
 var _row: HBoxContainer
+var _bar: PanelContainer
 ## Holds the row, with Play on a line of its own where four do not fit.
 var _stack: VBoxContainer
 var _portrait := false
@@ -48,7 +55,8 @@ func _init() -> void:
 	bottom.add_theme_constant_override("margin_bottom", 48)
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom)
-	var bar := XoriaUI.glass_panel(28, 14, 14)
+	var bar := XoriaUI.glass_panel(28, WIDE_BAR_PAD, WIDE_BAR_PAD)
+	_bar = bar
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bottom.add_child(bar)
 	_stack = VBoxContainer.new()
@@ -58,22 +66,22 @@ func _init() -> void:
 	_row = row
 	row.add_theme_constant_override("separation", 12)
 	_stack.add_child(row)
-	play_button = XoriaUI.button("Play", true, true, 52)
+	play_button = XoriaUI.button("Play", true, true, WIDE_BUTTON)
 	play_button.custom_minimum_size.x = 168
 	play_button.pressed.connect(func() -> void: play_pressed.emit())
-	var explore := XoriaUI.button("Explore", true, false, 52)
+	var explore := XoriaUI.button("Explore", true, false, WIDE_BUTTON)
 	_explore = explore
 	explore.custom_minimum_size.x = 140
 	explore.pressed.connect(func() -> void: explore_pressed.emit())
 	var settings := XoriaUI.icon_button(XoriaIcon.GEAR, "Settings")
 	settings_button = settings
-	settings.custom_minimum_size = Vector2(52, 52)
+	settings.custom_minimum_size = Vector2(WIDE_BUTTON, WIDE_BUTTON)
 	settings.pressed.connect(func() -> void: settings_pressed.emit())
 	settings.accessibility_name = "Settings"
 	var trophy := XoriaUI.icon_button(XoriaIcon.TROPHY, "Achievements")
 	achievements_button = trophy
 	trophy.accessibility_name = "Achievements"
-	trophy.custom_minimum_size = Vector2(52, 52)
+	trophy.custom_minimum_size = Vector2(WIDE_BUTTON, WIDE_BUTTON)
 	trophy.pressed.connect(func() -> void: achievements_pressed.emit())
 	for b in [play_button, explore, trophy, settings]:
 		row.add_child(b)
@@ -97,8 +105,17 @@ func set_portrait(on: bool) -> void:
 	# Four buttons across a 390 px phone: slimmer pills and round buttons.
 	_explore.custom_minimum_size.x = 0 if on else 140
 	play_button.custom_minimum_size.x = 0 if on else 168
-	for b in [achievements_button, settings_button]:
-		b.custom_minimum_size = Vector2(48, 48) if on else Vector2(52, 52)
+	# All four the same height, so the round ones stay round.
+	var tall := PHONE_BUTTON if on else WIDE_BUTTON
+	for b: Button in [play_button, _explore]:
+		b.custom_minimum_size.y = tall
+	for b: Button in [achievements_button, settings_button]:
+		b.custom_minimum_size = Vector2(tall, tall)
+	var pad := PHONE_BAR_PAD if on else WIDE_BAR_PAD
+	var glass := _bar.get_theme_stylebox("panel") as StyleBoxFlat
+	glass.set_content_margin_all(pad)
+	# On a phone the bar's ends follow the round of the buttons inside it.
+	glass.set_corner_radius_all(roundi(tall / 2.0 + pad) if on else 28)
 	_row.add_theme_constant_override("separation", 10 if on else 12)
 	if not resized.is_connected(_fit_buttons):
 		resized.connect(_fit_buttons)
@@ -110,7 +127,7 @@ func _fit_buttons() -> void:
 	if size.x <= 0.0:
 		return
 	var gap := _row.get_theme_constant("separation")
-	var need := 28.0 + 3.0 * gap
+	var need := 2.0 * (PHONE_BAR_PAD if _portrait else WIDE_BAR_PAD) + 3.0 * gap
 	for b: Button in [play_button, _explore, achievements_button, settings_button]:
 		need += b.get_combined_minimum_size().x
 	var home: BoxContainer = _stack if need > size.x - 16.0 else _row
