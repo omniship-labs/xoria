@@ -5,6 +5,10 @@
 Needs textures/ground.png (snowy_ridge_textures.py). Writes models/snowy_ridge.blend,
 assets/art/snowy_ridge/snowy_ridge.glb and previews in renders/. The Ice Hall, the cut lake and
 the peaks with their frozen fall stand beyond the north edge, which is the board's north rim.
+
+Every colour and the ground picture go through the shared palette (art/tools/palette.py), solid
+things shade smooth (kit.Shape), apart from the craggy peaks, which keep their facets. Its animals
+live in assets/art/animals/ (art/animals/scripts/).
 """
 import math, os, random, sys
 from pathlib import Path
@@ -13,15 +17,28 @@ from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parent))
-from kit import Shape, blob, box, disc, linear, material, tube  # noqa: E402
+from kit import Shape, blob, box, disc, material, tube  # noqa: E402
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
+sys.path.insert(0, os.path.join(repo, "art/tools"))
+import palette  # noqa: E402
+
+LAND = "snowy_ridge"
 art = os.path.join(repo, "art/lands/snowy_ridge")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 rng = random.Random(84)
 
-GROUND = material("ground", os.path.join(art, "textures/ground.png"))
+
+def linear(rgb):
+    """Every colour picked in this script, pulled onto the shared palette."""
+    return palette.linear(palette.grade(rgb, LAND))
+
+
+# The ground picture, graded onto the palette; the .glb carries the graded copy.
+os.makedirs(os.path.join(art, "textures/graded"), exist_ok=True)
+palette.grade_image(os.path.join(art, "textures/ground.png"), os.path.join(art, "textures/graded/ground.png"), LAND)
+GROUND = material("ground", os.path.join(art, "textures/graded/ground.png"))
 PLAIN = material("plain-vcol")
 NEEDLES = material("needles-vcol")  # the game sways these in the wind
 GLOW = material("glow-vcol", emit=1.0)  # lantern light
@@ -302,7 +319,7 @@ peaks = Shape()
 for x, y, h, rr, seed in ((-5.4, 10.6, 6.8, 2.9, 1), (-2.8, 11.2, 8.6, 3.1, 2), (0.3, 12.0, 7.2, 2.6, 3),
                           (3.6, 11.3, 11.0, 3.3, 4), (5.9, 10.4, 5.0, 2.1, 5)):
     peak(peaks, x, y, h, rr, seed)
-place("peaks", peaks.mesh("peaks"))
+place("peaks", peaks.mesh("peaks", soft=False))  # the craggy, faceted peaks stay as they were
 
 fall = Shape()
 steps = [(1.1, 11.0, 3.5, 0.28), (1.2, 10.35, 2.7, 0.34), (1.35, 9.95, 1.5, 0.42), (1.5, 9.75, 0.5, 0.56), (1.6, 9.45, 0.03, 0.9)]
@@ -342,6 +359,11 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(art, "models/snowy_ridge.blend
 bpy.ops.export_scene.gltf(filepath=os.path.join(repo, "assets/art/snowy_ridge/snowy_ridge.glb"), export_format="GLB",
                           export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
                           export_lights=False)
+# Godot takes the ground picture out of the .glb as snowy_ridge_ground.png; keep it in step.
+import shutil  # noqa: E402
+shutil.copyfile(os.path.join(art, "textures/graded/ground.png"), os.path.join(repo, "assets/art/snowy_ridge/snowy_ridge_ground.png"))
+if "--no-previews" in sys.argv:
+    raise SystemExit(0)
 
 # Previews: the play view's slant and the view from straight above.
 nav_object.hide_render = True
