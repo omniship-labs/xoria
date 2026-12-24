@@ -169,6 +169,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 24 Dec | Explore on phones flies like a drone controller: a left thumb stick to climb, sink and turn, a right one to fly, and a slider to look up and down (replaces the fly pad of 23 Dec). Game controllers use the same layout. The outer edge stays a soft stop with no message |
 | 24 Dec | The Explore drone is smaller than the lands' people and flies like it: lower (0.35 m, was 0.5), between things instead of over everything near, and slower close to the ground |
 | 24 Dec | The flight between lands belongs to the same small drone as Explore's, smaller than the people: it flies 0.8 m over the ground (was 2.4), between houses, trees and rocks instead of over them, and slower near the ground. Flights take a little longer for it (`flight_seconds` 3.4, was 3) |
+| 24 Dec | The pine wood has no mountains: the five peaks past its north edge are gone and the pines at the back of the wood grow taller in their place, all lower than the Old Pine (replaces the peaks of 13 Dec and their raise of 16 Dec). The north rim's mountains start at the snowy ridge |
 
 ## Open questions
 

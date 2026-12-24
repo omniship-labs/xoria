@@ -39,7 +39,7 @@ The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, villa
 
 **Borders:**
 
-- North and west: the wood rolls on past the board into tall peaks on the north rim.
+- North and west: the wood rolls on past the board. Its pines grow taller toward the back and close the north side, with open sky behind them; the mountains start at the snowy ridge (decision, 24 Dec).
 - East, to the snowy ridge: the ground rises, the pines thin out and frost appears on the needles, then the first snow.
 - South, to the rust wastes: the pines grow sparse and dry, and the painters' world meets the tinkerers' at a felled-timber yard of stumps, stacked logs and an old rusty saw cart.
 

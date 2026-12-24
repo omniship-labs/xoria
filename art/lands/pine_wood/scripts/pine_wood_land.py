@@ -7,8 +7,7 @@ assets/art/pine_wood/pine_wood.glb and previews in art/lands/pine_wood/renders/.
 Add --no-previews to skip the painted previews (they take a while).
 
 Every colour and texture goes through the shared palette (art/tools/palette.py), solid
-things are welded and shaded smooth, the rim peaks are soft rounded mountains, and the
-wood has its animals (art/tools/animals.py).
+things are welded and shaded smooth, and the wood has its animals (art/tools/animals.py).
 """
 import math, os, random, sys
 import bpy
@@ -629,8 +628,7 @@ for i in range(5):
     more.face([Vector((x + 0.035 * math.cos(t), 1.5 + 0.03 * (i % 2) + 0.035 * math.sin(t), 0.081)) for t in (2 * math.pi * j / 6 for j in range(6))], PLAIN, paints[(i + 1) % 3])
 place("painters_awning", more.mesh("awning"))
 
-# --- The north rim: the wood rolls on past the board's north and west edges, into
-# the tall peaks along the north (the same slate and snow as the snowy ridge's).
+# --- The north and west edges: the wood rolls on past the board.
 beyond = Shape()
 SHADED = material("forestfloor-vcol", "clearing.png")  # darker under the trees
 for x0, y0, x1, y1 in ((-12.5, -6, -6, 6), (-12.5, 6, 6, 12.6)):
@@ -640,59 +638,17 @@ for x0, y0, x1, y1 in ((-12.5, -6, -6, 6), (-12.5, 6, 6, 12.6)):
 place("beyond_ground", beyond.mesh("beyond_ground"))
 
 
-# As tall as the snowy ridge's peaks next door, so the north rim reads as one range (#202).
-RIM = ((-10.8, 10.8, 8.0, 3.0, 11), (-7.4, 11.4, 9.8, 3.4, 12), (-3.6, 11.9, 8.2, 3.0, 13),
-       (0.2, 11.3, 10.8, 3.4, 14), (3.0, 11.9, 9.0, 2.9, 15))
+# No mountains here (decision, 24 Dec): they start at the snowy ridge. Tall old pines close
+# the wood's north side instead, tallest at the back, all of them lower than the Old Pine.
+def back_pine(x, y):
+    """How much taller a pine grows toward the back of the wood: 1 beside the board, up to
+    2.1, rising and falling along it so the tree tops make an uneven line."""
+    return 1 + max(0.0, min(1.0, (y - 3.5) / 4.5)) * (0.85 + 0.25 * math.sin(x * 1.7))
 
-
-def range_height(x, y):
-    """One soft mountain range along the north rim: each peak a rounded cone with a few
-    ridges running down it, joined by saddles, with gentle painted lumps."""
-    top = 0.0
-    for px, py, h, rr, seed in RIM:
-        dx, dy = x - px, (y - py) / 0.62
-        d = math.hypot(dx, dy) / (rr * 1.25)
-        if d >= 1:
-            continue
-        a = math.atan2(dy, dx)
-        ridge = 0.16 * math.cos(3 * a + seed) + 0.1 * math.cos(5 * a + 2 * seed)
-        top = max(top, h * (1 - d) ** (1.25 - ridge))
-    lumps = 0.35 * math.sin(x * 0.9 + 1.3) * math.cos(y * 1.1) + 0.2 * math.sin(x * 2.3 + y * 1.7)
-    return max(0.0, top + lumps * min(1.0, top / 2))
-
-
-rim_peaks = Shape()
-snow, shade = palette.colour("snow", LAND), palette.colour("snow_shade", LAND)
-rock, rock_dark, rock_lit = (palette.colour(k, LAND) for k in ("rock", "rock_shade", "rock_lit"))
-X0, X1, Y0, Y1, STEP = -15.0, 7.0, 8.6, 14.2, 0.36
-nx, ny = int((X1 - X0) / STEP), int((Y1 - Y0) / STEP)
-hts = [[range_height(X0 + i * STEP, Y0 + j * STEP) for i in range(nx + 1)] for j in range(ny + 1)]
-
-
-def rim_tone(i, j):
-    x, y, z = X0 + i * STEP, Y0 + j * STEP, hts[j][i]
-    gx = (hts[j][min(i + 1, nx)] - hts[j][max(i - 1, 0)]) / (2 * STEP)
-    gy = (hts[min(j + 1, ny)][i] - hts[max(j - 1, 0)][i]) / (2 * STEP)
-    up = 1 / math.sqrt(1 + gx * gx + gy * gy)  # 1 on the flat, small on cliffs
-    line = 5.0 + 0.6 * math.sin(x * 1.9) + 0.5 * math.sin(y * 2.7 + x)
-    lit = max(0.0, min(1.0, 0.5 - 0.35 * gx + 0.25 * gy))  # light from the south-west
-    if z > line and up > 0.22:
-        return palette.mix(shade, snow, lit)
-    if z < 0.4:
-        return palette.colour("needle_deep", LAND)
-    return palette.mix(rock_dark, rock_lit if z > 3 else rock, lit)
-
-
-for j in range(ny):
-    for i in range(nx):
-        quad = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-        rim_peaks.face([(X0 + a * STEP, Y0 + b * STEP, hts[b][a] - 0.05) for a, b in quad], PLAIN,
-                       [rim_tone(a, b) for a, b in quad])
-place("peaks", rim_peaks.mesh("peaks"))
 
 edge_rng = random.Random(33)
 stood = []
-while len(stood) < 46:  # thickest by the board's edge, thinning into the hills
+while len(stood) < 46:  # thickest by the board's edge, thinning further out
     if len(stood) % 2:
         x, y = -6.4 - 5.4 * edge_rng.random() ** 1.4, edge_rng.uniform(-5.8, 9.0)
     else:
@@ -700,9 +656,14 @@ while len(stood) < 46:  # thickest by the board's edge, thinning into the hills
     if any((x - a) ** 2 + (y - b) ** 2 < 1.1 for a, b in stood):
         continue
     stood.append((x, y))
-    k = edge_rng.uniform(0.2, 0.32)
-    place(f"edge_{len(stood)}", kinds[len(stood) % 3], (x, y, -0.02), edge_rng.uniform(0, 6.28),
-          (k, k, k * edge_rng.uniform(0.95, 1.2)))
+    tall = back_pine(x, y)
+    k = min(edge_rng.uniform(0.2, 0.32) * tall, 0.52)
+    place(f"{'back' if k > 0.32 else 'edge'}_{len(stood)}", kinds[len(stood) % 3], (x, y, -0.02),
+          edge_rng.uniform(0, 6.28), (k, k, k * edge_rng.uniform(0.95, 1.2)))
+
+# A few more tall ones where the wood thins toward the snowy ridge.
+for i, (x, y, k) in enumerate(((1.4, 9.6, 0.5), (3.5, 8.8, 0.44), (5.0, 9.9, 0.48))):
+    place(f"back_east_{i}", kinds[i], (x, y, -0.02), 2.1 * i, (k, k, k * 1.08))
 
 # The wood's animals (land sheet): deer in the mist past the north-west edge, a fox asleep
 # by a log, a squirrel on top of an easel, and jays in the Old Pine and on the line post.
