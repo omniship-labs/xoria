@@ -82,6 +82,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 6. **Paths for villagers.** A flat mesh over the lanes named with `-navmesh` becomes the navigation mesh. Lands need no collision meshes, since fields are picked by position.
 7. **Marks.** For each land, the pieces of one cross and one ring in its material, with the same footprint everywhere. Each piece is a separate object with its pivot at its base so the engine can raise them one by one, plus a thin seam strip with a material named `seam`, in a plain natural colour that the game leaves alone. The animations are made in the engine.
 8. **Villagers.** One body for all, with different hats, colours, sizes and things they carry. `art/villagers/scripts/people.py` lists who lives in each land and `figure.py` builds them, all into one `villagers.glb`. There is no rig: every corner says in its UV which part it belongs to (body, head, arms, legs) and `villager.gdshader` turns the parts round shared joints, so a villager is one mesh, one material and one draw. The poses (walk, wave, point, cheer, dance, sit, nap, work, sulk, clap) are in `game/villagers/villager_figure.gd`.
+   Animals are made the same way (`art/animals/scripts/`): one mesh in vertex colours each, up to 1,500 triangles, with parts turned round their joints by `animal.gdshader`. A flock or a shoal is one mesh too, and `flock.gdshader` moves its members. Pale colours are held back, or the colour grade burns them out.
 9. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
 10. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
 
@@ -94,6 +95,8 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 | Villager | 1 m | the lead villagers; a child is about 0.7 m |
 | Door | 1 to 1.4 m tall | cottage doors, hut doors: a villager walks through without ducking |
 | Sheep, goat | 0.35 to 0.55 m | village green and standing stones sheep |
+| Deer, stag | 0.9 to 1.15 m, antlers included | |
+| Dog, fox, hare, goat and other small animals | 0.1 to 0.7 m | shown a little larger than life so they read from the play view; `art/animals/scripts/animals.py` |
 | Bush, fern | 0.3 to 1 m | |
 | Cart, buggy, small machine | 0.8 to 1.8 m | the rust wastes buggy |
 | Young tree | 1.2 to 2.5 m | pine wood's young pines |
