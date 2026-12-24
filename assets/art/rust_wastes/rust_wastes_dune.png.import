@@ -2,24 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0rq2vs4swltw"
-path="res://.godot/imported/rust_wastes_sand.png-6f10f0c891db9146a1d06854a8d04e9a.ctex"
+uid="uid://dkqcc51v6wlff"
+path="res://.godot/imported/rust_wastes_dune.png-42fb41a950ebe3acae3c439046afea9b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "aff9d0f18ee9d58bf34ce79279e5f82e"
+"md5": "699daf632423501db38f0b693414a44c"
 }
 
 [deps]
 
-source_file="res://assets/art/rust_wastes/rust_wastes_sand.png"
-dest_files=["res://.godot/imported/rust_wastes_sand.png-6f10f0c891db9146a1d06854a8d04e9a.ctex"]
+source_file="res://assets/art/rust_wastes/rust_wastes_dune.png"
+dest_files=["res://.godot/imported/rust_wastes_dune.png-42fb41a950ebe3acae3c439046afea9b.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -28,6 +29,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

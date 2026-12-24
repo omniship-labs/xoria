@@ -3,15 +3,17 @@ extends "res://assets/art/land_post_import.gd"
 ## The rust wastes in the same wind as the other lands: red dust skims the
 ## sand in streaks, a dust devil spins on the dunes, the Old Engine's chimney
 ## puffs smoke, and the hedge on the east edge and the almond blossom sway.
+## The sand is a plain tinted picture: its ripples are painted, so it needs no
+## shader of its own.
 ## No pine needles and no grass here. The dust starts upwind and fades before
 ## the borders, so it stays inside the land.
 
 const DUST := Color(0.78, 0.42, 0.24)
 const SMOKE := Color(0.22, 0.2, 0.2)
 ## The chimney's top, as rust_wastes_land.py places it (Godot axes).
-const CHIMNEY := Vector3(-7.8, 6.14, -1.52)
+const CHIMNEY := Vector3(-6.98, 4.28, -2.09)
 ## Where the dust devil spins: on the outer dunes past the west edge.
-const DEVIL := Vector3(-8.0, 1.0, 2.6)
+const DEVIL := Vector3(-9.9, 0.7, 2.6)
 
 
 func _post_import(scene: Node) -> Object:
@@ -21,13 +23,11 @@ func _post_import(scene: Node) -> Object:
 		if done.has(mesh):
 			continue
 		done[mesh] = true
-		for i in mesh.get_surface_count():
-			var flat := mesh.surface_get_material(i)
-			if flat and flat.resource_name in ["ground", "dunes"]:
-				mesh.surface_set_material(i, _rippling(flat))
 		if not _has(mesh, "fern"):
 			continue
 		for i in mesh.get_surface_count():
+			if not mesh.surface_get_material(i).resource_name.begins_with("fern"):
+				continue  # an almond's trunk stands still
 			var swaying := _swaying(mesh.surface_get_material(i))
 			swaying.set_shader_parameter("top", maxf(mesh.get_aabb().end.y, 0.2))
 			swaying.set_shader_parameter("sway", 0.09)
@@ -98,7 +98,7 @@ func _blow(box: Vector3, direction: Vector3, slow: float, fast: float, gravity: 
 func _drift(dot: Texture2D) -> GPUParticles3D:
 	var blow := _blow(Vector3(2.5, 0.15, 4.5), WIND_DIR, 1.4, 2.4, Vector3(0, -0.05, 0))
 	var drift := _puffs(dot, "drifting_dust", Color(DUST, 0.16), 90, 2.4, Vector2(0.4, 0.14), blow)
-	drift.position = Vector3(-3.4, 0.5, -0.6)
+	drift.position = Vector3(-3.4, 1.1, -0.6)
 	return drift
 
 

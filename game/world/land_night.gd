@@ -52,10 +52,10 @@ const LOOKS := {
 	# lamps light the yard.
 	"rust_wastes": {
 		"glows": [
-			[Vector3(-8.3, 3.3, -0.9), EMBER, 4.0, 0.25], [Vector3(-7.6, 2.4, 2.4), LANTERN, 2.5, 0.1],
+			[Vector3(-6.62, 2.0, -1.8), EMBER, 4.0, 0.25], [Vector3(-9.9, 2.4, -1.5), LANTERN, 2.5, 0.1],
 			[Vector3(0.2, 1.8, -5.6), LANTERN, 3.0, 0.1],
 		],
-		"sparks": [Vector3(-8.2, 3.6, -0.9)],
+		"sparks": [Vector3(-7.6, 1.8, -1.3)],
 	},
 	# Cottage windows and the bakery's oven glow, the village lamps come on and
 	# a lantern hangs on the Bell Mill.
