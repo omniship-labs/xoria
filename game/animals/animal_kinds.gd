@@ -124,7 +124,7 @@ const LANDS := {
 		{"kind": "capybara"}, {"kind": "pink_dolphin"}, {"kind": "monkey"}, {"kind": "bright_fish"},
 		{"kind": "butterflies"}, {"kind": "frog"}, {"kind": "parrot"}, {"kind": "red_frog"}],
 	"standing_stones": [
-		{"kind": "sheep"}, {"kind": "otter"}, {"kind": "hare"}, {"kind": "owl", "at": Vector3(16.82, 2.08, 13.66)},
+		{"kind": "sheep"}, {"kind": "otter"}, {"kind": "hare"}, {"kind": "owl", "at": Vector3(16.82, 2.45, 13.66)},
 		{"kind": "fireflies"}, {"kind": "sheep", "friend": 0}],
 }
 
