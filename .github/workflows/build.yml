@@ -105,6 +105,9 @@ jobs:
       - name: Website tests (install banner)
         run: node --test tests/web/*.test.mjs
 
+      - name: Release notes tests (tools/ci)
+        run: python3 -m unittest discover -s tools/ci/tests -v
+
       - name: Relay tests (online play)
         working-directory: server/relay
         run: |

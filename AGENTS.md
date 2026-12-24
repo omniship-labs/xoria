@@ -40,6 +40,7 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 ## Rules for every change
 
 - **One issue per pull request,** opened as a draft. MJ reviews and merges; never push to `main`.
+- **Fill in "For testers"** in every pull request: one "What changed:" line and one or more "What to test:" lines in plain words for someone playing the game, or "Nothing" when testers can't see the change. Every nightly, stable release and TestFlight build takes its release notes from these lines (`tools/ci/release_notes.py`); a pull request without them shows its title and a generic hint.
 - **Tests are required.** Logic lives in `core/` (plain GDScript, no nodes) and is tested headless. CI runs the tests on every pull request and must stay green. Never skip, disable or loosen a test to get a change through.
 - **Scenes, art and feel** are checked by hand on real devices. Until someone has, say so plainly in the pull request.
 - **Write decisions in neutral words.** Never quote MJ word for word in issues, pull requests, commits, code, comments or docs; paraphrase the decision (for example "Decision (12 Dec): ...").

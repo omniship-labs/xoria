@@ -43,6 +43,12 @@
 # kept in a secret.
 # Without the secrets it only checks the unsigned app (sandbox entitlements, a
 # universal binary, a valid Info.plist) and uploads nothing.
+#
+# What to Test (job notes, when the caller passes notes-artifact): once Apple
+# has processed each uploaded build, tools/ci/testflight_notes.py writes the
+# release notes (tools/ci/release_notes.py) into its What to Test with the
+# same API key. It never submits a build for review or changes its testers,
+# and a failure there is only a warning.
 name: TestFlight (reusable)
 
 on:
@@ -61,6 +67,11 @@ on:
         required: false
         type: string
         default: ''
+      notes-artifact:
+        description: An artifact holding whats-new.txt, the What to Test text for the uploaded builds (empty skips it).
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -71,6 +82,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     environment: ${{ inputs.environment }}
+    outputs:
+      build: ${{ steps.uploaded.outputs.build }}
     env:
       BUNDLE_ID: dev.omniship.xoria
       WIDGETS_ID: dev.omniship.xoria.widgets
@@ -294,8 +307,13 @@ jobs:
           exit "${PIPESTATUS[0]}"
 
       - name: Say where the iPhone build went
+        id: uploaded
         if: steps.secrets.outputs.ready == 'true'
-        run: echo "Uploaded to App Store Connect. It shows in TestFlight once Apple has processed it (usually 5 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          BUILD: ${{ steps.dsyms.outputs.build }}
+        run: |
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Uploaded to App Store Connect. It shows in TestFlight once Apple has processed it (usually 5 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the API key and keychain
         if: always()
@@ -309,6 +327,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     environment: ${{ inputs.environment }}
+    outputs:
+      build: ${{ steps.mac-upload.outputs.build }}
     # The only app-specific values: everything below works for any Godot
     # app whose "macOS App Store" preset makes a sandboxed app.
     env:
@@ -397,6 +417,7 @@ jobs:
           echo "PROFILE_PATH=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
 
       - name: Sign and package the Mac app for the App Store
+        id: mac-package
         if: steps.secrets.outputs.ready == 'true'
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -405,8 +426,10 @@ jobs:
           BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "mac/$APP_NAME.app/Contents/Info.plist")
           SHORT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "mac/$APP_NAME.app/Contents/Info.plist")
           echo "Mac build: version $SHORT, build number $BUILD" >> "$GITHUB_STEP_SUMMARY"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
 
       - name: Upload the Mac build to TestFlight
+        id: mac-upload
         if: steps.secrets.outputs.ready == 'true'
         env:
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
@@ -419,9 +442,65 @@ jobs:
           xcrun altool --upload-app -f "$RUNNER_TEMP/$APP_NAME.pkg" -t macos \
             --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
           echo "Uploaded the Mac build to App Store Connect. It shows in TestFlight once Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
+          echo "build=${{ steps.mac-package.outputs.build }}" >> "$GITHUB_OUTPUT"
 
       - name: Remove the API key and keychain
         if: always()
         run: |
           rm -f ~/.appstoreconnect/private_keys/AuthKey_*.p8 "$RUNNER_TEMP/asc_api_key.json" "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/certs.p12"
           bash tools/ci/signing_keychain.sh cleanup
+
+  notes:
+    name: What to Test
+    needs: [upload, mac]
+    # Runs for whichever builds went up, even when the other upload failed or
+    # was skipped. Apple takes a few minutes to process a build, so this waits
+    # on a Linux runner instead of holding a macOS one.
+    if: ${{ !cancelled() && inputs.notes-artifact != '' && (needs.upload.outputs.build != '' || needs.mac.outputs.build != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: ${{ inputs.environment }}
+    env:
+      BUNDLE_ID: dev.omniship.xoria
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.notes-artifact }}
+          path: notes
+
+      - name: Write the API key
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${KEY_ID}.p8"
+          printf '%s\n' "$KEY_P8" > "$KEY_PATH"
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Set What to Test on the iPhone build
+        if: needs.upload.outputs.build != ''
+        env:
+          ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          BUILD: ${{ needs.upload.outputs.build }}
+        run: |
+          python3 tools/ci/testflight_notes.py --bundle-id "$BUNDLE_ID" --build-number "$BUILD" \
+            --platform IOS --notes-file notes/whats-new.txt --wait-minutes 35
+
+      - name: Set What to Test on the Mac build
+        if: needs.mac.outputs.build != ''
+        env:
+          ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          BUILD: ${{ needs.mac.outputs.build }}
+        run: |
+          python3 tools/ci/testflight_notes.py --bundle-id "$BUNDLE_ID" --build-number "$BUILD" \
+            --platform MAC_OS --notes-file notes/whats-new.txt --wait-minutes 35
+
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

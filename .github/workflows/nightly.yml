@@ -8,6 +8,10 @@
 # never let a tag be reused. Only the newest 3 nightly Releases are kept; the
 # tags stay for history. Same design as eyeread.in's daily prerelease workflow.
 #
+# Release notes (job notes, tools/ci/release_notes.py) list the pull requests
+# merged since the previous nightly tag, with what to test, for the GitHub
+# release and TestFlight's What to Test.
+#
 # It runs no tests itself: build.yml runs them on every pull request and on
 # main. So check main is green before trusting a nightly.
 name: Release nightly
@@ -67,6 +71,40 @@ jobs:
           echo "version=${BASE}-nightly.$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
           echo "tag=nightly-v${BASE}-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
 
+  notes:
+    name: Write the release notes
+    needs: stamp
+    if: needs.stamp.outputs.should_run != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Write the notes since the previous nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q --tags origin
+          # Newest nightly tag by the date and time at its end
+          # (nightly-v<version>-<YYYYMMDD>-<HHMMSS>), whatever its version.
+          PREVIOUS=$(git tag -l 'nightly-*' | awk -F- '{print $(NF-1) $NF, $0}' | sort | tail -n 1 | cut -d' ' -f2)
+          echo "Changes since ${PREVIOUS:-the first commit}" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p notes
+          python3 tools/ci/release_notes.py "$PREVIOUS" HEAD > notes/whats-new.txt
+          python3 tools/ci/release_notes.py "$PREVIOUS" HEAD --markdown --max 0 > notes/whats-new.md
+          cat notes/whats-new.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: xoria-nightly-notes
+          path: notes
+          retention-days: 3
+
   build:
     name: Build
     needs: stamp
@@ -106,7 +144,7 @@ jobs:
 
   testflight:
     name: TestFlight
-    needs: [stamp, build]
+    needs: [stamp, build, notes]
     # Runs once the files are built, even when the iOS check in build failed
     # or never got a macOS runner, so desktop and Android still go out.
     if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' }}
@@ -115,15 +153,17 @@ jobs:
       artifact: xoria-nightly
       environment: nightly
       mac-artifact: xoria-nightly-macos-appstore
+      notes-artifact: ${{ needs.notes.result == 'success' && 'xoria-nightly-notes' || '' }}
     secrets: inherit
 
   publish:
     name: Publish the nightly release
-    needs: [stamp, build, notarize]
+    needs: [stamp, build, notarize, notes]
     # Runs once the files are built, even when the iOS check in build failed
     # or never got a macOS runner, so desktop and Android still go out. It
     # waits for notarize but not for it to succeed: without a signed zip the
-    # unsigned one goes out.
+    # unsigned one goes out. Without notes the release says only how to
+    # install.
     if: ${{ !cancelled() && needs.stamp.outputs.should_run != 'false' && needs.build.outputs.uploaded == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -149,6 +189,30 @@ jobs:
           cp signed/xoria-*-macos.zip dist/
           ls -la dist
 
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.notes.result == 'success'
+        with:
+          name: xoria-nightly-notes
+          path: notes
+
+      - name: Put the release notes above the install steps
+        env:
+          MAC_LINE: "${{ needs.notarize.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}"
+        run: |
+          {
+            if [ -s notes/whats-new.md ]; then cat notes/whats-new.md; echo; fi
+            echo "## Install"
+            echo
+            echo "Daily test build of main at ${{ github.sha }}. May be unstable."
+            echo
+            echo "$MAC_LINE"
+            echo "Windows: unsigned, so choose More info, then Run anyway."
+            echo "The web build is the xoria-*-web.zip below: unzip it and serve the folder with any local web server."
+            echo "Android: install xoria-*-android.apk on the phone (allow installs from this source when asked). Builds signed with a throwaway key need the previous build uninstalled first."
+            echo "iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode. TestFlight testers get it in the TestFlight app."
+          } > release-body.md
+          cat release-body.md
+
       - name: Create the nightly prerelease as a draft
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
@@ -159,14 +223,7 @@ jobs:
           # Immutable releases lock assets once published, so attach them to
           # a draft first and publish in the next step.
           draft: true
-          body: |
-            Daily test build of main at ${{ github.sha }}. May be unstable.
-
-            ${{ needs.notarize.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
-            Windows: unsigned, so choose More info, then Run anyway.
-            The web build is the xoria-*-web.zip below: unzip it and serve the folder with any local web server.
-            Android: install xoria-*-android.apk on the phone (allow installs from this source when asked). Builds signed with a throwaway key need the previous build uninstalled first.
-            iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode.
+          body_path: release-body.md
           files: dist/*
           fail_on_unmatched_files: true
 

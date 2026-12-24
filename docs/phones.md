@@ -37,6 +37,8 @@ Set up once, by the Apple Developer account holder:
 
 Once the team's `APPLE_APP_STORE_CERTIFICATE` secrets are set (see "Mac through TestFlight"), the iPhone build signs with that Apple Distribution certificate and an App Store profile that fastlane fetches or makes. Without them Xcode's automatic signing makes a new Apple Development certificate on every run, because the runner forgets its key each time, and Apple stops signing once the team holds too many. Old certificates made that way ("Created via API" under Certificates) can be revoked; nothing uses them after the run that made them.
 
+Each build's What to Test in TestFlight holds its release notes: what changed since the previous nightly (or stable release) and what to test, written from the "For testers" lines of the pull requests merged in between (`tools/ci/release_notes.py`). The `notes` job of `testflight.yml` waits for Apple to process each upload and writes them with the same API key (`tools/ci/testflight_notes.py`); the GitHub release gets the same notes. It never submits a build for review, and if it can't write the notes the nightly still goes out, with a warning.
+
 Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag, or `TEST_VERSION` in `build-xoria.yml` (0.2.0) until there is one.
 
 ## Mac through TestFlight

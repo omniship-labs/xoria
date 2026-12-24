@@ -5,8 +5,10 @@
 #            Windows, Linux, Android and iOS exports (build-xoria.yml)
 #   notarize signs and notarizes the Mac zip when the Developer ID secrets
 #            are set (mac-notarize.yml)
-#   publish  opens a DRAFT GitHub Release with every build and notes
-#            generated from merged pull requests
+#   notes    writes the release notes since the previous stable tag
+#            (tools/ci/release_notes.py) for the release and TestFlight
+#   publish  opens a DRAFT GitHub Release with every build, those notes and
+#            GitHub's list of merged pull requests
 #
 # Nothing goes public until you edit and publish that draft. The playable
 # site (https://xoria.omniship.dev/) follows main, not Releases.
@@ -27,6 +29,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.resolve.outputs.version }}
+      previous: ${{ steps.latest.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +67,39 @@ jobs:
             echo "::error::v$VERSION is not newer than v$CURRENT." && exit 1
           fi
 
+  notes:
+    name: Write the release notes
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Write the notes since the previous stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ needs.prepare.outputs.previous }}
+        run: |
+          git fetch -q --tags origin
+          # The first stable release lists everything from the first commit.
+          SINCE=""
+          if git rev-parse -q --verify "refs/tags/v$PREVIOUS" > /dev/null; then SINCE="v$PREVIOUS"; fi
+          echo "Changes since ${SINCE:-the first commit}" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p notes
+          python3 tools/ci/release_notes.py "$SINCE" HEAD > notes/whats-new.txt
+          python3 tools/ci/release_notes.py "$SINCE" HEAD --markdown --max 0 > notes/whats-new.md
+          cat notes/whats-new.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: xoria-stable-notes
+          path: notes
+
   build:
     name: Build and test
     needs: prepare
@@ -98,7 +134,7 @@ jobs:
 
   testflight:
     name: TestFlight
-    needs: [prepare, build]
+    needs: [prepare, build, notes]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
     # Android still go out.
@@ -108,11 +144,12 @@ jobs:
       artifact: xoria-stable
       environment: release
       mac-artifact: xoria-stable-macos-appstore
+      notes-artifact: ${{ needs.notes.result == 'success' && 'xoria-stable-notes' || '' }}
     secrets: inherit
 
   publish:
     name: Draft the GitHub release
-    needs: [prepare, build, notarize]
+    needs: [prepare, build, notarize, notes]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
     # Android still go out. It waits for notarize but not for it to succeed:
@@ -142,6 +179,29 @@ jobs:
           cp signed/xoria-*-macos.zip dist/
           ls -la dist
 
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.notes.result == 'success'
+        with:
+          name: xoria-stable-notes
+          path: notes
+
+      - name: Put the release notes above the install steps
+        env:
+          MAC_LINE: "${{ needs.notarize.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}"
+        run: |
+          {
+            if [ -s notes/whats-new.md ]; then cat notes/whats-new.md; echo; fi
+            echo "## Install"
+            echo
+            echo "Web build: xoria-*-web.zip below. The latest build of main is playable at https://xoria.omniship.dev/"
+            echo
+            echo "$MAC_LINE"
+            echo "Windows: unsigned, so choose More info, then Run anyway."
+            echo "Android: install xoria-*-android.apk on the phone (allow installs from this source when asked)."
+            echo "iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode. TestFlight testers get it in the TestFlight app."
+          } > release-body.md
+          cat release-body.md
+
       - name: Create the draft Release
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
@@ -150,12 +210,6 @@ jobs:
           draft: true
           prerelease: false
           generate_release_notes: true
-          body: |
-            Web build: xoria-*-web.zip below. The latest build of main is playable at https://xoria.omniship.dev/
-
-            ${{ needs.notarize.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
-            Windows: unsigned, so choose More info, then Run anyway.
-            Android: install xoria-*-android.apk on the phone (allow installs from this source when asked).
-            iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode.
+          body_path: release-body.md
           files: dist/*
           fail_on_unmatched_files: true
