@@ -11,6 +11,11 @@ rises above them: past the north edge, slate terraces step up to the cliff and t
 which drops into a turquoise pool on the top terrace. The east edge is the world's edge,
 a sheer drop with thin falls spilling over. West, snow from the ridge breaks up into wet
 slate and moss under the high pass and its rope bridge; south, sand and palms from the cove.
+
+Every colour and the ground, wall, cliff and fall pictures go through the shared palette
+(art/tools/palette.py); the slate picture stays as it is, since the marks share it. Rounded
+things shade smooth (kit.Shape); the stacks, terraces, cliff and crags keep their facets, and the
+water and the border patches stay as they were, to keep the land within its triangle budget.
 """
 import math, os, random, sys
 from pathlib import Path
@@ -21,17 +26,33 @@ here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parents[2] / "snowy_ridge/scripts"))
 sys.path.insert(0, str(here.parent))
 import cliff_falls_plan as plan  # noqa: E402
-from kit import Shape, blob, box, disc, linear, material, tube  # noqa: E402
+from kit import Shape, blob, box, disc, material, tube  # noqa: E402
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
+sys.path.insert(0, os.path.join(repo, "art/tools"))
+import palette  # noqa: E402
+
+LAND = "cliff_falls"
 art = os.path.join(repo, "art/lands/cliff_falls")
 tex = os.path.join(art, "textures")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 rng = random.Random(28)
 
-GROUND = material("ground", os.path.join(tex, "ground.png"))
-WALL = material("wall", os.path.join(tex, "wall.png"))
+
+def linear(rgb):
+    """Every colour picked in this script, pulled onto the shared palette."""
+    return palette.linear(palette.grade(rgb, LAND))
+
+
+# The land's own pictures, graded onto the palette; the .glb carries the graded copies.
+GRADED = ("ground", "wall", "cliff", "fall")
+os.makedirs(os.path.join(tex, "graded"), exist_ok=True)
+for name in GRADED:
+    palette.grade_image(os.path.join(tex, f"{name}.png"), os.path.join(tex, f"graded/{name}.png"), LAND)
+graded = os.path.join(tex, "graded")
+GROUND = material("ground", os.path.join(graded, "ground.png"))
+WALL = material("wall", os.path.join(graded, "wall.png"))
 SLATE_TOP = material("slate", os.path.join(tex, "slate.png"))
 PLAIN = material("plain-vcol")
 FERN = material("fern-vcol")  # the game sways these in the wind
@@ -40,8 +61,8 @@ PALM = material("needles-vcol")
 WATER = material("water-vcol")
 ROPES = material("rope-vcol")  # bridges: the game swings them in the gusts
 RAINBOW = material("rainbow")  # the game paints the bands and fades it
-FALL = material("fall", os.path.join(tex, "fall.png"))  # the game scrolls it downward
-CLIFF = material("cliff", os.path.join(tex, "cliff.png"))
+FALL = material("fall", os.path.join(graded, "fall.png"))  # the game scrolls it downward
+CLIFF = material("cliff", os.path.join(graded, "cliff.png"))
 
 TURF, TURF_DARK = linear((118, 150, 70)), linear((86, 118, 56))
 SLATE, SLATE_DARK, SLATE_WET = linear((108, 116, 122)), linear((74, 82, 90)), linear((58, 66, 72))
@@ -180,7 +201,7 @@ for i, (cx, cy) in enumerate(centres):
         y = cy + (side[1] if side[1] else along)
         blob(pillars, (x, y, h * rng.uniform(0.3, 0.9)), rng.uniform(0.15, 0.28), PLAIN, rng.choice(GREENS), 0.8,
              seed=600 + i * 5 + j, rough=0.3)
-place("field_pillars", pillars.mesh("field_pillars"))
+place("field_pillars", pillars.mesh("field_pillars", soft=False))
 
 
 # --- The meadows on the stack tops. ------------------------------------------------------------
@@ -545,7 +566,7 @@ for k, (y0, y1, z) in enumerate(steps):
         box(north, (0, yy, zz / 2), (1.0, 0.16, zz), PLAIN, SLATE, jitter=0.015, rng=rng)
     for j in range(16):
         fern(plants, rng.uniform(-5.8, 6.8), y0 + rng.uniform(0.35, 0.9), rng.uniform(0.8, 1.3), seed=500 + k * 20 + j)
-place("terraces", north.mesh("terraces"))
+place("terraces", north.mesh("terraces", soft=False))
 
 # The pool on the top terrace, and the slate cliff behind it.
 pool = Shape()
@@ -556,7 +577,7 @@ for i in range(26):  # a rim of wet slate stones
     a = 2 * math.pi * i / 26
     blob(pool, (PX + math.cos(a) * 2.05, PY + math.sin(a) * 1.0, PZ - 0.05), rng.uniform(0.16, 0.26), PLAIN,
          SLATE_WET if math.sin(a) > 0 else SLATE, 0.55, seed=700 + i, rough=0.2)
-place("pool", pool.mesh("pool"))
+place("pool", pool.mesh("pool", soft=False))
 
 cliff = Shape()
 CY, TOP = 10.4, 9.0
@@ -576,7 +597,7 @@ for i in range(12):  # broad slate columns, each a little different, rising behi
                    [(u0, 0), (u0 + 0.5, 0), (u0 + 0.5, v), (u0, v)])
     cliff.face([(x0, CY - 0.05 + jut, top + PZ * 0), (x0 + 1.06, CY - 0.05 + jut, top),
                 (x0 + 1.06, CY + 1.25 + jut, top), (x0, CY + 1.25 + jut, top)], PLAIN, TURF)
-place("cliff", cliff.mesh("cliff"))
+place("cliff", cliff.mesh("cliff", soft=False))
 
 # The Bright Fall, shaped like a real one: the river runs out of a notch in the cliff,
 # arcs out from the lip, crashes onto a rock shelf halfway down and breaks into uneven
@@ -631,7 +652,7 @@ for i in range(16):  # churned white water where it lands
     d = rng.uniform(0.0, 0.9)
     blob(fall, (PX + math.cos(a) * d * 1.3, LIPY - 1.6 + math.sin(a) * d * 0.6, PZ - 0.04), rng.uniform(0.14, 0.3),
          PLAIN, FOAM, 0.45, seed=900 + i, rough=0.15)
-place("bright_fall", fall.mesh("bright_fall"))
+place("bright_fall", fall.mesh("bright_fall", soft=False))
 
 # The rainbow standing in the spray: one arc card facing the play view, v across the bands
 # (0 inside, 1 outside), u along the arc; the game paints and fades it.
@@ -659,7 +680,7 @@ for i, y in enumerate((-5.9, -4.0, -2.0, 0.0, 2.0, 4.0, 5.9)):  # rope rail post
         pts = [Vector((6.95, prev + (y - prev) * k / 6, 0.62 - 0.12 * math.sin(math.pi * k / 6))) for k in range(7)]
         for p, q in zip(pts, pts[1:]):
             tube(east, p, q, 0.016, 0.016, 3, PLAIN, ROPE)
-place("east_edge", east.mesh("east_edge"))
+place("east_edge", east.mesh("east_edge", soft=False))
 
 stream = Shape()
 path = [(4.3, 9.0, PZ), (6.5, 8.7, PZ), (6.55, 8.25, PZ), (6.55, 8.15, 1.15), (6.55, 7.15, 1.15), (6.55, 7.05, 0.55),
@@ -698,7 +719,7 @@ for i in range(30):  # stones along the stream
     y = rng.uniform(-7.0, 6.0)
     blob(stream, (6.5 + rng.choice((-0.38, 0.38)), y, -0.02), rng.uniform(0.08, 0.16), PLAIN, SLATE_WET, 0.5,
          seed=1000 + i, rough=0.2)
-place("stream", stream.mesh("stream"))
+place("stream", stream.mesh("stream", soft=False))
 
 # --- Beyond the right (east) edge: the land does not stop at the board. Mossy slate
 # ground runs on to a wall of slate crags, the same cliff as the north rim wrapping round
@@ -739,8 +760,8 @@ while x < 10.0:  # the north cliff's columns carried round the corner
                    [(0, 0), (0.4, 0), (0.4, top / 2.6), (0, top / 2.6)])
     crags.face([(x, CY - 0.05, top), (x + w, CY - 0.05, top), (x + w, CY + 1.25, top), (x, CY + 1.25, top)], PLAIN, TURF)
     x += w * 0.9
-place("east_crags", crags.mesh("east_crags"))
-place("beyond_east", beyond.mesh("beyond_east"))
+place("east_crags", crags.mesh("east_crags", soft=False))
+place("beyond_east", beyond.mesh("beyond_east", soft=False))
 
 # --- West: the border with the snowy ridge. Snow breaks up into patches over wet
 # slate and moss, reaching 1.2 m over the ridge's edge, short of its fields.
@@ -755,7 +776,7 @@ for i in range(40):  # wet slate and moss where the snow has gone, on the west l
     x, y = -6.0 + rng.uniform(0.1, 0.32), rng.uniform(-5.8, 5.8)
     blob(west, (x, y, -0.03), rng.uniform(0.1, 0.22), PLAIN, rng.choice([SLATE_WET, GREENS[0], GREENS[2]]), 0.35,
          seed=1400 + i, rough=0.25)
-place("border_snowy_ridge", west.mesh("border_snowy_ridge"))
+place("border_snowy_ridge", west.mesh("border_snowy_ridge", soft=False))
 
 # The high pass over the north-west corner: a slate peak on each side and the long rope bridge.
 pass_ = Shape()
@@ -778,7 +799,7 @@ for end in (bridge_a, bridge_b):
     for side in (-0.34, 0.34):
         tube(pass_, end + Vector((0, side, -0.2)), end + Vector((0, side, 0.75)), 0.05, 0.045, 6, PLAIN, WOOD)
 swinging(pass_, 0, bridge_a, bridge_b)
-place("high_pass", pass_.mesh("high_pass"))
+place("high_pass", pass_.mesh("high_pass", soft=False))
 
 # --- South: the border with the pirate cove. Sand drifts up from the cove over the
 # slate, with a few small palms, reaching 1.2 m over the cove's edge.
@@ -789,7 +810,7 @@ for i in range(44):
     y = -6.0 + 0.4 * reach - 1.1 * (1 - reach) ** 2
     blob(south, (x, y, -0.03), (0.3 - 0.18 * reach) * rng.uniform(0.7, 1.2), PLAIN,
          tuple(c * rng.uniform(0.9, 1.05) for c in SAND), 0.25, seed=1600 + i, rough=0.25)
-place("border_pirate_cove", south.mesh("border_pirate_cove"))
+place("border_pirate_cove", south.mesh("border_pirate_cove", soft=False))
 
 palms = Shape()
 
@@ -836,6 +857,12 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(art, "models/cliff_falls.blend
 bpy.ops.export_scene.gltf(filepath=os.path.join(repo, "assets/art/cliff_falls/cliff_falls.glb"), export_format="GLB",
                           export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
                           export_lights=False, export_extras=True)
+# Godot takes the land's pictures out of the .glb as cliff_falls_<name>.png; keep the graded ones in step.
+import shutil  # noqa: E402
+for name in GRADED:
+    shutil.copyfile(os.path.join(graded, f"{name}.png"), os.path.join(repo, f"assets/art/cliff_falls/cliff_falls_{name}.png"))
+if "--no-previews" in sys.argv:
+    raise SystemExit(0)
 
 # Previews: the play view's slant, the view from straight above, and a low painting view.
 nav_object.hide_render = True
