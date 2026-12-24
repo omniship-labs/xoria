@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts the team's App Store certificates into a throwaway keychain that
 # codesign, productbuild and xcodebuild can use without a prompt
-# (testflight.yml, jobs upload and mac). Runs on a Mac.
+# (.github/actions/testflight-iphone and testflight-mac). Runs on a Mac.
 #
 #   signing_keychain.sh setup
 #       Reads CERTS_P12 (base64 of a .p12) and CERTS_PASSWORD from the

@@ -1,4 +1,4 @@
-// The Mac download on the Releases page: mac-notarize.yml signs it with
+// The Mac download on the Releases page: the mac-notarize action signs it with
 // Developer ID and has Apple notarize it, with secret names shared across
 // omniship-labs projects, and nightly and stable publish the signed zip only
 // when that worked.
@@ -106,12 +106,11 @@ const SECRETS = ['APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD', 'APPLE_TEAM_
   'APPSTORE_API_KEY_ID', 'APPSTORE_API_ISSUER_ID', 'APPSTORE_API_KEY_P8'];
 
 test('mac-notarize signs only with every secret, and always cleans up', () => {
-  const body = job(read('.github/workflows/mac-notarize.yml'), 'notarize');
-  for (const secret of SECRETS) assert.ok(body.includes(`secrets.${secret}`), secret);
+  const body = read('.github/actions/mac-notarize/action.yml');
+  for (const secret of SECRETS) assert.ok(body.includes(`inputs.${secret}`), secret);
   // The same certificate secrets eyeread.in already has: no second copy.
   assert.ok(!body.includes('DEVELOPER_ID_CERTIFICATE'));
-  assert.ok(body.includes('environment: ${{ inputs.environment }}'));
-  const steps = body.split('\n      - ').slice(1);
+  const steps = body.split('\n    - ').slice(1);
   const check = steps.find((s) => s.includes('id: secrets'));
   assert.ok(!check.includes('if:'), 'the check itself always runs');
   for (const step of steps) {
@@ -134,22 +133,22 @@ test('docs/signing.md names every secret the workflow reads', () => {
 for (const [caller, channel, environment] of [['nightly.yml', 'nightly', 'nightly'], ['release.yml', 'stable', 'release']]) {
   test(`${caller} notarizes the Mac zip and publishes the signed one only when it worked`, () => {
     const text = read(`.github/workflows/${caller}`);
-    const notarize = job(text, 'notarize');
-    assert.ok(notarize.includes('uses: ./.github/workflows/mac-notarize.yml'));
+    const notarize = job(text, 'testflight');
+    assert.ok(notarize.includes('uses: ./.github/workflows/testflight.yml'));
     assert.ok(notarize.includes(`artifact: xoria-${channel}`));
     assert.ok(notarize.includes(`environment: ${environment}`));
     assert.ok(notarize.includes("needs.build.outputs.uploaded == 'true'"));
     // Only the stable release runs the tests itself.
     assert.equal(notarize.includes("needs.build.outputs.tested == 'true'"), caller === 'release.yml');
     const publish = job(text, 'publish');
-    assert.ok(/needs: \[\w+, build, notarize\]/.test(publish));
+    assert.ok(/needs: \[\w+, build, testflight\]/.test(publish));
     assert.ok(publish.includes('if: ${{ !cancelled()'), 'a failed notarization never stops publish');
-    assert.ok(!publish.includes("needs.notarize.result == 'success'"));
+    assert.ok(!publish.includes("needs.testflight.result == 'success'"));
     const swap = publish.split('\n      - ').filter((s) => s.includes('macos-signed') || s.includes('signed/xoria-'));
     assert.equal(swap.length, 2);
-    for (const step of swap) assert.ok(step.includes("if: needs.notarize.outputs.signed == 'true'"));
+    for (const step of swap) assert.ok(step.includes("if: needs.testflight.outputs.signed == 'true'"));
     assert.ok(publish.indexOf(`name: xoria-${channel}\n`) < publish.indexOf('-macos-signed'), 'signed zip replaces the unsigned one');
-    assert.ok(publish.includes("needs.notarize.outputs.signed == 'true' && 'macOS: signed and notarized"));
+    assert.ok(publish.includes("needs.testflight.outputs.signed == 'true' && 'macOS: signed and notarized"));
     assert.ok(publish.includes('right-click Xoria and choose Open'), 'the unsigned note stays for unsigned zips');
   });
 }

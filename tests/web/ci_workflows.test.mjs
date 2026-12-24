@@ -75,7 +75,7 @@ for (const caller of ['nightly.yml', 'release.yml']) {
 }
 
 test('testflight compiles the Xcode project even without App Store Connect secrets', () => {
-  const upload = job(read('testflight.yml'), 'upload');
+  const upload = readFileSync(new URL('../../.github/actions/testflight-iphone/action.yml', import.meta.url), 'utf8');
   assert.ok(upload.includes("if: steps.secrets.outputs.ready != 'true'"));
   assert.ok(upload.includes('CODE_SIGNING_ALLOWED=NO build'));
 });

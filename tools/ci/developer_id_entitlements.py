@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the entitlements a Mac app keeps when it is signed with a Developer
-ID certificate for download from the web (mac-notarize.yml,
+ID certificate for download from the web (.github/actions/mac-notarize,
 tools/ci/macos_developer_id.sh).
 
     python3 tools/ci/developer_id_entitlements.py <app or folder with one .app> <out.plist>

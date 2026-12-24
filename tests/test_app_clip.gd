@@ -81,7 +81,8 @@ func test_ci_checks_it_is_in_the_project_and_signs_it() -> void:
 	assert_string_contains(_read("res://.github/workflows/build-xoria.yml"), "dev.omniship.xoria.Clip")
 	var flight := _read("res://.github/workflows/testflight.yml")
 	assert_string_contains(flight, "CLIP_ID: dev.omniship.xoria.Clip")
-	assert_string_contains(flight, "\"$CLIP_ID=$CLIP_PROFILE_NAME\"")
+	var iphone := _read("res://.github/actions/testflight-iphone/action.yml")
+	assert_string_contains(iphone, "\"$CLIP_ID=$CLIP_PROFILE_NAME\"")
 
 
 func test_its_icon_is_the_apps_logo() -> void:
