@@ -18,8 +18,11 @@ extends RefCounted
 const MAX_HEIGHT := XoriaPropFade.MIN_HEIGHT
 ## Fewer copies than this are left as they are.
 const MIN_COPIES := 2
-## Groups that may not be batched, by the start of a node's name.
-const KEEP_NAMES := ["raft_", "field_", "route_"]
+## Groups that may not be batched, by the start of a node's name. The land
+## detail (land_detail.gd) leaves them alone too. "telescope": the standing
+## stones' night keeper shows it at night and hides it by day, so the land
+## detail must not show it again.
+const KEEP_NAMES := ["raft_", "field_", "route_", "telescope"]
 
 ## The meta key under which a batch node keeps its copies' places (in the
 ## land's space), in instance order.

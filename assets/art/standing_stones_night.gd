@@ -6,7 +6,11 @@ extends Node3D
 ## cliff wake first, then the runes wake one stone after another round the
 ## ring, the heather and gorse grow up out of the heath, the hut doors light,
 ## the telescope comes out, fireflies rise and a mist spills over the cliff
-## into the clouds. At dawn it all runs back.
+## into the clouds. Witchier (MJ, 24 Dec): pink sparks lift off each stone as
+## its runes wake, the rune circle cut in the turf round the slabs lights last,
+## once every stone is awake, will-o'-the-wisps drift between the stones and
+## over the tarn, and a low violet mist pools inside the ring. At dawn it all
+## runs back.
 ##
 ## It reads the world's own `night` flag (the theme, or the real sky in the
 ## Sky theme), so the land has no light of its own. It also answers a landing
@@ -17,6 +21,9 @@ extends Node3D
 ## Seconds the whole change takes, dusk or dawn.
 const CHANGE_SECONDS := 9.0
 const FIREFLY := Color(1.0, 0.9, 0.5)
+const SPARK := Color(1.0, 0.45, 0.78)
+## When the rune circle lights in the change: after every stone.
+const RING_AT := 0.95
 
 ## 0 full day, 1 full night; eases toward the world's flag.
 var wake := 0.0
@@ -28,6 +35,9 @@ var _door_materials: Array[ShaderMaterial] = []
 var _scope: Node3D
 var _fireflies: GPUParticles3D
 var _mist: Array[GPUParticles3D] = []
+var _wisps: GPUParticles3D
+var _ring_mist: GPUParticles3D
+var _last_wake := 0.0
 var _world: Node
 ## Seconds since the land was made: the game sets its theme just after, so the
 ## land takes the first light it sees at once instead of running the change.
@@ -39,7 +49,9 @@ func _ready() -> void:
 	for mi: MeshInstance3D in land.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name)
 		if n.begins_with("stone_") or n.begins_with("edge_stone_") or n.begins_with("fallen_stone_"):
-			_stones.append({"node": mi, "at": _order(mi, n), "pulse": 0.0})
+			_stones.append({"node": mi, "at": _order(mi, n), "pulse": 0.0, "lit": false, "ring": false})
+		elif n.begins_with("rune_ring"):
+			_stones.append({"node": mi, "at": RING_AT, "pulse": 0.0, "lit": false, "ring": true})
 		elif n.begins_with("telescope"):
 			_scope = mi
 		_collect(mi)
@@ -47,8 +59,13 @@ func _ready() -> void:
 		if child is GPUParticles3D and String(child.name).begins_with("edge_mist"):
 			_mist.append(child)
 	_fireflies = land.get_node_or_null("fireflies") as GPUParticles3D
+	_wisps = land.get_node_or_null("wisps") as GPUParticles3D
+	_ring_mist = land.get_node_or_null("ring_mist") as GPUParticles3D
 	_world = _find_world()
 	wake = 1.0 if _is_night() else 0.0
+	_last_wake = wake
+	for s in _stones:
+		s.lit = wake > 0.5
 	_apply()
 
 
@@ -118,11 +135,19 @@ static func stagger(w: float, at: float) -> float:
 
 
 func _apply() -> void:
+	var rising := wake > _last_wake
+	_last_wake = wake
 	for s in _stones:
 		var mi: MeshInstance3D = s.node
 		var w := stagger(wake, s.at) * (0.45 if s.at >= 1.0 else 1.0)
 		mi.set_instance_shader_parameter("wake", w)
 		mi.set_instance_shader_parameter("pulse", s.pulse)
+		if w > 0.4 and not s.lit:
+			s.lit = true
+			if rising and not s.ring and _age >= 1.0:
+				add_child(_sparks(mi))
+		elif w < 0.1:
+			s.lit = false
 	var grown := smoothstep(0.1, 0.9, wake)
 	for m in _bush_materials:
 		m.set_shader_parameter("grow", grown)
@@ -141,6 +166,11 @@ func _apply() -> void:
 	for m in _mist:
 		m.amount_ratio = edge
 		m.emitting = edge > 0.05
+	var deep := smoothstep(0.55, 1.0, wake)
+	for p in [_wisps, _ring_mist]:
+		if p:
+			p.amount_ratio = deep
+			p.emitting = deep > 0.02
 
 
 ## A mark has landed (#203): fireflies lift from the heather round the field,
@@ -151,6 +181,8 @@ func mark_landed(_field: int, _mark: Node3D, pose: Transform3D) -> void:
 	var nearest: Dictionary = {}
 	var best := INF
 	for s in _stones:
+		if s.ring:
+			continue
 		var d := (s.node as Node3D).position.distance_to(at)
 		if d < best:
 			best = d
@@ -194,6 +226,39 @@ func _lift(at: Vector3) -> GPUParticles3D:
 	puff.emitting = true
 	puff.finished.connect(puff.queue_free)
 	return puff
+
+
+## Pink sparks lifting off a stone as its runes wake, up its face and away.
+func _sparks(stone: MeshInstance3D) -> GPUParticles3D:
+	var tall := stone.get_aabb().size.y if stone.mesh else 2.0
+	var rise := ParticleProcessMaterial.new()
+	rise.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	rise.emission_box_extents = Vector3(0.35, tall * 0.35, 0.3)
+	rise.direction = Vector3.UP
+	rise.spread = 25.0
+	rise.initial_velocity_min = 0.3
+	rise.initial_velocity_max = 0.8
+	rise.gravity = Vector3(0, 0.15, 0)
+	rise.turbulence_enabled = true
+	rise.turbulence_noise_strength = 0.8
+	rise.turbulence_noise_scale = 1.2
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.1, 0.6, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	rise.color_ramp = ramp
+	var burst := _glow_particles("sparks", 0.05, SPARK)
+	burst.position = stone.position + Vector3(0, tall * 0.45, 0)
+	burst.amount = 26
+	burst.lifetime = 2.6
+	burst.emitting = false  # a new one starts switched on, and then never says it finished
+	burst.one_shot = true
+	burst.explosiveness = 0.6
+	burst.process_material = rise
+	burst.emitting = true
+	burst.finished.connect(burst.queue_free)
+	return burst
 
 
 ## Small soft dots, glowing at night.
