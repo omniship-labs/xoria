@@ -6,12 +6,10 @@ extends "res://assets/art/land_post_import.gd"
 ## of its own: the world's is enough, and see-through layers cost phones dearly.
 
 const JUNGLE_SWAY := preload("res://assets/art/jungle_sway.gdshader")
-const FALLING := preload("res://assets/art/falling_water.gdshader")
+const FALLS := preload("res://assets/art/waterfall.gd")
 const STILL := preload("res://assets/art/still_water.gdshader")
 const MEADOW := preload("res://assets/art/meadow_sway.gdshader")
 const REACTOR := preload("res://assets/art/jungle_falls_reactor.gd")
-## Where the fall lands in the river, as jungle_falls_land_layout.py places it (Godot axes).
-const SPRAY := Vector3(4.88, 0.1, -0.02)
 
 
 func _post_import(scene: Node) -> Object:
@@ -28,12 +26,6 @@ func _post_import(scene: Node) -> Object:
 			var name := from.resource_name
 			if name == "ground":
 				mesh.surface_set_material(i, _rippling(from))
-			elif name == "fall":
-				var pouring := ShaderMaterial.new()
-				pouring.resource_name = name
-				pouring.shader = FALLING
-				pouring.set_shader_parameter("albedo", from.albedo_texture)
-				mesh.surface_set_material(i, pouring)
 			elif name.begins_with("meadow"):
 				var bending := ShaderMaterial.new()
 				bending.resource_name = name
@@ -52,11 +44,20 @@ func _post_import(scene: Node) -> Object:
 	reactor.name = "mark_reactor"
 	reactor.set_script(REACTOR)
 	reactor.add_to_group(&"xoria_mark_reactor", true)
-	var extras: Array[Node3D] = [_spray(), reactor]
+	var extras: Array[Node3D] = [_pour(scene), reactor]
 	for extra in extras:
 		scene.add_child(extra)
 		extra.owner = scene
 	return scene
+
+
+## The Hidden Fall, in the mountain's own mesh so both fade together, and its spray.
+func _pour(scene: Node) -> GPUParticles3D:
+	var mesh := (scene.find_child("mountain") as MeshInstance3D).mesh as ArrayMesh
+	var surface := FALLS.surface_of(mesh)
+	var runs := FALLS.ribbons(mesh, surface)
+	FALLS.pour(mesh, surface, runs)
+	return FALLS.spray("spray", runs[0].foot() + Vector3.UP * 0.1, runs[0].width(), 6.0)
 
 
 ## Like the pines, and bending away from a landing mark. The leaves are solid,
@@ -69,52 +70,3 @@ func _jungle_swaying(from: BaseMaterial3D, mesh: Mesh) -> ShaderMaterial:
 	to.set_shader_parameter("albedo", from.albedo_texture)
 	to.set_shader_parameter("top", maxf(mesh.get_aabb().size.y, 1.0))
 	return to
-
-
-## Fine spray rising where the fall lands, blown off downwind.
-func _spray() -> GPUParticles3D:
-	var blow := ParticleProcessMaterial.new()
-	blow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	blow.emission_box_extents = Vector3(0.4, 0.1, 0.3)
-	blow.direction = Vector3(0, 1, 0) + WIND_DIR * 0.4
-	blow.spread = 35.0
-	blow.initial_velocity_min = 0.4
-	blow.initial_velocity_max = 1.0
-	blow.gravity = WIND_DIR * 0.25 + Vector3(0, -0.05, 0)
-	blow.scale_min = 0.5
-	blow.scale_max = 1.3
-	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	blow.color_ramp = ramp
-
-	var dot := GradientTexture2D.new()
-	dot.gradient = Gradient.new()
-	dot.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(1.0, 0.5)
-	var look := StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	look.vertex_color_use_as_albedo = true
-	look.albedo_color = Color(1, 1, 1, 0.35)
-	look.albedo_texture = dot
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.5, 0.5)
-	quad.material = look
-
-	var spray := GPUParticles3D.new()
-	spray.name = "spray"
-	spray.position = SPRAY
-	spray.amount = 45
-	spray.lifetime = 2.2
-	spray.preprocess = 2.2
-	spray.process_material = blow
-	spray.draw_pass_1 = quad
-	spray.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6))
-	return spray
-
