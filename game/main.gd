@@ -67,6 +67,8 @@ var animals := XoriaAnimals.new()
 var villagers_path := XoriaVillagers.DEFAULT_MEMORY
 ## Ambience, music and the sounds of play (issue #44).
 var soundscape := XoriaSoundscape.new()
+## The voices of the villagers and animals (issue #59).
+var voices := XoriaVoices.new()
 ## Stands in for the world behind a menu on a phone.
 var still_world := XoriaStillWorld.new()
 ## Explore's drone controls (play mode 3).
@@ -86,6 +88,9 @@ func _ready() -> void:
 	soundscape.scene_now = sound_scene
 	add_child(soundscape)
 	soundscape.attach(rig, session)
+	voices.awake = func() -> bool: return sound_scene() == XoriaSoundscape.Scene.PLAY
+	add_child(voices)
+	voices.attach(villagers)
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))

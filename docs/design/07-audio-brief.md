@@ -1,6 +1,6 @@
 # Audio brief
 
-What Xoria sounds like, for the audio designer. Owner: the audio designer, an AI agent (Production plan tab). The music, ambience, placing sounds, land and game stings and achievement sounds are in the game (`game/audio/`, 23 Dec 2026); the shared sounds for screens, flight, turns, villagers and Mirrow are not made yet. Everything here, except the ownership rule under Making it free, is **Default, to confirm**.
+What Xoria sounds like, for the audio designer. Owner: the audio designer, an AI agent (Production plan tab). The music, ambience, placing sounds, land and game stings, achievement sounds and the voices of villagers and animals are in the game (`game/audio/`, 23 Dec 2026); the shared sounds for screens, flight, turns and Mirrow are not made yet. Everything here, except the ownership rule under Making it free, is **Default, to confirm**.
 
 ## Direction
 
@@ -8,10 +8,15 @@ Warm, playful and calm, a fable you hear more than a score you listen to. Sound 
 
 ## What each land needs
 
+After making any sound, run `art/audio/pack_lossless.py`: it packs the Ogg files smaller and checks that every sample stays the same.
+
 - An ambient loop of 60 to 90 seconds. Each land has one of 72 seconds, `assets/audio/<land>/<key>_ambient.ogg`, made by `art/audio/ambience/make_ambience.py` (23 Dec 2026): mostly synthesised, with a few CC0 samples.
 - A placing sound: the land's material, a note on its music's plucked instrument and a touch of its feel (wind, crickets, bubbles), bent the way its music bends the tune; one for each of the seven notes of C major, cross an octave above ring. The game plays the note that fits the chord of the music at that moment, so marks join the tune (23 Dec 2026). Win, tie and lose stings play the theme's opening on the land's lead instrument: in full for a win, cut off on an open chord for a tie, falling in minor for a loss. Made by `art/audio/sfx/make_sfx.py` from the same CC0 samples as the music.
 - A short sting when the land is won, a softer open one for a tie, and a gentle falling one in minor when the player loses it (23 Dec 2026).
-- A few villager reactions: a murmur, a cheer and a groan, with no words.
+- Voices with no words, for the villagers and the animals, all synthesised by `art/audio/voices/make_voices.py` (23 Dec 2026). They come from where the figure stands and fade out by 36 m (`game/audio/voices.gd`).
+  - **Villagers** share ten sounds in three takes each: murmur, cheer, groan, laugh, hum, hello, gasp, snore, grumble and clap. Each person has their own pitch, higher for small ones. What they are seen doing picks the sound: they cheer or groan at a mark or a land win straight away, take turns to murmur when friends meet, and now and then hum at work or snore in a nap.
+  - **Animals** have one sound per kind, played when the animal does something. Lizards, tortoises, turtles, fish, butterflies and fireflies are silent.
+  - Everyday sounds leave 1.6 to 3.6 seconds between them, so a land is never full of chatter. Cheers and groans don't wait.
 
 | Land | Ambient | Placing | Win |
 | --- | --- | --- | --- |
