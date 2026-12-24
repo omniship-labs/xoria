@@ -54,6 +54,7 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	test.settle = 0.0
 	test.warm_up = 0.0
 	test.measure = 0.0
+	test.placing = 0.0
 	Engine.max_fps = 30
 	var before := _state(main)
 	assert_true(main.can_speed_test())
@@ -67,10 +68,11 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	assert_eq(test.land_results.size(), 9, "every land")
 	for i in range(1, 9):
 		assert_gte(test.land_results[i - 1].base_ms, test.land_results[i].base_ms, "the slowest first")
+		assert_gt(test.land_results[i].placing_ms, 0.0, "a mark was placed there")
 	assert_eq(T.land_rows(test.land_results).size(), 10)
 	assert_eq(test.results[0].name, test.land_results[0].name, "the slowest land is taken apart")
 	assert_eq(test.results[1].name, "Whole board")
-	assert_eq(test._step, 2 * 9 + 1 + 2 * (T.PART_NAMES.size() + 1), "every step counted")
+	assert_eq(test._step, 3 * 9 + 1 + 2 * (T.PART_NAMES.size() + 1), "every step counted")
 	assert_string_contains(test.progress.text, "Test %d of %d" % [test._step, test._step])
 	assert_not_null(test.done_button)
 	for tall: bool in [true, false]:  # one screenshot has to hold it all
@@ -92,6 +94,7 @@ func test_stop_puts_everything_back_at_once() -> void:
 	test.settle = 0.05
 	test.warm_up = 0.0
 	test.measure = 0.05
+	test.placing = 0.05
 	var before := _state(main)
 	main.start_speed_test()
 	await wait_process_frames(12)

@@ -814,14 +814,40 @@ func notify_mark_landed(move: int, mark: Node3D) -> void:
 	mark_landed.emit(land, field, mark)
 	var node := lands.get_node_or_null("Land%d" % land) as Node3D
 	if node:
-		var pose := (lands.transform * node.transform).affine_inverse() * fields.pose(move)
-		var reactors: Array[Node] = [node]
-		reactors.append_array(node.find_children("*", "", true, false).filter(
-			func(n: Node) -> bool: return n.is_in_group(MARK_REACTOR_GROUP)))
-		for r in reactors:
-			if r.has_method("mark_landed"):
-				r.call("mark_landed", field, mark, pose)
+		_react(node, field, mark, (lands.transform * node.transform).affine_inverse() * fields.pose(move))
 	_push_at(board.global_transform * fields.center(move))
+
+
+## Hands a landed mark to a land's own reactors. pose is in the land's space.
+func _react(node: Node3D, field: int, mark: Node3D, pose: Transform3D) -> void:
+	for r in _reactors(node):
+		if r.has_method("mark_landed"):
+			r.call("mark_landed", field, mark, pose)
+
+
+static func _reactors(node: Node3D) -> Array[Node]:
+	var out: Array[Node] = [node]
+	out.append_array(node.find_children("*", "", true, false).filter(
+		func(n: Node) -> bool: return n.is_in_group(MARK_REACTOR_GROUP)))
+	return out
+
+
+## Has a land throw up what it does when a mark lands, at a spot in the world,
+## and returns what it added (XoriaMarkRehearsal).
+func rehearse_reactions(land: int, at: Vector3) -> Array[Node]:
+	var out: Array[Node] = []
+	var node := lands.get_node_or_null("Land%d" % land) as Node3D
+	if node == null:
+		return out
+	for r in _reactors(node):
+		if not r.has_method("mark_landed"):
+			continue
+		var before := r.get_children()
+		r.call("mark_landed", 0, null, Transform3D(Basis(), (r as Node3D).to_local(at)))
+		for child in r.get_children():
+			if child not in before:
+				out.append(child)
+	return out
 
 
 ## The landing push as a damped wobble: out, back past rest, and still.
