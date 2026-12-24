@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { finishPage, EDGES_TAG } from '../../tools/web/game_page.mjs';
+import { finishPage, EDGES_TAG, PREVIEW } from '../../tools/web/game_page.mjs';
 
 const edges = createRequire(import.meta.url)('../../site/edges.js');
 const PAGE = '<html><head><title>x</title></head><body><canvas></canvas></body></html>';
@@ -46,4 +46,25 @@ test('the bars start in the launch screen colour', () => {
     .map((v) => Math.round(Number(v) * 255));
   const js = readFileSync(new URL('../../site/edges.js', import.meta.url), 'utf8');
   assert.ok(js.includes(`LAUNCH = [${bg.join(', ')}]`));
+});
+
+test('a link to the game shows its title, words and picture', () => {
+  const page = finishPage(PAGE);
+  const head = page.slice(0, page.indexOf('</head>'));
+  assert.equal(page.split(PREVIEW).length, 2);
+  for (const tag of ['og:title', 'og:description', 'og:image', 'twitter:card']) assert.ok(head.includes(`"${tag}"`), tag);
+  assert.ok(!/og:url|canonical/.test(page), 'an invite keeps its own address');
+});
+
+test('the preview picture is in the site, at the size the page says', () => {
+  const src = /og:image" content="https:\/\/xoria\.omniship\.dev\/about\/([^"]+)"/.exec(PREVIEW)[1];
+  const file = new URL(`../../site/${src}`, import.meta.url);
+  const jpg = readFileSync(file);
+  // WhatsApp leaves out pictures over 600 KB.
+  assert.ok(jpg.length < 600_000);
+  // The start-of-frame marker (FFC0 to FFC2) holds the height, then the width.
+  let i = 2;
+  while (!(jpg[i] === 0xff && jpg[i + 1] >= 0xc0 && jpg[i + 1] <= 0xc2)) i += 2 + jpg.readUInt16BE(i + 2);
+  assert.deepEqual([jpg.readUInt16BE(i + 7), jpg.readUInt16BE(i + 5)], [1200, 630]);
+  assert.ok(PREVIEW.includes('og:image:width" content="1200"') && PREVIEW.includes('og:image:height" content="630"'));
 });
