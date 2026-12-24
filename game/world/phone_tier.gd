@@ -109,6 +109,20 @@ static func lighten_sun(sun: DirectionalLight3D) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 
+## The camera heights, in metres, between which a phone's sun shadows fade out on
+## the way up. The highest view of one land is at 27 m, the lowest of the whole
+## board at 44 m. From there the shadows are a pixel or two wide, and most of
+## the board lies past the distance they are drawn to anyway, but drawing them
+## took a sixth of the frame (issue #71).
+const SHADOWS_FULL := 30.0
+const SHADOWS_GONE := 43.0
+
+
+## How dark a phone's sun shadows are from this high up: 1 as set, 0 none.
+static func shadow_strength(height: float) -> float:
+	return 1.0 - smoothstep(SHADOWS_FULL, SHADOWS_GONE, height)
+
+
 ## Stops a land's low props casting shadows. Returns how many it stopped.
 static func trim_shadows(land_root: Node3D) -> int:
 	var stopped := 0
