@@ -12,13 +12,17 @@ extends RefCounted
 ## ceiling or the outer edge it slows and stops softly, with no wall.
 
 ## The lowest the drone flies over the ground or anything standing on it, in
-## metres (Technical design, Camera: about 0.5 m).
-const FLOOR := 0.5
-## How far ahead and around the drone looks for things to rise over, in metres,
-## so it starts rising before it gets there.
-const LOOKAHEAD := 1.5
+## metres: about waist high to the lands' people, who stand 1 m tall. Decision
+## (24 Dec): the drone is smaller than they are, and flies like it.
+const FLOOR := 0.35
+## Half the drone's width, in metres. What stands further to the side than this
+## is not in its way, so it fits between houses, trees and people.
+const BODY := 0.25
+## How far ahead the drone looks for things to rise over once it is moving, in
+## metres, so it starts rising before it gets there.
+const LOOKAHEAD := 1.0
 ## And this many seconds of flight further, so a fast drone still glides over.
-const LOOKAHEAD_TIME := 0.4
+const LOOKAHEAD_TIME := 0.45
 ## How quickly it rises to the floor ahead (per second): high enough to clear
 ## a roof in time, low enough to feel like a glide.
 const RISE_RATE := 6.0
@@ -33,6 +37,11 @@ const RESPONSE := 4.0
 ## Flying speeds, in metres per second, from a slow skim to a fast sweep.
 ## Scroll steps between them.
 const SPEEDS := [1.5, 3.0, 6.0, 12.0, 24.0]
+## Skimming at its lowest it flies at this share of the speed, easing up to all
+## of it this many metres higher, so the small world near the ground is easy to
+## steer through.
+const LOW_SPEED := 0.45
+const LOW_BAND := 4.0
 ## Rising and sinking run at this share of the flying speed.
 const CLIMB_SHARE := 0.7
 ## How far the drone may look up and down, in degrees (0 is level).
@@ -97,13 +106,37 @@ func floor_at(x: float, z: float, radius: float = 0.0) -> float:
 	return maxf(ground, 0.0) + FLOOR
 
 
+## The lowest the drone may be along the way it is moving: over whatever its
+## own width meets from here to as far as it looks ahead.
+func floor_ahead(p: Vector3) -> float:
+	var flat := Vector2(velocity.x, velocity.z)
+	var fast := flat.length()
+	var best := floor_at(p.x, p.z, BODY)
+	if fast < 0.05:
+		return best
+	var reach := LOOKAHEAD * minf(fast, 1.0) + fast * LOOKAHEAD_TIME
+	var way := flat / fast
+	var steps := ceili(reach / XoriaTerrainHeights.CELL)
+	for i in range(1, steps + 1):
+		var at := way * reach * (float(i) / steps)
+		best = maxf(best, floor_at(p.x + at.x, p.z + at.y, BODY))
+	return best
+
+
+## The share of its speed the drone flies at here: less close to the ground or
+## the roof under it.
+func speed_share() -> float:
+	var above := position.y - floor_at(position.x, position.z)
+	return lerpf(LOW_SPEED, 1.0, clampf(above / LOW_BAND, 0.0, 1.0))
+
+
 ## Moves the drone on for delta seconds. move: x right, y up, z forward, each
 ## -1 to 1 (a stick, or keys held).
 func step(delta: float, move: Vector3) -> void:
 	if delta <= 0.0:
 		return
 	var flat := Vector2(move.x, move.z).limit_length(1.0)
-	var wish := (right() * flat.x + forward() * flat.y) * speed()
+	var wish := (right() * flat.x + forward() * flat.y) * speed() * speed_share()
 	wish.y = clampf(move.y, -1.0, 1.0) * speed() * CLIMB_SHARE
 	velocity = velocity.lerp(wish, 1.0 - exp(-RESPONSE * delta))
 	_soften_at_limits()
@@ -111,9 +144,7 @@ func step(delta: float, move: Vector3) -> void:
 	var p := _clamp_to_area(position + velocity * delta)
 	# The floor: glide up to clear what lies just ahead, and never below what
 	# is right underneath. The faster it flies, the further ahead it looks.
-	var reach := LOOKAHEAD + Vector2(velocity.x, velocity.z).length() * LOOKAHEAD_TIME
-	var ahead := floor_at(p.x, p.z, reach)
-	position = _settle(p, ahead, delta)
+	position = _settle(p, floor_ahead(p), delta)
 
 
 ## Keeps a point inside the edge and under the ceiling.
@@ -145,7 +176,7 @@ func _settle(p: Vector3, ahead: float, delta: float) -> Vector3:
 ## stick), within the edge, the ceiling and the floor.
 func move_to(p: Vector3) -> void:
 	p = _clamp_to_area(p)
-	position = _settle(p, floor_at(p.x, p.z, LOOKAHEAD), 1.0)
+	position = _settle(p, floor_at(p.x, p.z, BODY), 1.0)
 	velocity = Vector3.ZERO
 
 
