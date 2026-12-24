@@ -255,7 +255,7 @@ static func boat_mesh() -> Mesh:
 		var x0 := (bundle - 0.5) * 0.05
 		for r in rings:
 			for k in sides:
-				var quad := []
+				var quad: Array[Vector3] = []
 				for dr: int in [0, 1]:
 					for dk: int in [0, 1]:
 						var u := float(r + dr) / rings
