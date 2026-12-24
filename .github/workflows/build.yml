@@ -15,9 +15,6 @@ on:
     # still going for a merged or closed PR (see concurrency), and needs no
     # runner to do it.
     types: [opened, synchronize, reopened, closed]
-  # The merge queue builds each PR on top of main plus the PRs ahead of it
-  # and merges only if this passes, so PRs need not be rebased by hand.
-  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
