@@ -8,7 +8,8 @@ extends Node
 ## - Phone: drag to move over the lands, pinch to go closer or further, twist
 ##   two fingers to turn, drag two fingers up or down to tilt, and double tap
 ##   a spot to glide there. A fly pad at the bottom left flies forward, back
-##   and to the sides, with a pill beside it to rise and sink (XoriaDPad): a
+##   and to the sides, with a pill beside it to rise and sink and one above
+##   it to turn left and right (XoriaDPad): a
 ##   finger that starts on it steers and takes no part in the gestures.
 ## - Computer: drag to move, scroll to go closer or further (toward the
 ##   pointer), right-drag to turn and tilt, double-click a spot to glide
@@ -233,6 +234,7 @@ func move_vector() -> Vector3:
 		for i in _pad_fingers:
 			pad += dpad.move_at(_pad_fingers[i])
 		dpad.move = pad
+		dpad.turn = pad_turn()
 	m += pad
 	# A controller, if one is plugged in.
 	var pads := Input.get_connected_joypads()
@@ -249,11 +251,21 @@ func _axis(pad: int, axis: int) -> float:
 	return 0.0 if absf(v) < DEAD_ZONE else v
 
 
+## The turn the pad's turn pill asks for now: -1 left to 1 right.
+func pad_turn() -> float:
+	var t := 0.0
+	if dpad:
+		for i in _pad_fingers:
+			t += dpad.turn_at(_pad_fingers[i])
+	return clampf(t, -1.0, 1.0)
+
+
 ## The turn gathered since the last call, in radians (x right, y up),
 ## including the right stick over delta seconds.
 func take_look(delta: float) -> Vector2:
 	var l := _look
 	_look = Vector2.ZERO
+	l.x += pad_turn() * stick_turn * 0.6 * delta
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var p: int = pads[0]

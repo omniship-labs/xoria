@@ -160,6 +160,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 23 Dec | Jungle falls is rebuilt as an Amazon jungle, without palms (replaces the stone ruin of 15 Dec): nine moss-topped slabs lifted by roots over a jade river, at clearly different heights and tilts; a flat-topped red-brown mountain on the west side with the tall fall in the play view; kapoks with buttress roots. Its marks are two pale kapok limbs lashed with lianas, and a ring of two twisted lianas. Leaves are solid shapes, for phones |
 | 23 Dec | The village green's Bell Mill is a windmill, not a water mill: a round whitewashed tower with a timber stage, a thatched cap with the village bell and four big canvas sails that turn. It keeps its corner and its name, and the sails' whole circle stays inside the land |
 | 23 Dec | The village green's houses are in the style of an old Dutch village, to go with the windmill: a green timber farmhouse under thatch, a brick bakery with a stepped gable and a striped awning, and a blue timber cottage under clay tiles, all with white trim, painted shutters and tulip boxes. They replace the plain whitewashed cottages and stay on the same spots |
+| 23 Dec | Jungle falls is turned round east to west: its mountain, fall and kapoks stand on the east side (replaces the west side of the rebuild), because the title's resting shot looks north across the west side and they hid the snowy ridge on phones and wide screens. Only low trees stand on the west side |
 
 ## Open questions
 

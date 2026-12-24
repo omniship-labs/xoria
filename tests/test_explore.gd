@@ -248,7 +248,7 @@ func test_the_fly_pad_flies_and_rises() -> void:
 	await wait_frames(2)
 	assert_true(pad.is_visible_in_tree())
 	var r := pad.get_global_rect()
-	var top := r.position + Vector2(XoriaDPad.PAD * 0.5, 8.0)
+	var top := r.position + Vector2(XoriaDPad.PAD * 0.5, XoriaDPad.TOP + 8.0)
 	var start: Vector3 = main.rig.free.position
 	c.handle(touch(0, top))
 	assert_gt(c.move_vector().z, 0.9, "the top of the pad flies forward")
@@ -257,9 +257,19 @@ func test_the_fly_pad_flies_and_rises() -> void:
 	assert_eq(main.rig.free.position, start, "no ground slide from the pad")
 	c.handle(touch(0, top + Vector2(0, XoriaDPad.PAD - 16.0), false))
 	assert_eq(c.move_vector(), Vector3.ZERO, "letting go stops")
-	var lift := r.position + Vector2(XoriaDPad.PAD + XoriaDPad.GAP + 20.0, 20.0)
+	var lift := r.position + Vector2(XoriaDPad.PAD + XoriaDPad.GAP + 20.0, XoriaDPad.TOP + 20.0)
 	c.handle(touch(1, lift))
 	assert_eq(c.move_vector().y, 1.0, "the top of the pill rises")
+	c.handle(touch(1, lift, false))
+	# The turn pill above the pad: right half turns right, left half left.
+	var right := r.position + Vector2(XoriaDPad.PAD * 0.8, XoriaDPad.TURN_H * 0.5)
+	c.handle(touch(2, right))
+	assert_eq(c.pad_turn(), 1.0)
+	assert_gt(c.take_look(0.1).x, 0.0, "holding it turns right")
+	assert_eq(c.move_vector(), Vector3.ZERO, "turning does not fly")
+	c.handle(touch(2, right, false))
+	c.handle(touch(3, r.position + Vector2(XoriaDPad.PAD * 0.2, XoriaDPad.TURN_H * 0.5)))
+	assert_eq(c.pad_turn(), -1.0)
 
 
 func test_no_fly_pad_on_a_computer() -> void:
