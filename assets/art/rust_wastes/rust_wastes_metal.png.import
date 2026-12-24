@@ -2,24 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://psviqrw12x4f"
-path="res://.godot/imported/rust_wastes_ground.png-30e26680387652e035a3790dd9e983bd.ctex"
+uid="uid://c1v2jvwmydnbw"
+path="res://.godot/imported/rust_wastes_metal.png-8df5a442a240938b2759a72d30556401.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "8b715249b472bf5b446ca6cb1fd964fe"
+"md5": "e4bcca926870b9246d496e79aacf9758"
 }
 
 [deps]
 
-source_file="res://assets/art/rust_wastes/rust_wastes_ground.png"
-dest_files=["res://.godot/imported/rust_wastes_ground.png-30e26680387652e035a3790dd9e983bd.ctex"]
+source_file="res://assets/art/rust_wastes/rust_wastes_metal.png"
+dest_files=["res://.godot/imported/rust_wastes_metal.png-8df5a442a240938b2759a72d30556401.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -28,6 +29,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

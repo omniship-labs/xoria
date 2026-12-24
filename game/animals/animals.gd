@@ -277,7 +277,7 @@ func step_off() -> void:
 		var b := brains[i]
 		if b.kind.get("home", 0) != Home.GROUND or is_free(b, b.position):
 			continue
-		var to := _nearest_free(b)
+		var to := villagers.nearest_free(b.land, b.position) if villagers else b.position
 		if to == b.position:
 			continue
 		_from[i] = _shown(i)
@@ -287,15 +287,6 @@ func step_off() -> void:
 		if XoriaAnimalKinds.is_flock(b.kind_name):
 			_scattered[i] = 1.0
 		_call(b.kind_name, _shown(i))
-
-
-func _nearest_free(b: XoriaAnimalBrain) -> Vector2:
-	for ring in range(1, 40):
-		for k in 16:
-			var q := b.position + Vector2.from_angle(TAU * k / 16.0) * ring * 0.25
-			if is_free(b, q):
-				return q
-	return b.position
 
 
 ## A mark has landed: the shy run, the curious come, the calm look up.

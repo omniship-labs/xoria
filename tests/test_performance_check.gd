@@ -1,14 +1,14 @@
 extends GutTest
-## The speed test that shows what slows a device down (issue #71).
+## The performance check that shows what slows a device down (issue #71).
 
-const T := preload("res://game/ui/speed_test.gd")
+const T := preload("res://game/ui/performance_check.gd")
 
 
 func _main() -> Node:
 	var main: Node = (load("res://game/main.tscn") as PackedScene).instantiate()
 	main.ask_name = false
 	main.ask_rules = false
-	main.settings_path = "user://test_speed_test.cfg"
+	main.settings_path = "user://test_performance_check.cfg"
 	add_child_autofree(main)
 	return main
 
@@ -50,18 +50,18 @@ func _same(before: Dictionary, after: Dictionary) -> void:
 
 func test_it_measures_both_views_and_puts_everything_back() -> void:
 	var main := await _in_game()
-	var test: XoriaSpeedTest = main.screens.speed_test
+	var test: XoriaPerformanceCheck = main.screens.performance_check
 	test.settle = 0.0
 	test.warm_up = 0.0
 	test.measure = 0.0
 	test.placing = 0.0
 	Engine.max_fps = 30
 	var before := _state(main)
-	assert_true(main.can_speed_test())
-	main.start_speed_test()
+	assert_true(main.can_check_performance())
+	main.start_performance_check()
 	assert_eq(main.screens.current, test)
 	await wait_until(func() -> bool: return not test.running, 60)
-	assert_eq(test.results.size(), 2)
+	assert_eq(test.results.size(), 10, "every land and the whole board")
 	for view: Dictionary in test.results:
 		assert_eq(view.costs.keys(), T.PART_NAMES, "every part, in %s" % view.name)
 	_same(before, _state(main))
@@ -69,20 +69,41 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	for i in range(1, 9):
 		assert_gte(test.land_results[i - 1].base_ms, test.land_results[i].base_ms, "the slowest first")
 		assert_gt(test.land_results[i].placing_ms, 0.0, "a mark was placed there")
+		assert_eq(test.land_results[i].flying_ms, 0.0, "flights are off here")
 	assert_eq(T.land_rows(test.land_results).size(), 10)
 	assert_eq(test.results[0].name, test.land_results[0].name, "the slowest land is taken apart")
 	assert_eq(test.results[1].name, "Whole board")
-	assert_eq(test._step, 3 * 9 + 1 + 2 * (T.PART_NAMES.size() + 1), "every step counted")
+	assert_eq(test._step, 4 * 9 + 1 + 10 * (T.PART_NAMES.size() + 1), "every step counted")
 	assert_string_contains(test.progress.text, "Test %d of %d" % [test._step, test._step])
 	assert_not_null(test.done_button)
-	for tall: bool in [true, false]:  # one screenshot has to hold it all
+	for part: String in T.PART_NAMES:
+		assert_eq(test.report().count("\n" + part + " | "), 5, "%s for every view, two abreast" % part)
+	for land: int in XoriaLandArt.LANDS:
+		assert_eq(test.report().count(T.land_name(land)), 2, "%s in the list, and taken apart" % T.land_name(land))
+	for what in ["Title", "Menus", "Flying", "A mark landing", "Between marks", "Exploring"]:
+		for k in 30:
+			main.screens.pause_log.add_frame(16.0, 2.0, what, "", 0.0, 0)
+		for k in 2:
+			main.screens.pause_log.add_frame(120.0, 80.0, what, "the end of standing stones", 754.0, 1)
+	assert_string_contains(test.report(), "After the end of standing stones * | 12:34 | 120 ms | 80 ms")
+	for tall: bool in [true, false]:  # the tables scroll, the buttons stay in reach
+		var room := Vector2(393, 852) if tall else Vector2(854, 480)
+		test.size = room
 		test.set_portrait(tall)
+		test._show_results()
 		await wait_process_frames(2)
-		var room := Vector2(393, 700) if tall else Vector2(854, 480)
 		var panel: Control = test._panel_holder.get_child(0)
 		assert_lte(panel.size.x, room.x, "fits across, tall: %s" % tall)
 		assert_lte(panel.size.y, room.y, "fits down, tall: %s" % tall)
+	var copied: Array[String] = []
+	main.share.has_plugin = func() -> bool: return false
+	main.share.is_web = func() -> bool: return false
+	main.share.copy = func(text: String) -> void: copied.append(text)
+	test.share_button.pressed.emit()
+	assert_eq(copied, [test.report()] as Array[String])
+	assert_eq(test.share_button.text, "Copied")
 	test.done_button.pressed.emit()
+	assert_true(main.screens.pause_log.pauses.is_empty(), "the next report starts afresh")
 	assert_null(main.screens.current, "back in the game")
 	await wait_process_frames(1)
 	Engine.max_fps = 0
@@ -90,13 +111,13 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 
 func test_stop_puts_everything_back_at_once() -> void:
 	var main := await _in_game()
-	var test: XoriaSpeedTest = main.screens.speed_test
+	var test: XoriaPerformanceCheck = main.screens.performance_check
 	test.settle = 0.05
 	test.warm_up = 0.0
 	test.measure = 0.05
 	test.placing = 0.05
 	var before := _state(main)
-	main.start_speed_test()
+	main.start_performance_check()
 	await wait_process_frames(12)
 	test.stop_button.pressed.emit()
 	await wait_until(func() -> bool: return not test.running, 10)
@@ -109,7 +130,7 @@ func test_the_button_only_shows_beside_the_meter_in_a_game() -> void:
 	await wait_process_frames(2)
 	var meter: XoriaFrameMeter = main.screens.frame_meter
 	meter.toggle()
-	assert_false(meter.speed_test_button.visible, "not on the title")
+	assert_false(meter.performance_check_button.visible, "not on the title")
 	meter.toggle()
 	main.rig.flights_enabled = false
 	main.start_game(0, {})
@@ -117,9 +138,9 @@ func test_the_button_only_shows_beside_the_meter_in_a_game() -> void:
 	main.rig.skip_flight()
 	assert_false(meter.visible)
 	meter.toggle()
-	assert_true(meter.speed_test_button.visible)
+	assert_true(meter.performance_check_button.visible)
 	main.open_menu()
-	assert_false(main.can_speed_test(), "not over a menu")
+	assert_false(main.can_check_performance(), "not over a menu")
 
 
 func test_lands_have_their_names() -> void:

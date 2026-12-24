@@ -155,9 +155,10 @@ func _ready() -> void:
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
 	screens.menu.leave_pressed.connect(show_title)
 	play_view.menu_requested.connect(open_menu)
-	screens.frame_meter.can_test = can_speed_test
-	screens.frame_meter.speed_test_pressed.connect(start_speed_test)
-	screens.speed_test.closed.connect(close_menu)
+	screens.frame_meter.can_test = can_check_performance
+	screens.frame_meter.performance_check_pressed.connect(start_performance_check)
+	screens.performance_check.closed.connect(close_menu)
+	_setup_pause_log()
 	play_view.undo_requested.connect(undo)
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
@@ -756,20 +757,58 @@ func open_menu() -> void:
 	screens.show_screen(screens.menu)
 
 
-## The speed test runs over a game on this device, so no friend waits for it,
+## The performance check runs over a game on this device, so no friend waits for it,
 ## and only between turns' flights.
-func can_speed_test() -> bool:
+func can_check_performance() -> bool:
 	return in_game and screens.current == null and not session.is_nearby() and not rig.is_flying()
 
 
-## Times what each part of the picture costs (speed_test.gd). The game waits
+## Times what each part of the picture costs (performance_check.gd). The game waits
 ## under it as it does under the menu.
-func start_speed_test() -> void:
-	if not can_speed_test():
+func start_performance_check() -> void:
+	if not can_check_performance():
 		return
 	open_menu()
-	screens.show_screen(screens.speed_test)
-	screens.speed_test.run(world, rig, [villagers, animals] as Array[Node])
+	screens.show_screen(screens.performance_check)
+	screens.performance_check.run(world, rig, [villagers, animals] as Array[Node])
+
+
+## Watches real play for pauses while the frame meter shows (pause_log.gd).
+func _setup_pause_log() -> void:
+	var log := screens.pause_log
+	log.doing = _doing
+	screens.frame_meter.visibility_changed.connect(func() -> void:
+		log.recording = screens.frame_meter.visible)
+	screens.performance_check.share_pressed.connect(func(text: String) -> void:
+		if share.send_words(text) == XoriaShare.Way.COPIED:
+			screens.performance_check.share_button.text = "Copied")
+	session.started.connect(func(_b: XoriaBoard) -> void: log.note("a new game"))
+	session.move_played.connect(func(mv: int, _p: int, _b: XoriaBoard) -> void:
+		log.note("a mark, " + XoriaPerformanceCheck.land_name(R.land_of(mv)).to_lower()))
+	session.land_closed.connect(func(land: int, _o: int, _line: int, _b: XoriaBoard) -> void:
+		log.note("the end of " + XoriaPerformanceCheck.land_name(land).to_lower()))
+	session.game_ended.connect(func(_w: int, _n: int, _b: XoriaBoard) -> void: log.note("the last mark"))
+	play_view.preview_changed.connect(func(mv: int) -> void:
+		if mv >= 0:
+			log.note("choosing a field"))
+	rig.flight_started.connect(func() -> void: log.note("setting off"))
+	rig.arrived.connect(func() -> void: log.note("arriving"))
+
+
+## What the game is doing, for the pause log. The performance check
+## doesn't count, and nor does the launch.
+func _doing() -> String:
+	if holding_3d or boot_cover != null or screens.current == screens.performance_check:
+		return ""
+	if screens.current == screens.title:
+		return "Title"
+	if screens.current == screens.explore or screens.current == screens.photo:
+		return "Exploring"
+	if screens.current != null:
+		return "Menus"
+	if play_view.is_holding():
+		return "A mark landing"
+	return "Flying" if rig.is_flying() else "Between marks"
 
 
 func close_menu() -> void:

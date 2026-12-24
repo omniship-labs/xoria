@@ -168,3 +168,23 @@ func test_a_mark_moves_only_the_people_of_its_own_land() -> void:
 			assert_eq(v.brains[i].position, before[i], "land %d" % v.brains[i].land)
 		else:
 			assert_true(v.is_free(3, v.brains[i].position), "nobody left on the mark")
+
+
+## Late in a game most of a land is under marks. Looking for free ground there is
+## a pass over what is left of it, never a search that grows with the marks.
+func test_free_ground_is_kept_up_with_the_marks() -> void:
+	var v := _villagers(1)
+	for field in 9:
+		v.on_mark(R.move_of(3, field))
+		var kept: PackedVector2Array = v._open_ground(3)
+		for p in kept:
+			assert_true(v.is_free(3, p))
+		v._forget_ground()
+		assert_eq(v._open_ground(3), kept, "the same as worked out afresh, %d marks" % (field + 1))
+	var c := G.land_center(3)
+	var middle := Vector2(c.x, c.z)
+	var nearest := v.nearest_free(3, middle)
+	for p in v._open_ground(3):
+		assert_gte(p.distance_to(middle), nearest.distance_to(middle))
+	v.clear_marks()
+	assert_true(v.is_free(3, middle), "all of it free again")

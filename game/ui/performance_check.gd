@@ -1,11 +1,13 @@
-class_name XoriaSpeedTest
+class_name XoriaPerformanceCheck
 extends Control
 ## Finds out what slows this device down (issue #71). It takes one part of the
 ## picture away at a time (the shadows, the plants, the villagers and so on),
 ## times the frames with and without it, and shows what each part costs, all
-## on one panel that fits in one screenshot. It times every land first, then
-## does this in two views: the land that came out slowest on this device, and
-## the whole board. A little over a minute in all.
+## on one panel to share. It times every land first, then
+## flies from land to land placing a mark on each to catch the pauses, then
+## takes the picture apart over every land and over the whole board. About five
+## minutes in all; stopped early, it shows the views it finished. The report ends
+## with the pauses in the play before it (pause_log.gd).
 ##
 ## It is for measuring, not for players: its button only shows beside the
 ## frame meter, in a game on this device. The game waits underneath, and
@@ -18,24 +20,30 @@ extends Control
 
 ## Done, or stopped early: the results are put away.
 signal closed
+## Share was pressed: send these results on (main.gd opens the share sheet).
+signal share_pressed(text: String)
 
 const R = preload("res://core/rules.gd")
 ## Stands for the whole board where a land's number goes.
 const BOARD := -1
-## How many views are taken apart: the slowest land and the whole board.
-const VIEWS := 2
+## How many views are taken apart: every land and the whole board.
+const VIEWS := 10
+## Views side by side in one table.
+const ABREAST := 2
 ## A frame should take this long, in milliseconds, for a saving to show.
 const TARGET_MS := 28.0
 ## How much larger the picture may be drawn, along each side.
 const MAX_LOAD := 3.0
 ## Below this many milliseconds a part's cost is lost in the noise.
 const NOISE_MS := 0.3
+## What the panel's buttons and edges take of the screen's height.
+const ROOM := 150.0
 ## Longest time a frame that ends early at the screen's own rate may take over it.
 const CAP_SLACK := 1.06
 
 ## Seconds to let a change settle, and to time after that.
-var settle := 0.35
-var measure := 0.9
+var settle := 0.3
+var measure := 0.6
 ## Seconds a placed mark is watched for, from the tap to its ring of light.
 var placing := 1.2
 ## How long to draw flat out before the first timing. A phone's graphics chip
@@ -43,15 +51,19 @@ var placing := 1.2
 ## can make the lands timed first look dearer than they are.
 var warm_up := 3.0
 var running := false
-## One entry per view: { name, plain_ms, load, base_ms, gpu_ms, script_ms,
+## One entry per view, the slowest land and the whole board first, then the
+## other lands from the slowest: { name, plain_ms, load, base_ms, gpu_ms, script_ms,
 ## draws, triangles, costs: { part: { ms, capped } } }.
 var results: Array[Dictionary] = []
 ## One entry per land, the slowest first: { land, name, plain_ms, load, base_ms,
-## draws, triangles }.
+## flying_ms, placing_ms, draws, triangles }.
 var land_results: Array[Dictionary] = []
 
 var stop_button: Button
 var done_button: Button
+var share_button: Button
+## The pauses in the play before the test, for the report.
+var play: XoriaPauseLog
 var progress: Label
 var _bar: Control
 var _panel_holder: Control
@@ -67,7 +79,7 @@ var _code_usec := 0
 
 
 func _init() -> void:
-	name = "SpeedTest"
+	name = "PerformanceCheck"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP  # no taps reach the game
 	_bar = MarginContainer.new()
@@ -129,10 +141,12 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 	vp.size_changed.connect(stop)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
 	await _measure_lands(vp)
-	if not _cancelled:
-		await _measure_view(land_results[0].land, vp)
-	if not _cancelled:
-		await _measure_view(BOARD, vp)
+	var views := land_results.map(func(l: Dictionary) -> int: return l.land)
+	if not views.is_empty():
+		views.insert(1, BOARD)
+	for view: int in views:
+		if not _cancelled:
+			await _measure_view(view, vp)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), false)
 	vp.size_changed.disconnect(stop)
 	RenderingServer.frame_pre_draw.disconnect(_code_ends)
@@ -145,7 +159,7 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 		rig.view_world(true)
 	running = false
 	_bar.visible = false
-	if _cancelled:
+	if results.is_empty():
 		closed.emit()
 	else:
 		_show_results()
@@ -193,7 +207,10 @@ func _measure_view(land: int, vp: Viewport) -> void:
 	for part: Dictionary in parts:
 		if _cancelled:
 			break
-		_say(part.name)
+		_say(part.name + ", " + view.name)
+		if part.get("empty", false):
+			view.costs[part.name] = {"ms": 0.0, "capped": false}
+			continue
 		part.off.call()
 		var without := await _time(vp)
 		part.on.call()
@@ -258,16 +275,34 @@ func _measure_lands(vp: Viewport) -> void:
 		var now := {"land": land, "name": land_name(land), "plain_ms": plain.ms, "load": load,
 			"base_ms": base.ms, "draws": plain.draws, "triangles": plain.triangles}
 		timed[land] = faster(timed[land], now) if timed.has(land) else now
+	_rig.view_land(order[-1], true)
 	for land: int in timed:
 		if _cancelled:
 			break
-		_rig.view_land(land, true)
+		_say("Flying to " + land_name(land))
+		timed[land].flying_ms = await _time_flying(land)
 		_say("Placing a mark, " + land_name(land))
 		timed[land].placing_ms = await _time_placing(land)
 	if _cancelled:
 		return
 	land_results.assign(timed.values())
 	land_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base_ms > b.base_ms)
+
+
+## The longest frame on the flight to a land, in milliseconds; 0 when flights
+## are off.
+func _time_flying(land: int) -> float:
+	await _wait(settle)
+	_rig.view_land(land)
+	var longest := 0.0
+	var last := Time.get_ticks_usec()
+	while _rig.is_flying() and not _cancelled:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		longest = maxf(longest, (now - last) / 1000.0)
+		last = now
+	_rig.view_land(land, true)
+	return longest
 
 
 ## The longest frame while a mark rises on a land, in milliseconds: a stutter
@@ -369,7 +404,7 @@ func _wait(seconds: float) -> void:
 
 func _say(what: String) -> void:
 	_step += 1
-	var steps := VIEWS * (PART_NAMES.size() + 1) + 3 * XoriaLandArt.LANDS.size() + 1
+	var steps := VIEWS * (PART_NAMES.size() + 1) + 4 * XoriaLandArt.LANDS.size() + 1
 	progress.text = "Test %d of %d: %s" % [_step, steps, what.to_lower()]
 
 
@@ -424,6 +459,7 @@ static func _hiding(part: String, nodes: Array[Node], asleep: bool = false) -> D
 	var modes := shown.map(func(n: Node) -> int: return n.process_mode)
 	return {
 		"name": part,
+		"empty": shown.is_empty(),
 		"off": func() -> void:
 			for n: Node3D in shown:
 				n.visible = false
@@ -483,29 +519,72 @@ func _show_results() -> void:
 	var halves := BoxContainer.new()
 	halves.vertical = _portrait
 	halves.add_theme_constant_override("separation", 6 if _portrait else 28)
-	panel.add_child(halves)
-	halves.add_child(_grid(rows(results)))
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 10)
+	panel.add_child(all)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	all.add_child(scroll)
+	scroll.add_child(halves)
+	halves.add_child(table(rows(results.slice(0, ABREAST))))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	halves.add_child(col)
-	col.add_child(_grid(land_rows(land_results)))
+	col.add_child(table(land_rows(land_results)))
+	col.add_child(XoriaUI.label(play_title(), 12, XoriaPalette.CREAM, 600))
+	if not play.spent.is_empty():
+		col.add_child(table(XoriaPauseLog.spent_rows(play.spent)))
+	col.add_child(table(XoriaPauseLog.pause_rows(play.pauses)))
+	for i in range(ABREAST, results.size(), ABREAST):
+		col.add_child(table(rows(results.slice(i, i + ABREAST))))
 	var about := XoriaUI.label(device_line(), 11, XoriaPalette.MUTED)
 	about.custom_minimum_size.x = 280
 	col.add_child(about)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	share_button = XoriaUI.button("Share", true, false, 44)
+	share_button.pressed.connect(func() -> void: share_pressed.emit(report()))
 	done_button = XoriaUI.button("Done", true, true, 44)
 	done_button.pressed.connect(func() -> void:
 		_clear_panel()
+		play.clear()  # the next report is about the play from here on
 		closed.emit())
-	col.add_child(done_button)
+	for b: Button in [share_button, done_button]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(b)
+	all.add_child(buttons)
+	# As tall as it is, or as the screen allows: then the tables scroll.
+	scroll.custom_minimum_size.y = minf(halves.get_combined_minimum_size().y, size.y - ROOM)
+
+
+## Your play before the test, and for how long it was watched.
+func play_title() -> String:
+	return "Your play before the test, %s" % play.watched()
+
+
+## The results as text, to share.
+func report() -> String:
+	var out: Array[String] = ["Xoria performance check", device_line(), as_text(land_rows(land_results)),
+		play_title(), as_text(XoriaPauseLog.spent_rows(play.spent)), as_text(XoriaPauseLog.pause_rows(play.pauses))]
+	for i in range(0, results.size(), ABREAST):
+		out.append(as_text(rows(results.slice(i, i + ABREAST))))
+	return "\n\n".join(out)
+
+
+## A table as text: a line for each row, its cells set apart by a bar. Columns
+## of spaces would come apart in a chat's lettering.
+static func as_text(cells: Array[Array]) -> String:
+	return "\n".join(cells.map(func(row: Array) -> String:
+		return " | ".join(row.filter(func(cell: String) -> bool: return not cell.is_empty()))))
 
 
 ## A table: the first row and the first column are its headings.
-static func _grid(table: Array[Array]) -> GridContainer:
+static func table(cells: Array[Array]) -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = table[0].size()
+	grid.columns = cells[0].size()
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 0)
-	for row: Array in table:
+	for row: Array in cells:
 		for i in row.size():
 			var l := XoriaUI.label(row[i], 12, XoriaPalette.CREAM if i > 0 else XoriaPalette.MUTED, 500)
 			l.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -518,13 +597,17 @@ static func _grid(table: Array[Array]) -> GridContainer:
 
 
 ## Every land, the slowest first: a frame as played, and drawn larger, and the
-## longest frame while a mark is placed there.
+## longest frame on the flight there and while a mark is placed.
 static func land_rows(lands: Array[Dictionary]) -> Array[Array]:
 	var load: float = lands[0].load
-	var out: Array[Array] = [["Each land", "As played", "At ×%.1f" % load, "Placing", "Draws"]]
+	var out: Array[Array] = [["Each land", "As played", "At ×%.1f" % load, "Flying", "Placing"]]
 	for land in lands:
-		out.append([land.name, "%.1f ms" % land.plain_ms, "%.1f ms" % land.base_ms, "%.0f ms" % land.placing_ms, str(int(land.draws))])
+		out.append([land.name, "%.1f ms" % land.plain_ms, "%.1f ms" % land.base_ms, longest_text(land.flying_ms), longest_text(land.placing_ms)])
 	return out
+
+
+static func longest_text(ms: float) -> String:
+	return "%.0f ms" % ms if ms > 0.0 else "–"
 
 
 ## The table, one row at a time: how the game runs as it is, then what each
@@ -533,7 +616,7 @@ static func rows(views: Array[Dictionary]) -> Array[Array]:
 	var out: Array[Array] = []
 	var line := func(title: String, value: Callable) -> void:
 		out.append([title] + views.map(value))
-	line.call("Speed test", func(v: Dictionary) -> String: return v.name)
+	line.call("Performance check", func(v: Dictionary) -> String: return v.name)
 	line.call("Frame as played", func(v: Dictionary) -> String: return "%.1f ms" % v.plain_ms)
 	line.call("Frames a second", func(v: Dictionary) -> String: return "%d" % roundi(1000.0 / maxf(v.plain_ms, 0.1)))
 	# Not every graphics chip can time itself; then it reads 0.

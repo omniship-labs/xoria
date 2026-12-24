@@ -41,7 +41,8 @@ var speech: XoriaSpeech
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
 ## What each part of the picture costs on this device, from the frame meter.
-var speed_test: XoriaSpeedTest
+var performance_check: XoriaPerformanceCheck
+var pause_log: XoriaPauseLog
 ## The in-game bar. Shown under Game over too, hidden on every other screen.
 var hud: XoriaHud
 var current: Control
@@ -75,7 +76,10 @@ func _init() -> void:
 	far_sent = XoriaFarSentScreen.new()
 	explore = XoriaExploreScreen.new()
 	photo = XoriaPhotoScreen.new()
-	speed_test = XoriaSpeedTest.new()
+	performance_check = XoriaPerformanceCheck.new()
+	pause_log = XoriaPauseLog.new()
+	add_child(pause_log)
+	performance_check.play = pause_log
 	hud = XoriaHud.new()
 	hud.visible = false
 	add_child(hud)
@@ -129,7 +133,7 @@ func show_far_turn(text: String) -> void:
 ## Every screen that shows one at a time.
 func all_screens() -> Array:
 	return [title, new_game, menu, rules, settings, game_over, first_open, nearby, friend_away, cant_find,
-		far_sent, explore, photo, achievements, about, speed_test]
+		far_sent, explore, photo, achievements, about, performance_check]
 
 
 ## The UI's base size follows the window's shape: 1280 by 720 on wide screens,
@@ -315,7 +319,7 @@ func show_screen(screen: Control) -> void:
 ## to another, the dimming stays put and only the panel fades, so the world
 ## behind doesn't flash. The title, Explore and photo mode bring themselves in.
 func _ease_in(screen: Control, was: Control) -> void:
-	if screen in [title, explore, photo, speed_test]:
+	if screen in [title, explore, photo, performance_check]:
 		return
 	var dim := _backdrop_of(screen)
 	if was != null and _backdrop_of(was) != null and dim != null:
