@@ -44,7 +44,7 @@ xoria/
   assets/audio/<land>/  sounds (Audio track)
   art/             Blender and texture sources, with art/audio/ for the Audio track (Godot skips it)
   tests/           test suites for core/ and net/, with tests/ai/ for the Computer players track
-  site/            the info page, privacy page and install banner served at /about/
+  site/            the info page, privacy page and install banner served at /about/, and what the deploy adds to the game page (edges.js colours a phone browser's bars from the picture)
   tools/           design-beacon theme export, light baking, CI and site scripts, the one that writes omniship-project.json
   .github/workflows/  build.yml (tests on every PR), pages.yml (web to Pages), nightly.yml, release.yml, testflight.yml, relay.yml, visual.yml
   project.config.json (the project's facts for the homepage manifest), AGENTS.md, README.md, LICENSE (AGPL-3.0), LICENSING.md
