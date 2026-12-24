@@ -6,8 +6,8 @@ Cut from the piece pictures (Z-Image-Turbo, saved in paintings/pieces/): limesto
 tops, with a few big cracks drawn on), stone.png (the standing stones), heather.png and gorse.png
 (cut out of their white ground and stood upright, base at the bottom, for the bush cards).
 runes.png is drawn here: pale carved signs on a clear ground, two strips one above the other.
-ground.png is painted here: the 12 m land seen from above, heath, trodden peat paths, the burn's
-bed and the tarn's, and a purplish beach along the north edge toward the cove.
+ground.png is painted here: the 12 m land seen from above, heath, trodden peat paths, the tarn's
+shore, and a purplish beach along the north edge toward the cove.
 """
 import math, random, sys
 from pathlib import Path
@@ -20,8 +20,7 @@ SRC = HERE.parent / "paintings/pieces"
 OUT.mkdir(parents=True, exist_ok=True)
 rng = random.Random(89)
 sys.path.insert(0, str(HERE))
-from standing_stones_land_layout import (BHALF, COVE_PATH_X, LANES_X, LANES_Y, TR, TX, TY,  # noqa: E402
-                                         burn_x)
+from standing_stones_land_layout import COVE_PATH_X, LANES_X, LANES_Y, TR, TX, TY  # noqa: E402
 
 
 def pic(name):
@@ -158,15 +157,9 @@ for ly in LANES_Y:
 ld.line([(m(COVE_PATH_X), row(6.1)), (m(0.9), row(5.3)), (m(1.4), row(4.9)), (m(LANES_X[1]), row(4.5))], fill=255, width=W,
         joint="curve")
 img.paste(path_layer, (0, 0), lanes.filter(ImageFilter.GaussianBlur(9)))
-# the burn's bed and the tarn's peaty shore
+# the tarn's peaty shore
 bed = Image.new("L", (S, S), 0)
 bd = ImageDraw.Draw(bed)
-for k in range(S):
-    y = 6 - k / PXM
-    if y < TY:
-        continue
-    x = burn_x(y)
-    bd.line((m(x) - (BHALF + 0.15) * PXM, k, m(x) + (BHALF + 0.15) * PXM, k), fill=255)
 bd.ellipse((m(TX - TR * 1.4), row(TY + TR * 1.3), m(TX + TR * 1.4), row(TY - TR * 1.3)), fill=255)
 img.paste(Image.new("RGB", (S, S), (58, 46, 38)), (0, 0), bed.filter(ImageFilter.GaussianBlur(10)))
 # a purplish beach toward the cove (decision, 15 Dec): sand stained by the heather above it
