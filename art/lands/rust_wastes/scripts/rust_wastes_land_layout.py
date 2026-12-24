@@ -9,15 +9,15 @@ HALF = 1.7  # half a deck's width
 # and its paint. The land steps down from
 # the west and north, so no deck hides the one behind it.
 DECKS = [
-    (-4.02, 4.0, 2.0, -3.0, -4.5, 3.0, "teal"), (0.05, 4.05, 1.5, 2.0, -2.5, -4.0, "iron"), (4.0, 3.95, 1.0, 5.0, -3.0, 5.0, "cream"),
-    (-4.0, 0.05, 1.3, 4.0, -3.0, -5.0, "ochre"), (0.0, -0.02, 0.95, -3.0, -4.0, 4.0, "teal"), (4.02, 0.0, 0.5, -4.0, -5.0, -3.0, "iron"),
-    (-3.98, -4.0, 0.75, -4.5, -3.0, 4.0, "cream"), (0.0, -4.0, 0.42, 4.0, -4.0, -3.0, "ochre"), (4.0, -3.98, 0.28, 3.0, -3.0, 5.0, "teal"),
+    (-4.02, 4.0, 1.58, -3.0, -4.5, 3.0, "teal"), (0.05, 4.05, 1.08, 2.0, -2.5, -4.0, "iron"), (4.0, 3.95, 0.62, 5.0, -3.0, 5.0, "cream"),
+    (-4.0, 0.05, 0.9, 4.0, -3.0, -5.0, "ochre"), (0.0, -0.02, 0.58, -3.0, -4.0, 4.0, "teal"), (4.02, 0.0, 0.18, -4.0, -5.0, -3.0, "iron"),
+    (-3.98, -4.0, 0.4, -4.5, -3.0, 4.0, "cream"), (0.0, -4.0, 0.12, 4.0, -4.0, -3.0, "ochre"), (4.0, -3.98, 0.0, 3.0, -3.0, 5.0, "teal"),
 ]
 ROCK = (0, 1, 3, 4, 6)  # these stand on sandstone terraces; the rest are hulls sunk in the low ground
-ENGINE = (-8.25, 2.35)  # the Old Engine's middle
+ENGINE = (-8.8, 2.35)  # the Old Engine's middle
 PAD = 0.95            # how high the sand is round it
 YAW = -14.0           # the way its nose points, degrees from east
-BUGGY = (-7.5, -1.5)
+BUGGY = (-8.9, -1.7)
 
 
 def smoothstep(a, b, x):
@@ -64,7 +64,7 @@ def height(x, y):
     to the island's rim, down to 0 again 8 m out."""
     edge = smoothstep(0.0, 1.0, 6 - y) * smoothstep(0.0, 1.0, 6 + y) * smoothstep(0.0, 1.0, 6 - x)
     warp = 0.35 * math.sin(y / 2.3 + 0.6) + 0.12 * math.sin(y * 1.3 + x * 0.4)
-    h = 0.10 + 0.2 * crested(x / 2.9 + warp)
+    h = -0.2 + 0.2 * crested(x / 2.9 + warp)
     out_of, i = deck_distance(x, y)
     top = DECKS[i][2]
     heap = max(0.0, 1 - max(0.0, out_of) / 0.75) ** 1.5
@@ -76,7 +76,7 @@ def height(x, y):
     if out_of < 0.05:
         h = min(h, top - 0.45)
     bed = 1 - smoothstep(0.3, 0.72, wash(x, y))
-    h += (-0.2 - h) * bed
+    h += (-0.42 - h) * bed
     h *= edge
     if x < -5.4:
         out = -5.4 - x

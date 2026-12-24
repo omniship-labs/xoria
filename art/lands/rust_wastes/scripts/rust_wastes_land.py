@@ -14,7 +14,8 @@ roll away to the west, where the Old Engine stands mid-repair below banded sands
 saw cart; east, to the village green, a scrap fence that turns into a hedge; south, to the blossom
 hills, a leaking pipeline that dips in and out of the sand, and the first almond trees in flower.
 
-Made light for phones: painted metal shares one picture, and what stands low is joined up.
+Made light for phones: metal and plain colours share one picture, what stands low is joined up, and
+"bits" holds what is too small to see from an upright phone's play view, where the game leaves it out.
 """
 import math, os, random, sys
 from pathlib import Path
@@ -63,7 +64,7 @@ def material(name, picture=None):
 
 SAND = material("dunes-vcol", "dune.png")
 METAL = material("metal-vcol", "metal.png")
-PLAIN = material("plain-vcol")
+PLAIN = material("plain-vcol")  # only the buggy wears it: the island's rocks take theirs from there
 LEAF = material("fern-vcol")  # hedge and blossom: the game sways these in the wind
 
 WHITE = (1.0, 1.0, 1.0)
@@ -76,6 +77,7 @@ GREENS = [linear((82, 128, 60)), linear((106, 150, 70)), linear((66, 110, 56))]
 BLOSSOM = [linear((246, 226, 230)), linear((238, 204, 214)), linear((242, 234, 226))]
 
 # The five plates and the bare rust in metal.png, as (left, bottom) in its 2 by 3 squares.
+FLAT = (944 / 1024, 1 - 1104 / 1536)  # the middle of its white patch
 CELLS = {"teal": (0, 2), "cream": (1, 2), "ochre": (0, 1), "red": (1, 1), "iron": (0, 0), "rust": (1, 0)}
 
 
@@ -99,7 +101,8 @@ def mixed(a, b, t):
 class Piece:
     """Welded points and faces, with a colour per point and a picture spot per corner."""
 
-    def __init__(self):
+    def __init__(self, own_plain=False):
+        self.own_plain = own_plain
         self.points, self.colours, self.faces = [], [], []
 
     def add(self, p, colour):
@@ -108,6 +111,8 @@ class Piece:
         return len(self.points) - 1
 
     def face(self, corners, mat, uvs=None, smooth=False):
+        if mat is PLAIN and not self.own_plain:  # plain colour comes from metal.png's white patch, so it costs no draw
+            mat, uvs = METAL, [FLAT] * len(corners)
         self.faces.append((tuple(corners), mat, uvs or [(0, 0)] * len(corners), smooth))
 
     def poly(self, points, mat, colour, uvs=None):
@@ -146,6 +151,9 @@ def place(name, piece, at=(0, 0, 0), turn=0.0):
     o.location, o.rotation_euler = at, (0, 0, turn)
     scene.collection.objects.link(o)
     return o
+
+
+bits = Piece()  # what is too small to see from far off: the game stops drawing it there
 
 
 # --- Metal parts. ---------------------------------------------------------------------------------
@@ -225,7 +233,7 @@ def block(s, centre, size, turn=None, kind=None, colour=WHITE, whole=False):
             s.poly(pts, METAL if kind else PLAIN, tone, uvs)
 
 
-def gear(s, centre, axis, r, thick, teeth, kind="rust", hole=0.36, tint=WHITE, holes=True):
+def gear(s, centre, axis, r, thick, teeth, kind="rust", hole=0.36, tint=WHITE, back=True):
     """A gear wheel with square teeth, a raised rim, a hub and an open middle."""
     d, x, y = frame(axis)
     c = Vector(centre)
@@ -238,9 +246,9 @@ def gear(s, centre, axis, r, thick, teeth, kind="rust", hole=0.36, tint=WHITE, h
     spot = lambda a, q: cell(kind, 0.5 + math.cos(a) * q * 1.4, 0.5 + math.sin(a) * q * 1.4)
     inner = [a for a, _ in outline[::2]]  # the teeth need every corner, the plate inside them only half
     m = len(inner)
-    for side in (-1, 1):  # a dark sunk plate and a bright hub, shaded rather than modelled
+    for side in (-1, 1) if back else (1,):  # darker toward the middle, as if the plate were sunk
         z = side * thick / 2
-        rings = ((0.72, 0.62), (hole + 0.12, 0.72), (hole, 1.05)) if side == 1 else ((hole, 0.7),)
+        rings = ((hole, 0.6),)
         rim = [s.add(at(a, rr * r, z), tint) for a, rr in outline]
         ids = [[s.add(at(a, q * r, z), times(tint, t)) for a in inner] for q, t in rings]
         for k in range(m):
@@ -266,8 +274,8 @@ def spoked(s, centre, axis, r, wide, spokes, kind="rust", tint=WHITE, n=20):
     for k in range(spokes):
         a = TAU * k / spokes
         out = x * math.cos(a) + y * math.sin(a)
-        pipe(s, [c + out * r * 0.12, c + out * r * 0.88], r * 0.05, 3, kind, tint)
-    turned(s, c - d * wide * 0.8, d, [(0, 0), (0, r * 0.2), (wide * 1.6, r * 0.2), (wide * 1.6, 0)], 10, "iron", tint, False)
+        pipe(bits, [c + out * r * 0.12, c + out * r * 0.88], r * 0.05, 3, kind, tint)
+    turned(s if r > 0.4 else bits, c - d * wide * 0.8, d, [(0, 0), (0, r * 0.2), (wide * 1.6, r * 0.2), (wide * 1.6, 0)], max(5, n // 2), "iron", tint, False)
 
 
 # --- Fields: the middle of each deck's top, at its height and lean (#185). ---------------------------
@@ -285,7 +293,7 @@ for i in range(9):
 CREST, HOLLOW, DAMP = linear((255, 238, 222)), linear((206, 150, 152)), linear((168, 118, 104))
 
 
-def sand(name, x0, x1, y0, y1, step):
+def sand(x0, x1, y0, y1, step):
     s = Piece()
     nx, ny = round((x1 - x0) / step), round((y1 - y0) / step)
     ids = {}
@@ -303,11 +311,11 @@ def sand(name, x0, x1, y0, y1, step):
         for j in range(ny):
             q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
             s.face([ids[c] for c in q], SAND, [((x0 + c[0] * step) / 4, (y0 + c[1] * step) / 4) for c in q], True)
-    return place(name, s)
+    return s
 
 
-sand("ground", -6, 6, -6, 6, 0.3)
-sand("dunes_west", -14, -6, -6, 6, 0.5)
+ground = sand(-6, 6, -6, 6, 0.5)  # the drifts on the decks join it below
+place("dunes_west", sand(-14, -6, -6, 6, 0.8))
 
 # --- The decks. -----------------------------------------------------------------------------------------
 decks, under = Piece(), Piece()
@@ -315,25 +323,26 @@ decks, under = Piece(), Piece()
 
 def bed(p, z0=0.0):
     """The colour of the sandstone at a spot: beds that dip and wander a little."""
-    k = (p.z + z0) / 0.31 + 0.9 * noise.noise(Vector((p.x * 0.5, p.y * 0.5, p.z * 0.8))) + 0.25 * p.x
+    k = (p.z + z0) / 0.5 + 0.9 * noise.noise(Vector((p.x * 0.5, p.y * 0.5, p.z * 0.8))) + 0.25 * p.x
     a, b = BANDS[math.floor(k) % 6], BANDS[(math.floor(k) + 1) % 6]
     return times(mixed(a, b, smoothstep(0.75, 1.0, k - math.floor(k))), 0.76 + 0.09 * min(3.0, p.z))
 
 
-STRATA = [linear(c) for c in ((228, 190, 154), (184, 118, 94), (212, 164, 130), (236, 206, 172), (166, 102, 84), (204, 148, 116))]
+STRATA = [linear(c) for c in ((232, 196, 160), (172, 104, 84), (220, 174, 138), (190, 120, 94), (240, 212, 178), (166, 100, 82))]
 
 
-def strata(p, i):
-    """The terraces' rock: thin beds, paler than the sand and boldly striped, since they stand in shade."""
-    k = p.z / 0.24 + 0.5 * noise.noise(Vector((p.x * 0.6, p.y * 0.6, i))) + 0.08 * p.x
-    return STRATA[math.floor(k) % 6]
+def striped(s, rows, colours, seed):
+    """A stump or tower of rock, one flat colour a bed: rings aren't shared, so the stripes stay sharp."""
+    for k, (low, high) in enumerate(zip(rows, rows[1:])):
+        c = colours[(k + seed) % len(colours)]
+        s.grid([low, high], [[times(c, 0.8 + 0.07 * min(3.0, p.z)) for p in ring] for ring in (low, high)], PLAIN, wrap=True, smooth=False)
 
 
 def terrace(s, i):
     """A squarish stump of banded sandstone under a deck: cracked corners, hard beds, scree at its foot."""
     at, turn = pose(i)
     m = turn.to_matrix()
-    n, levels = 16, max(4, round((at.z + 0.05) / 0.24))
+    n, levels = 10, max(3, round((at.z + 0.6) / 0.36))
     rows = []
     for k in range(levels + 1):
         t = k / levels
@@ -345,9 +354,9 @@ def terrace(s, i):
             q *= 1 + 0.1 * noise.noise(Vector((c * 2.6 + i * 5, si * 2.6, 0.7 * t))) + 0.05 * noise.noise(Vector((c * 7, si * 7 + i, t * 2)))
             q *= 1 + 0.035 * (1 if (k + i) % 2 == 0 else -1) + 0.1 * max(0.0, 0.4 - t) / 0.4 - 0.03 * t
             top = at + m @ Vector((c * q, si * q, -0.2))
-            ring.append(Vector((top.x, top.y, -0.25 + (top.z + 0.25) * t)))
+            ring.append(Vector((top.x, top.y, -0.6 + (top.z + 0.6) * t)))
         rows.append(ring)
-    s.grid(rows, [[strata(p, i) for p in ring] for ring in rows], PLAIN, wrap=True, smooth=False)
+    striped(s, rows, STRATA, i)
 
 
 def rounded(half, cut):
@@ -382,35 +391,35 @@ for i, deck in enumerate(DECKS):
     if i in ROCK:
         terrace(under, i)
     c = rounded(HALF - 0.2, 0.3)
-    foot = [Vector((*P(x, y, -0.3).xy, -0.15)) for x, y in c]
+    foot = [Vector((*P(x, y, -0.3).xy, -0.6)) for x, y in c]
     if i not in ROCK:
         decks.grid([foot, [P(x, y, -0.23) for x, y in b]], [[times(WHITE, 0.4)] * 8, [times(WHITE, 0.55)] * 8], METAL,
                    lambda j, k: cell("rust", k * 1.1, j * at.z), wrap=True, smooth=False)
     # girders bracing the rim, and one bent pipe out of the hull into the sand
-    for k in range(0 if i in ROCK else 8):
-        a = TAU * (k + 0.5) / 8 + 0.2
+    for k in range(0 if i in ROCK else 6):
+        a = TAU * (k + 0.5) / 6 + 0.2
         r = min(HALF / max(abs(math.cos(a)), abs(math.sin(a))), HALF * 1.24)
         high = P(math.cos(a) * r * 0.97, math.sin(a) * r * 0.97, -0.2)
         low = Vector((at.x + math.cos(a) * r * 0.98, at.y + math.sin(a) * r * 0.98, 0))
         low.z = min(height(low.x, low.y) - 0.1, high.z - 0.1)
-        pipe(under, [high, low], 0.055, 4, "iron", times(WHITE, 0.75))
+        pipe(bits, [high, low], 0.06, 3, "iron", times(WHITE, 0.75))
     a = [2.6, 4.4, 5.6, 3.6, 5.2, 4.0, 5.0, 4.3, 3.3][i]
     out = Vector((math.cos(a), math.sin(a), 0))
     r = min(HALF / max(abs(out.x), abs(out.y)), HALF * 1.24)
     start = Vector((at.x, at.y, at.z - 0.42)) + out * (r - 0.3)
     end = Vector((at.x, at.y, 0)) + out * (r + 0.32)
     if wash(end.x, end.y) > 0.6:  # none in the riverbed
-        pipe(under, [start, start + out * 0.38, end + UP * max(0.12, at.z - 0.6), end + out * 0.03 + UP * (height(end.x, end.y) - 0.15)], 0.1, 7,
+        pipe(under, [start, start + out * 0.38, end + UP * max(0.12, at.z - 0.6), end + out * 0.03 + UP * (height(end.x, end.y) - 0.15)], 0.1, 4,
              ("rust", "teal", "ochre")[i % 3])
     # a hatch wheel, a valve or lugs at a corner, clear of the mark
     for k in range(4):
         cx, cy = ((1, 1), (-1, 1), (-1, -1), (1, -1))[k]
-        turned(decks, P(cx * (HALF - 0.3), cy * (HALF - 0.3), 0), m @ UP, [(0, 0.085), (0.05, 0.07), (0.05, 0)], 6, "iron", WHITE, False)
+        turned(bits, P(cx * (HALF - 0.3), cy * (HALF - 0.3), 0), m @ UP, [(0, 0.085), (0.05, 0.07), (0.05, 0)], 6, "iron", WHITE, False)
     # sand blown over a corner or two, clear of the mark
     for k in ((0, 2), (3,), (1, 2), (0,), (2,), (1, 3), (1,), (0, 3), (2,))[i]:
         cx, cy = ((1, 1), (-1, 1), (-1, -1), (1, -1))[k]
         rows, cols = [], []
-        for q, z in ((1.0, 0.004), (0.62, 0.075), (0.0, 0.11)):
+        for q, z in ((1.0, 0.004), (0.0, 0.1)):
             ring = []
             for j in range(14):
                 b = TAU * j / 14
@@ -420,40 +429,41 @@ for i, deck in enumerate(DECKS):
                 ring.append(P(px / max(1, over), py / max(1, over), z if over < 1 else min(z, 0.02) - 0.07))
             rows.append(ring)
             cols.append([times(CREST, 0.86 + 0.14 * (1 - q))] * 14)
-        decks.grid(rows, cols, SAND, lambda j, m: (rows[j][m % 14].x / 4, rows[j][m % 14].y / 4), wrap=True)
+        ground.grid(rows, cols, SAND, lambda j, m: (rows[j][m % 14].x / 4, rows[j][m % 14].y / 4), wrap=True)
 place("decks", decks)
+place("ground", ground)
 
 pebbles = []
 # --- Half-buried machinery where the lanes cross. ----------------------------------------------------------
 ground_at = lambda x, y, z=0.0: Vector((x, y, height(x, y) + z))
-gear(under, ground_at(-2.0, 2.0, 0.22), (0.5, -1, 0.35), 0.62, 0.16, 12)
-gear(under, ground_at(2.45, 2.05, 0.2), (-0.3, -0.7, 0.8), 0.42, 0.15, 10, "iron", tint=times(WHITE, 0.85))
-gear(under, ground_at(1.62, -1.98, 0.2), (0.8, -0.8, 0.5), 0.42, 0.14, 10)
-gear(under, ground_at(-2.0, -2.0, 0.05), (0.2, -0.3, 1), 0.46, 0.14, 9, "ochre")
-gear(under, ground_at(-1.75, -1.72, 0.2), (0.9, -0.5, 0.6), 0.3, 0.1, 8)
+gear(under, ground_at(-2.0, 2.0, 0.22), (0.5, -1, 0.35), 0.62, 0.16, 9, back=False)
+gear(under, ground_at(2.45, 2.05, 0.2), (-0.3, -0.7, 0.8), 0.42, 0.15, 10, "iron", tint=times(WHITE, 0.85), back=False)
+gear(under, ground_at(1.62, -1.98, 0.2), (0.8, -0.8, 0.5), 0.42, 0.14, 10, back=False)
+gear(under, ground_at(-2.0, -2.0, 0.05), (0.2, -0.3, 1), 0.46, 0.14, 9, "ochre", back=False)
+gear(bits, ground_at(-1.75, -1.72, 0.2), (0.9, -0.5, 0.6), 0.3, 0.1, 8)
 for x, y, a in ((2.0, 5.2, 0.3), (-5.86, 2.0, 1.2), (2.02, -5.0, 1.4)):  # springs and pistons
     d = Vector((math.cos(a), math.sin(a), 0.5)).normalized()
     p = ground_at(x, y, -0.05)
-    turned(under, p, d, [(0, 0.12), (0.34, 0.12), (0.34, 0.06), (0.62, 0.06), (0.62, 0.11), (0.72, 0.11), (0.72, 0)], 8, "iron")
+    turned(bits, p, d, [(0, 0.12), (0.34, 0.12), (0.34, 0.06), (0.62, 0.06), (0.62, 0.11), (0.72, 0.11), (0.72, 0)], 8, "iron")
 # pipes that surface in the lanes and dive again
 for pts in (((-2.0, 0.9), (-2.02, 0.0), (-1.98, -0.9)), ((-0.9, 2.02), (0.1, 2.0), (0.95, 2.04))):
     (ax_, ay_), (bx_, by_), (cx_, cy_) = pts
     a, b, c = ground_at(ax_, ay_, -0.12), ground_at(bx_, by_, 0.1), ground_at(cx_, cy_, -0.12)
-    pipe(under, [a, a.lerp(b, 0.5) + UP * 0.06, b, b.lerp(c, 0.5) + UP * 0.06, c], 0.1, 7, rng.choice(("teal", "rust")))
+    pipe(bits, [a, a.lerp(b, 0.5) + UP * 0.06, b, b.lerp(c, 0.5) + UP * 0.06, c], 0.1, 5, rng.choice(("teal", "rust")))
 # the dry riverbed: curling plates of pale cracked mud, and stones rolled down it
 MUD = [linear(c) for c in ((250, 230, 198), (238, 212, 176), (255, 242, 218))]
 SILT = linear((206, 166, 126))
 course = []
 for (ax_, ay_), (bx_, by_) in zip(WASH, WASH[1:]):
     a, b = Vector((ax_, ay_)), Vector((bx_, by_))
-    course += [a.lerp(b, k / 5) for k in range(5)]
+    course += [a.lerp(b, k / 4) for k in range(4)]
 course = [p for p in course if abs(p.y) < 5.98 and p.x < 5.98]
 rows = []
 for k, p in enumerate(course):
     d = (course[min(k + 1, len(course) - 1)] - course[max(k - 1, 0)]).normalized()
     wide = 0.4 + 0.06 * math.sin(k * 1.7)
-    rows.append([Vector((q.x, q.y, height(q.x, q.y) + 0.02)) for q in (p + Vector((-d.y, d.x)) * wide * t for t in (1, 0.5, 0, -0.5, -1))])
-under.grid(rows, [[times(SILT, t) for t in (0.8, 1.0, 1.08, 1.0, 0.8)]] * len(rows), PLAIN)
+    rows.append([Vector((q.x, q.y, height(q.x, q.y) + 0.02)) for q in (p + Vector((-d.y, d.x)) * wide * t for t in (1, 0, -1))])
+under.grid(rows, [[times(SILT, t) for t in (0.85, 1.12, 0.85)]] * len(rows), PLAIN)
 for (ax_, ay_), (bx_, by_) in zip(WASH, WASH[1:]):
     a, b = Vector((ax_, ay_, 0)), Vector((bx_, by_, 0))
     steps = max(1, round((b - a).length / 0.3))
@@ -465,9 +475,9 @@ for (ax_, ay_), (bx_, by_) in zip(WASH, WASH[1:]):
                 continue
             count, r, spin, tone = 5, rng.uniform(0.12, 0.16), rng.uniform(0, 3), rng.choice(MUD)
             z = height(p.x, p.y) + 0.04
-            ring = [under.add((p.x + math.cos(spin + TAU * q / count) * r * rng.uniform(0.85, 1.15),
+            ring = [bits.add((p.x + math.cos(spin + TAU * q / count) * r * rng.uniform(0.85, 1.15),
                                p.y + math.sin(spin + TAU * q / count) * r * rng.uniform(0.85, 1.15), z + rng.uniform(0.0, 0.035)), tone) for q in range(count)]
-            under.face(ring, PLAIN)
+            bits.face(ring, PLAIN)
     for _ in range(2):
         p = a.lerp(b, rng.random()) + side * rng.choice((-0.5, 0.5))
         if abs(p.y) < 5.6 and p.x < 5.6 and deck_distance(p.x, p.y)[0] > 0.03:
@@ -478,9 +488,9 @@ for _ in range(34):  # loose nuts, bolts and scraps
         continue
     t = Euler((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.uniform(0, 3))).to_matrix()
     if rng.random() < 0.5:
-        turned(under, ground_at(x, y, -0.01), t @ UP, [(0, 0.075), (0.07, 0.075), (0.07, 0)], 6, rng.choice(("iron", "rust")), WHITE, False)
+        turned(bits, ground_at(x, y, -0.01), t @ UP, [(0, 0.075), (0.07, 0.075), (0.07, 0)], 6, rng.choice(("iron", "rust")), WHITE, False)
     else:
-        block(under, ground_at(x, y, 0.02), (rng.uniform(0.12, 0.3), rng.uniform(0.08, 0.2), 0.03), t, rng.choice(("teal", "red", "cream", "rust", "ochre")))
+        block(bits, ground_at(x, y, 0.02), (rng.uniform(0.12, 0.3), rng.uniform(0.08, 0.2), 0.03), t, rng.choice(("teal", "red", "cream", "rust", "ochre")))
 
 # --- The Old Engine: a great boiler on wheels, half sunk in the dunes and mid-repair. ------------------------
 engine = Piece()
@@ -501,8 +511,8 @@ for t in (-1.12, -0.42, 0.28):  # riveted bands
     turned(engine, E(t, 0, 0), D, [(0, R), (0, R * 1.07), (0.12, R * 1.07), (0.12, R)], 14, "ochre")
 for k in range(10):  # bolts round the nose
     a = TAU * k / 10
-    turned(engine, E(1.46, 0, 0) + (S * math.cos(a) + U * math.sin(a)) * R * 1.0, D, [(0, 0.05), (0.06, 0.04), (0.06, 0)], 5, "iron", WHITE, False)
-turned(engine, E(-0.05, 0, R * 0.9), U, [(0, 0.24), (0.16, 0.24), (0.27, 0.16), (0.31, 0)], 12, "ochre")  # the steam dome
+    turned(bits, E(1.46, 0, 0) + (S * math.cos(a) + U * math.sin(a)) * R * 1.0, D, [(0, 0.05), (0.06, 0.04), (0.06, 0)], 5, "iron", WHITE, False)
+turned(engine, E(-0.05, 0, R * 0.9), U, [(0, 0.24), (0.16, 0.24), (0.27, 0.16), (0.31, 0)], 8, "ochre")  # the steam dome
 turned(engine, E(-0.72, 0, R * 0.92), U, [(0, 0.1), (0.2, 0.1), (0.2, 0.15), (0.26, 0.15), (0.26, 0)], 8, "iron")
 # frame, cab and firebox
 block(engine, E(0.0, 0, -0.62), (3.0, 0.9, 0.16), Matrix((D, -S, U)).transposed(), "iron")
@@ -516,21 +526,21 @@ for s in (-1, 1):
     block(engine, E(-1.62, 0.665 * s, 0.36), (0.5, 0.05, 0.05), B, "iron")
 block(engine, E(-1.13, 0.4, 0.46), (0.03, 0.26, 0.3), B, "cream", LAMP)
 # wheels and rods on the near side; the far side has two
-spoked(engine, E(-0.85, 0.84, -0.3), S, 0.72, 0.18, 10, "red")
-spoked(engine, E(0.62, 0.84, -0.42), S, 0.56, 0.16, 8, "red")
-spoked(engine, E(-0.85, -0.84, -0.3), S, 0.72, 0.18, 10, "red")
+spoked(engine, E(-0.85, 0.84, -0.3), S, 0.72, 0.18, 9, "red", n=14)
+spoked(engine, E(0.62, 0.84, -0.42), S, 0.56, 0.16, 8, "red", n=12)
+spoked(engine, E(-0.85, -0.84, -0.3), S, 0.72, 0.18, 9, "red", n=12)
 pipe(engine, [E(-0.85, 0.98, -0.58), E(0.62, 0.98, -0.66), E(1.12, 0.92, -0.5)], 0.05, 5, "cream")
 turned(engine, E(1.0, 0.86, -0.5), D, [(0, 0), (0, 0.17), (0.5, 0.17), (0.5, 0)], 10, "teal")
 # pipes looping over the boiler
-pipe(engine, [E(-0.72, 0.1, 0.8), E(-0.7, 0.5, 0.66), E(-0.55, 0.72, 0.2), E(-0.1, 0.74, 0.02), E(0.9, 0.72, 0.0), E(1.1, 0.7, -0.3)], 0.06, 6, "ochre")
-pipe(engine, [E(0.0, -0.05, 0.86), E(0.3, 0.1, 0.92), E(0.7, 0.2, 0.86), E(0.98, 0.2, 0.62)], 0.055, 6, "ochre")
+pipe(bits, [E(-0.72, 0.1, 0.8), E(-0.7, 0.5, 0.66), E(-0.55, 0.72, 0.2), E(-0.1, 0.74, 0.02), E(0.9, 0.72, 0.0), E(1.1, 0.7, -0.3)], 0.06, 6, "ochre")
+pipe(bits, [E(0.0, -0.05, 0.86), E(0.3, 0.1, 0.92), E(0.7, 0.2, 0.86), E(0.98, 0.2, 0.62)], 0.055, 6, "ochre")
 
 chimney = Piece()  # tall and crooked, mended with a band of another colour
 f = E(1.16, 0, R * 0.8)
 bend = f + UP * 0.72 + D * 0.03
 top = bend + (UP * 0.78 + D * 0.16 - S * 0.05)
-turned(chimney, f, bend - f, [(0, 0.27), (0.12, 0.2), ((bend - f).length, 0.19)], 12, "rust")
-turned(chimney, bend - (top - bend).normalized() * 0.05, top - bend, [(0, 0.23), (0.14, 0.23), (0.14, 0.19), (0.72, 0.2), (0.86, 0.33), (0.98, 0.34), (0.98, 0.24), (0.8, 0.12), (0.8, 0)], 12, "cream")
+turned(chimney, f, bend - f, [(0, 0.27), (0.12, 0.2), ((bend - f).length, 0.19)], 9, "rust")
+turned(chimney, bend - (top - bend).normalized() * 0.05, top - bend, [(0, 0.23), (0.14, 0.23), (0.14, 0.19), (0.72, 0.2), (0.86, 0.33), (0.98, 0.34), (0.98, 0.24), (0.8, 0.12), (0.8, 0)], 9, "cream")
 place("engine_chimney", chimney)
 print("CHIMNEY_TOP_GODOT", tuple(round(v, 2) for v in (top.x, top.z + 0.25, -top.y)))
 print("NOSE_GODOT", tuple(round(v, 2) for v in (lambda p: (p.x, p.z, -p.y))(E(1.7, 0, 0))), "CAB", tuple(round(v, 2) for v in (lambda p: (p.x, p.z, -p.y))(E(-1.62, 0.8, 0.36))))
@@ -540,20 +550,20 @@ base = ground_at(ENGINE[0] - 0.1, ENGINE[1] + 1.35, -0.2)
 mast = base + UP * 3.0
 tip = mast + (S * 1.25 + D * 1.5 + UP * 0.45)
 for off in (D * 0.13, D * -0.13):
-    pipe(crane, [base + off * 2.2, mast + off * 0.5], 0.05, 5, "ochre")
+    pipe(crane, [base + off * 2.2, mast + off * 0.5], 0.05, 4, "ochre")
 for k in range(5):
     a, b = (base.lerp(mast, k / 5 + q) for q in (0.0, 0.2))
-    pipe(crane, [a + D * 0.26 * (1 - k / 7), b - D * 0.26 * (1 - (k + 1) / 7)], 0.028, 4, "ochre")
-pipe(crane, [mast - (tip - mast) * 0.3, tip], 0.055, 5, "ochre")
-pipe(crane, [mast + UP * 0.5, tip], 0.015, 3, "iron")
+    pipe(bits, [a + D * 0.26 * (1 - k / 7), b - D * 0.26 * (1 - (k + 1) / 7)], 0.028, 4, "ochre")
+pipe(crane, [mast - (tip - mast) * 0.3, tip], 0.055, 4, "ochre")
+pipe(bits, [mast + UP * 0.5, tip], 0.015, 3, "iron")
 pipe(crane, [mast, mast + UP * 0.5], 0.045, 4, "ochre")
-pipe(crane, [mast + UP * 0.5, mast - (tip - mast) * 0.3], 0.015, 3, "iron")
+pipe(bits, [mast + UP * 0.5, mast - (tip - mast) * 0.3], 0.015, 3, "iron")
 block(crane, mast - (tip - mast) * 0.27 - UP * 0.12, (0.3, 0.3, 0.3), None, "iron")
 hook = tip - UP * 0.75
-pipe(crane, [tip, hook], 0.014, 3, "iron")
-spoked(crane, hook - UP * 0.5, S, 0.5, 0.13, 8, "red", n=16)
+pipe(bits, [tip, hook], 0.014, 3, "iron")
+spoked(crane, hook - UP * 0.5, S, 0.5, 0.13, 6, "red", n=11)
 
-yard = engine  # what the tinkers have left about: a ladder, a workbench, scrap in Pell's neat piles, washing
+yard = bits  # what the tinkers have left about: a ladder, a workbench, scrap in Pell's neat piles, washing
 for d in (0.05,):  # the ladder
     foot = E(d, 1.35, 0)
     foot.z = height(foot.x, foot.y) - 0.05
@@ -569,8 +579,8 @@ for (x, y), kind in (((-6.9, 1.35), "teal"), ((-7.3, 1.0), "rust"), ((-6.55, 0.9
         block(yard, p + UP * (0.05 + 0.085 * k), (0.42 - 0.05 * k, 0.32 - 0.03 * k, 0.07), Matrix.Rotation(rng.uniform(-0.3, 0.3) + x, 3, "Z"), kind)
 for x, y in ((-6.85, 3.6), (-6.6, 3.85)):  # drums
     turned(yard, ground_at(x, y, -0.05), UP, [(0, 0.17), (0.2, 0.17), (0.2, 0.185), (0.24, 0.185), (0.24, 0.17), (0.46, 0.17), (0.46, 0)], 10, rng.choice(("teal", "red", "ochre")))
-gear(yard, ground_at(-9.7, 1.0, 0.35), (0.45, -1, 0.3), 0.8, 0.2, 14)
-gear(yard, ground_at(-10.3, 1.35, 0.1), (-0.5, -1, 0.5), 0.55, 0.16, 11, "ochre")
+gear(engine, ground_at(-9.7, 1.0, 0.35), (0.45, -1, 0.3), 0.8, 0.2, 10, back=False)
+gear(engine, ground_at(-10.3, 1.35, 0.1), (-0.5, -1, 0.5), 0.55, 0.16, 9, "ochre", back=False)
 line0, line1 = E(-1.9, 0.6, 0.85), ground_at(-10.9, 0.1, 1.15)
 pipe(yard, [ground_at(-10.9, 0.1, -0.1), line1], 0.035, 5, tint=WOOD, kind="cream")
 sag = lambda t: line0.lerp(line1, t) - UP * 0.5 * t * (1 - t)
@@ -581,10 +591,10 @@ for k in range(5):
     c = CLOTHS[k % 4]
     yard.poly([a, b, b - drop, a - drop], METAL, c, [cell("cream", q, r) for q, r in ((0.3, 0.5), (0.6, 0.5), (0.6, 0.3), (0.3, 0.3))])
     yard.poly([a - drop, b - drop, b, a], METAL, times(c, 0.8), [cell("cream", q, r) for q, r in ((0.3, 0.3), (0.6, 0.3), (0.6, 0.5), (0.3, 0.5))])
-place("old_engine", engine)  # the crane and the yard are part of it
+place("old_engine", engine)  # the crane is part of it
 
 # --- Wexa's crew's buggy, with a tall flag. Kept in its own colours: the island's rocks wear its material. -----
-buggy = Piece()
+buggy = Piece(True)
 bz = height(*BUGGY)
 turn = Matrix.Rotation(math.radians(-28), 3, "Z")
 at_ = lambda x, y, z: Vector((*BUGGY, bz)) + turn @ Vector((x, y, z))
@@ -593,13 +603,13 @@ block(buggy, at_(0.3, 0, 0.43), (0.42, 0.36, 0.2), turn, "teal", whole=True)
 block(buggy, at_(-0.3, 0, 0.46), (0.3, 0.42, 0.26), turn, "red", whole=True)
 block(buggy, at_(-0.08, 0, 0.42), (0.2, 0.3, 0.1), turn, None, WOOD)
 for y in (-0.19, 0.19):  # a roll cage
-    pipe(buggy, [at_(0.12, y, 0.45), at_(0.02, y, 0.82), at_(-0.36, y, 0.84), at_(-0.46, y, 0.5)], 0.022, 4, "iron")
+    pipe(bits, [at_(0.12, y, 0.45), at_(0.02, y, 0.82), at_(-0.36, y, 0.84), at_(-0.46, y, 0.5)], 0.022, 4, "iron")
 for x, r in ((0.36, 0.2), (-0.34, 0.26)):
     for y in (-0.31, 0.31):
-        turned(buggy, at_(x, y - 0.08, r), turn @ Vector((0, 1, 0)), [(0, 0), (0, r * 0.55), (0, r * 0.94), (0.03, r), (0.13, r), (0.16, r * 0.94), (0.16, r * 0.55), (0.16, 0)],
-               10, "iron", (0.42, 0.4, 0.42), False)
+        turned(buggy, at_(x, y - 0.08, r), turn @ Vector((0, 1, 0)), [(0, 0), (0, r * 0.94), (0.03, r), (0.13, r), (0.16, r * 0.94), (0.16, 0)],
+               8, "iron", (0.42, 0.4, 0.42), False)
         for q in (-0.085, 0.085):
-            turned(buggy, at_(x, y, r), turn @ Vector((0, 1 if q > 0 else -1, 0)), [(0.08, r * 0.5), (0.1, r * 0.42), (0.1, 0)], 8, "ochre", WHITE, False)
+            turned(bits, at_(x, y, r), turn @ Vector((0, 1 if q > 0 else -1, 0)), [(0.1, r * 0.5), (0.1, 0)], 6, "ochre", WHITE, False)
 turned(buggy, at_(0.5, 0, 0.44), turn @ Vector((1, 0, 0)), [(0, 0.08), (0.08, 0.1), (0.08, 0)], 8, "cream")
 pipe(buggy, [at_(-0.44, 0.15, 0.4), at_(-0.5, 0.15, 1.5)], 0.014, 4, "cream")
 wave = [at_(-0.5 - 0.12 * k, 0.15 + 0.05 * math.sin(k * 1.6), 1.49 - 0.015 * k) for k in range(5)]
@@ -614,7 +624,7 @@ place("buggy", buggy)
 # --- Banded sandstone: buttes and an arch past the dunes. ---------------------------------------------------------
 def butte(s, x, y, r, tall, seed, long=1.0, turn=0.0):
     """A flat-topped tower of sandstone: cracked into buttresses, stepped by its hard beds, on a skirt of scree."""
-    n, levels = 14, max(6, round(tall / 0.42))
+    n, levels = 12, max(5, round(tall / 0.5))
     z0 = height(x, y) - 0.35
     rows = []
     for k in range(levels + 1):
@@ -631,11 +641,12 @@ def butte(s, x, y, r, tall, seed, long=1.0, turn=0.0):
             wob = 0.1 * noise.noise(Vector((c * 2, si * 2, k * 1.3 + seed))) if 0 < k else 0
             ring.append(Vector((x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn), z0 + t * (tall + 0.35) + wob)))
         rows.append(ring)
-    ids = s.grid(rows, [[bed(p) for p in ring] for ring in rows], PLAIN, wrap=True, smooth=False)
+    striped(s, rows, BANDS, seed)
+    rim = [s.add(p, BANDS[3]) for p in rows[-1]]
     mid = sum(rows[-1], Vector()) / n + UP * 0.05
     cap = s.add(mid, BANDS[3])
     for i in range(n):
-        s.face([ids[-1][i], ids[-1][(i + 1) % n], cap], PLAIN)
+        s.face([rim[i], rim[(i + 1) % n], cap], PLAIN)
 
 
 sandstone = Piece()  # far from the fields and never in front of them, so all one mesh
@@ -645,7 +656,7 @@ for k, (x, y, r, tall, long, turn) in enumerate(((-12.3, 3.0, 0.95, 4.1, 1.35, 0
 
 arch = sandstone  # one long span of rock, thick at the feet, bedded like the buttes
 FOOT0, FOOT1 = Vector((-11.4, -3.9)), Vector((-8.7, -3.3))
-SEG, N = 18, 10
+SEG, N = 12, 7
 along = (FOOT1 - FOOT0).normalized()
 rows = []
 for k in range(SEG + 1):
@@ -682,9 +693,9 @@ def boulder(s, at, size, colour, seed, mat=PLAIN, detail=1, squash=0.7, rough=0.
 
 rocks = under  # and the timber: low clutter, all in one mesh with the machinery
 for k, (x, y) in enumerate(((-6.5, -4.6), (-7.0, -4.95), (-10.2, -2.0), (-9.7, 4.7), (-7.2, 5.0), (-11.6, 1.0), (-8.6, -4.9), (-12.3, -3.0), (-6.4, 4.95), (5.4, 5.3))):
-    boulder(rocks, ground_at(x, y, 0.03), rng.uniform(0.16, 0.36), BANDS[k % 6], k + 3)
+    boulder(bits, ground_at(x, y, 0.03), rng.uniform(0.16, 0.36), BANDS[k % 6], k + 3)
 for k, (x, y) in enumerate(pebbles):
-    boulder(rocks, ground_at(x, y, 0.02), rng.uniform(0.07, 0.14), BANDS[k % 6], k + 40, detail=1)
+    boulder(bits, ground_at(x, y, 0.02), rng.uniform(0.07, 0.14), BANDS[k % 6], k + 40, detail=1)
 for k in range(26):  # dry grass
     x, y = rng.uniform(-11, 5.5), rng.choice((rng.uniform(-5.6, -4.6), rng.uniform(4.6, 5.7), rng.uniform(-5, 5)))
     if deck_distance(x, y)[0] < 0.2 or math.hypot(x - ENGINE[0], y - ENGINE[1]) < 2.2:
@@ -696,23 +707,23 @@ for k in range(26):  # dry grass
         w = Vector((-o.y, o.x, 0)) * 0.018
         c = linear(rng.choice(((214, 178, 104), (188, 150, 84), (228, 196, 128))))
         t = p + o * rng.uniform(0.08, 0.2) + UP * rng.uniform(0.16, 0.32)
-        rocks.poly([p - w, p + w, t], PLAIN, c)
-        rocks.poly([p + w, p - w, t], PLAIN, c)
+        bits.poly([p - w, p + w, t], PLAIN, c)
+        bits.poly([p + w, p - w, t], PLAIN, c)
 
 # --- North: the timber yard, where the pine wood meets the wastes. ---------------------------------------------------
 timber = rocks
 
 
 def log(s, a, b, r):
-    pipe(s, [a, b], r, 7, tint=WOOD, mat=PLAIN)
+    pipe(s, [a, b], r, 5, tint=WOOD, mat=PLAIN)
     d = (Vector(b) - Vector(a)).normalized()
     for p, q in ((Vector(a), -d), (Vector(b), d)):
-        turned(s, p, q, [(0, r), (0.005, r * 0.55), (0.01, 0)], 7, tint=WOOD_PALE, mat=PLAIN, shade=False)
+        turned(s, p, q, [(0, r), (0.01, 0)], 5, tint=WOOD_PALE, mat=PLAIN, shade=False)
 
 
 for x, y in ((-5.2, 5.75), (-0.9, 5.9), (1.3, 6.3), (5.0, 6.2), (-1.6, 6.6)):
-    log(timber, (x, y, -0.1), (x, y, rng.uniform(0.18, 0.34)), rng.uniform(0.15, 0.22))
-for row in range(3):
+    log(bits, (x, y, -0.1), (x, y, rng.uniform(0.18, 0.34)), rng.uniform(0.15, 0.22))
+for row in range(2):
     for k in range(4 - row):
         y = 6.4 + (k - (3 - row) / 2) * 0.33
         x = rng.uniform(-0.08, 0.08)
@@ -723,8 +734,8 @@ block(cart, (cx, cy, 0.5), (1.3, 0.62, 0.09), None, "rust")
 block(cart, (cx, cy + 0.2, 0.6), (1.3, 0.09, 0.12), None, "cream")
 for x in (-0.4, 0.4):
     for y in (-0.38, 0.38):
-        spoked(cart, (cx + x, cy + y, 0.3), (0, 1, 0), 0.3, 0.08, 6, "red", n=12)
-gear(cart, (cx - 0.1, cy, 0.75), (0, 1, 0), 0.48, 0.03, 16, "iron", 0.1)
+        spoked(cart, (cx + x, cy + y, 0.3), (0, 1, 0), 0.3, 0.08, 4, "red", n=8)
+gear(cart, (cx - 0.1, cy, 0.75), (0, 1, 0), 0.48, 0.03, 10, "iron", 0.1)
 place("saw_cart", cart)
 
 
@@ -739,19 +750,19 @@ for k in range(n):
         lean = Matrix.Rotation(rng.uniform(-0.14, 0.14), 3, "X") @ Matrix.Rotation(rng.uniform(-0.12, 0.12), 3, "Y")
         block(fence, (5.84, y, tall / 2 - 0.06), (0.05, rng.uniform(0.46, 0.62), tall), lean, rng.choice(("teal", "red", "cream", "ochre", "iron", "rust")), whole=True)
     if rng.random() < t + 0.08:
-        boulder(hedge, (5.84 + rng.uniform(-0.07, 0.07), y, 0.24), rng.uniform(0.28, 0.4), rng.choice(GREENS), 60 + k, LEAF, 2, 0.95, 0.7)
+        boulder(hedge, (5.84 + rng.uniform(-0.07, 0.07), y, 0.24), rng.uniform(0.28, 0.4), rng.choice(GREENS), 60 + k, LEAF, 1, 0.95, 0.7)
 for k in range(5):
-    pipe(fence, [(5.88, 5.5 - 2.3 * k, -0.1), (5.88, 5.5 - 2.3 * k, 0.78)], 0.035, 5, "iron")
-boulder(fence, (5.8, -0.2, 0.74), 0.06, linear((240, 130, 160)), 9)  # a flower tied to the last scrap
+    pipe(bits, [(5.88, 5.5 - 2.3 * k, -0.1), (5.88, 5.5 - 2.3 * k, 0.78)], 0.035, 5, "iron")
+boulder(bits, (5.8, -0.2, 0.74), 0.06, linear((240, 130, 160)), 9)  # a flower tied to the last scrap
 place("hedge", hedge)
 
 # --- South: the leaking pipeline, dipping in and out of the sand, and the first almond trees. ---------------------------
 line = under
 for x0, x1, kind in ((-5.7, -3.1, "rust"), (-1.5, 1.3, "teal"), (2.9, 5.7, "rust")):
     pts = [(x0 + (x1 - x0) * q, -5.74 + 0.05 * math.sin(q * 3), z) for q, z in ((0, -0.2), (0.1, 0.06), (0.24, 0.16), (0.76, 0.16), (0.9, 0.06), (1, -0.2))]
-    pipe(line, pts, 0.13, 8, kind)
+    pipe(line, pts, 0.13, 5, kind)
     for q in (0.27, 0.73):
-        turned(line, (x0 + (x1 - x0) * q - 0.05, -5.74 + 0.05 * math.sin(q * 3), 0.16), (1, 0, 0), [(0, 0.13), (0, 0.19), (0.1, 0.19), (0.1, 0.13)], 8, "iron", WHITE, False)
+        turned(bits, (x0 + (x1 - x0) * q - 0.05, -5.74 + 0.05 * math.sin(q * 3), 0.16), (1, 0, 0), [(0, 0.13), (0, 0.19), (0.1, 0.19), (0.1, 0.13)], 8, "iron", WHITE, False)
 for x in (-3.0, 1.4, 2.8):  # puddles where it leaks
     m = line.add((x, -5.8, 0.03), linear((96, 134, 140)))
     ring = [line.add((x + math.cos(TAU * k / 12) * 0.34 * (1 + 0.2 * math.sin(k * 2.1 + x)), -5.8 + math.sin(TAU * k / 12) * 0.17, 0.02), linear((112, 72, 60))) for k in range(12)]
@@ -766,18 +777,20 @@ def almond(x, y, tall, seed):
     s = Piece()
     bark = linear((104, 74, 60))
     fork = Vector((x + 0.06, y, tall * 0.42))
-    pipe(s, [(x, y, -0.1), (x - 0.04, y, tall * 0.2), fork], 0.055, 6, tint=bark, mat=PLAIN)
+    pipe(s, [(x, y, -0.1), fork], 0.055, 5, tint=bark, mat=LEAF)  # all one material, so a tree is one draw
     for k in range(5):
         a = TAU * k / 5 + r.uniform(-0.3, 0.3)
         end = fork + Vector((math.cos(a) * tall * 0.24, math.sin(a) * tall * 0.2, tall * r.uniform(0.2, 0.38)))
-        pipe(s, [fork, fork.lerp(end, 0.5) + UP * 0.05, end], 0.025, 4, tint=bark, mat=PLAIN)
-        boulder(s, end + UP * 0.05, tall * r.uniform(0.11, 0.16), BLOSSOM[k % 3], seed * 9 + k, LEAF, 2, 0.75, 0.8)
-    boulder(s, fork + UP * tall * 0.44, tall * 0.15, BLOSSOM[0], seed * 9 + 7, LEAF, 2, 0.75, 0.8)
+        pipe(s, [fork, end], 0.025, 3, tint=bark, mat=LEAF)
+        boulder(s, end + UP * 0.05, tall * r.uniform(0.11, 0.16), BLOSSOM[k % 3], seed * 9 + k, LEAF, 1, 0.75, 0.8)
+    boulder(s, fork + UP * tall * 0.44, tall * 0.17, BLOSSOM[0], seed * 9 + 7, LEAF, 1, 0.75, 0.8)
     return s
 
 
 for k, (x, y, tall) in enumerate(((-5.65, -6.7, 1.5), (-2.0, -7.0, 1.3), (5.6, -6.7, 1.6))):
     place(f"almond_{k}", almond(x, y, tall, 90 + k))
+
+place("bits", bits)
 
 # --- Where people may walk: the lanes between the decks and out to the engine. ---------------------------------------------
 nav = Piece()

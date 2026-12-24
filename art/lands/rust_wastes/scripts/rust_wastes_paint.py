@@ -3,7 +3,7 @@
     python3 -I art/lands/rust_wastes/scripts/rust_wastes_paint.py   (needs Pillow and numpy)
 
 metal.png: four squares of worn, painted plate (teal, cream, ochre, red), each a deck's top with
-its rivets, chips and rust, and a strip of bare rusty iron below. dune.png: rippled red sand that tiles.
+its rivets, chips and rust, one of bare iron, and one of plain rust with a white patch in a corner. dune.png: rippled red sand that tiles.
 """
 from pathlib import Path
 import numpy as np
@@ -84,6 +84,7 @@ for k, (paint, deep, light) in enumerate((
     sheet.paste(plate(N, paint, deep, light, k), (k % 2 * N, k // 2 * N))
 sheet.paste(plate(N, (152, 128, 114), (112, 86, 76), (196, 174, 154), 5), (0, 1024))
 sheet.paste(Image.fromarray(np.clip(rusty(N), 0, 255).astype(np.uint8)), (N, 1024))
+sheet.paste((255, 255, 255), (880, 1040, 1008, 1168))  # a white patch: plain coloured parts show it, so all share one picture
 sheet.save(OUT / "metal.png")
 
 # The sand: soft wavy ripples lit from the west, tiling.
