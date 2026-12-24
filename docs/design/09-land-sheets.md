@@ -170,7 +170,7 @@ Thin blue smoke rises from the camp.
 
 **Assets:** the Bright Fall and its pool, the spool cave behind it; the slate cliff and ledges; stacked slate walls and slab paths; rope bridges in two lengths, posts, pulleys and the big spool; rope hammock; ferns, moss, a few hardy wind-bent trees; the overflow falls on the east edge; rapids and slate steps for the south seam; goats, swifts, a heron, a marmot.
 
-**For headsets and phones:** the falls are scrolling water cards with a spray particle at the foot, the rainbow is one soft card, mist is layered height fog, and the lens droplets are a light overlay that fades fast. Phones keep fewer swifts and one overflow fall.
+**For headsets and phones:** each fall is one rounded sheet and the foam on its pool in a single see-through surface (Technical design, Falling water), with a few puffs of spray at the foot, the rainbow is one soft card, mist is layered height fog, and the lens droplets are a light overlay that fades fast. Phones keep fewer swifts and one overflow fall.
 
 ## Rust wastes (middle left)
 
@@ -368,7 +368,7 @@ Thin blue smoke rises from the camp.
 
 **Assets:** the flat-topped mountain and its fall; nine mossy slabs on their roots; two kapoks with buttress roots, flat crowns and hanging lianas; smaller broad-leaved trees; broad low leaves and red heliconias; the river, mossy stones; parrots, butterflies, frogs.
 
-**For headsets and phones:** leaves are solid shapes, never cut-out cards; all the low plants are one mesh, and a tree is one mesh with two materials; the fall is a scrolling material; no mist; nothing reads the scene's depth.
+**For headsets and phones:** leaves are solid shapes, never cut-out cards; all the low plants are one mesh, and a tree is one mesh with two materials; the fall is one see-through sheet (Technical design, Falling water); no mist; nothing reads the scene's depth.
 
 ## Pirate cove (middle right)
 

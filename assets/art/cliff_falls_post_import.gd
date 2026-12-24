@@ -7,15 +7,17 @@ extends "res://assets/art/land_post_import.gd"
 ## and in a lull the falls' mist thickens over the stacks until the wind
 ## clears it.
 
-const FALLING := preload("res://assets/art/falling_water.gdshader")
+const FALLS := preload("res://assets/art/waterfall.gd")
 const STILL := preload("res://assets/art/still_water.gdshader")
 const ROPE := preload("res://assets/art/rope_swing.gdshader")
 const RAINBOW := preload("res://assets/art/rainbow.gdshader")
 const MEADOW := preload("res://assets/art/meadow_sway.gdshader")
 const MIST := preload("res://assets/art/mist.gdshader")
-## Where the water lands, as cliff_falls_land.py places it (Godot axes).
-# Where the falls land: the pool, the Bright Fall's shelf halfway down, and the cove.
-const SPRAY := [Vector3(2.4, 1.9, -8.8), Vector3(2.4, 5.3, -9.6), Vector3(5.15, -2.1, 7.0)]
+## Where the two thin falls leave the tops of the eastern crags, as cliff_falls_land.py
+## places those (Godot axes). The build script's ribbons for them run down a straight
+## slope through the air; the water goes over the edge, down the face and along the
+## ground to the stream instead.
+const CRAG_LIPS := [Vector3(9.98, 3.45, -3.2), Vector3(9.98, 2.98, 1.8)]
 
 
 func _post_import(scene: Node) -> Object:
@@ -33,12 +35,6 @@ func _post_import(scene: Node) -> Object:
 			var name := from.resource_name
 			if name == "ground":
 				mesh.surface_set_material(i, _rippling(from))
-			elif name == "fall":
-				var pouring := ShaderMaterial.new()
-				pouring.resource_name = name
-				pouring.shader = FALLING
-				pouring.set_shader_parameter("albedo", from.albedo_texture)
-				mesh.surface_set_material(i, pouring)
 			elif name.begins_with("rope"):
 				var swinging := ShaderMaterial.new()
 				swinging.resource_name = name
@@ -69,59 +65,46 @@ func _post_import(scene: Node) -> Object:
 				swaying.set_shader_parameter("sheen", 0.3)
 				mesh.surface_set_material(i, swaying)
 	var extras: Array[Node3D] = [_grass(), _mist()]
-	for i in SPRAY.size():
-		extras.append(_spray(i))
+	extras.append_array(_pour(scene))
 	for extra in extras:
 		scene.add_child(extra)
 		extra.owner = scene
 	return scene
 
 
-## Fine spray rising from where a fall lands, blown off downwind.
-func _spray(at: int) -> GPUParticles3D:
-	var blow := ParticleProcessMaterial.new()
-	blow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	blow.emission_box_extents = Vector3(0.9, 0.1, 0.3)
-	blow.direction = Vector3(0, 1, 0) + WIND_DIR * 0.5
-	blow.spread = 30.0
-	blow.initial_velocity_min = 0.5
-	blow.initial_velocity_max = 1.3
-	blow.gravity = WIND_DIR * 0.35 + Vector3(0, -0.05, 0)
-	blow.scale_min = 0.6
-	blow.scale_max = 1.6
-	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	blow.color_ramp = ramp
+## The Bright Fall in its two leaps, the stream's small falls and the crags'
+## thin ones, with spray where the big ones land. Returns the spray.
+func _pour(scene: Node) -> Array[Node3D]:
+	var spray: Array[Node3D] = []
+	var bright := (scene.find_child("bright_fall") as MeshInstance3D).mesh as ArrayMesh
+	FALLS.drop_foam(bright)
+	var surface := FALLS.surface_of(bright)
+	var runs := FALLS.ribbons(bright, surface)
+	var pool := runs[0].foot()
+	for run in runs:
+		if run.foot().y < pool.y:
+			pool = run.foot()
+	for run in runs:
+		run.pool = run.foot().y < pool.y + 0.5  # the first leap lands on the shelf
+		if not run.pool:
+			spray.append(FALLS.spray("spray_shelf", run.foot(), run.width(), 2.7))
+	spray.append(FALLS.spray("spray_pool", Vector3(2.4, pool.y + 0.1, pool.z + 0.1), 1.8, 4.0))
+	FALLS.pour(bright, surface, runs)
 
-	var dot := GradientTexture2D.new()
-	dot.gradient = Gradient.new()
-	dot.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(1.0, 0.5)
-	var look := StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	look.vertex_color_use_as_albedo = true
-	look.albedo_color = Color(1, 1, 1, 0.35)
-	look.albedo_texture = dot
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.6, 0.6)
-	quad.material = look
-
-	var spray := GPUParticles3D.new()
-	spray.name = "spray_%d" % at
-	spray.position = SPRAY[at]
-	spray.amount = 60
-	spray.lifetime = 2.4
-	spray.preprocess = 2.4
-	spray.process_material = blow
-	spray.draw_pass_1 = quad
-	spray.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 6, 8))
+	var stream := (scene.find_child("stream") as MeshInstance3D).mesh as ArrayMesh
+	FALLS.drop_foam(stream)
+	surface = FALLS.surface_of(stream)
+	var small: Array[FALLS.Ribbon] = []
+	for run in FALLS.ribbons(stream, surface):
+		if run.top().x < 8.0:
+			run.pool = run.width() > 0.5
+			small.append(run)
+	for lip: Vector3 in CRAG_LIPS:
+		var path: Array[Vector3] = [lip + Vector3(0.5, 0.03, 0), lip, lip + Vector3(-0.16, -0.25, 0),
+				lip + Vector3(-0.27, -0.9, 0), Vector3(9.62, 0.12, lip.z), Vector3(9.35, 0.05, lip.z),
+				Vector3(8.2, 0.04, lip.z), Vector3(6.85, 0.05, lip.z)]
+		small.append(FALLS.ribbon(path, Vector3(0, 0, 1), 0.34, 0.6))
+	FALLS.pour(stream, surface, small)
 	return spray
 
 
