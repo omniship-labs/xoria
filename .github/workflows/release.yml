@@ -7,8 +7,7 @@
 #            are set (mac-notarize.yml)
 #   notes    writes the release notes since the previous stable tag
 #            (tools/ci/release_notes.py) for the release and TestFlight
-#   publish  opens a DRAFT GitHub Release with every build, those notes and
-#            GitHub's list of merged pull requests
+#   publish  opens a DRAFT GitHub Release with every build and those notes
 #
 # Nothing goes public until you edit and publish that draft. The playable
 # site (https://xoria.omniship.dev/) follows main, not Releases.
@@ -209,7 +208,6 @@ jobs:
           name: Xoria v${{ needs.prepare.outputs.version }}
           draft: true
           prerelease: false
-          generate_release_notes: true
           body_path: release-body.md
           files: dist/*
           fail_on_unmatched_files: true

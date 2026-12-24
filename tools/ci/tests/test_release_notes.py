@@ -11,7 +11,7 @@ import release_notes as rn  # noqa: E402
 
 BODY = """## What and why
 
-Waterfalls were flat.
+Waterfalls were flat ribbons with a scrolling picture.
 
 ## For testers
 
@@ -22,22 +22,19 @@ Waterfalls were flat.
 
 ## Done
 
-- Things.
+- `assets/art/waterfall.gd` rebuilds the ribbons on import.
 """
+
+
+def body(changed, to_test=()):
+    lines = [f"- What changed: {changed}"] + [f"- What to test: {t}" for t in to_test]
+    return "## For testers\n\n" + "\n".join(lines) + "\n\n## Done\n"
 
 
 class ParseTests(unittest.TestCase):
     def test_pr_number_is_the_last_ref(self):
         self.assertEqual(rn.pr_number("Make the waterfalls fall (#531) (#541)"), 541)
-        self.assertEqual(rn.pr_number("Fix things (#12)"), 12)
         self.assertIsNone(rn.pr_number("Direct commit"))
-
-    def test_clean_title(self):
-        self.assertEqual(rn.clean_title("Make the waterfalls fall (#531) (#541)"), "Make the waterfalls fall")
-        self.assertEqual(rn.clean_title("fix(ui): keep labels readable (#3)"), "Keep labels readable")
-        self.assertEqual(rn.clean_title("iMessage game on the joined world (#308) (#479)"),
-                         "iMessage game on the joined world")
-        self.assertEqual(rn.clean_title("XoriaKit: play a friend (#480)"), "XoriaKit: play a friend")
 
     def test_testers_section(self):
         changed, to_test, nothing = rn.parse_testers_section(BODY)
@@ -50,72 +47,73 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(rn.parse_testers_section("## For testers\n\nNothing, CI only.\n"), ([], [], True))
         self.assertEqual(rn.parse_testers_section("## For testers\n\n- None\n\n## Done\n"), ([], [], True))
 
-    def test_template_placeholders_are_ignored(self):
-        body = "## For testers\n\n- What changed:\n- What to test: nothing\n"
-        self.assertEqual(rn.parse_testers_section(body), ([], [], False))
+    def test_empty_template_lines_are_ignored(self):
+        self.assertEqual(rn.parse_testers_section("## For testers\n\n- What changed:\n- What to test: nothing\n"),
+                         ([], [], False))
 
     def test_missing_section_and_body(self):
         self.assertEqual(rn.parse_testers_section("## Done\n- x"), ([], [], False))
         self.assertEqual(rn.parse_testers_section(None), ([], [], False))
 
 
-class HintTests(unittest.TestCase):
-    def test_land_hint_only_for_real_lands(self):
-        hints = rn.area_hints(["assets/art/cliff_falls/x.glb", "assets/art/water/foam.png"])
-        self.assertEqual(hints[0], "Fly to Cliff falls and look around it, up close and from high up.")
-        self.assertNotIn("Water", " ".join(hints))
-
-    def test_hints_dedupe_and_skip_internal(self):
-        hints = rn.area_hints(["game/audio/a.gd", "assets/audio/b.ogg", "docs/x.md", "tests/test_a.gd"])
-        self.assertEqual(hints, [rn.AREAS[0][1]])
-
-    def test_internal_change(self):
-        self.assertTrue(rn.Change("CI", 1, files=[".github/workflows/build.yml", "tools/ci/x.py"]).internal)
-        self.assertFalse(rn.Change("UI", 2, files=["game/ui/menu.gd"]).internal)
-        self.assertFalse(rn.Change("Doc", 3, files=["docs/a.md"], changed=["Shown."]).internal)
-
-
 class RenderTests(unittest.TestCase):
-    def changes(self):
-        return rn.build_changes(
-            [("a", "Make the waterfalls fall (#531) (#541)"),
-             ("b", "Build the web once per PR (#529)"),
-             ("c", "Give every land its own people (#521)"),
-             ("d", "Remove the old ring (#500)")],
-            {"a": ["assets/art/cliff_falls/fall.gd"], "b": [".github/workflows/build.yml"],
-             "c": ["game/villagers/brain.gd"], "d": ["game/world/sky.gd"]}.get,
-            {541: BODY, 500: "## For testers\n\nNothing.\n"}.get)
+    def changes(self, bodies):
+        commits = [(str(i), f"Coder title {i} (#{n})") for i, n in enumerate(bodies)]
+        return rn.build_changes(commits, bodies.get)
 
-    def test_plain_text(self):
-        text = rn.render(self.changes())
-        self.assertTrue(text.startswith("What's new\n\n- Waterfalls now look like falling water.\n"))
-        self.assertIn("- Give every land its own people.", text)
-        self.assertNotIn("Remove the old ring", text)
-        self.assertNotIn("web once per PR", text)
-        self.assertIn("What to test\n\n- Fly to Cliff falls and watch the water up close.", text)
-        self.assertIn(rn.AREAS[5][1], text)  # villagers hint for the PR without its own lines
-        self.assertTrue(text.rstrip().endswith("Also 1 change to builds, tests or documentation."))
-        self.assertNotIn("#541", text)
+    def test_only_testers_lines_newest_first(self):
+        text = rn.render(self.changes({
+            1: body("You can turn the camera on phones", ["Turn the camera in Explore"]),
+            2: None,  # no section: left out
+            3: "## For testers\n\nNothing.\n",
+            4: BODY,
+        }))
+        self.assertEqual(text, "\n".join([
+            "What's new", "",
+            "- Waterfalls now look like falling water.",
+            "- You can turn the camera on phones.",
+            "", rn.ALSO_FIXES, "",
+            "What to test", "",
+            "- Check the frozen fall on Snowy ridge.",
+            "- Fly to Cliff falls and watch the water up close.",
+            "- Turn the camera in Explore.",
+        ]) + "\n")
+        self.assertNotIn("Coder title", text)
 
-    def test_markdown_links_pull_requests(self):
-        text = rn.render(self.changes(), repo="o/r", markdown=True)
-        self.assertIn("## What's new", text)
-        self.assertIn("([#541](https://github.com/o/r/pull/541))", text)
+    def test_no_closing_line_when_every_change_is_listed(self):
+        text = rn.render(self.changes({1: body("A", ["B"]), 2: "## For testers\n\nNothing.\n"}))
+        self.assertNotIn(rn.ALSO_FIXES, text)
 
-    def test_nothing_visible(self):
-        changes = [rn.Change("CI", 1, files=[".github/x.yml"])]
-        text = rn.render(changes)
-        self.assertIn("No changes you can see since the last build.", text)
-        self.assertIn("Play a game and check nothing has broken.", text)
+    def test_nothing_to_list(self):
+        text = rn.render(self.changes({1: None, 2: "## For testers\n\nNothing.\n"}))
+        self.assertIn(f"- {rn.NOTHING_NEW}", text)
+        self.assertIn(f"- {rn.PLAY_AS_USUAL}", text)
+        self.assertNotIn(rn.ALSO_FIXES, text)
 
-    def test_limit_keeps_newest(self):
-        changes = [rn.Change(f"Change number {i} " + "x" * 80, i, files=["game/ui/a.gd"]) for i in range(80)]
-        text = rn.render(changes, limit=1000)
-        self.assertLessEqual(len(text), 1000)
-        self.assertIn("Change number 79", text)
-        self.assertNotIn("Change number 0 ", text)
-        self.assertRegex(text, r"And \d+ earlier changes\.")
+    def test_markdown_headings(self):
+        text = rn.render(self.changes({1: BODY}), markdown=True)
+        self.assertTrue(text.startswith("## What's new\n"))
+        self.assertIn("## What to test", text)
+        self.assertNotIn("#1", text)
+
+    def test_kept_short(self):
+        bodies = {n: body(f"Change {n}", [f"Test {n}"]) for n in range(1, 20)}
+        text = rn.render(self.changes(bodies))
+        self.assertEqual(text.count("- Change "), rn.MAX_NEW)
+        self.assertEqual(text.count("- Test "), rn.MAX_TEST)
+        self.assertIn("- Change 19.", text)
+        self.assertNotIn("- Change 1.", text)
+        self.assertIn(rn.ALSO_FIXES, text)
+
+    def test_limit(self):
+        bodies = {n: body("x" * 900, ["y" * 900]) for n in range(1, 6)}
+        text = rn.render(self.changes(bodies), limit=2500)
+        self.assertLessEqual(len(text), 2500)
         self.assertIn("What to test", text)
+
+    def test_names_keep_their_case(self):
+        text = rn.render(self.changes({1: body("iMessage game in any chat")}))
+        self.assertIn("- iMessage game in any chat.", text)
 
 
 class GitTests(unittest.TestCase):
@@ -126,27 +124,21 @@ class GitTests(unittest.TestCase):
             g("init", "-q", "-b", "main")
             g("config", "user.email", "t@example.com")
             g("config", "user.name", "t")
-            for name, msg in [("README.md", "Start"), ("game/ui/a.gd", "Bigger buttons (#5)"),
-                              ("docs/b.md", "Docs (#6)")]:
-                os.makedirs(os.path.dirname(os.path.join(d, name)) or d, exist_ok=True)
-                open(os.path.join(d, name), "w").write(msg)
+            for i, msg in enumerate(["Start", "Bigger buttons (#5)", "Docs (#6)"]):
+                open(os.path.join(d, f"f{i}"), "w").write(msg)
                 g("add", ".")
                 g("commit", "-q", "-m", msg)
             cwd = os.getcwd()
             os.chdir(d)
             try:
-                commits = rn.list_commits("HEAD~2", "HEAD")
-                self.assertEqual([s for _, s in commits], ["Bigger buttons (#5)", "Docs (#6)"])
-                self.assertEqual(rn.commit_files(commits[0][0]), ["game/ui/a.gd"])
-                out = subprocess.run([sys.executable, rn.__file__, "HEAD~2", "HEAD"],
-                                     capture_output=True, text=True, env={**os.environ, "GH_TOKEN": ""})
+                self.assertEqual([s for _, s in rn.list_commits("HEAD~2", "HEAD")], ["Bigger buttons (#5)", "Docs (#6)"])
+                env = {**os.environ, "GH_TOKEN": ""}
+                out = subprocess.run([sys.executable, rn.__file__, "HEAD~2", "HEAD"], capture_output=True, text=True, env=env)
                 self.assertEqual(out.returncode, 0)
-                self.assertIn("- Bigger buttons.", out.stdout)
-                self.assertIn("Also 1 change", out.stdout)
-                bad = subprocess.run([sys.executable, rn.__file__, "no-such-ref", "HEAD"],
-                                     capture_output=True, text=True, env={**os.environ, "GH_TOKEN": ""})
+                self.assertIn(rn.NOTHING_NEW, out.stdout)
+                bad = subprocess.run([sys.executable, rn.__file__, "no-such-ref", "HEAD"], capture_output=True, text=True, env=env)
                 self.assertEqual(bad.returncode, 0)
-                self.assertIn("No changes you can see", bad.stdout)
+                self.assertIn(rn.PLAY_AS_USUAL, bad.stdout)
             finally:
                 os.chdir(cwd)
 

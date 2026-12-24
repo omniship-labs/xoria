@@ -40,7 +40,7 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 ## Rules for every change
 
 - **One issue per pull request,** opened as a draft. MJ reviews and merges; never push to `main`.
-- **Fill in "For testers"** in every pull request: one "What changed:" line and one or more "What to test:" lines in plain words for someone playing the game, or "Nothing" when testers can't see the change. Every nightly, stable release and TestFlight build takes its release notes from these lines (`tools/ci/release_notes.py`); a pull request without them shows its title and a generic hint.
+- **Fill in "For testers"** in every pull request: one "What changed:" line and one or two "What to test:" lines, each one short sentence for someone playing the game (what they see or feel, and what to try), with no file names, numbers or technical words; or "Nothing" when testers can't see the change. The release notes of every nightly, stable release and TestFlight build are these lines, word for word (`tools/ci/release_notes.py`). A pull request without them is left out of the notes.
 - **Tests are required.** Logic lives in `core/` (plain GDScript, no nodes) and is tested headless. CI runs the tests on every pull request and must stay green. Never skip, disable or loosen a test to get a change through.
 - **Scenes, art and feel** are checked by hand on real devices. Until someone has, say so plainly in the pull request.
 - **Measure with the tools in the game.** The frame meter, the performance check and the pause log are a standing part of it (decision, 24 Dec): a change that adds to the picture or to play keeps them up to date (`docs/phones.md`, Keeping the tools up with the game).
