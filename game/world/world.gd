@@ -62,7 +62,7 @@ var detail_range := true
 ## The sun's shadows. Off in a phone's browser: there every material needs a
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
-var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
+var sun_shadows := not XoriaPhoneTier.is_phone_browser()
 ## Cheaper sun shadows, for phones (XoriaPhoneTier).
 var light_shadows := XoriaPhoneTier.is_phone()
 ## With light shadows, one simple shape casts for each land's still props
@@ -497,6 +497,7 @@ func _add_painted_land(land: int) -> void:
 	if not _terrain_baked:
 		terrain.add_node(node, board.global_transform.affine_inverse())
 	weather.add_land(land, node)
+	XoriaPlainParticles.apply(node)
 	if batch_props:
 		XoriaPropBatch.batch(node)
 	if detail_range:
@@ -831,6 +832,7 @@ func _react(node: Node3D, field: int, mark: Node3D, pose: Transform3D) -> void:
 	for r in _reactors(node):
 		if r.has_method("mark_landed"):
 			r.call("mark_landed", field, mark, pose)
+			XoriaPlainParticles.apply(r)
 
 
 static func _reactors(node: Node3D) -> Array[Node]:
@@ -852,6 +854,7 @@ func rehearse_reactions(land: int, at: Vector3) -> Array[Node]:
 			continue
 		var before := r.get_children()
 		r.call("mark_landed", 0, null, Transform3D(Basis(), (r as Node3D).to_local(at)))
+		XoriaPlainParticles.apply(r)
 		for child in r.get_children():
 			if child not in before:
 				out.append(child)

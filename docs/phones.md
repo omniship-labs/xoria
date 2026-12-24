@@ -118,7 +118,7 @@ Each part's cost is in milliseconds a frame; a phone has 33 for 30 frames a seco
 
 The report ends with the play before the test: how long frames took while the game was flying, a mark was landing and so on, and the longest pauses with what had just happened, when, how long the frame took and how much of that was the game's own code (**Code**); the rest is the graphics. A star means the graphics driver made a new shader then. A pause is a frame of 50 ms or more that took at least half as long again as the frames before it.
 
-A phone that is warm, low on battery or in Low Power Mode can draw more slowly, and two runs of the same build have differed by more than half. Before comparing builds, let the phone cool down, charge it above half and turn Low Power Mode off.
+A phone that is warm, low on battery or in Low Power Mode can draw more slowly. **Nothing drawn**, at the top of the report, is how long a frame takes with an empty picture: when it is well above the screen's own (17 ms at 60 Hz), the device or the browser is holding everything back, and frames as long as that are its doing, not the game's. Also, two runs of the same build have differed by more than half. Before comparing builds, let the phone cool down, charge it above half and turn Low Power Mode off.
 
 The test can't run in a game with a friend on another device. The code is in `game/ui/performance_check.gd` and `game/ui/pause_log.gd`.
 

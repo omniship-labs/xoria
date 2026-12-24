@@ -15,9 +15,28 @@ const MAX_3D_PIXELS := 1_300_000
 const MIN_SCALE := 0.5
 
 
+## The phone and tablet apps, and the website on a phone or tablet.
 static func is_phone() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("web_ios") \
-		or OS.has_feature("web_android")
+	return OS.has_feature("mobile") or is_phone_browser()
+
+
+## Whether this is the website on a phone or tablet. Godot goes by the name the
+## browser gives itself, and every iPad, and any phone asked for the desktop
+## site, calls itself a computer. So a touch screen as the main way to point
+## counts too.
+static func is_phone_browser() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	if _phone_browser < 0:
+		_phone_browser = int(OS.has_feature("web_ios") or OS.has_feature("web_android")
+			or bool(JavaScriptBridge.eval(TOUCHES, true)))
+	return _phone_browser == 1
+
+
+## Asks the browser once; -1 before that. No Mac has a touch screen.
+static var _phone_browser := -1
+const TOUCHES := "navigator.maxTouchPoints > 1 && (/Mac/.test(navigator.userAgent)" \
+	+ " || matchMedia('(pointer: coarse)').matches) ? 1 : 0"
 
 
 ## The 3D render scale for a window of this many pixels: 1 when it is small

@@ -326,6 +326,7 @@ func _add_glow(parent: Node3D, at: Vector3, colour: Color, light_range: float, b
 
 func _add_particles(p: GPUParticles3D) -> void:
 	p.name = "%s_%d" % [p.name, _particles.size()]
+	XoriaPlainParticles.apply(p)
 	add_child(p)
 	_particles.append(p)
 

@@ -1144,9 +1144,10 @@ func _hold_3d_for_first_frame() -> void:
 	if not XoriaMarkRehearsal.is_done():
 		var rehearsal := XoriaMarkRehearsal.new()
 		rehearsal.start(world, rig.camera)
-		await _a_frame_drawn()
-		if not is_inside_tree() or boot_cover == null:
-			return
+		for i in XoriaMarkRehearsal.FRAMES:
+			await _a_frame_drawn()
+			if not is_inside_tree() or boot_cover == null:
+				return
 		rehearsal.free()
 		XoriaBootLog.mark("marks rehearsed")
 	if _launch_pending:

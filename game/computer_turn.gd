@@ -39,8 +39,7 @@ var profile_path := XoriaMirrowProfile.DEFAULT_PATH
 ## Mirrow's profile, loaded the first time it's needed.
 var profile: XoriaMirrowProfile
 ## Phones give Expert and Mirrow a shorter budget.
-var on_phone := OS.has_feature("mobile") or OS.has_feature("web_android") \
-	or OS.has_feature("web_ios")
+var on_phone := XoriaPhoneTier.is_phone()
 
 ## The position the current task thinks about, by its moves.
 var _task_moves := PackedInt32Array()

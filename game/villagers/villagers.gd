@@ -171,7 +171,7 @@ func populate(per_land: int = -1) -> void:
 	_riding.clear()
 	_shore.clear()
 	if per_land < 0:
-		per_land = PER_LAND_PHONE if OS.has_feature("mobile") else PER_LAND
+		per_land = PER_LAND_PHONE if XoriaPhoneTier.is_phone() else PER_LAND
 	if world and world.walkable() and walk == null:
 		var baked := XoriaWalkMap.new()
 		walk = baked if baked.load_baked() else null

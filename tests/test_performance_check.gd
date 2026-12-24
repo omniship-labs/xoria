@@ -73,9 +73,12 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	assert_eq(T.land_rows(test.land_results).size(), 10)
 	assert_eq(test.results[0].name, test.land_results[0].name, "the slowest land is taken apart")
 	assert_eq(test.results[1].name, "Whole board")
-	assert_eq(test._step, 4 * 9 + 1 + 10 * (T.PART_NAMES.size() + 1), "every step counted")
+	assert_eq(test._step, 4 * 9 + 2 + 10 * (T.PART_NAMES.size() + 1), "every step counted")
 	assert_string_contains(test.progress.text, "Test %d of %d" % [test._step, test._step])
 	assert_not_null(test.done_button)
+	assert_gt(test.idle_ms, 0.0, "how fast the device lets anything run")
+	assert_true(RenderingServer.render_loop_enabled, "drawing again")
+	assert_string_contains(test.report(), "Nothing drawn: ")
 	for part: String in T.PART_NAMES:
 		assert_eq(test.report().count("\n" + part + " | "), 5, "%s for every view, two abreast" % part)
 	for land: int in XoriaLandArt.LANDS:
@@ -165,6 +168,7 @@ func test_what_a_part_costs() -> void:
 func test_a_fast_device_draws_more_until_it_shows() -> void:
 	assert_gt(T.next_load(16.7), 1.15)
 	assert_lte(T.next_load(1.0), 1.6, "a step at a time")
+	assert_gt(T.next_load(41.7, 54.0), 1.15, "past what a held back browser allows")
 
 
 func test_the_dearest_part_comes_first() -> void:
