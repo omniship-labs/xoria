@@ -110,7 +110,7 @@ const LANDS := {
 		{"kind": "lizard"}],
 	"village_green": [
 		{"kind": "duck"}, {"kind": "sheep"}, {"kind": "dog", "friend": "lead"}, {"kind": "carp"},
-		{"kind": "sheep", "friend": 1}, {"kind": "cat", "at": Vector3(-5.75, 2.08, -3.4)},
+		{"kind": "sheep", "friend": 1}, {"kind": "cat", "at": Vector3(-5.76, 2.3, -3.23)},
 		{"kind": "sheep", "friend": 1}, {"kind": "heron"}],
 	"pirate_cove": [
 		{"kind": "dolphin"}, {"kind": "turtle"}, {"kind": "crab"}, {"kind": "silver_fish"},
