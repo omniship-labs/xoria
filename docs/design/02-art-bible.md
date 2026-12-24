@@ -107,8 +107,9 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 | Hall, mill, tower | 2.6 to 4.5 m | the bell mill, the pagoda |
 | Big machine | 2.6 to 4 m, chimney included | the Old Engine |
 | Ship | 5 to 7 m long, masts 4 to 6 m | the cove's ships |
+| Tall pine at the back of the pine wood | 3 to 6.8 m | grows toward the back, always lower than the Old Pine |
 | Landmark tree | 5 to 7.5 m | the Old Pine, jungle falls' kapoks |
-| Mountain, cliff, rim peaks | 5 to 14 m | the north rim climbs from pine wood (5 to 7.4 m) to snowy ridge (up to 11 m) and cliff falls; these are the largest set pieces allowed, and nothing on the board is taller |
+| Mountain, cliff, rim peaks | 5 to 14 m | the north rim starts at the snowy ridge (up to 11 m) and runs on to cliff falls; the pine wood has none; these are the largest set pieces allowed, and nothing on the board is taller |
 
 **Starting assets, Default, to confirm:** free CC0 packs restyled to match, replaced with Xoria's own models over time.
 

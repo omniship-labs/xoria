@@ -19,6 +19,7 @@ const SIZES := {
 	"machine": [2.6, 4.0],
 	"ship": [5.0, 7.0],
 	"mast": [4.0, 6.0],
+	"tall_tree": [3.0, 6.8],
 	"landmark_tree": [5.0, 7.5],
 	"rim": [5.0, 14.0],
 }
@@ -31,8 +32,8 @@ const PROPS := {
 	"pine_wood": [
 		{"kind": "tree", "name": "^(tree|edge)_"},
 		{"kind": "young_tree", "name": "^young_"},
+		{"kind": "tall_tree", "name": "^back_"},
 		{"kind": "landmark_tree", "name": "^old_pine", "whole": true},
-		{"kind": "rim", "name": "^peaks$"},
 	],
 	"snowy_ridge": [
 		{"kind": "tree", "name": "^(tree|belt_[we]|back|cross)_"},
