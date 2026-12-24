@@ -64,43 +64,20 @@ func test_it_records_while_the_meter_shows() -> void:
 	main.rig.skip_flight()
 	meter.toggle()
 	assert_true(log.recording)
-	assert_true(meter.pauses_button.visible)
 	main.session.play(R.move_of(4, 4))
 	await wait_process_frames(4)
 	assert_true(log.spent.has("A mark landing"))
-	meter.pauses_pressed.emit()
-	assert_eq(main.screens.current, log)
-	var counted: int = log.spent["A mark landing"].frames
+	assert_eq(log.watched(), "0:00")
+	await wait_until(main.can_speed_test, 10)
+	main.rig.flights_enabled = false
+	main.rig.skip_flight()
+	main.start_speed_test()
+	assert_true(main.screens.speed_test.running)
+	await wait_process_frames(2)
+	var counted := log.spent.duplicate(true)
 	await wait_process_frames(3)
-	assert_eq(log.spent["A mark landing"].frames, counted, "its own panel doesn't count")
-	var copied: Array[String] = []
-	main.share.has_plugin = func() -> bool: return false
-	main.share.is_web = func() -> bool: return false
-	main.share.copy = func(text: String) -> void: copied.append(text)
-	log.share_button.pressed.emit()
-	assert_eq(copied.size(), 1)
-	assert_string_contains(copied[0], "A mark landing | ")
-	assert_eq(log.share_button.text, "Copied")
-	log.done_button.pressed.emit()
-	assert_null(main.screens.current, "back in the game")
+	assert_eq(log.spent, counted, "the speed test doesn't count as play")
+	main.screens.speed_test.stop()
+	await wait_until(func() -> bool: return not main.screens.speed_test.running, 10)
 	meter.toggle()
 	assert_false(log.recording)
-
-
-func test_a_full_panel_fits_one_screenshot() -> void:
-	var log := _log()
-	for what in ["Title", "Menus", "Flying", "A mark landing", "Between marks", "Exploring"]:
-		for k in 30:
-			log.add_frame(16.0, 2.0, what, "", 0.0, 0)
-		for k in 2:
-			log.add_frame(120.0, 80.0, what, "the end of standing stones", 754.0, 1)
-	for tall: bool in [true, false]:
-		log.set_portrait(tall)
-		log.on_shown()
-		await wait_process_frames(2)
-		var room := Vector2(393, 700) if tall else Vector2(854, 480)
-		var panel: Control = log._holder.get_child(0)
-		assert_lte(panel.size.x, room.x, "fits across, tall: %s" % tall)
-		assert_lte(panel.size.y, room.y, "fits down, tall: %s" % tall)
-
-

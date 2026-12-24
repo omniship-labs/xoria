@@ -8,17 +8,12 @@ extends Label
 
 ## Start the speed test (speed_test.gd).
 signal speed_test_pressed
-## Show the pauses of the play so far (pause_log.gd).
-signal pauses_pressed
 
 const WINDOW := 0.5
 
-## These only show beside the meter, and only while can_test and
-## can_show_pauses say so.
+## Only shows beside the meter, and only while can_test says a test may run.
 var speed_test_button: Button
-var pauses_button: Button
 var can_test := func() -> bool: return false
-var can_show_pauses := func() -> bool: return false
 
 var _time := 0.0
 var _frames := 0
@@ -40,11 +35,6 @@ func _init() -> void:
 	speed_test_button.visible = false
 	speed_test_button.pressed.connect(func() -> void: speed_test_pressed.emit())
 	add_child(speed_test_button)
-	pauses_button = XoriaUI.button("Pauses", true, false, 44)
-	pauses_button.position = Vector2(4, 284)
-	pauses_button.visible = false
-	pauses_button.pressed.connect(func() -> void: pauses_pressed.emit())
-	add_child(pauses_button)
 
 
 func _input(event: InputEvent) -> void:
@@ -64,7 +54,7 @@ func toggle() -> void:
 	_time = 0.0
 	_frames = 0
 	_worst = 0.0
-	_show_buttons()
+	speed_test_button.visible = visible and can_test.call()
 
 
 func _process(delta: float) -> void:
@@ -75,15 +65,10 @@ func _process(delta: float) -> void:
 	_worst = maxf(_worst, delta)
 	if _time >= WINDOW:
 		text = summary(_frames, _time, _worst) + "\n" + drawn(get_viewport())
-		_show_buttons()
+		speed_test_button.visible = visible and can_test.call()
 		_time = 0.0
 		_frames = 0
 		_worst = 0.0
-
-
-func _show_buttons() -> void:
-	speed_test_button.visible = visible and can_test.call()
-	pauses_button.visible = visible and can_show_pauses.call()
 
 
 ## What the last frame drew and the memory the pictures take:

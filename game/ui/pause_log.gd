@@ -1,18 +1,13 @@
 class_name XoriaPauseLog
-extends Control
+extends Node
 ## Finds the pauses in real play (issue #71). The speed test (speed_test.gd)
-## times a picture that stands still; this one watches the game as it is
-## played, for as long as the frame meter shows, and keeps the longest frames:
-## when each came, what the game was doing and what had just happened. The
-## Pauses button beside the meter shows them on one panel that fits in one
-## screenshot.
+## times what it sets up itself; this watches the game as it is played, for as
+## long as the frame meter shows, and keeps the longest frames: when each came,
+## what the game was doing and what had just happened. The speed test puts them
+## in its report.
 ##
 ## Like the meter it is for measuring, not for players, and nothing runs until
 ## it is asked for.
-
-signal closed
-## Share was pressed: send these results on (main.gd opens the share sheet).
-signal share_pressed(text: String)
 
 ## A frame is a pause when it takes this long, in milliseconds, and this many
 ## times what frames were taking just before it.
@@ -35,11 +30,6 @@ var spent := {}
 ## The longest pauses, longest first: { ms, code_ms, at, doing, after, shaders }.
 var pauses: Array[Dictionary] = []
 
-var done_button: Button
-var again_button: Button
-var share_button: Button
-var _holder: CenterContainer
-var _portrait := false
 var _began := 0
 var _last := 0
 var _usual := 0.0
@@ -52,12 +42,6 @@ var _shaders := 0
 
 func _init() -> void:
 	name = "PauseLog"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	_holder = CenterContainer.new()
-	_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_holder)
 
 
 func _ready() -> void:
@@ -151,56 +135,16 @@ static func _shaders_made() -> int:
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))
 
 
-# --- The panel ------------------------------------------------------------------
+# --- As tables, for the speed test's report ----------------------------------------
 
-func set_portrait(tall: bool) -> void:
-	if tall == _portrait:
-		return
-	_portrait = tall
-	if visible:
-		on_shown()
+## How much play it has watched, as "2:05".
+func watched() -> String:
+	return clock(spent.values().reduce(func(sum: float, s: Dictionary) -> float: return sum + s.total_ms, 0.0) / 1000.0)
 
 
-func on_shown() -> void:
-	for c in _holder.get_children():
-		_holder.remove_child(c)
-		c.queue_free()
-	var panel := XoriaUI.glass_panel(24, 12, 16)
-	_holder.add_child(panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	panel.add_child(col)
-	var tables := BoxContainer.new()
-	tables.vertical = _portrait
-	tables.add_theme_constant_override("separation", 10 if _portrait else 28)
-	col.add_child(tables)
-	tables.add_child(XoriaSpeedTest.table(spent_rows(spent)))
-	tables.add_child(XoriaSpeedTest.table(pause_rows(pauses)))
-	var about := XoriaUI.label(XoriaSpeedTest.device_line(), 11, XoriaPalette.MUTED)
-	about.custom_minimum_size.x = 280
-	col.add_child(about)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	col.add_child(row)
-	again_button = XoriaUI.button("Start again", true, false, 44)
-	again_button.pressed.connect(func() -> void:
-		clear()
-		closed.emit())
-	share_button = XoriaUI.button("Share", true, false, 44)
-	share_button.pressed.connect(func() -> void: share_pressed.emit(report()))
-	done_button = XoriaUI.button("Done", true, true, 44)
-	done_button.pressed.connect(func() -> void: closed.emit())
-	for b: Button in [again_button, share_button, done_button]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
-
-
-## The results as text, to share.
-func report() -> String:
-	var played := int((Time.get_ticks_usec() - _began) / 1e6)
-	return "\n\n".join(["Xoria pauses, after %d:%02d of play" % [played / 60, played % 60],
-		XoriaSpeedTest.as_text(spent_rows(spent)), XoriaSpeedTest.as_text(pause_rows(pauses)),
-		XoriaSpeedTest.device_line()])
+static func clock(seconds: float) -> String:
+	@warning_ignore("integer_division")
+	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
 
 
 ## How the frames went for each thing the game did, the longest frame first.
@@ -224,7 +168,7 @@ static func pause_rows(list: Array[Dictionary]) -> Array[Array]:
 		var what: String = p.doing if p.after.is_empty() else "After " + p.after
 		if p.shaders > 0:
 			what += " *"
-		out.append([what, "%d:%02d" % [int(p.at) / 60, int(p.at) % 60], "%.0f ms" % p.ms, "%.0f ms" % p.code_ms])
+		out.append([what, clock(p.at), "%.0f ms" % p.ms, "%.0f ms" % p.code_ms])
 	if list.any(func(p: Dictionary) -> bool: return p.shaders > 0):
 		out.append(["* a new shader was made", "", "", ""])
 	return out
