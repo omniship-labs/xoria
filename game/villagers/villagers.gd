@@ -7,7 +7,11 @@ extends Node3D
 ## in board space.
 ##
 ## Rules, checked every frame:
-## - Each land has its own villagers, who stay in it.
+## - Each land has its own villagers. Home is the whole of it, the outskirts past
+##   the fields included, and most of their time is spent there.
+## - They are not bound to it: now and then they visit another land, stop to talk
+##   to its people, and go home again when they miss it. Where the ground breaks
+##   off they cross bridges, jump, climb and go from raft to raft (XoriaWalkWays).
 ## - Nobody stands on a field being chosen or on a field with a mark.
 ## - Nobody stands just south of a marked field, where the play view's slant
 ##   would put them in front of the mark.
@@ -52,6 +56,19 @@ const GATHERERS := 3
 ## How far north of a villager it can hide a mark in the play view: about its
 ## height over the tangent of the view's 30 degree drop, plus a little.
 const SHADOW := 2.0
+## Out of a stroll, a rest or a bit of fun at home, this many are in the outskirts;
+## and out of their work, this many are at one of the land's sites
+## (XoriaVillagerLives.SITES) rather than at their own post.
+const OUTSKIRTS := 0.4
+const AT_A_SITE := 0.6
+## Of those who go visiting, this many go up to someone there.
+const CALLS_ON := 0.7
+## Two people from different lands who come this close stop to talk, if either
+## has been without company for a while.
+const RUNS_INTO := 1.7
+const WANTS_COMPANY := 0.75
+## Visitors this near a new mark turn to watch and clap.
+const WATCHES_FROM := 7.0
 ## Looks for a random spot before settling for where one is.
 const TRIES := 16
 ## Villagers keep this far apart when they pick a spot (metres, squared).
@@ -123,6 +140,15 @@ var reduced_motion := false:
 
 ## Where they may stand (null until a world with painted lands is there).
 var walk: XoriaWalkMap
+## Finds their way over it.
+var ways: XoriaWalkWays
+## Who each one is on the way to talk to (-1 for nobody).
+var _to_meet := PackedInt32Array()
+## Ways looked for in this frame: one who can wait does so, so that a frame never
+## holds more than one long look (see advance).
+var _looked := 0
+## The ground round each place there is work, by where that is: worked out once.
+var _site_ground := {}
 ## Where each figure was last drawn, and its leap: where from and how far
 ## through (1 when not leaping).
 var _shown := PackedVector3Array()
@@ -170,17 +196,27 @@ func populate(per_land: int = -1) -> void:
 	_lamps_left.clear()
 	_riding.clear()
 	_shore.clear()
+	_to_meet.clear()
 	if per_land < 0:
 		per_land = PER_LAND_PHONE if XoriaPhoneTier.is_phone() else PER_LAND
 	if world and world.walkable() and walk == null:
 		var baked := XoriaWalkMap.new()
 		walk = baked if baked.load_baked() else null
+	if walk and world and ways == null:
+		var rafts := {}
+		for mv in 81:
+			if world.fields.swell(mv) > 0.0:
+				rafts[mv] = [_middle(mv), _field_reach(mv)]
+		ways = XoriaWalkWays.new(walk, rafts)
+		ways.landing_ok = func(p: Vector2) -> bool: return may_stand(p, false)
+		props.hang_ladders(walk)
 	_forget_ground()
 	for l in 9:
 		var cast := XoriaVillagerFigure.people(XoriaLandArt.LANDS[l])
 		for i in per_land:
 			var b = BRAIN.new(l, 7919 * (l + 1) + 104729 * i)
 			b.calm = reduced_motion
+			b.ways = ways
 			for k in 12:
 				b.position = random_spot(l, b.rng)
 				if not _crowded(b, b.position):
@@ -190,7 +226,9 @@ func populate(per_land: int = -1) -> void:
 			var who: Dictionary = cast[i % cast.size()]
 			var mind := XoriaVillagerMind.new(XoriaLandArt.LANDS[l], who.name, b.rng)
 			b.pace = 1.45 if mind.has(Quirk.RACER) else (0.7 if mind.has(Quirk.LATE) else 1.0)
+			mind.can_roam = ways != null
 			minds.append(mind)
+			_to_meet.append(-1)
 			_chores.append({})
 			_lamps_left.append([])
 			_riding.append(-1)
@@ -247,26 +285,31 @@ func set_chosen(mv: int) -> void:
 	chosen = mv
 	if mv >= 0:
 		var l := R.land_of(mv)
-		_step_off_all(l)
+		_step_off_all()
 		var c := _middle(mv)
 		for i in brains.size():
 			var b: XoriaVillagerBrain = brains[i]
-			if b.land != l or b.state == BRAIN.State.GATHER or b.state == BRAIN.State.CHEER:
+			if b.land != l or whereabouts(i) != l or b.is_crossing() or b.state == BRAIN.State.GATHER or b.state == BRAIN.State.CHEER:
 				continue
 			if minds[i].has(Quirk.WORRIER):
-				b.gather_at(spot_round(mv, b.rng, b.position), [Act.WORRY], 3.0, c)
+				_hurry(b, spot_round(mv, b.rng, b.position), [Act.WORRY], 3.0, c)
 			elif b.state == BRAIN.State.PAUSE and b.act() == Act.STAND:
 				b.facing = c
 
 
-## True when a ground point in board space may be stood on by a villager of
-## land l. on_ground false leaves out whether there is ground (for a spot
-## aboard a raft): only the fields and the marks count then.
+## True when a ground point in board space may be stood on by an animal or a
+## villager who keeps to the fields of land l. on_ground false leaves out whether
+## there is ground (for a spot aboard a raft): only the fields and the marks count.
 func is_free(l: int, p: Vector2, on_ground := true) -> bool:
 	var c := G.land_center(l)
 	var half := G.LAND_SIZE * 0.5 - MARGIN
 	if absf(p.x - c.x) > half or absf(p.y - c.z) > half:
 		return false
+	return may_stand(p, on_ground)
+
+
+## True when a ground point anywhere on the island may be stood on.
+func may_stand(p: Vector2, on_ground := true) -> bool:
 	# The map first: one look-up, and it rules out most spots.
 	if not on_ground:
 		pass
@@ -275,10 +318,10 @@ func is_free(l: int, p: Vector2, on_ground := true) -> bool:
 			return false
 	elif world and world.terrain.height_at(p.x, p.y) > OBSTACLE:
 		return false
-	for ground: Rect2 in _kept_clear[l]:
+	for ground: Rect2 in _kept_clear[XoriaWalkMap.land_at(p)]:
 		if ground.has_point(p):
 			return false
-	return chosen < 0 or R.land_of(chosen) != l or not _ground_of(chosen, false).has_point(p)
+	return chosen < 0 or not _ground_of(chosen, false).has_point(p)
 
 
 ## The ground of a field where nobody may stand. Just south of a marked field,
@@ -297,9 +340,31 @@ func _forget_ground() -> void:
 	for l in 9:
 		_kept_clear[l] = []
 		_open[l] = null
+	if ways:
+		ways.open_all()
 	for mv in 81:
 		if _marked[mv] != 0:
-			_kept_clear[R.land_of(mv)].append(_ground_of(mv, true))
+			_close(mv)
+
+
+## Keeps the ground of a marked field clear, in its own land and in any other it
+## reaches into: a field at a land's south edge casts its shadow over the next.
+func _close(mv: int) -> void:
+	var ground := _ground_of(mv, true)
+	for l in 9:
+		var c := G.land_center(l)
+		var land := Rect2(c.x - G.LAND_SIZE * 0.5, c.z - G.LAND_SIZE * 0.5, G.LAND_SIZE, G.LAND_SIZE)
+		# The outer lands run on past the board, whose edge has no shadow of its own.
+		if l == R.land_of(mv) or land.intersects(ground):
+			_kept_clear[l].append(ground)
+			if _open[l] != null:
+				var left := PackedVector2Array()
+				for p: Vector2 in _open[l]:
+					if not ground.has_point(p):
+						left.append(p)
+				_open[l] = left
+	if ways:
+		ways.close(ground, mv if is_raft(mv) else -1)
 
 
 ## One more mark: what is left of its land shrinks.
@@ -307,15 +372,7 @@ func _keep_clear(mv: int) -> void:
 	if _marked[mv] != 0:
 		return
 	_marked[mv] = 1
-	var l := R.land_of(mv)
-	var ground := _ground_of(mv, true)
-	_kept_clear[l].append(ground)
-	if _open[l] != null:
-		var left := PackedVector2Array()
-		for p: Vector2 in _open[l]:
-			if not ground.has_point(p):
-				left.append(p)
-		_open[l] = left
+	_close(mv)
 
 
 ## The middles of the cells of a land that its marks leave free. The field being
@@ -353,19 +410,29 @@ func _field_reach(mv: int) -> float:
 
 
 ## True when a villager can walk on from one spot to another beside it.
-func can_step(l: int, from: Vector2, to: Vector2) -> bool:
-	return is_free(l, to) and (walk == null or walk.stretch_at(from) == walk.stretch_at(to))
+func can_step(from: Vector2, to: Vector2) -> bool:
+	if walk == null:
+		return is_free(XoriaWalkMap.land_at(from), to)
+	return may_stand(to) and walk.stretch_at(from) == walk.stretch_at(to)
 
 
-## A free spot in land l, picked at random. Given where a villager stands, one
-## on the same stretch of ground; without, anywhere in the land.
+## True when a villager can get from one spot to another, over links too.
+func reaches(from: Vector2, to: Vector2) -> bool:
+	if ways == null:
+		return XoriaWalkMap.land_at(from) == XoriaWalkMap.land_at(to) \
+			and (walk == null or walk.stretch_at(from) == walk.stretch_at(to))
+	return ways.reaches(from, to)
+
+
+## A free spot among the fields of land l, picked at random. Given where a
+## villager stands, one they can get to; without, anywhere there.
 func random_spot(l: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vector2:
 	var ground := _open_ground(l)
 	for i in TRIES if not ground.is_empty() else 0:
 		var half := XoriaWalkMap.CELL * 0.5
 		var p := ground[rng.randi() % ground.size()] \
 			+ Vector2(rng.randf_range(-half, half), rng.randf_range(-half, half))
-		if is_free(l, p) if from == Vector2.INF else can_step(l, from, p):
+		if is_free(l, p) and (from == Vector2.INF or reaches(from, p)):
 			return p
 	if from != Vector2.INF:
 		return from
@@ -373,32 +440,63 @@ func random_spot(l: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vec
 	return nearest_free(l, Vector2(c.x, c.z))
 
 
+## A free spot in the outskirts of land l, out between the board and the island's
+## rim, that a villager can get to from where they stand; Vector2.INF when there
+## is none, as in the village green, which has other lands all round it.
+func outskirts_spot(l: int, rng: RandomNumberGenerator, from: Vector2) -> Vector2:
+	if ways == null or l == 4:
+		return Vector2.INF
+	var c := G.land_center(l)
+	var near := Vector2(c.x, c.z) - Vector2.ONE * G.LAND_SIZE * 0.5
+	var far := near + Vector2.ONE * G.LAND_SIZE
+	var rim := XoriaRoundIsland.RADIUS
+	near = Vector2(-rim if l % 3 == 0 else near.x, -rim if l < 3 else near.y)
+	far = Vector2(rim if l % 3 == 2 else far.x, rim if l > 5 else far.y)
+	for i in TRIES * 3:
+		var p := Vector2(rng.randf_range(near.x, far.x), rng.randf_range(near.y, far.y))
+		if not XoriaWalkMap.on_the_board(p) and may_stand(p) and reaches(from, p):
+			return p
+	return Vector2.INF
+
+
+## Which land someone is in now, its outskirts included.
+func whereabouts(i: int) -> int:
+	return XoriaWalkMap.land_at(brains[i].position)
+
+
 ## True when someone else stands at a spot or is on the way there.
 func _crowded(who: XoriaVillagerBrain, p: Vector2) -> bool:
 	for b: XoriaVillagerBrain in brains:
-		if b != who and b.land == who.land and (b.position.distance_squared_to(p) < ELBOW_ROOM
+		if b != who and (b.position.distance_squared_to(p) < ELBOW_ROOM
 				or b.target.distance_squared_to(p) < ELBOW_ROOM):
 			return true
 	return false
 
 
-## A free spot a villager can walk to with nobody else at it, clear of a great
-## mark if there is one.
-func _roomy_spot(b: XoriaVillagerBrain) -> Vector2:
+## A free spot in a land that a villager can get to with nobody else at it, clear
+## of a great mark if there is one. outskirts is how likely it is to be out past
+## the fields.
+func _roomy_spot(b: XoriaVillagerBrain, l: int = -1, outskirts := 0.0) -> Vector2:
 	var p := b.position
+	if l < 0:
+		l = b.land
+	var out := outskirts > 0.0 and b.rng.randf() < outskirts
 	for k in 6:
-		p = random_spot(b.land, b.rng, b.position)
-		if not _crowded(b, p) and not _under_great_mark(b.land, p):
+		p = outskirts_spot(l, b.rng, b.position) if out else Vector2.INF
+		if p == Vector2.INF:
+			p = random_spot(l, b.rng, b.position)
+		if not _crowded(b, p) and not _under_great_mark(XoriaWalkMap.land_at(p), p):
 			break
 	return p
 
 
-## A free spot a step or so from a point, on the same ground as a villager, or
-## the villager's own spot when there is none.
-func _spot_by(b: XoriaVillagerBrain, at: Vector2) -> Vector2:
+## A free spot a step or so from a point that a villager can get to, or the
+## villager's own spot when there is none.
+func _spot_by(b: XoriaVillagerBrain, at: Vector2, near := 0.85, far := 1.3) -> Vector2:
 	for k in 16:
-		var q := at + Vector2.from_angle(b.rng.randf() * TAU) * b.rng.randf_range(0.85, 1.3)
-		if can_step(b.land, b.position, q) and not _crowded(b, q):
+		var q := at + Vector2.from_angle(b.rng.randf() * TAU) * b.rng.randf_range(near, far)
+		if (may_stand(q) if walk else can_step(b.position, q)) and reaches(b.position, q) \
+				and not _crowded(b, q):
 			return q
 	return b.position
 
@@ -428,28 +526,58 @@ func spot_round(mv: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vec
 		# From west, round the north, to east.
 		var a := rng.randf_range(PI, TAU)
 		var p := Vector2(fc.x + cos(a) * r, fc.z + sin(a) * r)
-		if is_free(l, p) if from == Vector2.INF else can_step(l, from, p):
+		if is_free(l, p) and (from == Vector2.INF or reaches(from, p)):
 			return p
 	if from == Vector2.INF:
 		return random_spot(l, rng)
 	return nearest_free(l, Vector2(fc.x, fc.z), from)
 
 
-## Whoever stands where they may not steps off: in one land, or in all (-1).
-func _step_off_all(l: int = -1) -> void:
+## Whoever stands where they may not steps off.
+func _step_off_all() -> void:
 	for i in brains.size():
 		var b: XoriaVillagerBrain = brains[i]
-		if l >= 0 and b.land != l:
-			continue
 		if _riding[i] >= 0:
 			# Aboard a raft about to be played (or with a mark now): back ashore.
-			if not is_free(b.land, b.position, false):
+			if not may_stand(b.position, false):
 				_hop_ashore(i)
 				b.busy([Act.STAND], b.rng.randf_range(0.5, 1.5))
 			continue
-		if not is_free(b.land, b.position):
-			b.position = nearest_free(b.land, b.position)
+		if b.is_crossing():
+			# On the way to somewhere they may no longer stand.
+			if may_stand(b.target, false) and may_stand(b.position, false):
+				continue
 			b.busy([Act.STAND], b.rng.randf_range(0.5, 1.5))
+		if not may_stand(b.position):
+			b.position = _way_off(b)
+			b.busy([Act.STAND], b.rng.randf_range(0.5, 1.5))
+
+
+## Where someone standing where they may not goes: the nearest free ground in the
+## land they are in, or when that is full, its outskirts or the next land.
+func _way_off(b: XoriaVillagerBrain) -> Vector2:
+	var l := XoriaWalkMap.land_at(b.position)
+	var best := nearest_free(l, b.position)
+	if walk == null or may_stand(best):
+		return best
+	var near := INF
+	for k in 9:
+		var p := nearest_free(k, b.position) if k != l else _nearest_outside(b.position)
+		if may_stand(p) and p.distance_squared_to(b.position) < near:
+			near = p.distance_squared_to(b.position)
+			best = p
+	return best
+
+
+## The nearest free ground past the board's edge, looking outward ring by ring.
+func _nearest_outside(p: Vector2) -> Vector2:
+	for ring in range(1, 40):
+		var r := ring * XoriaWalkMap.CELL * 2.0
+		for k in 24:
+			var q := p + Vector2.from_angle(TAU * k / 24.0) * r
+			if not XoriaWalkMap.on_the_board(q) and may_stand(q):
+				return q
+	return p
 
 
 ## The free ground nearest to a point; the point itself when the land has none
@@ -460,7 +588,7 @@ func nearest_free(l: int, p: Vector2, from := Vector2.INF) -> Vector2:
 	var near := INF if from == Vector2.INF else from.distance_squared_to(p)
 	for q in _open_ground(l):
 		var d := q.distance_squared_to(p)
-		if d < near and (is_free(l, q) if from == Vector2.INF else can_step(l, from, q)):
+		if d < near and is_free(l, q) and (from == Vector2.INF or reaches(from, q)):
 			near = d
 			best = q
 	return best
@@ -473,29 +601,50 @@ func nearest_free(l: int, p: Vector2, from := Vector2.INF) -> Vector2:
 func on_mark(mv: int, by: int = R.NONE) -> void:
 	var l := R.land_of(mv)
 	_keep_clear(mv)
-	_step_off_all(l)
+	_step_off_all()
 	var c := _middle(mv)
 	var coming := []
 	for i in brains.size():
 		if brains[i].land != l:
+			if whereabouts(i) == l:
+				_watch(i, c, [Act.STAND, Act.CLAP])
 			continue
 		minds[i].saw_mark(mv, by)
+		if brains[i].is_crossing():
+			continue
+		if whereabouts(i) != l:
+			# Away: they hear of it, and miss home the more.
+			minds[i].homesick += 0.3
+			continue
 		if not minds[i].has(Quirk.SHY):
 			coming.append(i)
 	coming.sort_custom(func(a: int, b: int) -> bool: return _keenness(a, c) < _keenness(b, c))
 	# Those with a chore for a new mark see to it first.
 	var busy_with_chore := []
 	for i in brains.size():
-		if brains[i].land == l and _chore_for_mark(i, mv):
+		if brains[i].land == l and whereabouts(i) == l and _chore_for_mark(i, mv):
 			busy_with_chore.append(i)
 	coming = coming.filter(func(i: int) -> bool: return not i in busy_with_chore)
 	for i: int in coming.slice(0, GATHERERS - mini(busy_with_chore.size(), 1)):
 		var b: XoriaVillagerBrain = brains[i]
-		b.gather_at(spot_round(mv, b.rng, b.position), minds[i].at_mark(by, b.rng),
+		_hurry(b, spot_round(mv, b.rng, b.position), minds[i].at_mark(by, b.rng),
 			b.rng.randf_range(2.2, 4.0), c)
 	for i: int in coming.slice(GATHERERS - mini(busy_with_chore.size(), 1)):
 		if minds[i].has(Quirk.POINTER):
 			brains[i].busy([Act.POINT], 3.0, c)
+
+
+## Sends someone hurrying to a spot by whatever way there is.
+func _hurry(b: XoriaVillagerBrain, spot: Vector2, acts: Array, seconds: float, toward: Vector2) -> void:
+	b.gather_by(_trip(b.position, spot), acts, seconds, toward)
+
+
+## A visitor standing about near something that happens turns to it.
+func _watch(i: int, at: Vector2, acts: Array) -> void:
+	var b: XoriaVillagerBrain = brains[i]
+	if b.state == BRAIN.State.PAUSE and not b.is_crossing() and _riding[i] < 0 and b.act() != Act.NAP \
+			and b.position.distance_to(at) < WATCHES_FROM:
+		b.busy(acts, b.rng.randf_range(2.5, 4.0), at)
 
 
 ## How soon someone sets out for a mark, lowest first: near ones do, and those
@@ -505,15 +654,21 @@ func _keenness(i: int, at: Vector2) -> float:
 	return far * 0.3 if minds[i].has(Quirk.EARLY) else far
 
 
-## A land was won by a player: all of its villagers react where they stand.
+## A land was won by a player: all of its villagers react where they stand, at
+## home or away, and its visitors clap.
 func on_land_won(l: int, owner: int = R.NONE) -> void:
 	_won[l] = owner
 	_set_restless()
 	var c := G.land_center(l)
 	for i in brains.size():
 		if brains[i].land != l:
+			if whereabouts(i) == l:
+				_watch(i, Vector2(c.x, c.z), [Act.CLAP])
 			continue
 		minds[i].saw_land_won(owner)
+		if brains[i].is_crossing():
+			# Half way over a bridge or up a ladder: they get to the end first.
+			continue
 		var does := minds[i].at_win(owner)
 		var middle := Vector2(c.x, c.z)
 		if minds[i].has(Quirk.GRUMBLER):
@@ -592,98 +747,48 @@ func _chore_for_mark(i: int, mv: int) -> bool:
 		at = way[0]
 		_chores[i] = {"kind": kind, "move": mv, "spot": spot, "at": way[0], "to": way[1],
 			"until": _clock + CHORE_SECONDS}
-		b.gather_by(way(b.land, b.position, spot), [Act.WORK, Act.STAND, Act.POINT], 4.0, c)
+		b.gather_by(_trip(b.position, spot), [Act.WORK, Act.STAND, Act.POINT], 4.0, c)
 		return true
 	else:
 		return false
 	_chores[i] = {"kind": kind, "move": mv, "spot": spot, "at": at, "until": _clock + CHORE_SECONDS}
-	b.gather_by(way(b.land, b.position, spot), acts, b.rng.randf_range(2.5, 4.0), c)
+	b.gather_by(_trip(b.position, spot), acts, b.rng.randf_range(2.5, 4.0), c)
 	return true
 
 
-## A spot round a field that someone can walk to in a straight line (they
-## don't find their way round canals), if there is one; any spot round it
-## otherwise.
+## A spot round a field that someone can walk to in a straight line, if there is
+## one; any spot round it otherwise.
 func _walkable_spot_round(mv: int, b: XoriaVillagerBrain) -> Vector2:
 	var first := spot_round(mv, b.rng, b.position)
-	if clear_walk(b.land, b.position, first):
+	if clear_walk(b.position, first):
 		return first
 	for k in 16:
 		var p := spot_round(mv, b.rng, b.position)
-		if clear_walk(b.land, b.position, p):
+		if clear_walk(b.position, p):
 			return p
 	return first
 
 
-## The way from one spot to another on the same ground, by the walk map: the
-## turns of it, the last being where they get to. Straight there where there
-## is no map or no way round.
-func way(l: int, from: Vector2, to: Vector2) -> PackedVector2Array:
-	var straight := PackedVector2Array([to])
-	if walk == null or clear_walk(l, from, to):
-		return straight
-	var start := XoriaWalkMap.cell_of(from)
-	var goal := XoriaWalkMap.cell_of(to)
-	if start < 0 or goal < 0:
-		return straight
-	# Breadth first over the cells of their ground.
-	var came := {start: -1}
-	var queue := PackedInt32Array([start])
-	var head := 0
-	var size := XoriaWalkMap.SIZE
-	while head < queue.size() and not came.has(goal):
-		var c := queue[head]
-		head += 1
-		var here := XoriaWalkMap.middle(c)
-		for dz in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
-				if dx == 0 and dz == 0:
-					continue
-				@warning_ignore("integer_division")
-				var x: int = c % size + dx
-				@warning_ignore("integer_division")
-				var z: int = c / size + dz
-				if x < 0 or z < 0 or x >= size or z >= size:
-					continue
-				var n: int = z * size + x
-				if came.has(n):
-					continue
-				var there := XoriaWalkMap.middle(n)
-				if n != goal and not can_step(l, here, there):
-					continue
-				came[n] = c
-				queue.append(n)
-	if not came.has(goal):
-		return straight
-	var cells := PackedVector2Array()
-	var at := goal
-	while at != start and at >= 0:
-		cells.insert(0, XoriaWalkMap.middle(at))
-		at = came[at]
-	cells[cells.size() - 1] = to
-	# Only the turns: from each, as far ahead as they can walk straight.
-	var turns := PackedVector2Array()
-	var was := from
-	var i := 0
-	while i < cells.size():
-		var far := i
-		for k in range(cells.size() - 1, i, -1):
-			if clear_walk(l, was, cells[k]):
-				far = k
-				break
-		turns.append(cells[far])
-		was = cells[far]
-		i = far + 1
-	return turns
+## The way from one spot to another: straight there where there is no walk map or
+## no way that marks leave open (they go as far as they can then).
+func _trip(from: Vector2, to: Vector2) -> XoriaWalkWays.Way:
+	if ways and from.distance_squared_to(to) > 0.0001:
+		_looked += 1
+		var found := ways.way(from, to)
+		if found.found():
+			return found
+	var straight := XoriaWalkWays.Way.new()
+	straight.add(to, XoriaWalkWays.WALK)
+	return straight
 
 
 ## True when a villager can walk straight from one spot to another.
-func clear_walk(l: int, from: Vector2, to: Vector2) -> bool:
+func clear_walk(from: Vector2, to: Vector2) -> bool:
 	var steps := ceili(from.distance_to(to) / (XoriaWalkMap.CELL * 0.8))
 	var was := from
 	for k in range(1, steps + 1):
 		var p := from.lerp(to, float(k) / steps)
-		if not can_step(l, was, p):
+		if not can_step(was, p):
 			return false
 		was = p
 	return true
@@ -709,7 +814,7 @@ func _do_chore(i: int) -> void:
 			var m := _middle(chore.move)
 			var toward := (m - b.position).normalized()
 			var p := b.position + toward * 0.28
-			if not is_free(b.land, p):
+			if not may_stand(p):
 				p = b.position + toward * 0.12
 			var y := walk.height_at(p) if walk else 0.0
 			props.leave_loaf(chore.move, Vector3(p.x, y, p.y), atan2(toward.x, toward.y))
@@ -796,7 +901,7 @@ func is_aboard(i: int) -> bool:
 ## spot aboard that would hide a mark.
 func raft_landing(i: int) -> Array:
 	var b: XoriaVillagerBrain = brains[i]
-	var l := b.land
+	var l := whereabouts(i)
 	var first := b.rng.randi() % 9
 	for n in 9:
 		var mv := l * 9 + (first + n) % 9
@@ -814,7 +919,7 @@ func raft_landing(i: int) -> Array:
 				var q := m + d * (reach + 0.3 + step * (RAFT_HOP - 0.3) / 3.0)
 				if q.distance_to(aboard) > RAFT_HOP + reach * 0.6:
 					break
-				if can_step(l, b.position, q):
+				if is_free(l, q) and reaches(b.position, q):
 					return [mv, q, aboard]
 	return []
 
@@ -833,7 +938,7 @@ func _go_to_raft(i: int, landing: Array, acts: Array, seconds: float) -> Vector2
 func _hop_aboard(i: int, chore: Dictionary) -> void:
 	var b: XoriaVillagerBrain = brains[i]
 	var mv: int = chore.move
-	if _marked[mv] != 0 or mv == chosen or not is_free(b.land, chore.aboard, false):
+	if _marked[mv] != 0 or mv == chosen or not may_stand(chore.aboard, false):
 		return
 	_riding[i] = mv
 	_shore[i] = b.position
@@ -872,13 +977,13 @@ func lamp_spots(l: int, from: Vector2) -> Dictionary:
 	for k in lights.lamp_count():
 		var at := lights.lamp_at(k)
 		var foot := Vector2(c.x + at.x, c.z + at.z)
-		var best := foot if can_step(l, from, foot) else Vector2.INF
+		var best := foot if is_free(l, foot) and reaches(from, foot) else Vector2.INF
 		for ring in range(1, 6):
 			if best != Vector2.INF:
 				break
 			for a in 8:
 				var q := foot + Vector2.from_angle(TAU * a / 8.0) * ring * LAMP_STAND / 5.0
-				if can_step(l, from, q):
+				if is_free(l, q) and reaches(from, q):
 					best = q
 					break
 		# A hand must reach it from there.
@@ -909,9 +1014,10 @@ func _dawn() -> void:
 		_lamps_left[i] = []
 
 
-## A free spot by a lit lamp in someone's land, or Vector2.INF.
+## A free spot by a lit lamp in the land someone is in, or Vector2.INF.
 func _by_a_lamp(b: XoriaVillagerBrain) -> Vector2:
-	var lights := night_lights_of(b.land)
+	var l := XoriaWalkMap.land_at(b.position)
+	var lights := night_lights_of(l)
 	if lights == null:
 		return Vector2.INF
 	var lit := []
@@ -921,7 +1027,7 @@ func _by_a_lamp(b: XoriaVillagerBrain) -> Vector2:
 	if lit.is_empty():
 		return Vector2.INF
 	var at := lights.lamp_at(lit[b.rng.randi() % lit.size()])
-	var c := G.land_center(b.land)
+	var c := G.land_center(l)
 	return _spot_by(b, Vector2(c.x + at.x, c.z + at.z))
 
 
@@ -962,23 +1068,24 @@ func _saved() -> Dictionary:
 
 # --- What next ----------------------------------------------------------------
 
-## Decides what a villager does next and gives the spot to do it at.
+## Decides what a villager does next and gives the first point of the way there.
 func _next_spot(i: int) -> Vector2:
 	var b: XoriaVillagerBrain = brains[i]
 	var mind := minds[i]
+	var here := whereabouts(i)
 	var marks := 0
 	for field in 9:
-		marks += _marked[b.land * 9 + field]
+		marks += _marked[here * 9 + field]
 	if _riding[i] >= 0:
 		# Done aboard: back ashore, then on with their day.
 		_hop_ashore(i)
-	b.route.clear()
+	_to_meet[i] = -1
 	if not _lamps_left[i].is_empty():
 		# The lamps come first tonight.
 		return _next_lamp(i)
-	b.route.clear()
+	mind.away = here != b.land
 	var plan := mind.decide(_is_night(), marks, b.rng)
-	if XoriaLandArt.LANDS[b.land] == "pirate_cove" and (plan == Plan.STROLL or plan == Plan.PLAY \
+	if XoriaLandArt.LANDS[here] == "pirate_cove" and (plan == Plan.STROLL or plan == Plan.PLAY \
 			or (plan == Plan.WORK and mind.job == XoriaVillagerLives.LOOKOUT)):
 		var keen := 1.0 if plan == Plan.WORK else RAFT_CHANCE
 		if b.rng.randf() < keen:
@@ -989,37 +1096,131 @@ func _next_spot(i: int) -> Vector2:
 	var toward := Vector2.INF
 	match plan:
 		Plan.WORK:
-			spot = _posts[i]
-			if not can_step(b.land, b.position, spot) or _crowded(b, spot) \
-					or _under_great_mark(b.land, spot):
-				# Somewhere else will have to do from now on.
-				spot = _roomy_spot(b)
-				_posts[i] = spot
-		Plan.CHAT:
-			var f := _friend_of(i)
-			if f < 0:
-				spot = _roomy_spot(b)
+			var site := _site_spot(i) if b.rng.randf() < AT_A_SITE else []
+			if not site.is_empty():
+				spot = site[0]
+				toward = site[1]
 			else:
-				toward = brains[f].target if brains[f].state != BRAIN.State.PAUSE else brains[f].position
+				spot = _posts[i]
+				if not may_stand(spot) or not reaches(b.position, spot) or _crowded(b, spot) \
+						or _under_great_mark(b.land, spot):
+					# Somewhere else will have to do from now on.
+					spot = _roomy_spot(b)
+					_posts[i] = spot
+		Plan.CHAT:
+			var f := _company_for(i)
+			if f < 0:
+				spot = _roomy_spot(b, here)
+			else:
+				_to_meet[i] = f
+				toward = _bound_for(f)
 				spot = _spot_by(b, toward)
+		Plan.VISIT:
+			var to := _land_to_visit(b)
+			var host := _someone_in(to, i) if b.rng.randf() < CALLS_ON else -1
+			if host >= 0:
+				_to_meet[i] = host
+				toward = _bound_for(host)
+				spot = _spot_by(b, toward)
+			if spot == b.position:
+				spot = _roomy_spot(b, to, OUTSKIRTS)
+		Plan.HOME:
+			spot = _roomy_spot(b, b.land, OUTSKIRTS)
 		Plan.LOOK:
 			spot = spot_round(mind.to_see, b.rng, b.position)
 			toward = _middle(mind.to_see)
 		_:
 			var lead := _lead_of(i)
 			if plan == Plan.STROLL and lead >= 0:
-				spot = _spot_by(b, brains[lead].target)
+				spot = _spot_by(b, _bound_for(lead))
 			else:
-				spot = _roomy_spot(b)
+				spot = _roomy_spot(b, here, OUTSKIRTS)
 			if _is_night() and (plan == Plan.REST or plan == Plan.PLAY) \
 					and b.rng.randf() < BY_THE_LAMPS:
 				var by_lamp := _by_a_lamp(b)
 				if by_lamp != Vector2.INF:
 					spot = by_lamp
 	b.will_do(mind.poses(b.rng), mind.spell(b.rng), toward)
-	if plan == Plan.STROLL or plan == Plan.PLAY or plan == Plan.REST:
+	if plan == Plan.STROLL or plan == Plan.PLAY or plan == Plan.REST \
+			or (plan == Plan.VISIT and _to_meet[i] < 0) or plan == Plan.HOME:
 		_take_along(i, spot)
-	return spot
+	return _set_off(b, spot)
+
+
+## Where someone will be: where they stand, or where they are on their way to.
+func _bound_for(i: int) -> Vector2:
+	var b: XoriaVillagerBrain = brains[i]
+	if b.state == BRAIN.State.PAUSE:
+		return b.position
+	return b.target if b.route.is_empty() else b.route[b.route.size() - 1]
+
+
+## A place in their land where someone has work to do: [where to stand, what they
+## face], or empty when there is none they can get to.
+func _site_spot(i: int) -> Array:
+	var b: XoriaVillagerBrain = brains[i]
+	if ways == null:
+		return []
+	var sites: Array = XoriaVillagerLives.SITES.get(XoriaLandArt.LANDS[b.land], []).filter(
+		func(s: Array) -> bool: return s[2].is_empty() or minds[i].person in s[2])
+	if sites.is_empty():
+		return []
+	var site: Array = sites[b.rng.randi() % sites.size()]
+	if not _site_ground.has(site[0]):
+		_site_ground[site[0]] = _ground_round(site[0], site[1])
+	var round_it: Array[Vector2] = _site_ground[site[0]]
+	for k in 24 if not round_it.is_empty() else 0:
+		var spot: Vector2 = round_it[b.rng.randi() % round_it.size()]
+		if may_stand(spot) and reaches(b.position, spot) and not _crowded(b, spot):
+			return [spot, site[0]]
+	return []
+
+
+## The middles of the cells round a spot that have ground to stand on.
+func _ground_round(at: Vector2, reach: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var r := ceili(reach / XoriaWalkMap.CELL)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var p := XoriaWalkMap.middle(XoriaWalkMap.cell_of(at + Vector2(dx, dz) * XoriaWalkMap.CELL))
+			if p.distance_to(at) <= reach and walk.stretch_at(p) != 0:
+				out.append(p)
+	return out
+
+
+## The land someone goes to visit: one beside theirs, so any may be the village
+## green's.
+func _land_to_visit(b: XoriaVillagerBrain) -> int:
+	@warning_ignore("integer_division")
+	var home := Vector2i(b.land % 3, b.land / 3)
+	var near := []
+	for l in 9:
+		@warning_ignore("integer_division")
+		var d := (Vector2i(l % 3, l / 3) - home).abs()
+		if l != b.land and maxi(d.x, d.y) == 1:
+			near.append(l)
+	return near[b.rng.randi() % near.size()]
+
+
+## Someone at rest in a land for a visitor to go up to, or -1.
+func _someone_in(l: int, visitor: int) -> int:
+	var there := []
+	for k in brains.size():
+		if k != visitor and whereabouts(k) == l and brains[k].land != brains[visitor].land \
+				and brains[k].state == BRAIN.State.PAUSE and _riding[k] < 0 and brains[k].act() != Act.NAP \
+				and reaches(brains[visitor].position, brains[k].position):
+			there.append(k)
+	return -1 if there.is_empty() else there[brains[visitor].rng.randi() % there.size()]
+
+
+## Who someone longing for company goes to: at home their friend, if they can get
+## to them; away, whoever is there.
+func _company_for(i: int) -> int:
+	var f := _friend_of(i)
+	if f >= 0 and _riding[f] < 0 and whereabouts(f) == whereabouts(i) \
+			and reaches(brains[i].position, _bound_for(f)):
+		return f
+	return _someone_in(whereabouts(i), i)
 
 
 ## Off to light the next lamp, the nearest one left.
@@ -1046,9 +1247,7 @@ func _next_lamp(i: int) -> Vector2:
 ## Sets someone's way to a spot, round whatever is in the way: gives the first
 ## turn of it (the brain walks there and on by the rest).
 func _set_off(b: XoriaVillagerBrain, spot: Vector2) -> Vector2:
-	var turns := way(b.land, b.position, spot)
-	b.route = turns.slice(1)
-	return turns[0]
+	return b.take(_trip(b.position, spot))
 
 
 ## Someone setting off: the one they walk with comes too, if they are near and
@@ -1059,7 +1258,7 @@ func _take_along(i: int, spot: Vector2) -> void:
 		return
 	var b: XoriaVillagerBrain = brains[i]
 	var other: XoriaVillagerBrain = brains[c]
-	if other.state != BRAIN.State.PAUSE or not seen_doing(c) in [Act.STAND, Act.SULK] \
+	if other.state != BRAIN.State.PAUSE or _riding[c] >= 0 or not seen_doing(c) in [Act.STAND, Act.SULK] \
 			or not _chores[c].is_empty() or not _lamps_left[c].is_empty() \
 			or other.position.distance_to(b.position) > WALKS_WITH_FROM:
 		return
@@ -1068,7 +1267,7 @@ func _take_along(i: int, spot: Vector2) -> void:
 		return
 	minds[c].plan = minds[i].plan
 	other.will_do(minds[c].poses(other.rng), minds[c].spell(other.rng), spot)
-	other.walk_with(b, beside)
+	other.walk_with(b, _set_off(other, beside))
 	b.alongside = other
 
 
@@ -1105,9 +1304,10 @@ func _lead_of(i: int) -> int:
 	return -1
 
 
-## Someone has reached their friend: if the friend is free, they talk.
+## Someone has reached whoever they set out to see: if that one is free, they talk.
 func _meet(i: int) -> void:
-	var f := _friend_of(i)
+	var f := _to_meet[i]
+	_to_meet[i] = -1
 	if f < 0:
 		return
 	var b: XoriaVillagerBrain = brains[i]
@@ -1115,10 +1315,36 @@ func _meet(i: int) -> void:
 	if other.state != BRAIN.State.PAUSE or other.position.distance_to(b.position) > 2.0 \
 			or other.act() == Act.NAP:
 		return
-	b.busy(minds[i].chat(minds[f], true), b.timer, other.position)
-	other.busy(minds[f].chat(minds[i], false), b.timer, b.position)
+	_talk(i, f, b.timer)
+
+
+func _talk(i: int, f: int, seconds: float) -> void:
+	var b: XoriaVillagerBrain = brains[i]
+	var other: XoriaVillagerBrain = brains[f]
+	var from_afar := b.land != other.land
+	b.busy(minds[i].chat(minds[f], true, from_afar), seconds, other.position)
+	other.busy(minds[f].chat(minds[i], false, from_afar), seconds, b.position)
+	minds[i].company = 0.0
 	minds[f].company = 0.0
-	met.emit(i, f, b.timer)
+	met.emit(i, f, seconds)
+
+
+## People of different lands who run into each other, at a border or on a visit,
+## stop to talk if either could do with company.
+func _run_into() -> void:
+	for i in brains.size():
+		var b: XoriaVillagerBrain = brains[i]
+		if b.state != BRAIN.State.WANDER or b.is_crossing() or not _chores[i].is_empty() \
+				or not _lamps_left[i].is_empty() or _to_meet[i] >= 0:
+			continue
+		for k in brains.size():
+			var other: XoriaVillagerBrain = brains[k]
+			if other.land == b.land or other.position.distance_squared_to(b.position) > RUNS_INTO * RUNS_INTO:
+				continue
+			if other.state == BRAIN.State.PAUSE and _riding[k] < 0 and other.act() != Act.NAP \
+					and _chores[k].is_empty() and minds[k].company + minds[i].company > WANTS_COMPANY * 2.0:
+				_talk(i, k, b.rng.randf_range(5.0, 8.0))
+				break
 
 
 ## Who an animal here could come up to: someone near enough who is standing about
@@ -1128,7 +1354,7 @@ func someone_free(l: int, near: Vector2, reach: float) -> int:
 	for i in brains.size():
 		var b: XoriaVillagerBrain = brains[i]
 		var far := b.position.distance_to(near)
-		if b.land == l and far < reach and b.state == BRAIN.State.PAUSE and b.act() != Act.NAP \
+		if whereabouts(i) == l and far < reach and b.state == BRAIN.State.PAUSE and b.act() != Act.NAP \
 				and _riding[i] < 0:
 			best = i
 			reach = far
@@ -1170,6 +1396,7 @@ func _process(delta: float) -> void:
 
 func advance(delta: float) -> void:
 	_clock += delta
+	_looked = 0
 	var night := _is_night()
 	if night and not _was_night:
 		_dusk()
@@ -1181,11 +1408,20 @@ func advance(delta: float) -> void:
 	if _next_look <= 0.0:
 		_next_look = LOOKS_ROUND
 		_greet()
+		if ways:
+			_run_into()
 	for i in brains.size():
 		var b: XoriaVillagerBrain = brains[i]
 		minds[i].live(delta)
-		b.step(delta, func(p: Vector2) -> bool: return can_step(b.land, b.position, p),
+		if _looked > 0 and b.state == BRAIN.State.PAUSE and b.timer <= delta:
+			# Someone else is looking for their way in this frame.
+			b.timer = delta * 1.01
+		b.step(delta, func(p: Vector2) -> bool: return can_step(b.position, p),
 			_next_spot.bind(i))
+		if walk and b.state == BRAIN.State.PAUSE and _riding[i] < 0 and walk.stretch_at(b.position) == 0:
+			# Turned back on a raft or a bridge's end: a leap to the nearest ground.
+			b.position = _way_off(b)
+			b.target = b.position
 		if b.arrived:
 			b.arrived = false
 			if not _chores[i].is_empty():
@@ -1198,7 +1434,7 @@ func advance(delta: float) -> void:
 						_hop_aboard(i, chore)
 				else:
 					_do_chore(i)
-			elif minds[i].plan == Plan.CHAT and b.state == BRAIN.State.PAUSE:
+			elif _to_meet[i] >= 0 and b.state == BRAIN.State.PAUSE:
 				_meet(i)
 	props.advance(delta)
 	_place_figures(delta)
@@ -1217,10 +1453,15 @@ func _light(i: int) -> void:
 
 
 ## Where a villager stands, on the ground under them, or on the deck of the
-## raft they are aboard as it rides the swell.
+## raft they are aboard as it rides the swell, or part way over a link.
 func _standing(b: XoriaVillagerBrain, i: int = -1) -> Vector3:
-	if i >= 0 and _riding[i] >= 0:
-		var mv := _riding[i]
+	var raft := _riding[i] if i >= 0 else -1
+	if b.is_crossing():
+		if b.by < XoriaWalkWays.DECK_OF_RAFT:
+			return Vector3(b.position.x, ways.height(b.by, b.position), b.position.y)
+		raft = b.by - XoriaWalkWays.DECK_OF_RAFT
+	if raft >= 0:
+		var mv := raft
 		var rest := _field_centre(mv)
 		var at_rest := Vector3(b.position.x, rest.y, b.position.y)
 		if world == null:
@@ -1234,7 +1475,7 @@ func _place_figures(delta: float) -> void:
 	for i in figures.size():
 		var b: XoriaVillagerBrain = brains[i]
 		var at := _standing(b, i)
-		if _shown[i].distance_squared_to(at) > LEAP_FROM * LEAP_FROM and _leap[i] >= 1.0:
+		if _shown[i].distance_squared_to(at) > LEAP_FROM * LEAP_FROM and _leap[i] >= 1.0 and not b.is_crossing():
 			_leap_from[i] = _shown[i]
 			_leap[i] = 0.0
 		if _leap[i] < 1.0:
@@ -1244,12 +1485,12 @@ func _place_figures(delta: float) -> void:
 			at = _leap_from[i].lerp(at, t) + Vector3.UP * up * 4.0 * t * (1.0 - t)
 		_shown[i] = at
 		# Nowhere left to stand in a full land: they step out of the picture.
-		figures[i].visible = walk == null or _riding[i] >= 0 or walk.stretch_at(b.position) != 0
+		figures[i].visible = walk == null or _riding[i] >= 0 or b.is_crossing() or walk.stretch_at(b.position) != 0
 		if not figures[i].visible:
 			continue
 		var fig := figures[i]
 		fig.walked = b.walked
-		fig.pose(seen_doing(i) if _leap[i] >= 1.0 else Act.CHEER,
+		fig.pose(seen_doing(i) if _leap[i] >= 1.0 else Act.LEAP,
 			_clock + i * 1.7, delta, reduced_motion)
 		fig.stand(at + Vector3.UP * b.hop(), b.heading)
 

@@ -20,6 +20,8 @@ func _save(world: XoriaWorld) -> void:
 	if "print" in OS.get_cmdline_user_args():
 		for l in 9:
 			_print_land(map, l)
+		for i in map.link_count():
+			print(XoriaWalkMap.Link.keys()[map.link_kind(i)], " ", map.link_end(i, 0), " ", map.link_end(i, 1))
 	var err := ResourceSaver.save(map.to_baked(), XoriaWalkMap.BAKED, ResourceSaver.FLAG_COMPRESS)
 	print("wrote ", XoriaWalkMap.BAKED, " ", error_string(err))
 	quit(0 if err == OK else 1)
@@ -32,7 +34,7 @@ func _print_land(map: XoriaWalkMap, l: int) -> void:
 		var row := ""
 		for x in n:
 			@warning_ignore("integer_division")
-			var c: int = (l / 3 * n + z) * XoriaWalkMap.SIZE + l % 3 * n + x
+			var c: int = ((l / 3 + 1) * n + z) * XoriaWalkMap.SIZE + (l % 3 + 1) * n + x
 			var s := map.stretches[c]
 			row += char(97 + s % 26) if s != 0 else ("~" if map.waters[c] != 0 else ".")
 		print(row)
