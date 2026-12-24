@@ -244,13 +244,20 @@ static func _between_things(line: PackedVector2Array, terrain: XoriaTerrainHeigh
 		var off := way[i] - a.lerp(b, float(i) / (m - 1))
 		across[i + pad] = off.x
 		down[i + pad] = off.y
+	# Past either end it goes on mirrored through that end, so the rounding leaves
+	# both ends where they are and the drone sets off the way the way does.
+	for i in range(1, pad + 1):
+		var near := mini(i, m - 1)
+		across[pad - i] = -across[pad + near]
+		down[pad - i] = -down[pad + near]
+		across[pad + m - 1 + i] = -across[pad + m - 1 - near]
+		down[pad + m - 1 + i] = -down[pad + m - 1 - near]
 	for pass_i in ROUND_PASSES:
 		across = _box_blur(across, half)
 		down = _box_blur(down, half)
 	var out := PackedVector2Array()
 	for i in m:
-		var ends := _smoother(float(mini(i, m - 1 - i)) / pad)
-		out.append(a.lerp(b, float(i) / (m - 1)) + Vector2(across[i + pad], down[i + pad]) * ends)
+		out.append(a.lerp(b, float(i) / (m - 1)) + Vector2(across[i + pad], down[i + pad]))
 	return _resample_2d(out, SPACING)
 
 
