@@ -86,7 +86,7 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 | Top left | Pine wood | Tall pines round mossy clearings, mist and gold light shafts, the painters' camp under the Old Pine |
 | Top centre | Snowy ridge | A raised snowfield at dawn, the ice masons' glowing Ice Hall and the lake they cut blocks from |
 | Top right | Cliff falls | A plateau under a tall slate cliff, a waterfall into a turquoise pool, mist and rope bridges |
-| Middle left | Rust wastes | Red dust, broken columns, half-buried old engines and scrap walls, tinkerers and buggies |
+| Middle left | Rust wastes | Red dunes, painted decks of a half-buried machine, the Old Engine, sandstone buttes, tinkerers and buggies |
 | Centre | Village green | Cottages on grassy islands in a slow braided river, plank bridges, a windmill, the warmest light in the world |
 | Middle right | Pirate cove | A sheltered bay whose fields are rafts swaying on the waves, a beached ship and a lookout post |
 | Bottom left | Blossom hills | Terraced orchards of pink cherry and white almond, drifting petals, beehives and paper lanterns |

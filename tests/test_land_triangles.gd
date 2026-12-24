@@ -11,7 +11,7 @@ const BUDGET := {
 	"jungle_falls/jungle_falls": 24000,
 	"pine_wood/pine_wood": 62000,
 	"pirate_cove/pirate_cove": 38000,
-	"rust_wastes/rust_wastes": 10000,
+	"rust_wastes/rust_wastes": 12000,
 	"snowy_ridge/snowy_ridge": 43000,
 	"standing_stones/standing_stones": 19000,
 	"village_green/village_green": 47000,
