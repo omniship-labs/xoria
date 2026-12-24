@@ -39,9 +39,34 @@ const LOW_SHARE := 0.0
 ## How the view looks on the low part: degrees below level, so the horizon
 ## sits near the top of the picture.
 const LOOK_PITCH := -7.0
-## Facing back south there is little past the board but sky, so the view looks
-## this much further down there, and in between for a smaller turn (degrees).
-const LOOK_SOUTH := 8.0
+## Facing back south there is only empty sky past the board, so the view looks
+## down far enough that it fills no more than this share of the picture. Facing
+## north, with the mountains and the sky ahead, there is no such limit; a turn
+## in between is held to it in part.
+const SKY := 0.15
+## A view turned this far at most has the lands and the mountains behind them in
+## the picture, whatever lies ahead (degrees from north).
+const NORTHWARD := 60.0
+## A flight back within this many degrees of straight south only ever turns all
+## the way or not at all; others try this many smaller turns.
+const STRAIGHT_BACK := 150.0
+const TURN_TRIES := 6
+## Looking down for that never goes steeper than this (degrees).
+const STEEPEST := -60.0
+## Where even that would leave more than this share of the picture empty,
+## because the flight runs out over the south edge or along it, the view turns
+## less that way, or not at all: it stays facing the lands and the drone backs
+## away from them.
+const TURN_SKY := 0.4
+## How far out the land still fills the picture, from the middle of the board
+## (metres): the board's edge.
+const EDGE := 18.0
+## The empty share is measured at this many places across the picture, and at
+## every few steps of the flight's time.
+const SKY_COLUMNS := 3
+const SKY_EVERY := 8
+## How long the gaze takes to settle after it looks down, in steps.
+const SKY_ROUND := 14
 ## The furthest the view turns from north to face the way it flies (degrees).
 ## 180 faces every way; less keeps some flights gliding sideways.
 const TURN_LIMIT := 180.0
@@ -49,6 +74,9 @@ const TURN_LIMIT := 180.0
 ## back to north over the next land. Shorter than the swoop, so the drone faces
 ## forward before it is under way.
 const TURN_SHARE := 0.4
+## A flight back south has turned to north again by this share of its time: its
+## last part climbs past the board's south edge, with nothing ahead to see.
+const SOUTH_TURNED := 0.8
 ## Swerves tried round tall things in the way: up to BOW_STEPS * BOW_STEP
 ## metres to either side, each metre of swerve weighed like BOW_COST metres
 ## of climbing.
@@ -106,6 +134,18 @@ var _yaw := PackedFloat32Array()
 ## level part (degrees). The rig sets them from its Inspector settings.
 var turn_limit := TURN_LIMIT
 var look := LOOK_PITCH
+## The most empty sky past the board in the picture (0 to 1; 1 is no limit),
+## the steepest the view looks down for it (degrees), and by when a flight
+## south has turned back. Set from the rig's Inspector settings too.
+var sky := SKY
+var steepest := STEEPEST
+var south_turned := SOUTH_TURNED
+var turn_sky := TURN_SKY
+## By what share of its time this flight has turned back to north: a sideways one
+## faces its way to the end, one straight back south turns by south_turned.
+var _turned := 1.0
+## The gaze on the low part (radians) at each step of the flight's time.
+var _gaze := PackedFloat32Array()
 
 
 ## Builds the path between two rig poses (target, distance, pitch). route is a
@@ -117,10 +157,16 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		terrain: XoriaTerrainHeights = null, eye: float = 2.4, clearance: float = 1.2,
 		radius: float = 1.0, climb: float = 5.0, seconds: float = 3.0,
 		turn_limit: float = TURN_LIMIT,
-		look: float = LOOK_PITCH, low_share: float = LOW_SHARE) -> XoriaFlightPath:
+		look: float = LOOK_PITCH, low_share: float = LOW_SHARE,
+		sky: float = SKY, steepest: float = STEEPEST, south_turned: float = SOUTH_TURNED,
+		turn_sky: float = TURN_SKY, vfov: float = 50.0, aspect: float = 16.0 / 9.0) -> XoriaFlightPath:
 	var path := XoriaFlightPath.new()
 	path.turn_limit = turn_limit
 	path.look = look
+	path.sky = sky
+	path.steepest = minf(steepest, look)
+	path.south_turned = south_turned
+	path.turn_sky = turn_sky
 	var a := M.pose_position(from["target"], from["distance"], from["pitch"])
 	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
 	path._pitch_from = deg_to_rad(from["pitch"])
@@ -163,6 +209,9 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		path.points.append(Vector3(g.x, path._height(float(i) / STEPS), g.y))
 	path._measure()
 	path._headings(track)
+	var tan_v := tan(deg_to_rad(vfov) * 0.5)
+	path._keep_off_the_void(tan_v, aspect)
+	path._look_over_land(tan_v, aspect)
 	return path
 
 
@@ -250,13 +299,137 @@ func frame(t: float) -> Transform3D:
 	var ground := _ground_at(_track_points, t)
 	var pos := Vector3(ground.x, _height(t), ground.y)
 	var dip := dip_at(t)
+	var step := clampf(t, 0.0, 1.0) * STEPS
+	var i := mini(floori(step), STEPS - 1)
+	var gaze := lerpf(_gaze[i], _gaze[i + 1], step - i)
+	var pitch := lerpf(lerpf(_pitch_from, _pitch_to, _smoother(t)), gaze, dip)
+	return Transform3D(Basis(Vector3.UP, _yaw_at(t)) * Basis(Vector3.RIGHT, pitch), pos)
+
+
+## How far round the view is turned at time t (0 to 1), in radians.
+func _yaw_at(t: float) -> float:
 	var at := XoriaCameraRig.ease_travel(t) * (_yaw.size() - 1)
 	var j := clampi(floori(at), 0, _yaw.size() - 2)
-	var yaw := lerpf(_yaw[j], _yaw[j + 1], at - j) \
-		* _smoother(t / TURN_SHARE) * _smoother((1.0 - t) / TURN_SHARE)
-	var low_look := look - LOOK_SOUTH * (1.0 - cos(yaw)) * 0.5
-	var pitch := lerpf(lerpf(_pitch_from, _pitch_to, _smoother(t)), deg_to_rad(low_look), dip)
-	return Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch), pos)
+	var yaw := lerpf(_yaw[j], _yaw[j + 1], at - j)
+	return yaw * _smoother(t / TURN_SHARE) * _smoother((_turned - t) / TURN_SHARE)
+
+
+## How far a view turned by yaw looks back south: 0 north, 1 straight south.
+static func _southness(yaw: float) -> float:
+	return (1.0 - cos(yaw)) * 0.5
+
+
+## Turns a flight sideways or back south less, or not at all, when facing its way would show
+## mostly empty sky: the widest turn that keeps the lands in the picture.
+func _keep_off_the_void(tan_v: float, aspect: float) -> void:
+	if turn_sky >= 1.0:
+		return
+	var whole := 0.0
+	for y in _yaw:
+		whole = maxf(whole, absf(y))
+	if whole <= deg_to_rad(NORTHWARD):
+		return
+	var full := _yaw
+	# Nearly straight back: turned all the way or not at all, never sideways.
+	var tries := 1 if whole > deg_to_rad(STRAIGHT_BACK) else TURN_TRIES
+	for k in tries + 1:
+		if k > 0:
+			_yaw = full.duplicate()
+			for i in _yaw.size():
+				_yaw[i] *= 1.0 - float(k) / tries
+		if _lands_in_view(tan_v, aspect):
+			return
+
+
+## Whether the low part of the flight shows enough of the lands, however far
+## down the view may look. Facing straight back it may be empty for turn_sky of
+## the picture; the further north it faces, the more sky belongs there.
+func _lands_in_view(tan_v: float, aspect: float) -> bool:
+	for k in range(6, 15):
+		var t := k / 20.0
+		var yaw := _yaw_at(t)
+		if absf(yaw) <= deg_to_rad(NORTHWARD):
+			continue
+		var south := _southness(yaw)
+		var g := _ground_at(_track_points, t)
+		var pitch := deg_to_rad(lerpf(look, steepest, south))
+		if _empty_share(Vector3(g.x, _height(t), g.y), yaw, pitch, tan_v, aspect) \
+				> lerpf(1.0, turn_sky, south):
+			return false
+	return true
+
+
+## Works out the gaze of the low part: at `look`, or further down where too
+## much of the picture would be empty sky past the board's edge.
+func _look_over_land(tan_v: float, aspect: float) -> void:
+	var level := deg_to_rad(look)
+	var steps := STEPS / SKY_EVERY
+	var marks := PackedFloat32Array()
+	for k in steps + 1:
+		var t := float(k) / steps
+		var yaw := _yaw_at(t)
+		var south := _southness(yaw)
+		var pitch := level
+		if sky < 1.0 and south > 0.001:
+			var g := _ground_at(_track_points, t)
+			var eye := Vector3(g.x, _height(t), g.y)
+			var lo := deg_to_rad(steepest)
+			var hi := level
+			if _empty_share(eye, yaw, hi, tan_v, aspect) > sky:
+				for pass_i in 6:
+					var mid := (lo + hi) * 0.5
+					if _empty_share(eye, yaw, mid, tan_v, aspect) > sky:
+						hi = mid
+					else:
+						lo = mid
+				pitch = lerpf(level, lo, south)
+		marks.append(pitch)
+	_gaze = PackedFloat32Array()
+	for i in STEPS + 1:
+		var at := float(i) / SKY_EVERY
+		var k := mini(floori(at), steps - 1)
+		_gaze.append(lerpf(marks[k], marks[k + 1], at - k))
+	for pass_i in ROUND_PASSES:
+		_gaze = _box_blur(_gaze, SKY_ROUND)
+
+
+## The share of the picture above the board's edge, looking from eye.
+static func _empty_share(eye: Vector3, yaw: float, pitch: float, tan_v: float,
+		aspect: float) -> float:
+	var sum := 0.0
+	var c := cos(pitch)
+	var s := sin(pitch)
+	for k in SKY_COLUMNS:
+		var off := atan(tan_v * aspect * (2.0 * (k + 0.5) / SKY_COLUMNS - 1.0))
+		var far := _to_edge(eye, yaw - off)
+		if far <= 0.0:
+			sum += 1.0
+			continue
+		# The edge there in the camera's own axes: how far ahead, how high.
+		var ahead := far * cos(off)
+		var depth := ahead * c - eye.y * s
+		var up := -eye.y * c - ahead * s
+		sum += clampf(0.5 - 0.5 * up / (maxf(depth, 0.001) * tan_v), 0.0, 1.0)
+	return sum / SKY_COLUMNS
+
+
+## How far it is over the ground to the board's edge from eye, facing yaw: 0
+## when the board is not that way at all.
+static func _to_edge(eye: Vector3, yaw: float) -> float:
+	var near := 0.0
+	var far := INF
+	var from := Vector2(eye.x, eye.z)
+	var dir := Vector2(-sin(yaw), -cos(yaw))
+	for axis in 2:
+		if absf(dir[axis]) < 0.0001:
+			if absf(from[axis]) > EDGE:
+				return 0.0
+			continue
+		var one := (-EDGE - from[axis]) / dir[axis]
+		var two := (EDGE - from[axis]) / dir[axis]
+		near = maxf(near, minf(one, two))
+		far = minf(far, maxf(one, two))
+	return far if far > near else 0.0
 
 
 ## The point at distance s along the way.
@@ -313,6 +486,7 @@ func _headings(track: PackedVector2Array) -> void:
 	var reach := maxi(1, roundi(HEADING_REACH / SPACING))
 	var limit := deg_to_rad(turn_limit)
 	var whole := heading_of(track[n - 1] - track[0])
+	_turned = lerpf(1.0, south_turned, _smoother((_southness(whole) - 0.5) * 3.0))
 	_yaw = PackedFloat32Array()
 	_yaw.resize(n)
 	for i in n:

@@ -161,6 +161,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 23 Dec | The village green's Bell Mill is a windmill, not a water mill: a round whitewashed tower with a timber stage, a thatched cap with the village bell and four big canvas sails that turn. It keeps its corner and its name, and the sails' whole circle stays inside the land |
 | 23 Dec | Jungle falls is turned round east to west: its mountain, fall and kapoks stand on the east side (replaces the west side of the rebuild), because the title's resting shot looks north across the west side and they hid the snowy ridge on phones and wide screens. Only low trees stand on the west side |
 | 23 Dec | Every land gets its own animals, sea life included. Each kind moves the way it does in nature, lives only where it really would, and greets, plays with and chases the others and comes up to villagers. Their minds are simple rules on the device, without memory |
+| 24 Dec | Flights back down the board never stare at the empty sky past its edge: the camera looks down at the lands, turns north again sooner, and on flights that run out over the south edge it keeps facing the lands and backs away. This narrows the 23 Dec rule that a flight always faces its way. Where the camera looks is tuned under Flight camera on the camera rig |
 
 ## Open questions
 
