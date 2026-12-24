@@ -15,10 +15,16 @@ const CHIMNEY := Vector3(-6.98, 4.28, -2.09)
 ## Where the dust devil spins: on the outer dunes past the west edge.
 const DEVIL := Vector3(-9.9, 0.7, 2.6)
 
+## Low clutter spread over the whole land. It casts no sun shadow: the baked
+## shade grounds it, and its many small parts would fill a phone's shadow map.
+const LOW := [&"machinery", &"hedge"]
+
 
 func _post_import(scene: Node) -> Object:
 	var done := {}
 	for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if node.name in LOW:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mesh: Mesh = node.mesh
 		if done.has(mesh):
 			continue

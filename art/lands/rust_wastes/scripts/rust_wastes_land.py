@@ -236,18 +236,23 @@ def gear(s, centre, axis, r, thick, teeth, kind="rust", hole=0.36, tint=WHITE, h
         outline += [(k * step + step * q, rr) for q, rr in ((0.0, 0.85), (0.24, 1.0), (0.5, 1.0), (0.74, 0.85))]
     n = len(outline)
     spot = lambda a, q: cell(kind, 0.5 + math.cos(a) * q * 1.4, 0.5 + math.sin(a) * q * 1.4)
-    for side in (-1, 1):
+    inner = [a for a, _ in outline[::2]]  # the teeth need every corner, the plate inside them only half
+    m = len(inner)
+    for side in (-1, 1):  # a dark sunk plate and a bright hub, shaded rather than modelled
         z = side * thick / 2
-        rings = [[(a, rr * r, z) for a, rr in outline], [(a, r * 0.74, z) for a, _ in outline],
-                 [(a, r * 0.7, z * 0.45) for a, _ in outline], [(a, r * (hole + 0.14), z * 0.45) for a, _ in outline],
-                 [(a, r * (hole + 0.1), z * 1.15) for a, _ in outline], [(a, r * hole, z * 1.15) for a, _ in outline]]
-        tones = (1.0, 0.92, 0.6, 0.72, 1.05, 0.95)
-        s.grid([[at(*p) for p in q] for q in rings], [[times(tint, t)] * n for t in tones], METAL,
-               lambda j, i: spot(outline[i % n][0], rings[j][i % n][1]), wrap=True, smooth=False)
+        rings = ((0.72, 0.62), (hole + 0.12, 0.72), (hole, 1.05)) if side == 1 else ((hole, 0.7),)
+        rim = [s.add(at(a, rr * r, z), tint) for a, rr in outline]
+        ids = [[s.add(at(a, q * r, z), times(tint, t)) for a in inner] for q, t in rings]
+        for k in range(m):
+            j = (k + 1) % m
+            s.face((rim[2 * k], rim[2 * k + 1], rim[(2 * k + 2) % n], ids[0][j], ids[0][k]), METAL,
+                   [spot(*outline[q]) for q in (2 * k, 2 * k + 1, (2 * k + 2) % n)] + [spot(inner[j], rings[0][0]), spot(inner[k], rings[0][0])])
+            for a, b, (q0, _), (q1, _) in zip(ids, ids[1:], rings, rings[1:]):
+                s.face((a[k], a[j], b[j], b[k]), METAL, [spot(inner[k], q0), spot(inner[j], q0), spot(inner[j], q1), spot(inner[k], q1)])
     s.grid([[at(a, rr * r, z) for a, rr in outline] for z in (-thick / 2, thick / 2)], [[times(tint, 0.7)] * n] * 2, METAL,
            lambda j, i: cell(kind, i * 0.12, j * 0.3), wrap=True, smooth=False)
-    s.grid([[at(a, hole * r, z) for a, _ in outline] for z in (-thick * 0.575, thick * 0.575)], [[times(tint, 0.45)] * n] * 2, METAL,
-           lambda j, i: cell(kind, i * 0.12, j * 0.3), wrap=True, smooth=False)
+    s.grid([[at(a, hole * r, z) for a in inner] for z in (thick / 2, -thick / 2)], [[times(tint, 0.45)] * m] * 2, METAL,
+           lambda j, i: cell(kind, i * 0.24, j * 0.3), wrap=True, smooth=False)
 
 
 def spoked(s, centre, axis, r, wide, spokes, kind="rust", tint=WHITE, n=20):
@@ -261,7 +266,7 @@ def spoked(s, centre, axis, r, wide, spokes, kind="rust", tint=WHITE, n=20):
     for k in range(spokes):
         a = TAU * k / spokes
         out = x * math.cos(a) + y * math.sin(a)
-        pipe(s, [c + out * r * 0.12, c + out * r * 0.88], r * 0.045, 5, kind, tint)
+        pipe(s, [c + out * r * 0.12, c + out * r * 0.88], r * 0.05, 3, kind, tint)
     turned(s, c - d * wide * 0.8, d, [(0, 0), (0, r * 0.2), (wide * 1.6, r * 0.2), (wide * 1.6, 0)], 10, "iron", tint, False)
 
 
@@ -301,8 +306,8 @@ def sand(name, x0, x1, y0, y1, step):
     return place(name, s)
 
 
-sand("ground", -6, 6, -6, 6, 0.2)
-sand("dunes_west", -14, -6, -6, 6, 0.4)
+sand("ground", -6, 6, -6, 6, 0.3)
+sand("dunes_west", -14, -6, -6, 6, 0.5)
 
 # --- The decks. -----------------------------------------------------------------------------------------
 decks, under = Piece(), Piece()
@@ -328,7 +333,7 @@ def terrace(s, i):
     """A squarish stump of banded sandstone under a deck: cracked corners, hard beds, scree at its foot."""
     at, turn = pose(i)
     m = turn.to_matrix()
-    n, levels = 24, max(4, round((at.z + 0.05) / 0.2))
+    n, levels = 16, max(4, round((at.z + 0.05) / 0.24))
     rows = []
     for k in range(levels + 1):
         t = k / levels
@@ -405,17 +410,17 @@ for i, deck in enumerate(DECKS):
     for k in ((0, 2), (3,), (1, 2), (0,), (2,), (1, 3), (1,), (0, 3), (2,))[i]:
         cx, cy = ((1, 1), (-1, 1), (-1, -1), (1, -1))[k]
         rows, cols = [], []
-        for q, z in ((1.0, 0.004), (0.8, 0.04), (0.5, 0.085), (0.0, 0.11)):
+        for q, z in ((1.0, 0.004), (0.62, 0.075), (0.0, 0.11)):
             ring = []
-            for j in range(20):
-                b = TAU * j / 20
+            for j in range(14):
+                b = TAU * j / 14
                 w = 0.6 * q * (1 + 0.16 * math.sin(2 * b + i + k) + 0.07 * math.sin(3 * b + i))
                 px, py = cx * (HALF - 0.2) + math.cos(b) * w * 1.2, cy * (HALF - 0.2) + math.sin(b) * w * 0.9
                 over = max(abs(px) / (HALF + 0.015), abs(py) / (HALF + 0.015), (abs(px) + abs(py)) / (2 * HALF - 0.24))  # it stops at the deck's edge
                 ring.append(P(px / max(1, over), py / max(1, over), z if over < 1 else min(z, 0.02) - 0.07))
             rows.append(ring)
-            cols.append([times(CREST, 0.86 + 0.14 * (1 - q))] * 20)
-        decks.grid(rows, cols, SAND, lambda j, m: (rows[j][m % 20].x / 4, rows[j][m % 20].y / 4), wrap=True)
+            cols.append([times(CREST, 0.86 + 0.14 * (1 - q))] * 14)
+        decks.grid(rows, cols, SAND, lambda j, m: (rows[j][m % 14].x / 4, rows[j][m % 14].y / 4), wrap=True)
 place("decks", decks)
 
 pebbles = []
@@ -467,7 +472,7 @@ for (ax_, ay_), (bx_, by_) in zip(WASH, WASH[1:]):
         p = a.lerp(b, rng.random()) + side * rng.choice((-0.5, 0.5))
         if abs(p.y) < 5.6 and p.x < 5.6 and deck_distance(p.x, p.y)[0] > 0.03:
             pebbles.append((p.x, p.y))
-for _ in range(46):  # loose nuts, bolts and scraps
+for _ in range(34):  # loose nuts, bolts and scraps
     x, y = rng.uniform(-5.9, 5.8), rng.uniform(-5.4, 5.7)
     if deck_distance(x, y)[0] < 0.14:
         continue
@@ -476,7 +481,6 @@ for _ in range(46):  # loose nuts, bolts and scraps
         turned(under, ground_at(x, y, -0.01), t @ UP, [(0, 0.075), (0.07, 0.075), (0.07, 0)], 6, rng.choice(("iron", "rust")), WHITE, False)
     else:
         block(under, ground_at(x, y, 0.02), (rng.uniform(0.12, 0.3), rng.uniform(0.08, 0.2), 0.03), t, rng.choice(("teal", "red", "cream", "rust", "ochre")))
-place("machinery", under)
 
 # --- The Old Engine: a great boiler on wheels, half sunk in the dunes and mid-repair. ------------------------
 engine = Piece()
@@ -488,13 +492,13 @@ U = D.cross(S) * -1
 U = U if U.z > 0 else -U
 E = lambda d, s, u: Vector((*ENGINE, ez + 0.95)) + D * d + S * s + U * u
 R = 0.62
-turned(engine, E(-1.15, 0, 0), D, [(0, 0), (0, R), (0.75, R)], 18, "teal")
-turned(engine, E(-0.4, 0, 0), D, [(0, R), (0.7, R)], 18, "cream")
-turned(engine, E(0.3, 0, 0), D, [(0, R), (0.62, R)], 18, "teal")
+turned(engine, E(-1.15, 0, 0), D, [(0, 0), (0, R), (0.75, R)], 14, "teal")
+turned(engine, E(-0.4, 0, 0), D, [(0, R), (0.7, R)], 14, "cream")
+turned(engine, E(0.3, 0, 0), D, [(0, R), (0.62, R)], 14, "teal")
 turned(engine, E(0.92, 0, 0), D, [(0, R * 1.1), (0.1, R * 1.1), (0.1, R * 1.02), (0.46, R * 1.02), (0.46, R * 1.14), (0.56, R * 1.14), (0.56, R * 0.86),
-                                  (0.5, R * 0.8), (0.5, R * 0.42), (0.62, R * 0.38), (0.62, 0)], 18, "rust")
+                                  (0.5, R * 0.8), (0.5, R * 0.42), (0.62, R * 0.38), (0.62, 0)], 14, "rust")
 for t in (-1.12, -0.42, 0.28):  # riveted bands
-    turned(engine, E(t, 0, 0), D, [(0, R), (0, R * 1.07), (0.12, R * 1.07), (0.12, R)], 18, "ochre")
+    turned(engine, E(t, 0, 0), D, [(0, R), (0, R * 1.07), (0.12, R * 1.07), (0.12, R)], 14, "ochre")
 for k in range(10):  # bolts round the nose
     a = TAU * k / 10
     turned(engine, E(1.46, 0, 0) + (S * math.cos(a) + U * math.sin(a)) * R * 1.0, D, [(0, 0.05), (0.06, 0.04), (0.06, 0)], 5, "iron", WHITE, False)
@@ -507,10 +511,10 @@ block(engine, E(-1.62, 0, 0.12), (0.95, 1.3, 1.35), B, "red", whole=True)
 block(engine, E(-1.62, 0, 0.86), (1.2, 1.55, 0.1), B, "teal")
 block(engine, E(-1.7, 0, 0.95), (0.7, 0.9, 0.1), B, "iron")
 for s in (-1, 1):
-    block(engine, E(-1.62, 0.655 * s, 0.36), (0.44, 0.03, 0.4), B, None, LAMP)
+    block(engine, E(-1.62, 0.655 * s, 0.36), (0.44, 0.03, 0.4), B, "cream", LAMP)
     block(engine, E(-1.62, 0.665 * s, 0.36), (0.05, 0.05, 0.44), B, "iron")
     block(engine, E(-1.62, 0.665 * s, 0.36), (0.5, 0.05, 0.05), B, "iron")
-block(engine, E(-1.13, 0.4, 0.46), (0.03, 0.26, 0.3), B, None, LAMP)
+block(engine, E(-1.13, 0.4, 0.46), (0.03, 0.26, 0.3), B, "cream", LAMP)
 # wheels and rods on the near side; the far side has two
 spoked(engine, E(-0.85, 0.84, -0.3), S, 0.72, 0.18, 10, "red")
 spoked(engine, E(0.62, 0.84, -0.42), S, 0.56, 0.16, 8, "red")
@@ -520,7 +524,6 @@ turned(engine, E(1.0, 0.86, -0.5), D, [(0, 0), (0, 0.17), (0.5, 0.17), (0.5, 0)]
 # pipes looping over the boiler
 pipe(engine, [E(-0.72, 0.1, 0.8), E(-0.7, 0.5, 0.66), E(-0.55, 0.72, 0.2), E(-0.1, 0.74, 0.02), E(0.9, 0.72, 0.0), E(1.1, 0.7, -0.3)], 0.06, 6, "ochre")
 pipe(engine, [E(0.0, -0.05, 0.86), E(0.3, 0.1, 0.92), E(0.7, 0.2, 0.86), E(0.98, 0.2, 0.62)], 0.055, 6, "ochre")
-place("old_engine", engine)
 
 chimney = Piece()  # tall and crooked, mended with a band of another colour
 f = E(1.16, 0, R * 0.8)
@@ -532,7 +535,7 @@ place("engine_chimney", chimney)
 print("CHIMNEY_TOP_GODOT", tuple(round(v, 2) for v in (top.x, top.z + 0.25, -top.y)))
 print("NOSE_GODOT", tuple(round(v, 2) for v in (lambda p: (p.x, p.z, -p.y))(E(1.7, 0, 0))), "CAB", tuple(round(v, 2) for v in (lambda p: (p.x, p.z, -p.y))(E(-1.62, 0.8, 0.36))))
 
-crane = Piece()  # behind the engine, lifting a wheel off for mending
+crane = engine  # behind the engine, lifting a wheel off for mending
 base = ground_at(ENGINE[0] - 0.1, ENGINE[1] + 1.35, -0.2)
 mast = base + UP * 3.0
 tip = mast + (S * 1.25 + D * 1.5 + UP * 0.45)
@@ -549,18 +552,17 @@ block(crane, mast - (tip - mast) * 0.27 - UP * 0.12, (0.3, 0.3, 0.3), None, "iro
 hook = tip - UP * 0.75
 pipe(crane, [tip, hook], 0.014, 3, "iron")
 spoked(crane, hook - UP * 0.5, S, 0.5, 0.13, 8, "red", n=16)
-place("engine_crane", crane)
 
-yard = Piece()  # what the tinkers have left about: a ladder, a workbench, scrap in Pell's neat piles, washing
+yard = engine  # what the tinkers have left about: a ladder, a workbench, scrap in Pell's neat piles, washing
 for d in (0.05,):  # the ladder
     foot = E(d, 1.35, 0)
     foot.z = height(foot.x, foot.y) - 0.05
     head = E(d, 0.62, 0.66)
     for off in (-0.13, 0.13):
-        pipe(yard, [foot + D * off, head + D * off + (head - foot) * 0.12], 0.026, 4, tint=WOOD_PALE, mat=PLAIN)
+        pipe(yard, [foot + D * off, head + D * off + (head - foot) * 0.12], 0.026, 4, tint=WOOD_PALE, kind="cream")
     for k in range(1, 7):
         p = foot.lerp(head, k / 7)
-        pipe(yard, [p - D * 0.13, p + D * 0.13], 0.02, 3, tint=WOOD, mat=PLAIN)
+        pipe(yard, [p - D * 0.13, p + D * 0.13], 0.02, 3, tint=WOOD, kind="cream")
 for (x, y), kind in (((-6.9, 1.35), "teal"), ((-7.3, 1.0), "rust"), ((-6.55, 0.9), "cream")):
     p = ground_at(x, y)
     for k in range(4):
@@ -570,16 +572,16 @@ for x, y in ((-6.85, 3.6), (-6.6, 3.85)):  # drums
 gear(yard, ground_at(-9.7, 1.0, 0.35), (0.45, -1, 0.3), 0.8, 0.2, 14)
 gear(yard, ground_at(-10.3, 1.35, 0.1), (-0.5, -1, 0.5), 0.55, 0.16, 11, "ochre")
 line0, line1 = E(-1.9, 0.6, 0.85), ground_at(-10.9, 0.1, 1.15)
-pipe(yard, [ground_at(-10.9, 0.1, -0.1), line1], 0.035, 5, tint=WOOD, mat=PLAIN)
+pipe(yard, [ground_at(-10.9, 0.1, -0.1), line1], 0.035, 5, tint=WOOD, kind="cream")
 sag = lambda t: line0.lerp(line1, t) - UP * 0.5 * t * (1 - t)
-pipe(yard, [sag(k / 5) for k in range(6)], 0.01, 3, tint=WOOD_PALE, mat=PLAIN)
+pipe(yard, [sag(k / 5) for k in range(6)], 0.01, 3, tint=WOOD_PALE, kind="cream")
 for k in range(5):
     a, b = sag(0.12 + 0.16 * k), sag(0.22 + 0.16 * k)
     drop = UP * rng.uniform(0.24, 0.4)
     c = CLOTHS[k % 4]
-    yard.poly([a, b, b - drop, a - drop], PLAIN, c)
-    yard.poly([a - drop, b - drop, b, a], PLAIN, times(c, 0.8))
-place("engine_yard", yard)
+    yard.poly([a, b, b - drop, a - drop], METAL, c, [cell("cream", q, r) for q, r in ((0.3, 0.5), (0.6, 0.5), (0.6, 0.3), (0.3, 0.3))])
+    yard.poly([a - drop, b - drop, b, a], METAL, times(c, 0.8), [cell("cream", q, r) for q, r in ((0.3, 0.3), (0.6, 0.3), (0.6, 0.5), (0.3, 0.5))])
+place("old_engine", engine)  # the crane and the yard are part of it
 
 # --- Wexa's crew's buggy, with a tall flag. Kept in its own colours: the island's rocks wear its material. -----
 buggy = Piece()
@@ -595,7 +597,7 @@ for y in (-0.19, 0.19):  # a roll cage
 for x, r in ((0.36, 0.2), (-0.34, 0.26)):
     for y in (-0.31, 0.31):
         turned(buggy, at_(x, y - 0.08, r), turn @ Vector((0, 1, 0)), [(0, 0), (0, r * 0.55), (0, r * 0.94), (0.03, r), (0.13, r), (0.16, r * 0.94), (0.16, r * 0.55), (0.16, 0)],
-               12, "iron", (0.42, 0.4, 0.42), False)
+               10, "iron", (0.42, 0.4, 0.42), False)
         for q in (-0.085, 0.085):
             turned(buggy, at_(x, y, r), turn @ Vector((0, 1 if q > 0 else -1, 0)), [(0.08, r * 0.5), (0.1, r * 0.42), (0.1, 0)], 8, "ochre", WHITE, False)
 turned(buggy, at_(0.5, 0, 0.44), turn @ Vector((1, 0, 0)), [(0, 0.08), (0.08, 0.1), (0.08, 0)], 8, "cream")
@@ -612,7 +614,7 @@ place("buggy", buggy)
 # --- Banded sandstone: buttes and an arch past the dunes. ---------------------------------------------------------
 def butte(s, x, y, r, tall, seed, long=1.0, turn=0.0):
     """A flat-topped tower of sandstone: cracked into buttresses, stepped by its hard beds, on a skirt of scree."""
-    n, levels = 18, max(7, round(tall / 0.36))
+    n, levels = 14, max(6, round(tall / 0.42))
     z0 = height(x, y) - 0.35
     rows = []
     for k in range(levels + 1):
@@ -678,7 +680,7 @@ def boulder(s, at, size, colour, seed, mat=PLAIN, detail=1, squash=0.7, rough=0.
     bm.free()
 
 
-rocks = Piece()
+rocks = under  # and the timber: low clutter, all in one mesh with the machinery
 for k, (x, y) in enumerate(((-6.5, -4.6), (-7.0, -4.95), (-10.2, -2.0), (-9.7, 4.7), (-7.2, 5.0), (-11.6, 1.0), (-8.6, -4.9), (-12.3, -3.0), (-6.4, 4.95), (5.4, 5.3))):
     boulder(rocks, ground_at(x, y, 0.03), rng.uniform(0.16, 0.36), BANDS[k % 6], k + 3)
 for k, (x, y) in enumerate(pebbles):
@@ -688,7 +690,7 @@ for k in range(26):  # dry grass
     if deck_distance(x, y)[0] < 0.2 or math.hypot(x - ENGINE[0], y - ENGINE[1]) < 2.2:
         continue
     p = ground_at(x, y, -0.02)
-    for j in range(7):
+    for j in range(5):
         a = rng.uniform(0, TAU)
         o = Vector((math.cos(a), math.sin(a), 0))
         w = Vector((-o.y, o.x, 0)) * 0.018
@@ -702,10 +704,10 @@ timber = rocks
 
 
 def log(s, a, b, r):
-    pipe(s, [a, b], r, 8, tint=WOOD, mat=PLAIN)
+    pipe(s, [a, b], r, 7, tint=WOOD, mat=PLAIN)
     d = (Vector(b) - Vector(a)).normalized()
     for p, q in ((Vector(a), -d), (Vector(b), d)):
-        turned(s, p, q, [(0, r), (0.005, r * 0.55), (0.01, 0)], 8, tint=WOOD_PALE, mat=PLAIN, shade=False)
+        turned(s, p, q, [(0, r), (0.005, r * 0.55), (0.01, 0)], 7, tint=WOOD_PALE, mat=PLAIN, shade=False)
 
 
 for x, y in ((-5.2, 5.75), (-0.9, 5.9), (1.3, 6.3), (5.0, 6.2), (-1.6, 6.6)):
@@ -715,11 +717,10 @@ for row in range(3):
         y = 6.4 + (k - (3 - row) / 2) * 0.33
         x = rng.uniform(-0.08, 0.08)
         log(timber, (-4.1 + x, y, 0.16 + row * 0.28), (-2.6 + x, y, 0.16 + row * 0.28), 0.16)
-place("stones_and_timber", timber)
 cart = Piece()
 cx, cy = 3.0, 6.25
-block(cart, (cx, cy, 0.5), (1.3, 0.62, 0.09), None, None, WOOD)
-block(cart, (cx, cy + 0.2, 0.6), (1.3, 0.09, 0.12), None, None, WOOD_PALE)
+block(cart, (cx, cy, 0.5), (1.3, 0.62, 0.09), None, "rust")
+block(cart, (cx, cy + 0.2, 0.6), (1.3, 0.09, 0.12), None, "cream")
 for x in (-0.4, 0.4):
     for y in (-0.38, 0.38):
         spoked(cart, (cx + x, cy + y, 0.3), (0, 1, 0), 0.3, 0.08, 6, "red", n=12)
@@ -728,7 +729,7 @@ place("saw_cart", cart)
 
 
 # --- East: scrap panels that slowly turn into a green hedge. ---------------------------------------------------------
-fence, hedge = Piece(), Piece()
+fence, hedge = under, Piece()
 n = 20
 for k in range(n):
     y = 5.6 - 11.2 * k / (n - 1)
@@ -742,11 +743,10 @@ for k in range(n):
 for k in range(5):
     pipe(fence, [(5.88, 5.5 - 2.3 * k, -0.1), (5.88, 5.5 - 2.3 * k, 0.78)], 0.035, 5, "iron")
 boulder(fence, (5.8, -0.2, 0.74), 0.06, linear((240, 130, 160)), 9)  # a flower tied to the last scrap
-place("scrap_fence", fence)
 place("hedge", hedge)
 
 # --- South: the leaking pipeline, dipping in and out of the sand, and the first almond trees. ---------------------------
-line = Piece()
+line = under
 for x0, x1, kind in ((-5.7, -3.1, "rust"), (-1.5, 1.3, "teal"), (2.9, 5.7, "rust")):
     pts = [(x0 + (x1 - x0) * q, -5.74 + 0.05 * math.sin(q * 3), z) for q, z in ((0, -0.2), (0.1, 0.06), (0.24, 0.16), (0.76, 0.16), (0.9, 0.06), (1, -0.2))]
     pipe(line, pts, 0.13, 8, kind)
@@ -757,7 +757,7 @@ for x in (-3.0, 1.4, 2.8):  # puddles where it leaks
     ring = [line.add((x + math.cos(TAU * k / 12) * 0.34 * (1 + 0.2 * math.sin(k * 2.1 + x)), -5.8 + math.sin(TAU * k / 12) * 0.17, 0.02), linear((112, 72, 60))) for k in range(12)]
     for k in range(12):
         line.face([ring[k], ring[(k + 1) % 12], m], PLAIN)
-place("pipeline", line)
+place("machinery", under)  # everything low, all in one
 
 
 def almond(x, y, tall, seed):
