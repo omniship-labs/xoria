@@ -87,7 +87,7 @@ The nine lands touch and make one 9 by 9 grid of fields, with no platforms and n
 | Top centre | Snowy ridge | A raised snowfield at dawn, the ice masons' glowing Ice Hall and the lake they cut blocks from |
 | Top right | Cliff falls | A plateau under a tall slate cliff, a waterfall into a turquoise pool, mist and rope bridges |
 | Middle left | Rust wastes | Red dunes, painted decks of a half-buried machine, the Old Engine, sandstone buttes, tinkerers and buggies |
-| Centre | Village green | Cottages on grassy islands in a slow braided river, plank bridges, a water mill, the warmest light in the world |
+| Centre | Village green | Cottages on grassy islands in a slow braided river, plank bridges, a windmill, the warmest light in the world |
 | Middle right | Pirate cove | A sheltered bay whose fields are rafts swaying on the waves, a beached ship and a lookout post |
 | Bottom left | Blossom hills | Terraced orchards of pink cherry and white almond, drifting petals, beehives and paper lanterns |
 | Bottom centre | Jungle falls | An Amazon jungle: mossy slabs lifted by roots over a jade river, tall kapoks, and one tall, thin waterfall dropping from a flat-topped mountain |
