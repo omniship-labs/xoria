@@ -3,7 +3,8 @@ extends Node3D
 ## the fallen petals on the field puff up, scatter outward in a soft ring,
 ## swirl in the breeze and settle round the mark. On the raked gravel fields
 ## the raked lines bend into rings round the mark, as round a stone in a dry
-## garden, and the gravel under it is left bare of petals.
+## garden, and the gravel under it is left bare of petals. Beside the stream the
+## koi dart off.
 ## blossom_hills_post_import.gd adds this node to the land, in the group
 ## xoria_mark_reactor; the game calls mark_landed with the field's pose in the
 ## land's own space.
@@ -11,17 +12,25 @@ extends Node3D
 ## The moss and grass fields; the rest are raked gravel (blossom_hills_textures.py).
 const MOSS_FIELDS := [1, 5, 6]
 const PINKS := [Color(0.93, 0.6, 0.7), Color(0.96, 0.7, 0.78), Color(0.88, 0.52, 0.64)]
-## The raked rings round a mark, in metres across.
-const RINGS_SIZE := 3.9
+## The raked rings round a mark, in metres across: inside the bed, clear of the
+## stream beside it.
+const RINGS_SIZE := 3.1
+
+## A mark on a field beside the stream sends the koi darting on this far (metres).
+const BY_THE_STREAM := [0, 1, 3, 4, 6, 7]
+const DASH := 0.6
 
 static var _rings_texture: ImageTexture
 
 ## The rings laid round each field's mark, so a mark played again (after an
 ## undo) does not stack them.
 var _rings := {}
+var _dash := 0.0
 
 
 func mark_landed(field: int, _mark: Node3D, pose: Transform3D) -> void:
+	if field in BY_THE_STREAM:
+		_startle_koi()
 	var up := pose.basis.y.normalized()
 	add_child(_scatter(pose.origin + up * 0.05, up))
 	if field not in MOSS_FIELDS:
@@ -30,6 +39,18 @@ func mark_landed(field: int, _mark: Node3D, pose: Transform3D) -> void:
 		var rings := _raked_rings(pose)
 		add_child(rings)
 		_rings[field] = rings
+
+
+## The koi dart on for a moment and slow down again.
+func _startle_koi() -> void:
+	var koi := get_parent().get_node_or_null(^"koi") as MeshInstance3D
+	if koi == null:
+		return
+	var look := koi.mesh.surface_get_material(0) as ShaderMaterial
+	var from := _dash
+	_dash += DASH
+	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_method(func(m: float) -> void: look.set_shader_parameter(&"dash", m), from, _dash, 1.8)
 
 
 ## A one-off puff of petals thrown outward from under the mark.
@@ -120,8 +141,8 @@ static func _texture() -> ImageTexture:
 		return _rings_texture
 	var n := 256
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var gravel := Color(0.8, 0.79, 0.76)
-	var groove := Color(0.6, 0.6, 0.58)
+	var gravel := Color(0.77, 0.74, 0.68)
+	var groove := Color(0.64, 0.625, 0.585)
 	for y in n:
 		for x in n:
 			var r := Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length() / (n * 0.5)
@@ -129,7 +150,7 @@ static func _texture() -> ImageTexture:
 				img.set_pixel(x, y, Color(0, 0, 0, 0))
 				continue
 			# grooves every few centimetres, light on one side of each, as a rake leaves them
-			var wave := sin(r * 60.0)
+			var wave := sin(r * 74.0)
 			var c := gravel.lerp(groove, clampf(-wave, 0.0, 1.0) * 0.8)
 			c = c.lightened(clampf(wave - 0.6, 0.0, 0.4) * 0.3)
 			# solid over the bare middle, fading out into the field's own raked lines

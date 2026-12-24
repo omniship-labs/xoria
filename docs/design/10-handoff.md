@@ -170,6 +170,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 24 Dec | The Explore drone is smaller than the lands' people and flies like it: lower (0.35 m, was 0.5), between things instead of over everything near, and slower close to the ground |
 | 24 Dec | The flight between lands belongs to the same small drone as Explore's, smaller than the people: it flies 0.8 m over the ground (was 2.4), between houses, trees and rocks instead of over them, and slower near the ground. Flights take a little longer for it (`flight_seconds` 3.4, was 3) |
 | 24 Dec | The pine wood has no mountains: the five peaks past its north edge are gone and the pines at the back of the wood grow taller in their place, all lower than the Old Pine (replaces the peaks of 13 Dec and their raise of 16 Dec). The north rim's mountains start at the snowy ridge |
+| 24 Dec | The blossom hills' nine beds lie on one gentle slope instead of sagging between raised corners. The stream runs almost level from a spring to the pond, its bridges are vermilion with a pale wooden deck, and swimming koi take the place of the still blocks that stood for them |
 
 ## Open questions
 
