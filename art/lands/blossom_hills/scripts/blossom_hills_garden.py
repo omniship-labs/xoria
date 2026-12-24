@@ -39,3 +39,30 @@ def water_level(y):
 
 
 POND_LEVEL = water_level(PY)
+OUTLET = math.radians(234.4)  # the way from the island's middle over the pond: there it runs out over the rim
+
+
+# An arm of the river comes in from the jungle falls next door and feeds the pond (decision, 24 Dec).
+ARM = [(6.0, -5.55), (5.55, -5.95), (4.6, -6.3), (3.3, -6.55), (2.0, -7.15), (0.7, -7.45), (-0.6, -8.0)]
+ARM_HALF = 0.27
+ARM_FROM = -0.035  # the jungle's water
+
+
+def arm(x, y):
+    """How far (x, y) lies from the arm's middle, and how high its water is there."""
+    best, along, whole = (9.0, 0.0), 0.0, sum(math.dist(p, q) for p, q in zip(ARM, ARM[1:]))
+    for (x0, y0), (x1, y1) in zip(ARM, ARM[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        long_ = math.hypot(dx, dy)
+        t = min(1.0, max(0.0, ((x - x0) * dx + (y - y0) * dy) / long_ ** 2))
+        off = math.hypot(x - x0 - dx * t, y - y0 - dy * t)
+        if off < best[0]:
+            best = (off, (along + long_ * t) / whole)
+        along += long_
+    return best[0], ARM_FROM + (POND_LEVEL - ARM_FROM) * best[1]
+
+
+def outlet(x, y):
+    """How far (x, y) lies past the pond's middle toward the rim, and how far beside the way out."""
+    dx, dy = x - PX, y - PY
+    return dx * math.cos(OUTLET) + dy * math.sin(OUTLET), abs(-dx * math.sin(OUTLET) + dy * math.cos(OUTLET))

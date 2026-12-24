@@ -38,10 +38,8 @@ const PROPS := {
 	"snowy_ridge": [
 		{"kind": "tree", "name": "^(tree|belt_[we]|back|cross)_"},
 		{"kind": "house", "name": "^ice_hall"},
-		{"kind": "rim", "name": "^peaks$"},
 	],
 	"cliff_falls": [
-		{"kind": "rim", "name": "^cliff(_\\d+)?$"},
 		{"kind": "palm", "name": "^palms(_\\d+)?$"},
 	],
 	"rust_wastes": [
@@ -99,6 +97,21 @@ func test_props_follow_the_scale_reference() -> void:
 			for p in props:
 				var size: float = _length(p.points) if rule["kind"] == "ship" else p.box.size.y
 				assert_between(size, lo, hi, "%s %s (%s): %.2f m" % [key, p.name, rule["kind"], size])
+
+
+## The peaks and the crag that stand on the island's rim come with the island's
+## own fill, not with the lands beside them (round_island.gd).
+func test_the_rims_mountains_follow_the_scale_reference() -> void:
+	var root := (load(XoriaRoundIsland.FILL_ART) as PackedScene).instantiate() as Node3D
+	add_child_autofree(root)
+	var found := {}
+	for m in _meshes(root):
+		for part: String in ["peaks", "crags"]:
+			if part in m.name:
+				found[part] = maxf(found.get(part, 0.0), m.box.size.y)
+	for part: String in ["peaks", "crags"]:
+		assert_true(found.has(part), part)
+		assert_between(found.get(part, 0.0), SIZES["rim"][0], SIZES["rim"][1], "%s: %.2f m" % [part, found.get(part, 0.0)])
 
 
 ## A ship's length: the longest span across its hull seen from above, whichever

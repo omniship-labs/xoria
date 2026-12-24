@@ -17,7 +17,7 @@ middles stay flat at height 0 until fields can carry their own heights (#185).
 """
 import math, os, random, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve()
@@ -155,7 +155,7 @@ place("ground", ground_mesh("ground", -6, 6, -6, 6, 0.125, GROUND, lambda p: ((p
 edge = Shape()
 for t in range(48):
     a, b = -6 + t * 0.25, -6 + (t + 1) * 0.25
-    if a >= -2.0 - HW:
+    if a >= -2.0 - HW and not 1.5 < (a + b) / 2 < 2.5:  # open where the snowy ridge's river comes in
         edge.face([(a, 6, BED_Z), (b, 6, BED_Z), (b, 6, 0.02), (a, 6, 0.02)], STONE_T, STONE, [(a / 2, 0), (b / 2, 0), (b / 2, 0.25), (a / 2, 0.25)])
     edge.face([(6, b, BED_Z), (6, a, BED_Z), (6, a, 0.02), (6, b, 0.02)], STONE_T, STONE, [(b / 2, 0), (a / 2, 0), (a / 2, 0.25), (b / 2, 0.25)])
 for line in (-2.0, 2.0):  # the inner canals end in a stone culvert at the south edge
@@ -907,7 +907,7 @@ hub = round_at(FRONT, HUB_OUT, HUB_Z)
 back = lambda d: hub - turn_front @ Vector((d, 0, 0))
 box(mill, back(0.32), (0.26, 0.26, 0.24), PLAIN, WOOD, turn=turn_front)
 box(mill, back(0.31) + Vector((0, 0, 0.14)), (0.32, 0.34, 0.04), PLAIN, WOOD_DARK, turn=turn_front)
-tube(mill, back(0.3), back(0.02), 0.055, 0.055, 8, PLAIN, WOOD_DARK)
+tube(mill, back(0.3), back(-0.06), 0.055, 0.055, 8, PLAIN, WOOD_DARK)
 place("bell_mill", mill.mesh("bell_mill"))
 
 # The sails: four lattice frames with canvas on, a part of their own so the game can turn them.
@@ -976,6 +976,7 @@ def tree(name, x, y, tall, seed):
     s = Shape()
     top = Vector((x + r.uniform(-0.15, 0.15), y, tall * 0.5))
     tube(s, (x, y, 0), top, 0.12, 0.08, 6, PLAIN, WOOD_DARK)
+    tube(s, top, top + Vector((0, 0, tall * 0.25)), 0.08, 0.05, 6, PLAIN, WOOD_DARK)  # up into the crown
     for k in range(9):
         c = top + Vector((r.uniform(-0.55, 0.55), r.uniform(-0.55, 0.55), r.uniform(0.1, tall * 0.45)))
         blob(s, c, r.uniform(0.35, 0.5), CROP, r.choice(LEAF), 0.85, seed=seed * 10 + k, rough=0.3)

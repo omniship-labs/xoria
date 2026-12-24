@@ -284,11 +284,23 @@ func test_the_ways_are_quick_to_find() -> void:
 	assert_lt((Time.get_ticks_usec() - began) / 10.0, 40000.0, "corner to corner, in microseconds")
 
 
+func test_nobody_steps_off_a_mark_into_a_pocket_it_cuts_off() -> void:
+	var v := _villagers(1)
+	# The end of the footbridge between two of the village green's fields.
+	var bridge_end := Vector2(-1.625, -0.875)
+	assert_false(v.ways.in_pocket(bridge_end), "open before the mark")
+	v.on_mark(R.move_of(4, 0))
+	assert_true(v.ways.in_pocket(bridge_end), "cut off by the mark")
+	var off := v.nearest_free(4, bridge_end)
+	assert_false(v.ways.in_pocket(off))
+	assert_true(v.ways.way(off, _field(R.move_of(4, 8))).found(), "and on from there")
+
+
 func test_ladders_hang_where_they_climb() -> void:
 	var v := _villagers(1)
 	var climbs := 0
 	for i in v.walk.link_count():
 		climbs += int(v.walk.link_kind(i) == Link.CLIMB)
-	assert_eq(climbs, 4)
+	assert_eq(climbs, 3)
 	assert_not_null(v.props.ladders)
 	assert_eq(v.props.ladders.mesh.get_surface_count(), 1, "one draw")

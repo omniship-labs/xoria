@@ -629,12 +629,36 @@ for i in range(5):
 place("painters_awning", more.mesh("awning"))
 
 # --- The north and west edges: the wood rolls on past the board.
+sys.path.insert(0, os.path.join(repo, "art/island/scripts"))
+import rim  # noqa: E402
+
+
+def where(x, y):
+    """A spot's angle round the island, and how far in from the rim it lies."""
+    x, y = x - 12, y + 12
+    a = math.degrees(math.atan2(y, x))
+    return a, rim.RADIUS + rim.reach(a) - math.hypot(x, y)
+
+
+def brook(x, y):
+    """How far the ground is worn down by the spring and its brook (art/island/scripts/rim.py)."""
+    return rim.channel(*where(x, y))
+
+
 beyond = Shape()
 SHADED = material("forestfloor-vcol", "clearing.png")  # darker under the trees
 for x0, y0, x1, y1 in ((-12.5, -6, -6, 6), (-12.5, 6, 6, 12.6)):
     u, v = (x1 - x0) / 4, (y1 - y0) / 4
-    beyond.face([(x0, y0, -0.02), (x1, y0, -0.02), (x1, y1, -0.02), (x0, y1, -0.02)], SHADED, (0.3, 0.42, 0.34),
-                [(0, 0), (u, 0), (u, v), (0, v)])
+    # Fine where the meltwater runs to the pool, and its brook out to the rim, one flat piece elsewhere.
+    split_x, split_y = (-6.5, 2.4) if y1 == 6 else (5.0, 10.88)
+    lines_x = [x0 + 0.25 * k for k in range(round((split_x - x0) / 0.25) + 1)] + [x1]
+    low, high = (split_y, y1) if y1 == 6 else (y0, split_y)
+    lines_y = [low + 0.24 * k for k in range(round((high - low) / 0.24) + 1)]
+    cells = [(a, c, b, d) for a, b in zip(lines_x, lines_x[1:]) for c, d in zip(lines_y, lines_y[1:])]
+    cells.append((x0, y0, x1, split_y) if y1 == 6 else (x0, split_y, x1, y1))
+    for a, c, b, d in cells:
+        beyond.face([(p, q, -0.02 - brook(p, q)) for p, q in ((a, c), (b, c), (b, d), (a, d))], SHADED, (0.3, 0.42, 0.34),
+                    [((p - x0) / 4, (q - y0) / 4) for p, q in ((a, c), (b, c), (b, d), (a, d))])
 place("beyond_ground", beyond.mesh("beyond_ground"))
 
 
@@ -658,8 +682,11 @@ while len(stood) < 46:  # thickest by the board's edge, thinning further out
     stood.append((x, y))
     tall = back_pine(x, y)
     k = min(edge_rng.uniform(0.2, 0.32) * tall, 0.52)
+    turn_and_height = edge_rng.uniform(0, 6.28), edge_rng.uniform(0.95, 1.2)
+    if rim.in_channel(*where(x, y), 0.7):  # none in the brook or its spring
+        continue
     place(f"{'back' if k > 0.32 else 'edge'}_{len(stood)}", kinds[len(stood) % 3], (x, y, -0.02),
-          edge_rng.uniform(0, 6.28), (k, k, k * edge_rng.uniform(0.95, 1.2)))
+          turn_and_height[0], (k, k, k * turn_and_height[1]))
 
 # A few more tall ones where the wood thins toward the snowy ridge.
 for i, (x, y, k) in enumerate(((1.4, 9.6, 0.5), (3.5, 8.8, 0.44), (5.0, 9.9, 0.48))):

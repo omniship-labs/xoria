@@ -83,13 +83,11 @@ const BRIDGES := [
 	[Vector2(-15.2, 14.0), Vector2(-13.0, 14.0)],
 ]
 ## Rope ladders, [foot, top]: up the cliff falls' lowest stack from the snowy
-## ridge's side, up the jungle falls' tallest slab, and onto the terraces behind the
-## cliff falls, which lead on to their east side. (One more goes up from the
+## ridge's side, and up the jungle falls' tallest slab. (One more goes up from the
 ## pirate cove's north walkway, _link_rafts.)
 const LADDERS := [
 	[Vector2(5.4, -8.0), Vector2(6.45, -8.0)],
 	[Vector2(-1.7, 9.3), Vector2(-2.8, 9.3)],
-	[Vector2(5.4, -20.4), Vector2(6.45, -20.4)],
 ]
 ## Where the pirate cove's walkways lead from its outer rafts, [field, spot]: the
 ## beaches west and south, and the pier.

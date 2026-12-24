@@ -3,7 +3,7 @@
     Blender -b -P art/lands/cliff_falls/scripts/cliff_falls_land.py
 
 Needs the textures from cliff_falls_textures.py. Writes models/cliff_falls.blend,
-assets/art/cliff_falls/cliff_falls.glb and previews in renders/.
+assets/art/cliff_falls/cliff_falls.glb and previews in renders/ (-- --no-previews leaves those out).
 
 The nine fields are cliff-top meadows on slate stacks, each worn to its own shape, with every
 tuft, flower and stone modelled (decision, 22 Dec: they must look grown, not printed). The land
@@ -14,7 +14,7 @@ slate and moss under the high pass and its rope bridge; south, sand and palms fr
 """
 import math, os, random, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve()
@@ -173,12 +173,13 @@ for i, (cx, cy) in enumerate(centres):
                              [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
     for _ in range(18):  # keeps everything placed after the fields where it was
         rng.random()
-    for j in range(2):  # moss hanging on the sides
+    unseen = Shape()
+    for j in range(2):  # moss hung here once, but read as black holes in the rock; the dice are still thrown
         side = rng.choice(((HALF + 0.02, 0), (-HALF - 0.02, 0), (0, HALF + 0.02), (0, -HALF - 0.02)))
         along = rng.uniform(-1.4, 1.4)
         x = cx + (side[0] if side[0] else along)
         y = cy + (side[1] if side[1] else along)
-        blob(pillars, (x, y, h * rng.uniform(0.3, 0.9)), rng.uniform(0.15, 0.28), PLAIN, rng.choice(GREENS), 0.8,
+        blob(unseen, (x, y, h * rng.uniform(0.3, 0.9)), rng.uniform(0.15, 0.28), PLAIN, rng.choice(GREENS), 0.8,
              seed=600 + i * 5 + j, rough=0.3)
 place("field_pillars", pillars.mesh("field_pillars"))
 
@@ -535,7 +536,9 @@ north = Shape()
 steps = [(6.0, 7.1, 0.55), (7.1, 8.2, 1.15), (8.2, 10.4, 1.8)]  # y from, y to, height of the step
 for k, (y0, y1, z) in enumerate(steps):
     # The terrace's grassy top and its stone face, broken by a stair up the middle lane.
-    north.face([(-6, y0, z), (7.2, y0, z), (7.2, y1, z), (-6, y1, z)], PLAIN, TURF if k % 2 else TURF_DARK)
+    # The last one's far corner is cut: the crag stands there, on the island's rim.
+    far = [(7.2, y1, z)] if k < 2 else [(7.2, 9.0, z), (5.8, y1, z)]
+    north.face([(-6, y0, z), (7.2, y0, z), *far, (-6, y1, z)], PLAIN, TURF if k % 2 else TURF_DARK)
     for a, b in ((-6.0, -0.55), (0.55, 7.2)):
         slab(north, (a, y0 + 0.12), (b, y0 + 0.12), 0.26, -0.02 if k == 0 else steps[k - 1][2], z + 0.06, WALL,
              SLATE_TOP, tile=0.8)
@@ -545,6 +548,12 @@ for k, (y0, y1, z) in enumerate(steps):
         box(north, (0, yy, zz / 2), (1.0, 0.16, zz), PLAIN, SLATE, jitter=0.015, rng=rng)
     for j in range(16):
         fern(plants, rng.uniform(-5.8, 6.8), y0 + rng.uniform(0.35, 0.9), rng.uniform(0.8, 1.3), seed=500 + k * 20 + j)
+for k, (y0, _y1, z) in enumerate(steps):  # the terraces' two ends, so they are solid from the side too
+    for x, sign in ((-6.0, -1), (7.2, 1)):
+        y1 = 10.6 if sign < 0 else 9.0
+        foot = [(x, y0, -0.1), (x, y1, -0.1), (x, y1, z), (x, y0, z)]
+        u = (y1 - y0) / 0.8
+        north.face(foot[::-1] if sign < 0 else foot, WALL, (1, 1, 1), [(0, 0), (u, 0), (u, 1), (0, 1)][::-1 if sign < 0 else 1])
 place("terraces", north.mesh("terraces"))
 
 # The pool on the top terrace, and the slate cliff behind it.
@@ -558,25 +567,13 @@ for i in range(26):  # a rim of wet slate stones
          SLATE_WET if math.sin(a) > 0 else SLATE, 0.55, seed=700 + i, rough=0.2)
 place("pool", pool.mesh("pool"))
 
-cliff = Shape()
 CY, TOP = 10.4, 9.0
 LIPZ = TOP * 0.82  # where the river leaves the notch
-for i in range(12):  # broad slate columns, each a little different, rising behind the pool
-    x0 = -4.4 + i * 1.0 + rng.uniform(-0.1, 0.1)
-    top = TOP * rng.uniform(0.86, 1.05) if not 1.2 < x0 < 3.3 else LIPZ  # a notch the river cuts
-    if i < 2:
-        top = 7.0 + 0.5 * i  # the west shoulder the rope bridge lands on
-    jut = rng.uniform(-0.25, 0.3)
-    u0 = (i % 2) * 0.5 + rng.uniform(0, 0.02)
-    v = (top - PZ) / 2.6  # the painted cliff, about 2.6 m to a repeat
-    y0, y1 = CY - 0.05 + jut, CY + 1.25 + jut
-    sides = [((x0, y0), (x0 + 1.06, y0)), ((x0 + 1.06, y0), (x0 + 1.06, y1)), ((x0, y1), (x0, y0))]
-    for (ax, ay), (bx, by) in sides:
-        cliff.face([(ax, ay, PZ - 0.1), (bx, by, PZ - 0.1), (bx, by, top), (ax, ay, top)], CLIFF, (1, 1, 1),
-                   [(u0, 0), (u0 + 0.5, 0), (u0 + 0.5, v), (u0, v)])
-    cliff.face([(x0, CY - 0.05 + jut, top + PZ * 0), (x0 + 1.06, CY - 0.05 + jut, top),
-                (x0 + 1.06, CY + 1.25 + jut, top), (x0, CY + 1.25 + jut, top)], PLAIN, TURF)
-place("cliff", cliff.mesh("cliff"))
+# The cliff itself is art/island/scripts/crags.py: one solid crag round the land's back, which the
+# island's fill carries (decision, 24 Dec), so it can be flown round. Keeps everything placed after it where it was:
+for i in range(12):
+    for _ in range(4 if not 1.2 < -4.4 + i + 0.0 < 3.3 else 3):
+        rng.random()
 
 # The Bright Fall, shaped like a real one: the river runs out of a notch in the cliff,
 # arcs out from the lip, crashes onto a rock shelf halfway down and breaks into uneven
@@ -609,7 +606,11 @@ def strand(centre, width, z_top, z_bottom, y_top, throw, rows, seed, fan=0.0):
             fall.face(quad, FALL, (1, 1, 1), [(u0, z0 / 3), (u0, z1 / 3), (u1, z1 / 3), (u1, z0 / 3)])
 
 
-# The river on the cliff top, running to the lip.
+# The river on the cliff top, running to the lip from a spring among stones.
+for i in (0, 1, 2, 6, 7, 8):  # open at the back, where the spring runs over the other way too
+    a = math.pi * i / 8
+    blob(fall, (PX + math.cos(a) * 0.95, CY + 1.05 + math.sin(a) * 0.45, LIPZ - 0.02), 0.2 + 0.07 * (i % 3), PLAIN,
+         SLATE if i % 2 else SLATE_WET, 0.7, seed=840 + i, rough=0.3)
 for c in range(2):
     u0, u1 = c / 2, (c + 1) / 2
     x0, x1 = PX - 0.75 + 1.5 * u0, PX - 0.75 + 1.5 * u1
@@ -694,6 +695,14 @@ for y in (3.2, -1.8):  # thin falls coming down the eastern crags, feeding the s
     for i in range(4):
         blob(stream, (6.95 + rng.uniform(-0.2, 0.2), y + rng.uniform(-0.35, 0.35), -0.02), rng.uniform(0.12, 0.2),
              PLAIN, FOAM, 0.45, seed=int(1150 + y * 10 + i), rough=0.15)
+for y, z in ((3.2, 4.3), (-1.85, 3.3)):  # each rises in a tarn on the crag's top (art/island/scripts/crags.py)
+    disc(stream, (10.28, y, z + 0.05), 0.82, 0.52, WATER, POOL, 16, 0.1, 6)
+    for i in range(14):
+        a = 2 * math.pi * i / 14
+        if abs(math.sin(a)) < 0.3:  # it runs over to the west, and the first one to the east too
+            continue
+        blob(stream, (10.28 + math.cos(a) * 0.84, y + math.sin(a) * 0.56, z), rng.uniform(0.13, 0.22), PLAIN,
+             linear((136, 143, 150)) if i % 2 else linear((116, 124, 134)), 0.6, seed=1200 + i + int(z * 10), rough=0.25)
 for i in range(30):  # stones along the stream
     y = rng.uniform(-7.0, 6.0)
     blob(stream, (6.5 + rng.choice((-0.38, 0.38)), y, -0.02), rng.uniform(0.08, 0.16), PLAIN, SLATE_WET, 0.5,
@@ -712,34 +721,6 @@ for i in range(10):  # slate boulders and moss on the slope
          rng.choice([SLATE, SLATE_DARK, SLATE_WET, GREENS[0]]), 0.6, seed=1700 + i, rough=0.3)
 for i in range(14):
     fern(plants, rng.uniform(7.3, 9.4), rng.uniform(-5.8, 9.8), rng.uniform(0.8, 1.3), seed=1800 + i)
-crags = Shape()
-y = -6.6
-k = 0
-while y < 12.0:  # columns of painted cliff, taller toward the north-east corner
-    w = rng.uniform(0.9, 1.4)
-    x0 = 9.6 + rng.uniform(-0.3, 0.5)
-    top = (3.2 + 3.4 * max(0.0, (y + 6.0) / 18.0) + rng.uniform(-0.6, 0.8)) * LOWER
-    corners = [(x0, y), (x0, y + w), (x0 + 1.6, y + w), (x0 + 1.6, y)]
-    u0 = (k * 0.31) % 1.0
-    v = (top + 0.2) / 2.6
-    for (ax, ay), (bx, by) in zip(corners, corners[1:]):
-        crags.face([(ax, ay, -0.2), (bx, by, -0.2), (bx, by, top), (ax, ay, top)], CLIFF, (1, 1, 1),
-                   [(u0, 0), (u0 + 0.4, 0), (u0 + 0.4, v), (u0, v)])
-    crags.face([(x0, y, top), (x0 + 1.6, y, top), (x0 + 1.6, y + w, top), (x0, y + w, top)], PLAIN,
-               rng.choice([TURF, TURF_DARK]))
-    y += w * rng.uniform(0.8, 0.95)
-    k += 1
-x = 7.4
-while x < 10.0:  # the north cliff's columns carried round the corner
-    w = rng.uniform(0.9, 1.3)
-    top = (6.4 + rng.uniform(-0.5, 0.8)) * LOWER
-    corners = [(x, CY - 0.05), (x + w, CY - 0.05), (x + w, CY + 1.25)]
-    for (ax, ay), (bx, by) in zip(corners, corners[1:]):
-        crags.face([(ax, ay, PZ - 0.2), (bx, by, PZ - 0.2), (bx, by, top), (ax, ay, top)], CLIFF, (1, 1, 1),
-                   [(0, 0), (0.4, 0), (0.4, top / 2.6), (0, top / 2.6)])
-    crags.face([(x, CY - 0.05, top), (x + w, CY - 0.05, top), (x + w, CY + 1.25, top), (x, CY + 1.25, top)], PLAIN, TURF)
-    x += w * 0.9
-place("east_crags", crags.mesh("east_crags"))
 place("beyond_east", beyond.mesh("beyond_east"))
 
 # --- West: the border with the snowy ridge. Snow breaks up into patches over wet
@@ -763,7 +744,7 @@ pass_ = Shape()
 
 # The snowy ridge's own peaks stand just west of here (built in snowy_ridge_land.py); the bridge
 # leaves the shoulder of its tallest one and crosses the gorge to the cliff's low west shoulder.
-bridge_a, bridge_b = Vector((-6.9, 11.0, 6.8)), Vector((-4.2, 11.0, 7.0))
+bridge_a, bridge_b = Vector((-7.5, 11.1, 6.8)), Vector((-4.2, 11.0, 7.0))
 planks = 22
 for k in range(planks):
     t = (k + 0.5) / planks
@@ -836,6 +817,9 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(art, "models/cliff_falls.blend
 bpy.ops.export_scene.gltf(filepath=os.path.join(repo, "assets/art/cliff_falls/cliff_falls.glb"), export_format="GLB",
                           export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
                           export_lights=False, export_extras=True)
+
+if "--no-previews" in sys.argv:
+    sys.exit()
 
 # Previews: the play view's slant, the view from straight above, and a low painting view.
 nav_object.hide_render = True

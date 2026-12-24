@@ -18,7 +18,7 @@ every tree is one mesh with a crown and a trunk.
 """
 import math, os, random, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Euler, Vector, noise
 
 here = Path(__file__).resolve()

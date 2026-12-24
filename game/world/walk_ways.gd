@@ -129,6 +129,27 @@ func reaches(from: Vector2, to: Vector2) -> bool:
 	return _joined.get(a, -1) == _joined.get(b, -2)
 
 
+## Fewer open cells than this, with closed ground all round, are a pocket: a mark
+## has cut them off from the rest of their stretch.
+const POCKET := 12
+
+
+## True for a spot in a pocket, where whoever stands is shut in until the marks go.
+func in_pocket(p: Vector2) -> bool:
+	var start := _open_cell(p)
+	if start.x < 0:
+		return true
+	var found: Array[Vector2i] = [start]
+	var i := 0
+	while i < found.size() and found.size() < POCKET:
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var c := found[i] + step
+			if _cells.is_in_boundsv(c) and not _cells.is_point_solid(c) and not c in found:
+				found.append(c)
+		i += 1
+	return found.size() < POCKET
+
+
 ## Numbers the grounds so that those joined by open links share a number.
 func _join() -> void:
 	var next := 1
