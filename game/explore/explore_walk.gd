@@ -19,6 +19,13 @@ const FURTHEST := 5.0
 ## How far the view turns up and down, in degrees.
 const LOOK_UP := 28.0
 const LOOK_DOWN := -72.0
+## Closer than this the camera starts to rise, by up to so many degrees.
+const CLOSE := 1.7
+const LIFT := 40.0
+## How far the camera may go out over the next land, and how far it keeps from
+## what grows there, in metres.
+const OUT := 0.8
+const LEAVES := 0.4
 const START_PITCH := -17.0
 ## The camera's own size: it keeps this far from walls, in metres.
 const LENS := 0.13
@@ -53,6 +60,7 @@ var yaw := 0.0
 var pitch := deg_to_rad(START_PITCH)
 var far := 2.5
 var _arm := 2.5
+var _lift := 0.0
 var _eye := Vector3.ZERO
 var _since_look := INF
 var _lens := SphereShape3D.new()
@@ -101,6 +109,7 @@ func start() -> bool:
 	yaw = walker.heading
 	pitch = deg_to_rad(START_PITCH)
 	_arm = far
+	_lift = 0.0
 	_back_t = 1.0
 	_since_look = INF
 	_eye = walker.position + Vector3.UP * eye_height()
@@ -198,17 +207,22 @@ func _place_camera(at: Vector3, delta: float) -> void:
 		# Round behind them as they turn off, but not as they come back.
 		var off := wrapf(walker.heading - yaw, -PI, PI)
 		yaw = wrapf(yaw + sin(off) * SWING * walker.wish.length() * delta, -PI, PI)
-	var back := Basis.from_euler(Vector3(pitch, yaw, 0.0)).z
+	# With little room behind them the camera goes up instead, to look down on
+	# them from closer.
+	_lift = lerpf(_lift, 1.0 - clampf(_arm / minf(far, CLOSE), 0.0, 1.0), 1.0 - exp(-4.0 * delta))
+	var slant := maxf(pitch - deg_to_rad(LIFT) * _lift, deg_to_rad(LOOK_DOWN))
+	var back := Basis.from_euler(Vector3(slant, yaw, 0.0)).z
 	var room := _room_behind(_eye, back, far)
 	# In at once, so nothing gets between; out again gently.
 	_arm = room if room < _arm else lerpf(_arm, room, 1.0 - exp(-4.0 * delta))
 	var spot := _eye + back * _arm
+	villagers.fade_between(spot, _eye, delta)
 	if _back_t < 1.0:
 		_back_t = minf(_back_t + delta / EASE_BACK, 1.0)
 		var k := smoothstep(0.0, 1.0, _back_t)
-		rig.follow_walk(_back_from.lerp(spot, k), lerp_angle(_back_yaw, yaw, k), lerpf(_back_pitch, pitch, k))
+		rig.follow_walk(_back_from.lerp(spot, k), lerp_angle(_back_yaw, yaw, k), lerpf(_back_pitch, slant, k))
 		return
-	rig.follow_walk(spot, yaw, pitch)
+	rig.follow_walk(spot, yaw, slant)
 
 
 ## How far back the camera can go before something is in the way.
@@ -235,6 +249,7 @@ func _room_behind(from: Vector3, back: Vector3, wanted: float) -> float:
 	var steps := ceili(room / 0.25)
 	for i in range(1, steps + 1):
 		var p := from + back * room * (float(i) / steps)
-		if ground.inside(p, 0.0) != p and world.terrain.height_at(p.x, p.z) + LENS > p.y:
+		if ground.inside(p, 0.0) != p and (world.terrain.highest_near(p.x, p.z, LEAVES) + LEAVES > p.y \
+				or ground.inside(p, 0.0).distance_to(p) > OUT):
 			return maxf(room * (float(i - 1) / steps), 0.3)
 	return maxf(room, 0.3)

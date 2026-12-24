@@ -10,6 +10,7 @@ enum Act { STAND, WALK, CHEER, WAVE, POINT, DANCE, SIT, NAP, WORK, SULK, CLAP, W
 
 const PEOPLE := preload("res://assets/art/villagers/villagers.glb")
 const SHADER := preload("res://assets/art/villagers/villager.gdshader")
+const FADING := preload("res://assets/art/villagers/villager_fading.gdshader")
 ## Steps: how far the legs swing and how many strides a metre takes.
 const STRIDE := 0.62
 const STRIDES_PER_METRE := 1.9
@@ -20,6 +21,7 @@ const SEAT := 0.165
 
 static var _cast: Dictionary = {}
 static var _material: ShaderMaterial
+static var _fading: ShaderMaterial
 
 ## Their height in metres.
 var tall := 1.0
@@ -33,6 +35,17 @@ var arms := Vector4.ZERO
 var legs_head := Vector4.ZERO
 var sunk := 0.0
 var lean := 0.0
+## How much of them is drawn, 0 to 1: less while they are in the player's view.
+var seen := 1.0:
+	set(v):
+		if v == seen:
+			return
+		seen = v
+		if _fading == null:
+			_fading = ShaderMaterial.new()
+			_fading.shader = FADING
+		material_override = _material if seen >= 1.0 else _fading
+		set_instance_shader_parameter(&"seen", seen if seen < 1.0 else null)
 
 
 ## The people of a land, by its folder name: name, mesh, height and so on, the

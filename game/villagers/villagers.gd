@@ -47,6 +47,10 @@ var borrowed := -1
 const WAVES_AGAIN := 14.0
 const WAVES_AT_WALKER := 2.4
 var _waved := {}
+## Someone this near the line from the camera to the player's person is in the
+## way, in metres, and is drawn this faintly.
+const IN_VIEW := 0.42
+const FADED := 0.2
 
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
@@ -1460,10 +1464,26 @@ func give_back() -> void:
 		return
 	var i := borrowed
 	borrowed = -1
+	for f in figures:
+		f.seen = 1.0
 	var b: XoriaVillagerBrain = brains[i]
 	if walk and walk.stretch_at(b.position) == 0:
 		b.position = _way_off(b)
 	b.busy([Act.STAND], 1.0)
+
+
+## Fades whoever stands between the camera and the player's person, and brings
+## the others back.
+func fade_between(eye: Vector3, person: Vector3, delta: float) -> void:
+	for i in figures.size():
+		var blocks := false
+		if i != borrowed and _shown[i].distance_squared_to(person) < 40.0:
+			var middle := _shown[i] + Vector3.UP * 0.5 * figures[i].tall
+			var near := Geometry3D.get_closest_point_to_segment(middle, eye, person)
+			var off := near - middle
+			blocks = Vector2(off.x, off.z).length() < IN_VIEW and absf(off.y) < 0.75 \
+				and near.distance_to(person) > IN_VIEW
+		figures[i].seen = move_toward(figures[i].seen, FADED if blocks else 1.0, delta * 5.0)
 
 
 ## How far to move to make room for the people round a spot, in metres.

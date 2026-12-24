@@ -301,3 +301,27 @@ func test_people_make_room_and_wave() -> void:
 	v.brains[other].busy([Act.STAND], 9.0)
 	v._greet()
 	assert_eq(v.brains[other].act(), Act.STAND, "once is enough")
+
+
+func test_someone_between_the_camera_and_the_player_fades() -> void:
+	var v: XoriaVillagers = main.villagers
+	var other := (v.borrowed + 1) % v.figures.size()
+	var there := v.standing_at(other) + Vector3.UP * 0.6
+	for i in 30:
+		v.fade_between(there + Vector3(1.2, 0.3, 0), there - Vector3(1.2, 0, 0), STEP)
+	assert_almost_eq(v.figures[other].seen, XoriaVillagers.FADED, 0.01)
+	for i in 30:
+		v.fade_between(there + Vector3(1.2, 0.3, 3), there + Vector3(-1.2, 0, 3), STEP)
+	assert_eq(v.figures[other].seen, 1.0, "back as soon as they are out of the way")
+
+
+func test_with_no_room_behind_the_camera_looks_down_from_above() -> void:
+	_put(Vector3(0, 0.05, 5.6))
+	main.walk.yaw = 0.0
+	main.walk.controls = null
+	for i in 90:
+		main.walk.advance(STEP)
+	main.walk.controls = main.walk_controls
+	var cam: Vector3 = main.rig.free.position
+	assert_lt(cam.z, 6.0 + XoriaExploreWalk.OUT + 0.01, "it stays out of the next land's plants")
+	assert_lt(main.rig.free.pitch, main.walk.pitch - 0.1)
