@@ -52,6 +52,7 @@ func _burst(name: String, at: Vector3, kick: ParticleProcessMaterial, size: Vect
 	puff.position = at
 	puff.amount = amount
 	puff.lifetime = lifetime
+	puff.emitting = false  # a new one starts switched on, and then never says it finished
 	puff.one_shot = true
 	puff.explosiveness = 0.85
 	puff.randomness = 0.4

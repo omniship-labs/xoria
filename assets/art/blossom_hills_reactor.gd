@@ -82,6 +82,7 @@ func _scatter(at: Vector3, up: Vector3) -> GPUParticles3D:
 	puff.position = at
 	puff.amount = 150
 	puff.lifetime = 3.4
+	puff.emitting = false  # a new one starts switched on, and then never says it finished
 	puff.one_shot = true
 	puff.explosiveness = 0.9
 	puff.randomness = 0.4
