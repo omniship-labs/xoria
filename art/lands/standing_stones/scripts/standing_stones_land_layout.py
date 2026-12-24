@@ -27,9 +27,8 @@ STONES = [(-1.75, 5.45, 2.0, 10, 4, 80), (2.65, 5.5, 1.8, -15, 3, 100), (4.7, 5.
 FALLEN = [(3.4, -5.55, 20.0)]                       # a stone lying in the heather by the tarn: east, north, turn
 EDGE_STONES = [(-3.6, -5.8, 1.5, 15, 14, -90), (0.05, -5.9, 1.35, -10, 12, -90)]  # leaning out over the cliff
 
-# The tarn in the south-east corner and the burn from it north up the east strip into the cove.
+# The tarn in the south-east corner, as in the day painting (decision, 24 Dec: no burn from it).
 TX, TY, TR = 4.85, -4.75, 0.75
-BHALF = 0.22  # half the burn's width
 WATER_Z = 0.12   # above the game's play glow (0.07 m), as the heath
 COVE_PATH_X = 0.6   # where the path off the cove's south bridge meets the north edge
 # The jungle falls' slim mountain, just past the west edge (jungle_falls_land_layout.py: MX, MY
@@ -46,12 +45,6 @@ def mound(x, y):
 def smoothstep(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a)))
     return t * t * (3 - 2 * t)
-
-
-def burn_x(y):
-    """From the tarn's north shore, north along the east strip, past the stones, to the north edge."""
-    x = 5.6 + 0.12 * math.sin(y * 1.1)
-    return x + (TX + 0.1 - x) * (1 - smoothstep(TY + 0.4, TY + 1.6, y))
 
 
 def stone_order(k):

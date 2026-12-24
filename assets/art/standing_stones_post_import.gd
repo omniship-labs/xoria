@@ -1,10 +1,11 @@
 @tool
 extends EditorScenePostImport
 ## The standing stones: the heath ripples in the wind and shows the night in
-## the stones' shadows by day, the runes on the stones wake at night, the
-## heather and gorse grow up at dusk and sway, the burn and the tarn ripple,
-## and at night fireflies drift over the heath and a mist spills over the
-## cliff into the clouds. standing_stones_night.gd runs the change from day to
+## the stones' shadows by day, the runes on the stones and the rune circle in
+## the turf wake at night, the heather and gorse grow up at dusk and sway, the
+## tarn ripples, and at night fireflies and will-o'-the-wisps drift over the
+## heath, a violet mist pools in the ring and a mist spills over the cliff into
+## the clouds. standing_stones_night.gd runs the change from day to
 ## night and answers a landing mark.
 
 const HEATH := preload("res://assets/art/heath_ground.gdshader")
@@ -59,7 +60,7 @@ func _post_import(scene: Node) -> Object:
 	night.add_to_group(&"xoria_mark_reactor", true)
 	var extras: Array[Node3D] = [_fireflies(), _edge_mist("edge_mist_south", Vector3(0.0, 0.0, 6.15), Vector3(5.6, 0.1, 0.15),
 			Vector3(0, 0, 1)), _edge_mist("edge_mist_east", Vector3(6.15, 0.0, 1.5), Vector3(0.15, 0.1, 4.2),
-			Vector3(1, 0, 0)), night]
+			Vector3(1, 0, 0)), _wisps(), _ring_mist(), night]
 	for extra in extras:
 		scene.add_child(extra)
 		extra.owner = scene
@@ -102,6 +103,91 @@ func _fireflies() -> GPUParticles3D:
 	flies.process_material = drift
 	flies.emitting = false
 	return flies
+
+
+## Will-o'-the-wisps at night: a few big soft lights drifting slowly between
+## the stones and over the tarn, sickly green turning violet as they go.
+func _wisps() -> GPUParticles3D:
+	var drift := ParticleProcessMaterial.new()
+	drift.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	drift.emission_box_extents = Vector3(5.2, 0.35, 5.2)
+	drift.direction = Vector3(1, 0.2, 0)
+	drift.spread = 180.0
+	drift.initial_velocity_min = 0.08
+	drift.initial_velocity_max = 0.22
+	drift.gravity = Vector3.ZERO
+	drift.turbulence_enabled = true
+	drift.turbulence_noise_strength = 0.5
+	drift.turbulence_noise_scale = 3.0
+	drift.scale_min = 0.7
+	drift.scale_max = 1.3
+	var hue := Gradient.new()
+	hue.offsets = PackedFloat32Array([0.0, 0.15, 0.45, 0.7, 0.9, 1.0])
+	hue.colors = PackedColorArray([Color(0.55, 1.0, 0.6, 0.0), Color(0.55, 1.0, 0.6, 0.9), Color(0.7, 0.95, 0.75, 0.6),
+			Color(0.75, 0.5, 1.0, 0.9), Color(0.75, 0.5, 1.0, 0.5), Color(0.75, 0.5, 1.0, 0.0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = hue
+	drift.color_ramp = ramp
+	var lights := NIGHT._glow_particles("wisps", 0.42, Color(1, 1, 1))
+	lights.position = Vector3(0, 0.9, 0)
+	lights.amount = 14
+	lights.lifetime = 14.0
+	lights.preprocess = 14.0
+	lights.process_material = drift
+	lights.emitting = false
+	return lights
+
+
+## A low violet mist pooling inside the ring at night, slowly turning.
+func _ring_mist() -> GPUParticles3D:
+	var curl := ParticleProcessMaterial.new()
+	curl.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	curl.emission_box_extents = Vector3(4.6, 0.04, 4.6)
+	curl.direction = Vector3(1, 0, 0)
+	curl.spread = 180.0
+	curl.initial_velocity_min = 0.03
+	curl.initial_velocity_max = 0.1
+	curl.gravity = Vector3.ZERO
+	curl.turbulence_enabled = true
+	curl.turbulence_noise_strength = 0.3
+	curl.turbulence_noise_scale = 4.0
+	curl.scale_min = 0.8
+	curl.scale_max = 1.5
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	curl.color_ramp = ramp
+	var puff := GradientTexture2D.new()
+	puff.gradient = Gradient.new()
+	puff.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(1.0, 0.5)
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	look.vertex_color_use_as_albedo = true
+	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD  # a soft violet glow, as the runes light it
+	look.albedo_color = Color(0.5, 0.26, 0.8, 0.3)
+	look.albedo_texture = puff
+	look.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.8, 0.6)
+	quad.material = look
+	var mist := GPUParticles3D.new()
+	mist.name = "ring_mist"
+	mist.position = Vector3(0, 0.35, 0)
+	mist.amount = 40
+	mist.lifetime = 12.0
+	mist.preprocess = 12.0
+	mist.process_material = curl
+	mist.draw_pass_1 = quad
+	mist.visibility_aabb = AABB(Vector3(-6, -1, -6), Vector3(12, 3, 12))
+	mist.emitting = false
+	return mist
 
 
 ## Mist pouring slowly over a stretch of the cliff's lip and down into the

@@ -81,9 +81,14 @@ FILL = {
     "blossom_hills": dict(ground="hills_west", roll=0.9, props=["sakura", "almond", "maple", "pine"], gap=2.4, most=30),
     # A buffer of the jungle's own mossy edge ground, thick with trees, rather than its whole-land picture.
     "jungle_falls": dict(ground="south_edge", roll=0.4, props=["jungle_tree"], gap=1.3, most=60),
-    # A buffer of the heath's own turf (its cliff lip), with heather and gorse, stones and boulders.
-    "standing_stones": dict(ground="cliff_lip", roll=0.35, props=["stone", "edge_stone"], gap=1.1, most=10, rocks="boulders",
-                            heath=True, turf=(178, 166, 112)),
+    # A buffer of the heath's own turf (its cliff lip), with low mossy tussocks, boulders and a few of
+    # the slim leaning stones (rebuild, 24 Dec: moss green as in the land's day painting, and no
+    # heather by day, so the night's heather is the change; the great ring stones stay in the land,
+    # so none stands in front of the play view).
+    "standing_stones": dict(ground="cliff_lip", roll=0.35, props=["edge_stone"], gap=1.1, most=6,
+                            rocks="boulders", heath=True, turf=(84, 98, 60), heath_count=60,
+                            heath_colours=[(84, 98, 54), (92, 104, 58), (76, 90, 52), (104, 112, 66)], heath_squash=0.32, heath_size=(0.22, 0.42),
+                            boulder=(118, 120, 116)),
 }
 
 for o in list(bpy.data.objects):
@@ -370,7 +375,7 @@ rocks = {key: Shape() for key in FILL}
 for key, f in FILL.items():
     off, placed = offset[key], []
     want = f.get("most", 0) if lent[key] else 0
-    want += (90 if f.get("heath") else 10) if f.get("rocks") else 0
+    want += (f.get("heath_count", 90) if f.get("heath") else 10) if f.get("rocks") else 0
     gap = f.get("gap", 3.0)
     tries = 0
     while len(placed) < want and tries < 6000:
@@ -395,6 +400,9 @@ for key, f in FILL.items():
             turn = turn @ Matrix.Translation(-mid)
             foot = min((turn @ c).z for c in box)
             m = Matrix.Translation(Vector((x, y, z + lift - foot - 0.04)) - off) @ turn
+            if max(((m @ c) + off).xy.length for c in box) > RADIUS + 0.5:  # a crown hanging far over the rim
+                placed.pop()
+                continue
             markers[key].append((name, m))
             continue
         c = Vector((x, y, z)) - off
@@ -405,11 +413,12 @@ for key, f in FILL.items():
             tube(rocks[key], c + Vector((0, 0, tall - 0.05)), c + Vector((0, 0, tall + 0.18)), 0.75, 0.5, 6, fill_mat,
                  tint((96, 128, 70), 1.0))
         elif f.get("heath") and fill_rng.random() < 0.85:  # heather and gorse clumps
-            colour = fill_rng.choice([(126, 76, 146), (148, 92, 160), (110, 66, 128), (214, 178, 60), (96, 112, 58)])
-            blob(rocks[key], c + Vector((0, 0, 0.1)), fill_rng.uniform(0.35, 0.7), fill_mat, tint(colour, fill_rng.uniform(0.9, 1.1)),
-                 squash=0.55, seed=fill_rng.randint(1, 999), rough=0.3)
+            colour = fill_rng.choice(f.get("heath_colours", [(126, 76, 146), (148, 92, 160), (110, 66, 128), (214, 178, 60),
+                                                             (96, 112, 58)]))
+            blob(rocks[key], c + Vector((0, 0, 0.1)), fill_rng.uniform(*f.get("heath_size", (0.35, 0.7))), fill_mat, tint(colour, fill_rng.uniform(0.9, 1.1)),
+                 squash=f.get("heath_squash", 0.55), seed=fill_rng.randint(1, 999), rough=0.3)
         else:
-            colour = {"pirate_cove": (168, 162, 148), "rust_wastes": (196, 118, 74), "standing_stones": (140, 138, 132)}[key]
+            colour = f.get("boulder") or {"pirate_cove": (168, 162, 148), "rust_wastes": (196, 118, 74)}[key]
             blob(rocks[key], c, fill_rng.uniform(0.4, 1.1), fill_mat, tint(colour, fill_rng.uniform(0.85, 1.1)),
                  seed=fill_rng.randint(1, 999))
     print("FILL", key, "props", len(markers[key]), "rocks", len(placed) - len(markers[key]))
