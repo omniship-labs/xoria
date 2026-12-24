@@ -103,12 +103,14 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				_cap_line(c + Vector2(-r * 0.4, y * r), c + Vector2(r, y * r), col, w)
 		CAMERA:
 			# A camera body with a raised top and a round lens.
+			r *= 0.86
 			var body := [c + Vector2(-r, -r * 0.45), c + Vector2(-r * 0.42, -r * 0.45),
 				c + Vector2(-r * 0.25, -r * 0.75), c + Vector2(r * 0.25, -r * 0.75),
 				c + Vector2(r * 0.42, -r * 0.45), c + Vector2(r, -r * 0.45),
 				c + Vector2(r, r * 0.75), c + Vector2(-r, r * 0.75), c + Vector2(-r, -r * 0.45)]
-			XoriaCrisp.polyline(self, PackedVector2Array(body), col, w)
-			XoriaCrisp.arc(self, c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w)
+			# Thin lines: it is drawn large, where full weight looks heavy.
+			XoriaCrisp.polyline(self, PackedVector2Array(body), col, w * 0.36)
+			XoriaCrisp.arc(self, c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w * 0.36)
 		GLOBE:
 			# A globe: playing online.
 			XoriaCrisp.arc(self, c, r, 0.0, TAU, 40, col, w * 0.8)

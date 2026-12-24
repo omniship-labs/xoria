@@ -16,8 +16,8 @@ const HINT_SECONDS := 6.0
 
 var back_button: Button
 var photo_button: Button
-## Phones only: the fly pad at the bottom left (decision 23 Dec).
-var dpad: XoriaDPad
+## Phones only: thumb sticks like a drone controller's (decision 24 Dec).
+var sticks: XoriaFlySticks
 var hints: PanelContainer
 var _hint_row: BoxContainer
 var _portrait := false
@@ -70,34 +70,48 @@ func _init() -> void:
 	photo_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	photo_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	photo_button.pressed.connect(func() -> void: photo_pressed.emit())
-	_bottom.add_child(photo_button)
+	# In its own box, so on phones it can stand above the look slider.
+	_photo_box = MarginContainer.new()
+	_photo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_photo_box.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_photo_box.size_flags_vertical = Control.SIZE_SHRINK_END
+	_photo_box.add_child(photo_button)
+	_bottom.add_child(_photo_box)
 
 	_touch = DisplayServer.is_touchscreen_available() and XoriaPhoneTier.is_phone()
-	dpad = XoriaDPad.new()
-	dpad.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	dpad.size_flags_vertical = Control.SIZE_SHRINK_END
-	_bottom.add_child(dpad)
+	sticks = XoriaFlySticks.new()
+	_bottom.add_child(sticks)
 	set_touch(_touch)
 
 
-## On phones the fly pad shows and the hints sit above it.
+## On phones the thumb sticks show, the camera button stands above the look
+## slider, and the hints stack: above the left stick on a tall screen, between
+## the sticks on a wide one.
 func set_touch(on: bool) -> void:
 	_touch = on
-	dpad.visible = on
-	_hint_box.add_theme_constant_override("margin_bottom", int(XoriaDPad.TOP + XoriaDPad.PAD + 16.0) if on else 0)
+	sticks.visible = on
+	_photo_box.add_theme_constant_override("margin_bottom",
+		int(sticks.custom_minimum_size.y + XoriaFlySticks.GAP) if on else 0)
+	_place_hints()
 	_fill_hints()
 
 
 var _hint_box: MarginContainer
+var _photo_box: MarginContainer
+
+
+func _place_hints() -> void:
+	_hint_box.add_theme_constant_override("margin_bottom",
+		int(XoriaFlySticks.STICK + XoriaFlySticks.GAP) if _touch and _portrait else 0)
 
 
 ## The controls for this device, as short pairs: the key in bold, then what
 ## it does.
 func hint_pairs() -> Array:
 	if _touch:
-		return [["Drag", "to move"], ["Pinch", "to zoom"], ["Twist", "to turn"],
-			["Two fingers", "up or down to tilt"], ["Double tap", "to fly there"],
-			["Pad", "to fly, turn, up and down"]]
+		return [["Left stick", "up, down, turn"], ["Right stick", "to fly"],
+			["Eye slider", "to look up or down"], ["Drag", "to move"], ["Pinch", "to zoom"],
+			["Double tap", "to fly there"]]
 	return [["Drag", "to move"], ["Scroll", "to zoom"], ["Right-drag", "to turn and tilt"],
 		["Double-click", "to fly there"], ["WASD", "to fly"]]
 
@@ -106,8 +120,8 @@ func _fill_hints() -> void:
 	if _hint_row:
 		hints.remove_child(_hint_row)
 		_hint_row.queue_free()
-	_hint_row = VBoxContainer.new() if _portrait else HBoxContainer.new()
-	_hint_row.add_theme_constant_override("separation", 6 if _portrait else 22)
+	_hint_row = VBoxContainer.new() if _portrait or _touch else HBoxContainer.new()
+	_hint_row.add_theme_constant_override("separation", 6 if _portrait or _touch else 22)
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hints.add_child(_hint_row)
 	for pair in hint_pairs():
@@ -131,6 +145,7 @@ func set_portrait(on: bool) -> void:
 	_bottom.add_theme_constant_override("margin_bottom", 28 if on else 32)
 	hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if on else Control.SIZE_SHRINK_CENTER
 	_hint_box.size_flags_horizontal = hints.size_flags_horizontal
+	_place_hints()
 	_fill_hints()
 
 

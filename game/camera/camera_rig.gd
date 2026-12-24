@@ -883,7 +883,7 @@ func advance_free(delta: float) -> void:
 # two-finger drag up or down tilts it.
 
 ## The nearest the drone glides to the ground point it zooms toward, metres.
-const FREE_ZOOM_NEAREST := 2.0
+const FREE_ZOOM_NEAREST := 1.0
 ## How far a ground point is taken to be when the view looks at the sky.
 const FREE_SKY_DISTANCE := 40.0
 
@@ -1019,6 +1019,9 @@ func _apply_free() -> void:
 	var basis := free.basis()
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
 		board_xf * free.position)
+	# Close to the ground the small drone gets close to walls too: draw them
+	# from nearer, so none is cut open. Higher up, the usual depth precision.
+	camera.near = clampf(free.position.y * 0.1, 0.1, 0.3) * board_xf.basis.get_scale().x
 	# Keep the pose in step, so a flight from here starts where the drone is.
 	_pose_land = -1
 	target = free.position - basis.z * 10.0
