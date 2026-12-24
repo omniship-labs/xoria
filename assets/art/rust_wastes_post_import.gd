@@ -15,8 +15,8 @@ const CHIMNEY := Vector3(-7.53, 4.28, -2.09)
 ## Where the dust devil spins: on the outer dunes past the west edge.
 const DEVIL := Vector3(-9.9, 0.7, 2.6)
 
-## The ground and what lies low on it. It casts no sun shadow: the baked shade
-## grounds it, and it would fill a phone's shadow map.
+## The ground, its rocks and what lies low. They cast no sun shadow: the baked shade
+## grounds them, and they would fill a phone's shadow map.
 const LOW := [&"ground", &"dunes_west", &"machinery", &"bits", &"hedge", &"saw_cart", &"sandstone"]
 ## How far off, in metres, the bolts, pebbles, grass and mud plates are drawn.
 ## They show in the play view of a wide screen and when a phone looks closer,
@@ -70,7 +70,7 @@ func _soft_dot() -> GradientTexture2D:
 
 
 func _puffs(dot: Texture2D, name: String, colour: Color, amount: int, life: float, size: Vector2,
-		blow: ParticleProcessMaterial, room: AABB) -> GPUParticles3D:
+		blow: ParticleProcessMaterial, room := AABB(Vector3.ONE * -4.0, Vector3.ONE * 8.0)) -> GPUParticles3D:
 	var look := StandardMaterial3D.new()
 	# Lit like the land, so dust and smoke darken at night instead of glowing.
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
