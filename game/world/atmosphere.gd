@@ -237,6 +237,7 @@ func _build_mist() -> void:
 	mist.scale = Vector3(MIST_SIDE, MIST_TOP - MIST_BOTTOM, MIST_SIDE)
 	mist.position = Vector3(0, (MIST_TOP + MIST_BOTTOM) * 0.5, 0)
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mist.layers = XoriaLandShade.KEEP_OUT_LAYER
 	mist_mat.shader = MIST_SHADER
 	var small := XoriaPhoneTier.is_phone() or OS.has_feature("web")
 	mist_mat.set_shader_parameter("steps", MIST_STEPS_SMALL if small else MIST_STEPS)
@@ -252,6 +253,9 @@ func _sheets(called: String, mesh: ArrayMesh) -> MeshInstance3D:
 	sheets.custom_aabb = AABB(Vector3(-MIST_SIDE * 0.5, MIST_BOTTOM, -MIST_SIDE * 0.5),
 		Vector3(MIST_SIDE, MIST_TOP - MIST_BOTTOM, MIST_SIDE))
 	sheets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Each layer of mist would work out the shade of every land under it, which
+	# cost more than the mist itself.
+	sheets.layers = XoriaLandShade.KEEP_OUT_LAYER
 	sheets.material_override = mist_mat
 	add_child(sheets)
 	return sheets
@@ -320,6 +324,7 @@ func _build_shafts() -> void:
 		shaft.mesh = cone
 		shaft.material_override = mat
 		shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shaft.layers = XoriaLandShade.KEEP_OUT_LAYER
 		shaft.set_meta(&"spot", spot)
 		add_child(shaft)
 		shafts.append(shaft)

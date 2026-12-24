@@ -217,7 +217,7 @@ func _process(delta: float) -> void:
 	_keep_pace()
 	if settings.theme == XoriaSettings.ThemeChoice.SKY:
 		_sky_wait -= delta
-		if _sky_wait <= 0.0:
+		if _sky_wait <= 0.0 and not screens.performance_check.running:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
@@ -811,6 +811,7 @@ func start_performance_check() -> void:
 	screens.performance_check.held = ("Held in play: %d frames a second, in menus: %d" % [world_pace.rate, menu_pace.rate]
 		if paced and not settings.battery_saver else "Held to %d frames a second" % XoriaPhoneTier.FPS_CAP
 		if Engine.max_fps > 0 else "")
+	screens.performance_check.relight = apply_theme
 	screens.performance_check.run(world, rig, [villagers, animals] as Array[Node])
 
 

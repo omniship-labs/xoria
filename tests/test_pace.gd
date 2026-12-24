@@ -22,7 +22,7 @@ func test_only_rates_the_screen_divides_into() -> void:
 
 func test_the_screen_holds_its_own_rate() -> void:
 	var pace := XoriaPace.new(120.0)
-	assert_eq(pace.cap(), 30)
+	assert_eq(pace.cap(), 60)
 	pace.rate = 120
 	assert_eq(pace.cap(), 0)
 
@@ -30,9 +30,22 @@ func test_the_screen_holds_its_own_rate() -> void:
 func test_it_climbs_to_what_the_phone_holds() -> void:
 	for want: Array in [[5.0, 120], [14.0, 60], [22.0, 40], [31.0, 30]]:
 		var pace := XoriaPace.new(120.0)
-		assert_eq(pace.rate, 30, "it starts low")
+		assert_eq(pace.rate, 60, "where it starts")
 		_run(pace, want[0], 14.0)
 		assert_eq(pace.rate, want[1], "%.0f ms a frame" % want[0])
+
+
+func test_a_fast_phone_is_there_within_two_seconds() -> void:
+	var pace := XoriaPace.new(120.0)
+	_run(pace, 5.0, 2.0)
+	assert_eq(pace.rate, 120)
+
+
+func test_a_slow_phone_is_down_within_two_seconds() -> void:
+	var pace := XoriaPace.new(120.0)
+	_run(pace, 31.0, 2.0)
+	assert_eq(pace.rate, 30)
+	assert_eq(XoriaPace.new(90.0).rate, 45, "the nearest below 60")
 
 
 func test_a_rate_that_fails_is_tried_less_and_less() -> void:
@@ -66,8 +79,10 @@ func test_low_power_mode_starts_afresh() -> void:
 	var pace := XoriaPace.new(120.0)
 	_run(pace, 5.0, 14.0)
 	pace.set_screen(60.0)
+	assert_eq(pace.rate, 60)
+	_run(pace, 25.0, 2.0, 60.0)
 	assert_eq(pace.rate, 30)
-	_run(pace, 5.0, 14.0, 60.0)
+	_run(pace, 5.0, 20.0, 60.0)
 	assert_eq(pace.rate, 60)
 
 

@@ -251,6 +251,19 @@ static func materials_of(mi: GeometryInstance3D) -> Array[Material]:
 	return found
 
 
+## The materials of the shapes a particle effect throws.
+static func _particle_materials(particles: GPUParticles3D) -> Array[Material]:
+	var found: Array[Material] = []
+	for i in particles.draw_passes:
+		var mesh := particles.get_draw_pass_mesh(i)
+		if mesh == null:
+			continue
+		for s in mesh.get_surface_count():
+			if mesh.surface_get_material(s):
+				found.append(mesh.surface_get_material(s))
+	return found
+
+
 ## Drawn without light (mist, spray, rainbows, signals): neither shaded nor
 ## in the way of the sky.
 static func is_unlit(mat: Material) -> bool:
@@ -285,6 +298,8 @@ static func keep_out(node: Node) -> void:
 	for found in node.find_children("*", "GeometryInstance3D", true, false):
 		var gi := found as GeometryInstance3D
 		var mats := materials_of(gi)
+		if gi is GPUParticles3D and mats.is_empty():
+			mats = _particle_materials(gi as GPUParticles3D)
 		if not mats.is_empty() and mats.all(is_unlit):
 			gi.layers = KEEP_OUT_LAYER
 
