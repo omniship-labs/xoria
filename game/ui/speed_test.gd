@@ -57,7 +57,7 @@ var _bar: Control
 var _panel_holder: Control
 var _world: XoriaWorld
 var _rig: XoriaCameraRig
-var _villagers: Node3D
+var _living: Array[Node] = []
 var _cancelled := false
 var _step := 0
 var _portrait := false  # as the screens start out
@@ -102,16 +102,16 @@ func set_portrait(tall: bool) -> void:
 		_show_results()
 
 
-## Runs the whole test. The world, the camera and the villagers are the
+## Runs the whole test. The world, the camera, the villagers and animals are the
 ## game's own; the caller has stopped the game from moving on.
-func run(world: XoriaWorld, rig: XoriaCameraRig, villagers: Node3D) -> void:
+func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 	if running:
 		return
 	running = true
 	_cancelled = false
 	_world = world
 	_rig = rig
-	_villagers = villagers
+	_living = living
 	results = []
 	land_results = []
 	_step = 0
@@ -404,7 +404,7 @@ func _parts(vp: Viewport) -> Array[Dictionary]:
 			"on": func() -> void: _cast(leaves, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)},
 		_hiding(PART_NAMES[2], plants),
 		_hiding(PART_NAMES[3], [_world.lands]),
-		_hiding(PART_NAMES[4], [_villagers], true),
+		_hiding(PART_NAMES[4], _living, true),
 		_hiding(PART_NAMES[5], moving),
 		_hiding(PART_NAMES[6], misty),
 		{"name": PART_NAMES[7], "off": func() -> void: _set_glow(env, false),

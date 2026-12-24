@@ -38,7 +38,7 @@ func _state(main: Node) -> Dictionary:
 		"sun": (world.get_node("Sun") as DirectionalLight3D).shadow_enabled,
 		"glow": world.atmosphere.env.glow_enabled,
 		"scale": vp.scaling_3d_scale, "mode": vp.scaling_3d_mode, "no_3d": vp.disable_3d,
-		"fps": Engine.max_fps, "villagers": main.villagers.process_mode,
+		"fps": Engine.max_fps, "villagers": main.villagers.process_mode, "animals": main.animals.process_mode,
 		"view": main.rig.view, "land": main.rig.land, "pose": main.rig.current_pose(),
 	}
 

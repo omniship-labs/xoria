@@ -505,6 +505,31 @@ func _meet(i: int) -> void:
 	met.emit(i, f, b.timer)
 
 
+## Who an animal here could come up to: someone near enough who is standing about
+## awake, or -1.
+func someone_free(l: int, near: Vector2, reach: float) -> int:
+	var best := -1
+	for i in brains.size():
+		var b: XoriaVillagerBrain = brains[i]
+		var far := b.position.distance_to(near)
+		if b.land == l and far < reach and b.state == BRAIN.State.PAUSE and b.act() != Act.NAP:
+			best = i
+			reach = far
+	return best
+
+
+## An animal comes up to someone: they turn to it, wait so many seconds until
+## it is there, and stroke it.
+func pat(i: int, from: Vector2, wait: float) -> void:
+	# What they do is gone through from the last to the first as the time runs out.
+	var acts: Array = [Act.PAT, Act.PAT]
+	var waits := ceili(wait / BRAIN.BEAT)
+	for k in waits:
+		acts.append(Act.STAND)
+	brains[i].busy(acts, (waits + 2) * BRAIN.BEAT - 0.01, from)
+	minds[i].company = 0.0
+
+
 ## Those standing about wave at a camera that comes close.
 func _greet() -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
