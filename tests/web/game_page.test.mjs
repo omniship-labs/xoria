@@ -3,7 +3,7 @@
 // Run: node --test tests/web/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { finishPage, EDGES_TAG, PREVIEW } from '../../tools/web/game_page.mjs';
 
@@ -59,9 +59,9 @@ test('a link to the game shows its title, words and picture', () => {
 test('the preview picture is in the site, at the size the page says', () => {
   const src = /og:image" content="https:\/\/xoria\.omniship\.dev\/about\/([^"]+)"/.exec(PREVIEW)[1];
   const file = new URL(`../../site/${src}`, import.meta.url);
-  // WhatsApp leaves out pictures over 600 KB.
-  assert.ok(statSync(file).size < 600_000);
   const jpg = readFileSync(file);
+  // WhatsApp leaves out pictures over 600 KB.
+  assert.ok(jpg.length < 600_000);
   // The start-of-frame marker (FFC0 to FFC2) holds the height, then the width.
   let i = 2;
   while (!(jpg[i] === 0xff && jpg[i + 1] >= 0xc0 && jpg[i + 1] <= 0xc2)) i += 2 + jpg.readUInt16BE(i + 2);
