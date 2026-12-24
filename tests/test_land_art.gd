@@ -163,3 +163,17 @@ func test_land_pictures_are_lossy() -> void:
 			assert_eq(int(cfg.get_value("params", "compress/mode")), 1, file + " should be lossy")
 			checked += 1
 	assert_gt(checked, 50)
+
+
+func test_a_land_has_each_picture_once() -> void:
+	# A repeat is unpacked again at launch and takes up memory again.
+	for key in XoriaLandArt.LANDS.values():
+		var dir := "res://assets/art/%s/" % key
+		var seen := {}
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".png"):
+				continue
+			var holds := FileAccess.get_sha256(dir + file)
+			assert_false(seen.has(holds), "%s is the same picture as %s: run art/tools/share_textures.py and import again"
+				% [file, seen.get(holds, "")])
+			seen[holds] = file
