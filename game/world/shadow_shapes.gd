@@ -23,7 +23,7 @@ const CLUMP := 0.15
 ## The same for leaves, which are many small points in one soft shadow.
 const LEAF_CLUMP := 0.3
 ## Props the game moves or animates, by the start of their names.
-const MOVES: Array[String] = ["raft", "sheep", "mill_wheel", "deer", "jay", "buggy"]
+const MOVES: Array[String] = ["raft", "sheep", "mill_sails", "deer", "jay", "buggy"]
 ## Shaders that leave a solid prop where it stands, or bend it only a little.
 const STILL: Array[String] = ["painted", "ground_wind", "heath_ground", "land_sway", "jungle_sway"]
 
