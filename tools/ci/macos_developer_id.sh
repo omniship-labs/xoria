@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Signs a Mac app with a Developer ID Application certificate and has Apple
 # notarize it, so people who download it from the web open it like any other
-# app (no right-click and Open). Runs on a Mac (mac-notarize.yml). It names no
+# app (no right-click and Open). Runs on a Mac (.github/actions/mac-notarize). It names no
 # app or team, so any project's Mac app can use it.
 #
 #   macos_developer_id.sh sign <app> <team id> <keychain>

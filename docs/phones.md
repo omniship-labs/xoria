@@ -43,7 +43,7 @@ Build numbers come from the build time, so each upload is newer than the last. T
 
 ## Mac through TestFlight
 
-The same nightly and stable runs also send the Mac app to TestFlight (`testflight.yml`, job `mac`), once the iPhone secrets above and the two below are set. Testers install Apple's TestFlight app on their Mac (macOS 13 or later on Apple silicon, 11 or later on Intel) and see Xoria there beside the iPhone build.
+The same nightly and stable runs also send the Mac app to TestFlight (`testflight.yml`, on the same Mac machine), once the iPhone secrets above and the two below are set. Testers install Apple's TestFlight app on their Mac (macOS 13 or later on Apple silicon, 11 or later on Intel) and see Xoria there beside the iPhone build.
 
 The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may use the network as a client and a server (online play, nearby play, and serving the web build to a friend) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Godot names the Pictures access `com.apple.security.files.pictures.*`, which App Store Connect refuses, so the signing step swaps it for Apple's `com.apple.security.assets.pictures.*` (and the same for Music and Movies). Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
 

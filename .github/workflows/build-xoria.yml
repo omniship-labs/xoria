@@ -39,7 +39,7 @@
 #
 # Signing: macOS builds leave here ad-hoc signed; nightly.yml and release.yml
 # then sign the Releases zip with Developer ID and notarize it
-# (mac-notarize.yml) when its secrets are set (docs/signing.md). Windows
+# (testflight.yml) when its secrets are set (docs/signing.md). Windows
 # builds are unsigned (SmartScreen asks); when a Windows signing account
 # exists, add its secrets and wire the signing step here.
 name: Build Xoria (reusable)
