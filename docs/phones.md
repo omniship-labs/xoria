@@ -111,11 +111,27 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 
 1. Start a game on this device and tap the screen with three fingers. The frame meter shows at the top left, with a **Speed test** button under it (F3 on a keyboard).
 2. Press **Speed test** and leave the phone alone for about two and a half minutes. It draws flat out for a few seconds to bring the phone up to speed, then times each of the nine lands twice, there and back, and keeps the faster time, and places a mark on each to find the longest frame while it rises (**Placing**: far above the land's own time means a stutter). Then, over the land that came out slowest and over the whole board, it takes one part of the picture away at a time (shadows, plants, villagers and animals, mist and so on) and times the frames with and without it.
-3. Take a screenshot of the results. Each part's cost is in milliseconds a frame; a phone has 33 for 30 frames a second. A cost with a + is at least that much: without the part, the frames ran into the screen's own limit. **Tested at ×1.5** means the picture was drawn 1.5 times larger each way so the costs would show, so compare the parts with each other, not with **Frame as played**.
+3. Press **Share** to send the results as text through the phone's share sheet (where there is none they are copied), or take a screenshot. Each part's cost is in milliseconds a frame; a phone has 33 for 30 frames a second. A cost with a + is at least that much: without the part, the frames ran into the screen's own limit. **Tested at ×1.5** means the picture was drawn 1.5 times larger each way so the costs would show, so compare the parts with each other, not with **Frame as played**.
 
 A phone that is warm, low on battery or in Low Power Mode can draw more slowly, and two runs of the same build have differed by more than half. Before comparing builds, let the phone cool down, charge it above half and turn Low Power Mode off.
 
 The test can't run in a game with a friend on another device. The code is in `game/ui/speed_test.gd`.
+
+The speed test times a picture that stands still. For a game that stutters now and then, use the pause log:
+
+1. Show the frame meter (three fingers, or F3) and play. Every frame is watched from then on, until the meter is put away.
+2. Press **Pauses** under the speed test button, and **Share** it or take a screenshot. The first table says how long frames took while the game was flying, a mark was landing and so on. The second lists the longest pauses: what had just happened, when, how long the frame took and how much of that was the game's own code (**Code**); the rest is the graphics. A star means the graphics driver made a new shader then.
+3. **Start again** clears it, to try one thing on its own.
+
+A pause is a frame of 50 ms or more that took at least half as long again as the frames before it. The code is in `game/ui/pause_log.gd`.
+
+### Keeping the tools up with the game
+
+These tools are part of the game, in every build. A change that adds something to the picture or to play keeps them telling the truth:
+
+- Something new that draws or runs all the time goes into one of the speed test's parts (`_parts` in `speed_test.gd`), or gets its own.
+- Something new that happens in play tells the pause log, with `note()` (`_setup_pause_log` in `main.gd`).
+- A performance fix says in its pull request what the tools showed before and after, or that they still have to be run on a phone.
 
 ## Nearby play on phones
 

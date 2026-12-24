@@ -18,6 +18,8 @@ extends Control
 
 ## Done, or stopped early: the results are put away.
 signal closed
+## Share was pressed: send these results on (main.gd opens the share sheet).
+signal share_pressed(text: String)
 
 const R = preload("res://core/rules.gd")
 ## Stands for the whole board where a land's number goes.
@@ -52,6 +54,7 @@ var land_results: Array[Dictionary] = []
 
 var stop_button: Button
 var done_button: Button
+var share_button: Button
 var progress: Label
 var _bar: Control
 var _panel_holder: Control
@@ -484,28 +487,47 @@ func _show_results() -> void:
 	halves.vertical = _portrait
 	halves.add_theme_constant_override("separation", 6 if _portrait else 28)
 	panel.add_child(halves)
-	halves.add_child(_grid(rows(results)))
+	halves.add_child(table(rows(results)))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	halves.add_child(col)
-	col.add_child(_grid(land_rows(land_results)))
+	col.add_child(table(land_rows(land_results)))
 	var about := XoriaUI.label(device_line(), 11, XoriaPalette.MUTED)
 	about.custom_minimum_size.x = 280
 	col.add_child(about)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	share_button = XoriaUI.button("Share", true, false, 44)
+	share_button.pressed.connect(func() -> void: share_pressed.emit(report()))
 	done_button = XoriaUI.button("Done", true, true, 44)
 	done_button.pressed.connect(func() -> void:
 		_clear_panel()
 		closed.emit())
-	col.add_child(done_button)
+	for b: Button in [share_button, done_button]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(b)
+	col.add_child(buttons)
+
+
+## The results as text, to share.
+func report() -> String:
+	return "\n\n".join(["Xoria speed test", as_text(rows(results)), as_text(land_rows(land_results)), device_line()])
+
+
+## A table as text: a line for each row, its cells set apart by a bar. Columns
+## of spaces would come apart in a chat's lettering.
+static func as_text(cells: Array[Array]) -> String:
+	return "\n".join(cells.map(func(row: Array) -> String:
+		return " | ".join(row.filter(func(cell: String) -> bool: return not cell.is_empty()))))
 
 
 ## A table: the first row and the first column are its headings.
-static func _grid(table: Array[Array]) -> GridContainer:
+static func table(cells: Array[Array]) -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = table[0].size()
+	grid.columns = cells[0].size()
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 0)
-	for row: Array in table:
+	for row: Array in cells:
 		for i in row.size():
 			var l := XoriaUI.label(row[i], 12, XoriaPalette.CREAM if i > 0 else XoriaPalette.MUTED, 500)
 			l.autowrap_mode = TextServer.AUTOWRAP_OFF

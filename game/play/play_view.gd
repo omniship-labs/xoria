@@ -195,6 +195,11 @@ func hold_for(seconds: float) -> void:
 	set_locked(true)
 
 
+## True while the last mark settles, before the next turn.
+func is_holding() -> bool:
+	return _hold > 0.0
+
+
 func _process(delta: float) -> void:
 	_follow_swell()
 	if _game_over_in > 0.0:

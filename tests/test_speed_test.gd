@@ -75,6 +75,9 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 	assert_eq(test._step, 3 * 9 + 1 + 2 * (T.PART_NAMES.size() + 1), "every step counted")
 	assert_string_contains(test.progress.text, "Test %d of %d" % [test._step, test._step])
 	assert_not_null(test.done_button)
+	for part: String in T.PART_NAMES:
+		assert_string_contains(test.report(), "\n" + part + " | ")
+	assert_string_contains(test.report(), "Jungle falls | ")
 	for tall: bool in [true, false]:  # one screenshot has to hold it all
 		test.set_portrait(tall)
 		await wait_process_frames(2)

@@ -40,6 +40,8 @@ const GATHERERS := 3
 ## How far north of a villager it can hide a mark in the play view: about its
 ## height over the tangent of the view's 30 degree drop, plus a little.
 const SHADOW := 2.0
+## Looks for a random spot before settling for where one is.
+const TRIES := 16
 ## Villagers keep this far apart when they pick a spot (metres, squared).
 const ELBOW_ROOM := 0.8 * 0.8
 ## Room kept from a field's edge and from the land's edge, in metres.
@@ -71,6 +73,11 @@ var figures: Array[XoriaVillagerFigure] = []
 ## Fields with a mark on them, and the one being chosen (-1 for none).
 var _marked := PackedByteArray()
 var chosen := -1
+## Per land, the ground its marks keep clear, and the middles of the cells left
+## to stand on (null until asked for). A look for free ground is a pass over
+## these, however full the land is.
+var _kept_clear: Array[Array] = []
+var _open: Array = []
 ## Who won each land, for the great mark that stands there then.
 var _won := PackedInt32Array()
 var _next_look := 0.0
@@ -96,6 +103,9 @@ func _init() -> void:
 	_marked.resize(81)
 	_marked.fill(0)
 	_won.resize(9)
+	_kept_clear.resize(9)
+	_open.resize(9)
+	_forget_ground()
 
 
 ## Makes the villagers: a fixed seed per villager, so the same people live in
@@ -112,6 +122,7 @@ func populate(per_land: int = -1) -> void:
 	if world and world.walkable() and walk == null:
 		var baked := XoriaWalkMap.new()
 		walk = baked if baked.load_baked() else null
+	_forget_ground()
 	for l in 9:
 		var cast := XoriaVillagerFigure.people(XoriaLandArt.LANDS[l])
 		for i in per_land:
@@ -150,6 +161,7 @@ func sync(board: XoriaBoard) -> void:
 	for mv in 81:
 		_marked[mv] = 1 if board != null \
 			and board.field_owner(R.land_of(mv), R.field_of(mv)) != R.NONE else 0
+	_forget_ground()
 	for l in 9:
 		_won[l] = board.land_owner[l] if board != null else R.NONE
 	for mind in minds:
@@ -160,6 +172,7 @@ func sync(board: XoriaBoard) -> void:
 
 func clear_marks() -> void:
 	_marked.fill(0)
+	_forget_ground()
 	_won.fill(R.NONE)
 	for mind in minds:
 		mind.new_game()
@@ -196,20 +209,66 @@ func is_free(l: int, p: Vector2) -> bool:
 			return false
 	elif world and world.terrain.height_at(p.x, p.y) > OBSTACLE:
 		return false
-	for field in 9:
-		var mv := l * 9 + field
-		if _marked[mv] == 0 and mv != chosen:
-			continue
-		var fc := _field_centre(mv)
-		var reach := _field_reach(mv) + MARGIN
-		var d := p - Vector2(fc.x, fc.z)
-		if absf(d.x) <= reach and absf(d.y) <= reach:
+	for ground: Rect2 in _kept_clear[l]:
+		if ground.has_point(p):
 			return false
-		# Just south of a marked field, a villager would stand in front of
-		# its mark in the play view.
-		if _marked[mv] != 0 and absf(d.x) <= reach and d.y > 0.0 and d.y <= reach + SHADOW:
-			return false
-	return true
+	return chosen < 0 or R.land_of(chosen) != l or not _ground_of(chosen, false).has_point(p)
+
+
+## The ground of a field where nobody may stand. Just south of a marked field,
+## a villager would stand in front of its mark in the play view.
+func _ground_of(mv: int, marked: bool) -> Rect2:
+	var c := _middle(mv)
+	var reach := _field_reach(mv) + MARGIN
+	var out := Rect2(c.x - reach, c.y - reach, reach * 2.0, reach * 2.0)
+	if marked:
+		out.size.y += SHADOW
+	return out
+
+
+## The marks changed: works out again what they keep clear.
+func _forget_ground() -> void:
+	for l in 9:
+		_kept_clear[l] = []
+		_open[l] = null
+	for mv in 81:
+		if _marked[mv] != 0:
+			_kept_clear[R.land_of(mv)].append(_ground_of(mv, true))
+
+
+## One more mark: what is left of its land shrinks.
+func _keep_clear(mv: int) -> void:
+	if _marked[mv] != 0:
+		return
+	_marked[mv] = 1
+	var l := R.land_of(mv)
+	var ground := _ground_of(mv, true)
+	_kept_clear[l].append(ground)
+	if _open[l] != null:
+		var left := PackedVector2Array()
+		for p: Vector2 in _open[l]:
+			if not ground.has_point(p):
+				left.append(p)
+		_open[l] = left
+
+
+## The middles of the cells of a land that its marks leave free. The field being
+## chosen may still cover some of them.
+func _open_ground(l: int) -> PackedVector2Array:
+	if _open[l] == null:
+		var held := chosen
+		chosen = -1
+		var out := PackedVector2Array()
+		var c := G.land_center(l)
+		var corner := Vector2(c.x, c.z) - Vector2.ONE * (G.LAND_SIZE - XoriaWalkMap.CELL) * 0.5
+		for z in XoriaWalkMap.LAND_CELLS:
+			for x in XoriaWalkMap.LAND_CELLS:
+				var p := corner + Vector2(x, z) * XoriaWalkMap.CELL
+				if is_free(l, p):
+					out.append(p)
+		chosen = held
+		_open[l] = out
+	return _open[l]
 
 
 func _field_centre(mv: int) -> Vector3:
@@ -235,15 +294,17 @@ func can_step(l: int, from: Vector2, to: Vector2) -> bool:
 ## A free spot in land l, picked at random. Given where a villager stands, one
 ## on the same stretch of ground; without, anywhere in the land.
 func random_spot(l: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vector2:
-	var c := G.land_center(l)
-	var half := G.LAND_SIZE * 0.5 - MARGIN
-	for i in 60:
-		var p := Vector2(c.x + rng.randf_range(-half, half), c.z + rng.randf_range(-half, half))
+	var ground := _open_ground(l)
+	for i in TRIES if not ground.is_empty() else 0:
+		var half := XoriaWalkMap.CELL * 0.5
+		var p := ground[rng.randi() % ground.size()] \
+			+ Vector2(rng.randf_range(-half, half), rng.randf_range(-half, half))
 		if is_free(l, p) if from == Vector2.INF else can_step(l, from, p):
 			return p
 	if from != Vector2.INF:
 		return from
-	return _nearest_free(l, Vector2(c.x, c.z))
+	var c := G.land_center(l)
+	return nearest_free(l, Vector2(c.x, c.z))
 
 
 ## True when someone else stands at a spot or is on the way there.
@@ -305,12 +366,7 @@ func spot_round(mv: int, rng: RandomNumberGenerator, from := Vector2.INF) -> Vec
 			return p
 	if from == Vector2.INF:
 		return random_spot(l, rng)
-	var best := from
-	for i in 24:
-		var p := random_spot(l, rng, from)
-		if p.distance_squared_to(Vector2(fc.x, fc.z)) < best.distance_squared_to(Vector2(fc.x, fc.z)):
-			best = p
-	return best
+	return nearest_free(l, Vector2(fc.x, fc.z), from)
 
 
 ## Whoever stands where they may not steps off: in one land, or in all (-1).
@@ -319,21 +375,22 @@ func _step_off_all(l: int = -1) -> void:
 		if l >= 0 and b.land != l:
 			continue
 		if not is_free(b.land, b.position):
-			b.position = _nearest_free(b.land, b.position)
+			b.position = nearest_free(b.land, b.position)
 			b.busy([Act.STAND], b.rng.randf_range(0.5, 1.5))
 
 
-## The nearest free point, looking out in rings; the point itself when the
-## land has none left (they are drawn only where they may stand).
-func _nearest_free(l: int, p: Vector2) -> Vector2:
-	for ring in range(1, 50):
-		var r := ring * 0.25
-		for k in 16:
-			var a := TAU * k / 16.0
-			var q := p + Vector2(cos(a), sin(a)) * r
-			if is_free(l, q):
-				return q
-	return p
+## The free ground nearest to a point; the point itself when the land has none
+## left (they are drawn only where they may stand). Given where a villager
+## stands, the nearest they can walk to, or where they are.
+func nearest_free(l: int, p: Vector2, from := Vector2.INF) -> Vector2:
+	var best := p if from == Vector2.INF else from
+	var near := INF if from == Vector2.INF else from.distance_squared_to(p)
+	for q in _open_ground(l):
+		var d := q.distance_squared_to(p)
+		if d < near and (is_free(l, q) if from == Vector2.INF else can_step(l, from, q)):
+			near = d
+			best = q
+	return best
 
 
 # --- Game events --------------------------------------------------------------
@@ -341,8 +398,8 @@ func _nearest_free(l: int, p: Vector2) -> Vector2:
 ## A mark has landed, by a player: a few of that land's villagers come round,
 ## and everyone there takes note.
 func on_mark(mv: int, by: int = R.NONE) -> void:
-	_marked[mv] = 1
 	var l := R.land_of(mv)
+	_keep_clear(mv)
 	_step_off_all(l)
 	var c := _middle(mv)
 	var coming := []
