@@ -42,6 +42,7 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 - **One issue per pull request,** opened as a draft. MJ reviews and merges; never push to `main`.
 - **Tests are required.** Logic lives in `core/` (plain GDScript, no nodes) and is tested headless. CI runs the tests on every pull request and must stay green. Never skip, disable or loosen a test to get a change through.
 - **Scenes, art and feel** are checked by hand on real devices. Until someone has, say so plainly in the pull request.
+- **Measure with the tools in the game.** The frame meter, the performance check and the pause log are a standing part of it (decision, 24 Dec): a change that adds to the picture or to play keeps them up to date (`docs/phones.md`, Keeping the tools up with the game).
 - **Write decisions in neutral words.** Never quote MJ word for word in issues, pull requests, commits, code, comments or docs; paraphrase the decision (for example "Decision (12 Dec): ...").
 - **Change a decision in `10-handoff.md` first,** then the file it touches, then the issues.
 - **Ask MJ** before anything that costs money, publishes, creates a repo or account, or accepts terms.

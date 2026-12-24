@@ -200,7 +200,7 @@ func test_small_gpus_take_fewer_steps_through_the_mist() -> void:
 
 
 ## Reading the picture's depth makes a phone's graphics chip draw it in two
-## goes, which cost more than anything else in the speed test (issue #71).
+## goes, which cost more than anything else in the performance check (issue #71).
 func test_a_phones_air_never_reads_the_pictures_depth() -> void:
 	var air := A.new()
 	air.phone = true
