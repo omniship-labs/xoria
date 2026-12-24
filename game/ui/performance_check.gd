@@ -32,6 +32,8 @@ const VIEWS := 10
 const ABREAST := 2
 ## A frame should take this long, in milliseconds, for a saving to show.
 const TARGET_MS := 28.0
+## Or this many times as long as a frame with nothing drawn, if that is more.
+const LOAD_ROOM := 1.3
 ## How much larger the picture may be drawn, along each side.
 const MAX_LOAD := 3.0
 ## Below this many milliseconds a part's cost is lost in the noise.
@@ -51,6 +53,10 @@ var placing := 1.2
 ## can make the lands timed first look dearer than they are.
 var warm_up := 3.0
 var running := false
+## How long a frame takes with nothing drawn, in milliseconds. Longer than the
+## screen's own when the device holds everything back, as a browser does on a
+## hot phone or one saving power: then no saving in the game can show.
+var idle_ms := 0.0
 ## One entry per view, the slowest land and the whole board first, then the
 ## other lands from the slowest: { name, plain_ms, load, base_ms, gpu_ms, script_ms,
 ## draws, triangles, costs: { part: { ms, capped } } }.
@@ -140,6 +146,7 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 	RenderingServer.frame_pre_draw.connect(_code_ends)
 	vp.size_changed.connect(stop)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	idle_ms = await _time_idle()
 	await _measure_lands(vp)
 	var views := land_results.map(func(l: Dictionary) -> int: return l.land)
 	if not views.is_empty():
@@ -193,7 +200,7 @@ func _measure_view(land: int, vp: Viewport) -> void:
 		_rig.view_land(land, true)
 	var scale := vp.scaling_3d_scale
 	var mode := vp.scaling_3d_mode
-	var cap := _shortest_frame()
+	var cap := maxf(_shortest_frame(), idle_ms)
 	_say("Getting ready")
 	var plain := await _time(vp)
 	var base := await _load_up(vp, plain)
@@ -233,8 +240,9 @@ func _load_up(vp: Viewport, plain: Dictionary) -> Dictionary:
 	var scale := vp.scaling_3d_scale
 	var load := 1.0
 	var timed := plain
-	while timed.ms < TARGET_MS and load < MAX_LOAD and vp.scaling_3d_scale < 2.0 and not _cancelled:
-		load = minf(load * next_load(timed.ms), MAX_LOAD)
+	var target := maxf(TARGET_MS, idle_ms * LOAD_ROOM)
+	while timed.ms < target and load < MAX_LOAD and vp.scaling_3d_scale < 2.0 and not _cancelled:
+		load = minf(load * next_load(timed.ms, target), MAX_LOAD)
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		vp.scaling_3d_scale = minf(scale * load, 2.0)
 		timed = await _time(vp)
@@ -347,8 +355,8 @@ static func land_name(land: int) -> String:
 
 ## How many times larger to draw each side next, after a frame of this long.
 ## The time goes with the pixels, so with the square of the side.
-static func next_load(ms: float) -> float:
-	return clampf(sqrt(TARGET_MS / maxf(ms, 1.0)) * 1.05, 1.15, 1.6)
+static func next_load(ms: float, target := TARGET_MS) -> float:
+	return clampf(sqrt(target / maxf(ms, 1.0)) * 1.05, 1.15, 1.6)
 
 
 ## What a part costs: the frames with it, timed on both sides, less the
@@ -361,6 +369,20 @@ static func cost(before_ms: float, after_ms: float, without_ms: float) -> float:
 static func _shortest_frame() -> float:
 	var rate := DisplayServer.screen_get_refresh_rate()
 	return 1000.0 / (rate if rate > 1.0 else 60.0)
+
+
+## The average frame with the drawing switched off, in milliseconds.
+func _time_idle() -> float:
+	_say("Nothing drawn")
+	await _wait(settle)
+	RenderingServer.render_loop_enabled = false
+	var frames := 0
+	var from := Time.get_ticks_usec()
+	while not _cancelled and (frames < 3 or Time.get_ticks_usec() - from < measure * 1e6):
+		await get_tree().process_frame
+		frames += 1
+	RenderingServer.render_loop_enabled = true
+	return (Time.get_ticks_usec() - from) / 1000.0 / maxi(frames, 1)
 
 
 ## The average frame, once the last change has settled.
@@ -404,7 +426,7 @@ func _wait(seconds: float) -> void:
 
 func _say(what: String) -> void:
 	_step += 1
-	var steps := VIEWS * (PART_NAMES.size() + 1) + 4 * XoriaLandArt.LANDS.size() + 1
+	var steps := VIEWS * (PART_NAMES.size() + 1) + 4 * XoriaLandArt.LANDS.size() + 2
 	progress.text = "Test %d of %d: %s" % [_step, steps, what.to_lower()]
 
 
@@ -537,7 +559,7 @@ func _show_results() -> void:
 	col.add_child(table(XoriaPauseLog.pause_rows(play.pauses)))
 	for i in range(ABREAST, results.size(), ABREAST):
 		col.add_child(table(rows(results.slice(i, i + ABREAST))))
-	var about := XoriaUI.label(device_line(), 11, XoriaPalette.MUTED)
+	var about := XoriaUI.label(device_line() + "\n" + idle_line(), 11, XoriaPalette.MUTED)
 	about.custom_minimum_size.x = 280
 	col.add_child(about)
 	var buttons := HBoxContainer.new()
@@ -564,7 +586,7 @@ func play_title() -> String:
 
 ## The results as text, to share.
 func report() -> String:
-	var out: Array[String] = ["Xoria performance check", device_line(), as_text(land_rows(land_results)),
+	var out: Array[String] = ["Xoria performance check", device_line(), idle_line(), as_text(land_rows(land_results)),
 		play_title(), as_text(XoriaPauseLog.spent_rows(play.spent)), as_text(XoriaPauseLog.pause_rows(play.pauses))]
 	for i in range(0, results.size(), ABREAST):
 		out.append(as_text(rows(results.slice(i, i + ABREAST))))
@@ -641,6 +663,11 @@ static func cost_text(ms: float, capped: bool) -> String:
 	if ms < NOISE_MS:
 		return "under %.1f ms" % NOISE_MS
 	return "%.1f%s ms" % [ms, "+" if capped else ""]
+
+
+## How fast the device lets anything run, to read the rest against.
+func idle_line() -> String:
+	return "Nothing drawn: %.1f ms a frame" % idle_ms
 
 
 ## What was measured: the device, its screen, the graphics and the version.

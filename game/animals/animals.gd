@@ -90,7 +90,7 @@ func populate(per_land: int = -1) -> void:
 	parts.clear()
 	_chases.clear()
 	if per_land < 0:
-		per_land = PER_LAND_PHONE if OS.has_feature("mobile") else 99
+		per_land = PER_LAND_PHONE if XoriaPhoneTier.is_phone() else 99
 	for l in 9:
 		var cast: Array = XoriaAnimalKinds.LANDS[XoriaLandArt.LANDS[l]]
 		for i in mini(per_land, cast.size()):

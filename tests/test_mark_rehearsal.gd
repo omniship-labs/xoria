@@ -42,6 +42,33 @@ func test_nothing_of_it_is_left_in_the_world() -> void:
 	assert_eq(_nodes(main), before)
 
 
+## The whole world is drawn for it, small things and far ones too, and goes back
+## to how it was.
+func test_the_lands_are_drawn_in_full_and_put_back() -> void:
+	var main := await _launched()
+	var parts: Array[Node] = main.world.find_children("*", "GeometryInstance3D", true, false)
+	var state := func() -> Array: return parts.map(func(g: GeometryInstance3D) -> Array:
+		return [g.visibility_range_end, g.extra_cull_margin, (g as GPUParticles3D).emitting if XoriaLandWeather.is_weather(g) else true])
+	var before: Array = state.call()
+	var scale := get_viewport().scaling_3d_scale
+	assert_true(before.any(func(s: Array) -> bool: return s[0] > 0.0), "some props are ranged")
+	assert_true(before.any(func(s: Array) -> bool: return not s[2]), "some weather waits")
+	var rehearsal := XoriaMarkRehearsal.new()
+	rehearsal.start(main.world, main.rig.camera)
+	for s: Array in state.call():
+		if s[0] != 0.0 or s[1] != XoriaMarkRehearsal.ANYWHERE or not s[2]:
+			fail_test("left out: %s" % [s])
+			break
+	rehearsal.free()
+	assert_eq(state.call(), before)
+	assert_eq(get_viewport().scaling_3d_scale, scale)
+
+
+## Particles seen in one frame are first moved in the next, so one is too few.
+func test_particles_get_to_move() -> void:
+	assert_gt(XoriaMarkRehearsal.FRAMES, 1)
+
+
 ## The looks a driver has prepared go with the last material that uses them,
 ## so each kind a placed mark needs has to be among those kept.
 func test_what_a_mark_needs_is_kept() -> void:

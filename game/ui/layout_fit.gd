@@ -70,7 +70,7 @@ static func device_dp_per_px() -> float:
 			return 160.0 / dpi if dpi > 0.0 else 0.0
 	# The website on a phone or tablet: the browser's pixel ratio gives CSS
 	# pixels, which are the phone's dp. Desktop browsers keep the old rule.
-	if OS.has_feature("web_ios") or OS.has_feature("web_android"):
+	if XoriaPhoneTier.is_phone_browser():
 		var ratio := DisplayServer.screen_get_scale()
 		return 1.0 / ratio if ratio > 0.0 else 0.0
 	if not OS.has_feature("mobile"):
