@@ -125,3 +125,13 @@ func test_the_sparks_free_themselves() -> void:
 		return not sparks.any(func(b: Variant) -> bool: return is_instance_valid(b)), 30)
 	Engine.time_scale = 1.0
 	assert_eq(sparks.filter(func(b: Variant) -> bool: return is_instance_valid(b)).size(), 0, "no sparks left behind")
+
+
+func test_the_telescope_stays_away_by_day_whatever_the_land_detail_does() -> void:
+	var world := _night_world()
+	var scope := _land(world).find_child("telescope", true, false) as Node3D
+	assert_false(scope.visible, "put away by day")
+	world.detail.enabled = true
+	world.detail.set_active(-1)
+	world.detail.set_active(8)
+	assert_false(scope.visible, "the land detail does not bring it out")
