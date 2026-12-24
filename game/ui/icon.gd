@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART, WALK, DRONE }
 
 var kind := CROSS:
 	set(v):
@@ -111,6 +111,22 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			# Thin lines: it is drawn large, where full weight looks heavy.
 			XoriaCrisp.polyline(self, PackedVector2Array(body), col, w * 0.36)
 			XoriaCrisp.arc(self, c + Vector2(0, r * 0.12), r * 0.36, 0.0, TAU, 28, col, w * 0.36)
+		WALK:
+			# Someone striding along.
+			XoriaCrisp.circle(self, c + Vector2(r * 0.12, -r * 0.92), r * 0.24, col)
+			var hip := c + Vector2(-r * 0.02, r * 0.15)
+			var neck := c + Vector2(r * 0.08, -r * 0.45)
+			_cap_line(neck, hip, col, w)
+			_cap_line(neck, c + Vector2(r * 0.6, -r * 0.05), col, w * 0.85)
+			_cap_line(neck, c + Vector2(-r * 0.5, -r * 0.02), col, w * 0.85)
+			_cap_line(hip, c + Vector2(r * 0.5, r), col, w)
+			_cap_line(hip, c + Vector2(-r * 0.55, r * 0.95), col, w)
+		DRONE:
+			# A drone from above: a body with four rotors.
+			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				_cap_line(c, c + q * r * 0.6, col, w * 0.8)
+				XoriaCrisp.arc(self, c + q * r * 0.68, r * 0.34, 0.0, TAU, 20, col, w * 0.7)
+			XoriaCrisp.circle(self, c, r * 0.26, col)
 		GLOBE:
 			# A globe: playing online.
 			XoriaCrisp.arc(self, c, r, 0.0, TAU, 40, col, w * 0.8)

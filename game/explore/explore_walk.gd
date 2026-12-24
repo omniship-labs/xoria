@@ -1,0 +1,240 @@
+class_name XoriaExploreWalk
+extends Node
+## Explore's Walk: the player goes about as one of a land's people, seen from
+## just behind, and can walk, run, jump and swim. This puts the parts together:
+## who they are (XoriaVillagers.borrow), what they stand on (XoriaWalkGround),
+## how they move (XoriaWalker), and the camera behind them.
+##
+## A prototype on one land, the middle one, which doesn't touch the island's edge.
+
+const G = preload("res://game/world/board_geometry.gd")
+const LAND := 4
+
+## The point the camera looks at: this far over their feet, plus this share of
+## their height. And how far behind it the camera goes.
+const EYE := 0.18
+const EYE_SHARE := 0.66
+const NEAREST := 1.1
+const FURTHEST := 5.0
+## How far the view turns up and down, in degrees.
+const LOOK_UP := 28.0
+const LOOK_DOWN := -72.0
+const START_PITCH := -17.0
+## The camera's own size: it keeps this far from walls, in metres.
+const LENS := 0.13
+## Things thinner than this (the camera's size included) may pass between.
+const THIN := 0.55
+## How quickly the view swings round behind them as they turn (per second), and
+## how long it leaves the view alone after the player has turned it.
+const SWING := 1.3
+const LEAVE_ALONE := 1.0
+## Back from photo mode the camera eases to its place in this long, in seconds.
+const EASE_BACK := 0.6
+
+var world: XoriaWorld
+var rig: XoriaCameraRig
+var villagers: XoriaVillagers
+var controls: XoriaWalkControls
+var reduced_motion := false:
+	set(v):
+		reduced_motion = v
+		if walker:
+			walker.calm = v
+
+var ground: XoriaWalkGround
+var walker: XoriaWalker
+var splash: XoriaWalkSplash
+## Walking, whether the camera has got there yet or not.
+var active := false
+## Photo mode has the camera: whoever they are stands still for the picture.
+var paused := false
+
+var yaw := 0.0
+var pitch := deg_to_rad(START_PITCH)
+var far := 2.5
+var _arm := 2.5
+var _eye := Vector3.ZERO
+var _since_look := INF
+var _lens := SphereShape3D.new()
+var _back_t := 1.0
+var _back_from := Vector3.ZERO
+var _back_yaw := 0.0
+var _back_pitch := 0.0
+var _last_shown := Vector3.ZERO
+
+
+func _init() -> void:
+	name = "ExploreWalk"
+	_lens.radius = LENS
+
+
+## Can the walk start here: is there someone to be and ground to stand on?
+func start() -> bool:
+	if active or world == null or rig == null:
+		return active
+	if ground == null:
+		var made := XoriaWalkGround.new()
+		world.board.add_child(made)
+		if not made.build(world, LAND):
+			made.queue_free()
+			return false
+		ground = made
+	var who := villagers.borrow(LAND)
+	if who < 0:
+		return false
+	if walker == null:
+		walker = XoriaWalker.new()
+		walker.ground = ground
+		walker.make_room = func(p: Vector3) -> Vector2: return villagers.room_push(p, 0.34)
+		world.board.add_child(walker)
+		splash = XoriaWalkSplash.new()
+		world.board.add_child(splash)
+		walker.splashed.connect(splash.splash)
+	walker.figure = villagers.figures[who]
+	walker.calm = reduced_motion
+	walker.tall = walker.figure.tall
+	var b: XoriaVillagerBrain = villagers.brains[who]
+	walker.place(ground.inside(villagers.standing_at(who) + Vector3.UP * 0.03), b.heading)
+	walker.set_physics_process(true)
+	active = true
+	paused = false
+	yaw = walker.heading
+	pitch = deg_to_rad(START_PITCH)
+	_arm = far
+	_back_t = 1.0
+	_since_look = INF
+	_eye = walker.position + Vector3.UP * eye_height()
+	_last_shown = walker.position
+	rig.enter_walk({"target": _eye, "distance": far, "pitch": START_PITCH, "yaw": rad_to_deg(yaw)})
+	return true
+
+
+## Back to the drone (or out of Explore): they go on with their own life.
+func stop() -> void:
+	if not active:
+		return
+	active = false
+	paused = false
+	walker.set_physics_process(false)
+	walker.figure = null
+	villagers.give_back()
+	rig.leave_walk()
+
+
+## Photo mode: the drone takes the camera to frame the shot, and gives it back.
+func pause() -> void:
+	if active and not paused:
+		paused = true
+		walker.wish = Vector2.ZERO
+		rig.leave_walk()
+
+
+func resume() -> void:
+	if not active or not paused:
+		return
+	paused = false
+	rig.stop_glide()
+	rig.free_move = Vector3.ZERO
+	rig.walking = true
+	_back_from = rig.free.position
+	_back_yaw = rig.free.yaw
+	_back_pitch = rig.free.pitch
+	_back_t = 0.0
+
+
+func eye_height() -> float:
+	return EYE + EYE_SHARE * walker.tall
+
+
+## True while the camera is still on its way down to them.
+func is_arriving() -> bool:
+	return active and not paused and rig.is_flying()
+
+
+func look(turn: Vector2) -> void:
+	if turn == Vector2.ZERO:
+		return
+	yaw = wrapf(yaw - turn.x, -PI, PI)
+	pitch = clampf(pitch + turn.y, deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+	_since_look = 0.0
+
+
+func zoom(factor: float) -> void:
+	far = clampf(far / maxf(factor, 0.01), NEAREST, FURTHEST)
+
+
+func _process(delta: float) -> void:
+	advance(delta, Engine.get_physics_interpolation_fraction())
+
+
+## Everything between physics steps: what is asked for, the figure, the camera.
+func advance(delta: float, share: float = 1.0) -> void:
+	if not active:
+		return
+	var steering := not paused and not is_arriving()
+	if controls:
+		look(controls.take_look(delta) if steering else Vector2.ZERO)
+		var m := controls.move_vector() if steering else Vector2.ZERO
+		walker.wish = Vector2(cos(yaw) * m.x - sin(yaw) * m.y, -sin(yaw) * m.x - cos(yaw) * m.y)
+		walker.running = controls.wants_to_run()
+	walker.draw_figure(delta, share)
+	var at := walker.shown()
+	villagers.borrowed_at(at, walker.heading)
+	if walker.swimming:
+		splash.swim(Vector3(at.x, ground.water_at(Vector2(at.x, at.z)), at.z),
+			Vector2(at.x - _last_shown.x, at.z - _last_shown.z).length())
+	_last_shown = at
+	if steering:
+		_place_camera(at, delta)
+
+
+func _place_camera(at: Vector3, delta: float) -> void:
+	# Heights are followed softly, so steps and jumps don't shake the view.
+	var goal := at + Vector3.UP * eye_height()
+	_eye = Vector3(goal.x, lerpf(_eye.y, goal.y, 1.0 - exp(-9.0 * delta)), goal.z)
+	_eye.y = clampf(_eye.y, goal.y - 0.6, goal.y + 0.6)
+	_since_look += delta
+	if _since_look > LEAVE_ALONE and walker.wish.length() > 0.2 and walker.pace() > 0.4:
+		# Round behind them as they turn off, but not as they come back.
+		var off := wrapf(walker.heading - yaw, -PI, PI)
+		yaw = wrapf(yaw + sin(off) * SWING * walker.wish.length() * delta, -PI, PI)
+	var back := Basis.from_euler(Vector3(pitch, yaw, 0.0)).z
+	var room := _room_behind(_eye, back, far)
+	# In at once, so nothing gets between; out again gently.
+	_arm = room if room < _arm else lerpf(_arm, room, 1.0 - exp(-4.0 * delta))
+	var spot := _eye + back * _arm
+	if _back_t < 1.0:
+		_back_t = minf(_back_t + delta / EASE_BACK, 1.0)
+		var k := smoothstep(0.0, 1.0, _back_t)
+		rig.follow_walk(_back_from.lerp(spot, k), lerp_angle(_back_yaw, yaw, k), lerpf(_back_pitch, pitch, k))
+		return
+	rig.follow_walk(spot, yaw, pitch)
+
+
+## How far back the camera can go before something is in the way.
+func _room_behind(from: Vector3, back: Vector3, wanted: float) -> float:
+	var room := wanted
+	var board_xf := world.board.global_transform
+	var space := walker.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _lens
+	query.collision_mask = XoriaWalkGround.LAYER
+	query.transform = Transform3D(Basis.IDENTITY, board_xf * from)
+	query.motion = board_xf.basis * (back * wanted)
+	var hit := space.cast_motion(query)
+	if not hit.is_empty() and hit[0] < 1.0:
+		# A lamp post or a trunk passing between is looked past, or the view
+		# would jump in and out: only what is thicker brings the camera in.
+		query.transform.origin += query.motion
+		query.motion = -query.motion
+		var from_there := space.cast_motion(query)
+		if from_there.is_empty() or wanted * (1.0 - hit[0] - from_there[0]) > THIN:
+			room = wanted * hit[0]
+	# The lands round this one have no solid ground here: the drone's height map
+	# says what stands there.
+	var steps := ceili(room / 0.25)
+	for i in range(1, steps + 1):
+		var p := from + back * room * (float(i) / steps)
+		if ground.inside(p, 0.0) != p and world.terrain.height_at(p.x, p.z) + LENS > p.y:
+			return maxf(room * (float(i - 1) / steps), 0.3)
+	return maxf(room, 0.3)

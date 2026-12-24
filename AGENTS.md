@@ -51,7 +51,7 @@ Each track runs in its own Claude Code session and edits only its own folders, s
 
 - Godot 4.8, GDScript (not C#). Rust through godot-rust only if a measurement says the computer players are too slow on the web.
 - Three layers: `core/` (rules and computer players), `game/` (scenes), `net/` (nearby and online play behind one transport). Each calls only the layer below.
-- Play camera looks down on one land at a slant (60 degrees off straight down; the whole-world view 30); a drone flight carries it to the next land between turns. Explore mode is drone flight only, no walking, with a photo mode.
+- Play camera looks down on one land at a slant (60 degrees off straight down; the whole-world view 30); a drone flight carries it to the next land between turns. Explore mode is drone flight with a photo mode, and a Walk option as one of the people (a prototype on the village green, 24 Dec).
 - One shared painterly style with a light flavour per land. Whole-picture effects go where each renderer draws them: glow and a colour grade on every build, depth of field in photo mode on desktop and phones, none in a headset yet (`game/world/post_effects.gd`). The look must work in the Compatibility renderer first, since the web build is seen first.
 - The marks on the board keep their land's natural colour: shape alone tells cross from ring (MJ, 13 Dec). Where a player is shown by colour (logo, interface), cross is cool blue and ring warm amber; a computer player's name is violet. Place names are for the team only; the game never shows them.
 - Headset-ready from the first sprint: the world is one real-scale scene, the game never moves the camera, and input arrives as a ray. A pull request that breaks these isn't merged.

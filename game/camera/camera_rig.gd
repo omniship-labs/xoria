@@ -850,6 +850,39 @@ func start_free() -> void:
 	_apply_free()
 
 
+## True while Explore walks as one of the lands' people (XoriaExploreWalk):
+## the drone waits, and the camera goes where the walk puts it.
+var walking := false
+
+
+## Glides from the drone's view to a pose behind whoever the player walks as.
+func enter_walk(pose: Dictionary) -> void:
+	stop_glide()
+	free_move = Vector3.ZERO
+	walking = true
+	_go(pose, false)
+
+
+## Puts the camera at a spot in board space, looking along yaw and pitch
+## (radians). The drone goes along, so it flies on from there afterwards.
+func follow_walk(at: Vector3, look_yaw: float, look_pitch: float) -> void:
+	free.position = at
+	free.yaw = look_yaw
+	free.pitch = look_pitch
+	free.velocity = Vector3.ZERO
+	_free_look = Vector2.ZERO
+	_apply_free()
+
+
+## Hands the camera back to the drone, where it is.
+func leave_walk() -> void:
+	if not walking:
+		return
+	walking = false
+	if view == View.FREE:
+		start_free()
+
+
 func is_free() -> bool:
 	return view == View.FREE
 
@@ -868,7 +901,7 @@ func add_free_look(look: Vector2) -> void:
 
 
 func advance_free(delta: float) -> void:
-	if view != View.FREE:
+	if view != View.FREE or walking:
 		return
 	free.turn(_free_look)
 	_free_look = Vector2.ZERO

@@ -1,7 +1,7 @@
 class_name XoriaExploreScreen
 extends Control
 ## Explore (UX spec, Explore mode; mockup "Explore"): free flight over the
-## world with only a round Back button at the top left and a big camera
+## world with a round Back button and a Walk button at the top left and a big camera
 ## button for photo mode at the bottom right. A glass strip at the bottom
 ## names the controls, and fades once the drone has flown a little.
 ## Everything else on screen is the world, and every drag or key that misses
@@ -9,6 +9,8 @@ extends Control
 
 signal back_pressed
 signal photo_pressed
+## Walk or Fly was pressed: go about as one of the people, or fly again.
+signal walk_pressed
 
 const PAL = preload("res://game/ui/palette.gd")
 ## The hints stay this long after the drone first moves, in seconds.
@@ -18,6 +20,11 @@ var back_button: Button
 var photo_button: Button
 ## Phones only: thumb sticks like a drone controller's (decision 24 Dec).
 var sticks: XoriaFlySticks
+## Phones only, while walking: a stick to walk and a Jump button.
+var walk_pad: XoriaWalkPad
+## Beside Back: Walk while flying, Fly while walking.
+var walk_button: Button
+var walking := false
 var hints: PanelContainer
 var _hint_row: BoxContainer
 var _portrait := false
@@ -41,7 +48,14 @@ func _init() -> void:
 	add_child(_top)
 	back_button = XoriaUI.icon_button(XoriaIcon.BACK, "Back")
 	back_button.pressed.connect(func() -> void: back_pressed.emit())
-	_top.add_child(back_button)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.add_child(row)
+	row.add_child(back_button)
+	walk_button = XoriaUI.icon_pill(XoriaIcon.WALK, "Walk")
+	walk_button.pressed.connect(func() -> void: walk_pressed.emit())
+	row.add_child(walk_button)
 
 	_bottom = MarginContainer.new()
 	_bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -81,6 +95,8 @@ func _init() -> void:
 	_touch = DisplayServer.is_touchscreen_available() and XoriaPhoneTier.is_phone()
 	sticks = XoriaFlySticks.new()
 	_bottom.add_child(sticks)
+	walk_pad = XoriaWalkPad.new()
+	_bottom.add_child(walk_pad)
 	set_touch(_touch)
 
 
@@ -89,11 +105,22 @@ func _init() -> void:
 ## the sticks on a wide one.
 func set_touch(on: bool) -> void:
 	_touch = on
-	sticks.visible = on
+	sticks.visible = on and not walking
+	walk_pad.visible = on and walking
+	var under: Control = walk_pad if walking else sticks
 	_photo_box.add_theme_constant_override("margin_bottom",
-		int(sticks.custom_minimum_size.y + XoriaFlySticks.GAP) if on else 0)
+		int(under.custom_minimum_size.y + XoriaFlySticks.GAP) if on else 0)
 	_place_hints()
 	_fill_hints()
+
+
+## Walking or flying: the button offers the other, and the controls and hints
+## are the ones for it.
+func set_walking(on: bool) -> void:
+	walking = on
+	XoriaUI.set_icon_pill(walk_button, XoriaIcon.DRONE if on else XoriaIcon.WALK, "Fly" if on else "Walk", false)
+	set_touch(_touch)
+	_show_hints()
 
 
 var _hint_box: MarginContainer
@@ -108,6 +135,11 @@ func _place_hints() -> void:
 ## The controls for this device, as short pairs: the key in bold, then what
 ## it does.
 func hint_pairs() -> Array:
+	if walking:
+		if _touch:
+			return [["Stick", "to walk or run"], ["Drag", "to look round"], ["Water", "to swim"]]
+		return [["WASD", "to walk"], ["Shift", "to run"], ["Space", "to jump"], ["Drag", "to look round"],
+			["Water", "to swim"]]
 	if _touch:
 		return [["Left stick", "up, down, turn"], ["Right stick", "to fly"],
 			["Eye slider", "to look up or down"], ["Drag", "to move"], ["Pinch", "to zoom"],
@@ -151,6 +183,10 @@ func set_portrait(on: bool) -> void:
 
 ## Shows the hints again, as when Explore opens.
 func on_shown() -> void:
+	_show_hints()
+
+
+func _show_hints() -> void:
 	hints.visible = true
 	hints.modulate.a = 0.92
 	_hint_left = -1.0
