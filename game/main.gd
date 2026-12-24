@@ -609,16 +609,18 @@ func close_photo_mode() -> void:
 
 ## Waits until a frame has been drawn (without the UI), or half a second of
 ## frames when nothing draws (a headless run), so the UI always comes back.
-func _a_frame_drawn() -> void:
+## Whether one was drawn.
+func _a_frame_drawn() -> bool:
 	var drawn := [false]
 	var mark := func() -> void: drawn[0] = true
 	RenderingServer.frame_post_draw.connect(mark, CONNECT_ONE_SHOT)
 	for i in 30:
 		await get_tree().process_frame
 		if drawn[0]:
-			return
+			return true
 	if RenderingServer.frame_post_draw.is_connected(mark):
 		RenderingServer.frame_post_draw.disconnect(mark)
+	return false
 
 
 func is_photo_mode() -> bool:
@@ -1145,9 +1147,11 @@ func _hold_3d_for_first_frame() -> void:
 		var rehearsal := XoriaMarkRehearsal.new()
 		rehearsal.start(world, rig.camera)
 		for i in XoriaMarkRehearsal.FRAMES:
-			await _a_frame_drawn()
+			var drawn := await _a_frame_drawn()
 			if not is_inside_tree() or boot_cover == null:
 				return
+			if not drawn:
+				break  # nothing draws here, so there is nothing to prepare
 		rehearsal.free()
 		XoriaBootLog.mark("marks rehearsed")
 	if _launch_pending:
