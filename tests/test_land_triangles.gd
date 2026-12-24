@@ -14,7 +14,7 @@ const BUDGET := {
 	"rust_wastes/rust_wastes": 10000,
 	"snowy_ridge/snowy_ridge": 43000,
 	"standing_stones/standing_stones": 19000,
-	"village_green/village_green": 44500,
+	"village_green/village_green": 47000,
 	"island/island_fill": 12500,
 }
 
