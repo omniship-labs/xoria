@@ -22,15 +22,16 @@ MOST_REACH = 0.7  # the ground reaches at most this far past the circle, in bays
 #   source="pool"  a pool among stones at the channel's head, `pool` metres in radius
 # The snowy ridge's glacier (peaks.py) is where most of it begins: `path` is how its meltwater gets to
 # the pool or the top (the board's metres; with no height it runs in a bed worn into the ground).
+# A fall down the crag leaves the rim right below where it lands, so its `at` is its top's own angle.
 SPILLS = [
     dict(land="rust_wastes", kind="sand", at=181.5, wide=2.4, deep=0.75, back=3.0, fall=13.0),
     dict(land="rust_wastes", kind="sand", at=172.6, wide=0.9, deep=0.5, back=2.0, fall=9.0),
     dict(land="rust_wastes", kind="sand", at=189.2, wide=0.65, deep=0.4, back=1.6, fall=8.0),
-    dict(land="cliff_falls", kind="water", at=31.0, wide=1.0, deep=0.3, back=1.2, fall=15.0, source="crag",
+    dict(land="cliff_falls", kind="water", at=33.98, wide=1.0, deep=0.3, back=1.2, fall=15.0, source="crag",
          top=(22.55, 15.2, 4.34),
          path=[(15.2, 23.6, 7.38), (16.6, 23.35, 7.1), (17.9, 22.5, 6.75), (19.1, 21.45, 6.3), (20.2, 20.2, 5.8), (21.1, 18.8, 5.3),
                (21.85, 17.3, 4.8), (22.35, 16.1, 4.45)]),
-    dict(land="cliff_falls", kind="water", at=60.0, wide=0.9, deep=0.3, back=1.0, fall=11.0, source="crag",
+    dict(land="cliff_falls", kind="water", at=58.28, wide=0.9, deep=0.3, back=1.0, fall=11.0, source="crag",
          top=(14.4, 23.3, 7.43),
          path=[(4.7, 24.75, 8.5), (5.5, 24.8, 8.2), (6.5, 24.75, 8.05), (7.6, 24.65, 7.95), (8.8, 24.6, 7.85), (10.2, 24.6, 7.75),
                (11.6, 24.55, 7.67), (12.9, 24.2, 7.58), (13.8, 23.6, 7.49)]),
@@ -84,6 +85,18 @@ def reach(a, sea=False):
             off = abs(turn(a, s["at"])) * math.pi / 180 * RADIUS
             out *= smoothstep((off - s["wide"] * 0.35) / 1.2)
     return 0.03 if sea else max(0.03, min(MOST_REACH, out))
+
+
+def bare(a):
+    """How bare the cliff falls' rim is at this angle, 0..1: where the crag stands right on it, so that its rock
+    runs on into the cliff below. Between lie pockets of grass, and the channels of what spills over."""
+    out = smoothstep((_wave(a, 84, 5) + 0.6 * _wave(a, 230, 6) + 0.48) / 0.2)
+    out *= smoothstep((72.0 - a % 360) / 3.0) * smoothstep((a % 360 - 14.0) / 3.0)  # not beside the ice or the sea
+    for s in SPILLS:
+        if s["land"] == "cliff_falls":
+            off = abs(turn(a, s["at"])) * math.pi / 180 * RADIUS
+            out *= smoothstep((off - s["wide"] * 0.5 - 0.3) / 0.6)
+    return out
 
 
 BED = 0.32  # half the width of a meltwater stream's bed

@@ -48,6 +48,8 @@ func _post_import(scene: Node) -> Object:
 	for extra in extras:
 		scene.add_child(extra)
 		extra.owner = scene
+		for part in extra.get_children():
+			part.owner = scene
 	return scene
 
 

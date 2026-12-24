@@ -32,6 +32,7 @@ repo = str(here.parents[3])
 sys.path.insert(0, str(here.parents[2] / "lands/snowy_ridge/scripts"))
 from kit import Shape, blob, linear, material  # noqa: E402
 sys.path.insert(0, str(here.parent))
+import falling  # noqa: E402
 import rim  # noqa: E402
 from rock import boulder, rgb, stack  # noqa: E402
 import crags, peaks  # noqa: E402
@@ -578,12 +579,17 @@ for key in FILL:
 crag = next(o for o in fill_objects if o.name.startswith("crags__crags"))
 
 
-def crag_back(x, y, o):
-    """How far out along `o` the crag's back lies from (x, y) at each height, for water to fall down."""
+def crag_back(x, y, o, wide):
+    """How far out along `o` the crag's back lies from (x, y) at each height, for water to fall down: what stands
+    out furthest anywhere across the water, so that no rock cuts it in two."""
     def at(z):
-        start = Vector((x, y, z)) + o * 9 - offset["cliff_falls"]
-        hit, p, _n, _i = crag.ray_cast(start, -o)
-        return 9 - (start - p).length if hit else 0.0
+        most = 0.0
+        for side in (-0.5, -0.25, 0.0, 0.25, 0.5):
+            start = Vector((x - o.y * side * wide, y + o.x * side * wide, z)) + o * 9 - offset["cliff_falls"]
+            hit, p, _n, _i = crag.ray_cast(start, -o)
+            if hit:
+                most = max(most, 9 - (start - p).length)
+        return most
     return at
 
 
@@ -601,20 +607,23 @@ def run_of(spill):
         return [(x, y, round(z, 3), round(spill["wide"] * min(1.0, 0.3 + 0.12 * i), 3)) for i, (x, y, z, _w) in enumerate(run)]
     if spill.get("source") == "crag":
         x, y, z = spill["top"]
-        back = crag_back(x, y, o)
+        back = crag_back(x, y, o, spill["wide"])
         run.append((x, y, z, 0.5))
-        far, k = 0.0, 1
-        while z - 0.15 * k > 0.25:
-            low = z - 0.15 * k
-            far = max(far, back(low) + 0.07, 0.0)
-            run.append((x + o.x * far, y + o.y * far, low, min(spill["wide"], 0.5 + 0.015 * k)))
-            k += 1
-        # over the edge of the crag's top first, level
-        run.insert(len(spill.get("path", ())) + 1, (x + o.x * (back(z - 0.25) - 0.05), y + o.y * (back(z - 0.25) - 0.05), z - 0.03, 0.5))
-        first = min(math.hypot(run[-1][0], run[-1][1]) + 0.12, end - 0.4)
+        # Level over the edge of the crag's top, then falling, to land on the rim's ground.
+        far = {}
+        rock = lambda low: far.setdefault(round(low, 1), back(round(low, 1)) + 0.07)
+        ground_at = lambda f: fill_z(key, d, h, math.hypot(x, y) + f, x + o.x * f, y + o.y * f) - rim.channel(
+            spill["at"], end - math.hypot(x, y) - f)
+        over = back(z - 0.25) + 0.05
+        way = falling.fall(over, z - 0.03, 0.45, lambda low: rock(low) if low < z - 0.3 else 0.0, ground_at)
+        for f, low in way:
+            run.append((x + o.x * f, y + o.y * f, low, min(spill["wide"], 0.5 + 0.1 * (z - low))))
+        first = math.hypot(run[-1][0], run[-1][1]) + 0.12
+        if first > end - 0.05:  # it clears the rim, and falls on
+            return [tuple(round(v, 3) for v in p) for p in run]
     elif spill.get("source") not in ("land", "pool"):
         first = max(first, d)
-    count = max(8, round((end - first) / 0.45))
+    count = max(2 if spill.get("source") == "crag" else 8, round((end - first) / 0.45))
     for i in range(count + 1):
         r = first + (end - first) * i / count
         x, y = o.x * r, o.y * r

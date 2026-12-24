@@ -39,6 +39,7 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 here = Path(__file__).resolve()
 repo = here.parents[3]
 sys.path.insert(0, str(here.parent))
+import falling  # noqa: E402
 import rim  # noqa: E402
 from rock import Cells, corner_normals, fbm, mix, noise, painted, rgb, simplify, smooth  # noqa: E402
 
@@ -85,6 +86,10 @@ ring = np.stack([way[:, 0] * rim.RADIUS, way[:, 1] * rim.RADIUS, np.zeros(COLS)]
 foot_y = foot_y + 1.1 * fbm(ring, 7.0, 3, 2)
 lip = sum(share[i] * LIP[k] for i, k in enumerate(OUTER))
 lip_deep = lip * np.clip(0.85 + 1.1 * fbm(ring, 1.7, 5) + 0.55 * noise(ring, 0.4, 6) + 0.35 * noise(ring, 0.14, 9), 0.3, 2.2)
+
+# Behind the cliff falls the crag stands on the rim itself in many places: no turf rolls over it there.
+bare = np.array([rim.bare(a) for a in angle]) * share[OUTER.index("cliff_falls")]
+lip_deep = lip_deep * (1 - bare)
 
 # Rows: a few round the lip, evenly down the wall, then in along the underside.
 base = np.zeros((ROWS, COLS, 3))
@@ -214,7 +219,11 @@ def slate(m):
     d = 0.6 * thick * (long_.pick() - 0.5) + 0.6 * (bays.pick() - 0.5) + 0.12 * long_.tilt() + 0.12 * bays.tilt()
     d += 0.05 * noise(p, 0.35, 57) - 0.09 * (1 - smooth(0, 0.035, seam)) - 0.16 * (1 - smooth(0, 0.07, long_.edge))
     crack = np.maximum(1 - smooth(0.0, 0.03, seam), 1 - smooth(0.0, 0.05, long_.edge))
-    colour = tones(0.6 * long_.pick(1) + 0.4 * bays.pick(1), [(82, 92, 108), (96, 106, 120), (74, 82, 98), (110, 118, 128)])
+    pick = 0.6 * long_.pick(1) + 0.4 * bays.pick(1)
+    colour = tones(pick, [(82, 92, 108), (96, 106, 120), (74, 82, 98), (110, 118, 128)])
+    # Weathered pale near the top, like the crag that stands on it (crags.py), block by block.
+    pale = tones(pick, [(104, 113, 126), (118, 126, 136), (94, 103, 118), (130, 136, 142)])
+    colour = mix(colour, pale, smooth(4.6, 0.4, Q[m] + 2.4 * (long_.pick(2) - 0.5)))
     return d, colour, crack * 0.9, rgb(86, 106, 56), 0.85
 
 
@@ -567,14 +576,21 @@ def spill(s, run):
         wide.append(w * 0.5)
     r0, z0 = float(line[-1][0] @ o), line[-1][1]
     speed = {"water": 0.9, "sand": 0.55, "mist": 0.5}[s["kind"]]
-    pull = {"water": 4.2, "sand": 4.2, "mist": 0.7}[s["kind"]]
     gap = {"water": 0.1, "sand": 0.07, "mist": 0.3}[s["kind"]]
-    far = r0
-    for i in range(1, 19):
-        down = s["fall"] * (i / 18) ** 1.5
-        far = max(far + 0.002, r0 + speed * math.sqrt(2 * down / pull), rock_at(z0 - down) + gap if down < 9 else 0)
-        line.append((o * far, z0 - down))
-        wide.append(s["wide"] * 0.5 * (1 + {"water": 0.12, "sand": 0.2, "mist": 0.25}[s["kind"]] * i / 18))
+    more = {"water": 0.12, "sand": 0.2, "mist": 0.25}[s["kind"]]
+    if s["kind"] == "mist":  # it only sinks
+        far, way = r0, []
+        for i in range(1, 19):
+            down = s["fall"] * (i / 18) ** 1.5
+            far = max(far + 0.002, r0 + speed * math.sqrt(2 * down / 0.7), rock_at(z0 - down) + gap if down < 9 else 0)
+            way.append((far, z0 - down))
+    else:
+        known = {}
+        rock = lambda z: known.setdefault(round(z, 1), rock_at(round(z, 1)) + gap) if 0.25 < z0 - z < 9 else 0.0
+        way = falling.fall(r0, z0, speed, rock, bottom=z0 - s["fall"])[1:]
+    for far, z in way:
+        line.append((o * far, z))
+        wide.append(s["wide"] * 0.5 * (1 + more * (z0 - z) / s["fall"]))
     middle = [np.array([*at, z]) for at, z in line]
     # Across the water: square to the way it runs on the ground, and to the cliff once it falls.
     across = []

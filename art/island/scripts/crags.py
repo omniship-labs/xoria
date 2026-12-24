@@ -26,7 +26,9 @@ LINE = [
 FOOT = -0.6
 CENTRE = (12.0, 12.0)  # the land's middle from the board's
 COLOURS = [(104, 113, 126), (118, 126, 136), (94, 103, 118), (130, 136, 142), (112, 119, 128)]
-EDGE = 28.75  # how far from the board's middle its back comes down
+EDGE = 28.75  # how far from the board's middle its back comes down, where a ledge of grass is left
+OVER = 0.22  # how far it stands out over the cliff below where the rim is bare
+LIMIT = 29.75  # and never further out than this, so that no land hangs off the island
 PICTURE = (1536, 1024)
 # The pirate cove's headland, the same rock running down to the sea, in that land's own metres. Its fall
 # runs from a pool on its flat top (pirate_cove_land.py).
@@ -38,6 +40,14 @@ HEADLAND_CENTRE = (12.0, 0.0)
 HEADLAND_PICTURE = (1024, 512)
 MOSS = rgb(92, 116, 54)
 TURF = rgb(96, 124, 56)
+
+
+def edge_at(x, y):
+    """How far from the board's middle its back comes down on the way to (x, y)."""
+    a = np.degrees(np.arctan2(y, x)) % 360
+    ring = np.arange(0, 361, 0.25)
+    most = [EDGE + (rim.RADIUS + rim.reach(k) + OVER - EDGE) * rim.bare(k) for k in ring]
+    return np.interp(a, ring, most)
 
 
 def headland():
@@ -81,7 +91,9 @@ def build(points=LINE, centre=CENTRE, size=PICTURE, seed=28, error=0.07, step=0.
         # From the middle out to the rim, less what the crag is thick anyway.
         mid = at[:, :2] + centre
         ahead = (mid * out).sum(1)
-        room = np.maximum(np.sqrt(np.maximum(ahead ** 2 - (mid ** 2).sum(1) + EDGE ** 2, 0)) - ahead - thick * 0.5, 0)
+        to_edge = lambda edge: np.sqrt(np.maximum(ahead ** 2 - (mid ** 2).sum(1) + edge ** 2, 0)) - ahead
+        ends_ = mid + out * to_edge(EDGE)[:, None]
+        room = np.maximum(to_edge(edge_at(*ends_.T)) - thick * 0.5, 0)
         # Steep faces with ledges between them, each buttress with ledges of its own.
         butt = Cells(ring, (2.1, 2.1, 9), seed + 21)
         ledges = np.maximum(np.round(high / 1.7), 1)
@@ -121,7 +133,12 @@ def build(points=LINE, centre=CENTRE, size=PICTURE, seed=28, error=0.07, step=0.
     # It stands on the island's rim, and hangs over it only a little.
     x, y = P[:, 0] + centre[0], P[:, 1] + centre[1]
     r = np.hypot(x, y)
-    keep = np.where(r > EDGE, EDGE + (r - EDGE) * 0.35, r) / r
+    edge = edge_at(x, y) if to_rim else EDGE
+    keep = np.where(r > edge, edge + (r - edge) * 0.35, r) / r
+    if to_rim:  # its foot runs back into the cliff below, so that it ends in the rock's own steps
+        keep = keep - 0.45 * smooth(-0.15, FOOT, P[:, 2] + 0.2 * noise(q, 0.5, seed + 22)) * (r * keep > EDGE + 0.05) / r
+        far = np.maximum(r * keep - LIMIT + 0.4, 0)
+        keep = keep - (far - 0.36 * np.tanh(far / 0.36)) / r
     P[:, 0], P[:, 1] = x * keep - centre[0], y * keep - centre[1]
     if to_rim:  # the glacier's meltwater has worn a bed along the back to the first pool, and on to the next
         for path in [np.array(s_["path"]) - (*centre, 0) for s_ in rim.SPILLS if s_["land"] == "cliff_falls"]:
@@ -159,12 +176,15 @@ def build(points=LINE, centre=CENTRE, size=PICTURE, seed=28, error=0.07, step=0.
     worn = np.clip((D - gaussian_filter(D, 2.2)) * 14, 0, 1).reshape(-1)
     tone = np.array(COLOURS)[(np.clip(0.6 * blocks.pick(1) + 0.4 * bays.pick(1), 0, 0.999) * len(COLOURS)).astype(int)] / 255
     crack = np.maximum(1 - smooth(0, 0.035, seam), 1 - smooth(0, 0.05, blocks.edge)) * ~on_top
-    foot = smooth(1.2, 0.0, P[:, 2]) * 0.35
+    foot = smooth(1.2, 0.0, P[:, 2]) * (0.15 if to_rim else 0.35)
     colour = painted(tone, worn, face_up, crack * 0.9, np.maximum(foot, hollow), seed, q)
     ledge = smooth(0.4, 0.62, face_up + 0.25 * noise(q, 0.35, seed + 14))
     runs = smooth(0.25, 0.6, noise(q, (0.45, 0.45, 3.0), seed + 15)) * 0.55  # green runs down where the wet comes over
     colour = mix(colour, MOSS * (0.9 + 0.22 * noise(q, 0.13, seed + 16))[:, None], np.maximum(ledge, runs))
     colour = mix(colour, TURF * (0.88 + 0.2 * noise(q, 0.15, seed + 17) + 0.12 * noise(q, 1.2, seed + 18))[:, None], on_top * 1.0)
+    if to_rim:  # snow from the ridge next door lies on its ledges, thinner the further off
+        snow = smooth(0.0, -4.6, P[:, 0] + 1.6 * noise(q, 1.1, seed + 23)) * np.maximum(ledge, 0.6 * smooth(0.1, 0.5, noise(q, 0.5, seed + 24)))
+        colour = mix(colour, np.broadcast_to(rgb(226, 234, 244), colour.shape), snow)
     # The picture: one point of the shape to a spot, all round and along.
     w, h = size
     X, Y = np.meshgrid((np.arange(w) + 0.5) / w * (cols - 1), (np.arange(h) + 0.5) / h * (rows - 1))
