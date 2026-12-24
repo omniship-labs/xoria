@@ -122,6 +122,12 @@ A phone that is warm, low on battery or in Low Power Mode can draw more slowly. 
 
 The test can't run in a game with a friend on another device. The code is in `game/ui/performance_check.gd` and `game/ui/pause_log.gd`.
 
+### How many frames a second
+
+The phone apps find the rate they can hold (`game/pace.gd`). They start at 30 and step up through the rates the screen divides into: 40, 60 and 120 on a 120 Hz screen, 60 on a 60 Hz one. A rate that comes out short is left at once and tried again later. The world and the menus each have their own. **Settings > Battery saver** holds everything to 30.
+
+An iPhone allows only 60 Hz in Low Power Mode, and draws more slowly too. A performance check that says **at 60 Hz** on an iPhone Pro was made in that mode, or with the frame rate limited in the iPhone's Accessibility settings.
+
 ### Keeping the tools up with the game
 
 These tools are part of the game, in every build. A change that adds something to the picture or to play keeps them telling the truth:

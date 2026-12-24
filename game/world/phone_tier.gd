@@ -146,11 +146,16 @@ static func trim_shadows(land_root: Node3D) -> int:
 	return stopped
 
 
-## Frames a second a phone draws for now (Engine.max_fps), so every frame is
-## finished and the phone runs cooler. Battery saver has the same 30 on any device.
+## Frames a second with the battery saver on, on any device, and in a phone's
+## browser. The phone apps start from it and find what they can hold (pace.gd).
 const FPS_CAP := 30
 
 
 ## The frame cap to set: 0 is no cap.
 static func frame_cap(battery_saver: bool, phone: bool = is_phone()) -> int:
 	return FPS_CAP if (battery_saver or phone) else 0
+
+
+## Whether a phone app finds its own frame rate (pace.gd).
+static func finds_its_pace() -> bool:
+	return is_phone() and not is_phone_browser()

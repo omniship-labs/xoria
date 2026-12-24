@@ -57,6 +57,8 @@ var running := false
 ## screen's own when the device holds everything back, as a browser does on a
 ## hot phone or one saving power: then no saving in the game can show.
 var idle_ms := 0.0
+## The frame rate the game was held to before the check, in words (main.gd).
+var held := ""
 ## One entry per view, the slowest land and the whole board first, then the
 ## other lands from the slowest: { name, plain_ms, load, base_ms, gpu_ms, script_ms,
 ## draws, triangles, costs: { part: { ms, capped } } }.
@@ -667,7 +669,7 @@ static func cost_text(ms: float, capped: bool) -> String:
 
 ## How fast the device lets anything run, to read the rest against.
 func idle_line() -> String:
-	return "Nothing drawn: %.1f ms a frame" % idle_ms
+	return "Nothing drawn: %.1f ms a frame%s" % [idle_ms, " · " + held if not held.is_empty() else ""]
 
 
 ## What was measured: the device, its screen, the graphics and the version.

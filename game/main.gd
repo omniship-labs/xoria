@@ -214,6 +214,7 @@ var _photo_focus := 0.0
 ## The computer thinks a little every frame and moves once the flight and the
 ## last mark have settled and no screen is open.
 func _process(delta: float) -> void:
+	_keep_pace()
 	if settings.theme == XoriaSettings.ThemeChoice.SKY:
 		_sky_wait -= delta
 		if _sky_wait <= 0.0:
@@ -280,11 +281,46 @@ func _setup_still_world() -> void:
 	add_child(still_world)
 
 
-## A menu over the still world (still_world.gd) runs at twice a phone's cap.
+## Whether this phone finds its own frame rate (pace.gd). Tests set it.
+var paced := XoriaPhoneTier.finds_its_pace()
+## One pace for the world and one for the menus over the still world
+## (still_world.gd), which are far lighter to draw.
+var world_pace := XoriaPace.new()
+var menu_pace := XoriaPace.new()
+var _last_frame_usec := 0
+
+
+## As many frames as the phone holds, or 30 with the battery saver. A phone's
+## browser has a set rate, twice as high over the still world.
 func set_frame_cap() -> void:
+	if screens.performance_check.running:
+		return  # it draws flat out, and puts the cap back
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
-	if still_world.holding and not settings.battery_saver:
+	if settings.battery_saver:
+		return
+	if paced:
+		Engine.max_fps = _pace().cap()
+	elif still_world.holding:
 		Engine.max_fps = XoriaStillWorld.MENU_FPS
+
+
+func _pace() -> XoriaPace:
+	return menu_pace if still_world.holding else world_pace
+
+
+## Watches how long frames take, and sets the rate they allow.
+func _keep_pace() -> void:
+	var now := Time.get_ticks_usec()
+	var took := (now - _last_frame_usec) / 1e6
+	_last_frame_usec = now
+	if not paced or settings.battery_saver or holding_3d or boot_cover != null \
+			or screens.performance_check.running:
+		return
+	var pace := _pace()
+	pace.set_screen(DisplayServer.screen_get_refresh_rate())
+	pace.add_frame(took)
+	if Engine.max_fps != pace.cap():
+		set_frame_cap()
 
 
 ## Light is the morning and Dark the night, in the menus and in the world.
@@ -772,6 +808,9 @@ func start_performance_check() -> void:
 		return
 	open_menu()
 	screens.show_screen(screens.performance_check)
+	screens.performance_check.held = ("Held in play: %d frames a second, in menus: %d" % [world_pace.rate, menu_pace.rate]
+		if paced and not settings.battery_saver else "Held to %d frames a second" % XoriaPhoneTier.FPS_CAP
+		if Engine.max_fps > 0 else "")
 	screens.performance_check.run(world, rig, [villagers, animals] as Array[Node])
 
 
