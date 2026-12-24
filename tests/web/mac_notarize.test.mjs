@@ -142,7 +142,7 @@ for (const [caller, channel, environment] of [['nightly.yml', 'nightly', 'nightl
     // Only the stable release runs the tests itself.
     assert.equal(notarize.includes("needs.build.outputs.tested == 'true'"), caller === 'release.yml');
     const publish = job(text, 'publish');
-    assert.ok(/needs: \[\w+, build, notarize\]/.test(publish));
+    assert.ok(/needs: \[\w+, build, notarize, notes\]/.test(publish), 'publish waits for the files, the signed zip and the release notes');
     assert.ok(publish.includes('if: ${{ !cancelled()'), 'a failed notarization never stops publish');
     assert.ok(!publish.includes("needs.notarize.result == 'success'"));
     const swap = publish.split('\n      - ').filter((s) => s.includes('macos-signed') || s.includes('signed/xoria-'));

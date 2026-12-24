@@ -109,6 +109,27 @@ test('builds find the latest tag without the whole git history', () => {
   }
 });
 
+test('nightly and stable releases carry release notes on GitHub and TestFlight', () => {
+  for (const [name, channel] of [['nightly.yml', 'nightly'], ['release.yml', 'stable']]) {
+    const text = read(name);
+    const notes = job(text, 'notes');
+    assert.ok(notes.includes('python3 tools/ci/release_notes.py'), `${name} writes the notes`);
+    assert.ok(notes.includes('pull-requests: read'), `${name} can read pull request bodies`);
+    assert.ok(notes.includes(`name: xoria-${channel}-notes`), `${name} keeps the notes as an artifact`);
+    assert.ok(job(text, 'testflight').includes(`notes-artifact: \${{ needs.notes.result == 'success' && 'xoria-${channel}-notes' || '' }}`));
+    const publish = job(text, 'publish');
+    assert.ok(publish.includes('body_path: release-body.md'), `${name} puts the notes in the release body`);
+    assert.ok(publish.indexOf('whats-new.md') < publish.indexOf('## Install'), 'notes come before the install steps');
+  }
+  assert.ok(job(read('nightly.yml'), 'notes').includes('--filter=blob:none'), 'no file contents from history');
+  const testflight = read('testflight.yml');
+  const notes = job(testflight, 'notes');
+  assert.ok(notes.includes('runs-on: ubuntu-latest'), 'waits on a Linux runner, not a macOS one');
+  for (const platform of ['IOS', 'MAC_OS']) assert.ok(notes.includes(`--platform ${platform}`));
+  assert.ok(!notes.includes('--strict'), 'notes never fail a build');
+  assert.ok(!/submit/i.test(notes.replace(/never submits/gi, '')), 'never submits for review');
+});
+
 test('the compare job publishes diff images without downloading the branch', () => {
   const compare = job(read('visual.yml'), 'compare');
   assert.ok(compare.includes('bash tests/visual/publish_diffs.sh'));

@@ -82,14 +82,13 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - name: Write the notes since the previous nightly
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch -q --tags origin
+          # Commits and folder lists only: no file contents from history.
+          git fetch -q --filter=blob:none --unshallow --tags origin
           # Newest nightly tag by the date and time at its end
           # (nightly-v<version>-<YYYYMMDD>-<HHMMSS>), whatever its version.
           PREVIOUS=$(git tag -l 'nightly-*' | awk -F- '{print $(NF-1) $NF, $0}' | sort | tail -n 1 | cut -d' ' -f2)
