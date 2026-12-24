@@ -56,7 +56,7 @@ The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, villa
 
 - **At work:** painters at easels round the clearings, turning to paint the field just played; one stretching a canvas on a frame; one grinding colours on a flat stone; one up a ladder touching up the Old Pine's bark; one hanging wet canvases on the line; one splitting wood for the camp fire.
 - **Goofing off:** two painters in a brush-flick fight, splattering each other; one painting a moustache on a sleeping friend; one painting a deer as it wanders out of the picture; one stepping back to admire their work and tripping over a root into the ferns; a child painter leaving rainbow footprints on the path that fade.
-- **Animals:** deer grazing at the wood's edge that lift their heads at a placed mark; a red squirrel stealing a painter's sandwich; a woodpecker on one trunk; jays; an owl asleep in the Old Pine by day.
+- **Animals:** deer grazing at the wood's edge that lift their heads at a placed mark; a red squirrel stealing a painter's sandwich; a woodpecker on one trunk; jays; an owl asleep in the Old Pine by day. *In the game today:* a deer and a stag that keep together, a squirrel, a fox, jays and an owl on a mossy log.
 
 Thin blue smoke rises from the camp.
 
@@ -107,7 +107,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** two masons working a long ice saw back and forth on the lake, chips flying; one hauling a fresh block out with tongs; a team pulling a loaded sled along a path, one riding on top and pretending to steer; a mason on a ladder setting a block on the hall's roof; one chipping at the half-carved statue by the door, a little further along each game. The nearest mason lifts a block toward the field just played.
 - **Goofing off:** one lying in the snow making snow angels; a snowball fight between two masons that a third walks straight into; one sliding across the lake on their belly; a mason building a small snowman who adds a piece each time a mark is placed and gives it a hat when the land is won; two trying to balance a block on their heads; one asleep against the stacked blocks, a raven on their boot.
-- **Animals:** mountain goats on the rocks, a snow hare leaving tracks across the open snow, ravens hopping by the hall and stealing a glove now and then.
+- **Animals:** mountain goats on the rocks, a snow hare leaving tracks across the open snow, ravens hopping by the hall and stealing a glove now and then. *In the game today:* a seal, two goats, a snow hare, a raven and a snowy owl on a rock.
 
 **Weather:** clear dawn by default. Now and then a soft snowfall passes: a thin fresh layer covers the paths and old furrows, and the masons come out with wide shovels and clear it (Default, to confirm). Wind gusts blow fine snow off the crests.
 
@@ -158,7 +158,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Lune swinging planks into a bridge; two rope-walkers hauling a new line across the chasm with a pulley; Tobin tying and testing knots on a post; one winding rope on the big spool by the cave; one carrying a stack of slates to mend a wall; Fenn on a ledge with swifts coming and going. The nearest rope-walker turns and points their pole at the field just played.
 - **Goofing off:** one hanging upside down by their knees from a bridge, eating an apple; two racing across the same rope from opposite ends and meeting in the middle; one jumping off a ledge into the pool; a child walking a rope a hand's width off the ground with great seriousness; one asleep in a rope hammock slung over the chasm.
-- **Animals:** swifts in a swirling flock round the falls; mountain goats on the slate ledges; a heron fishing at the pool's edge; a fat marmot sunning on a wall.
+- **Animals:** swifts in a swirling flock round the falls; mountain goats on the slate ledges; a heron fishing at the pool's edge; a fat marmot sunning on a wall. *In the game today:* white and brown goats, a marmot, a songbird, a heron in the pool and swifts round the falls.
 
 **Weather:** clear and blowy by default, with big clouds sailing past. Now and then the wind drops and the mist from the falls thickens across the fields, then the wind returns and clears it (Default, to confirm).
 
@@ -208,7 +208,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Wexa up a ladder on the Old Engine with a spanner; Ondo welding a pipe joint in a shower of sparks; Pell sorting scrap into piles; two tinkers hauling a rusted gear out of the sand with a rope and a crane; one patching a buggy's wheel; one sweeping a field smooth with a wide broom. The nearest tinker lifts a spanner toward the field just played.
 - **Goofing off:** two buggies racing round the board in a cloud of dust, one losing a wheel; a tinker asleep in a hammock between two columns; one trying to fly a kite made of sheet metal; a child banging a pipe like a drum; one being chased by the dust devil.
-- **Animals:** lizards sunning on warm metal; crows on the chimney stealing bolts; a lone tortoise crossing the board very slowly over many games; a hawk circling high.
+- **Animals:** lizards sunning on warm metal; crows on the chimney stealing bolts; a lone tortoise crossing the board very slowly over many games; a hawk circling high. *In the game today:* a tortoise, two lizards, a raven and a hawk circling over the dunes.
 
 **Weather:** hazy and warm by default, with dust blowing low over the ground. Now and then a dust devil wanders across the land and a short dust squall dims the sun, then the air clears and the tinkerers come out with brooms (Default, to confirm). The dust stays inside the land and settles before the borders.
 
@@ -256,7 +256,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Ysolde on a ladder hanging lanterns; Bram tending the hives in a soft cloud of bees; Lumi folding paper lanterns at a table; two keepers pruning with long hooks; one raking petals off a field into a basket; one carrying a sapling to plant at the edge. The nearest keeper taps a branch toward the field just played.
 - **Goofing off:** Pip asleep in a tree; two keepers having a petal fight; a child on the swing under the Festival Tree; one trying to catch petals in a hat; one fallen asleep against a beehive.
-- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream.
+- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream. *In the game today:* a hare, a goat, a songbird, a heron by the stream, carp in it, bees and butterflies.
 
 **Weather:** soft and breezy by default, with petals always drifting. Now and then a gust lifts a big swirl of petals off the orchard, or a light spring shower passes and the petals darken on the grass, then the sun comes out (Default, to confirm). The petals stay inside the land and settle before the borders.
 
@@ -310,7 +310,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** farmers cutting wheat and hoeing rows; Pell and another ferry-keeper poling barges loaded with sacks and baskets along the canals; Bryony taking loaves out of the bakery oven and carrying trays across the bridges; Corran herding sheep along the banks; Wick lighting the lamps at dusk; a miller hauling flour sacks at the Bell Mill; someone hanging washing between two cottages. The nearest villager turns and points at the field just played.
 - **Goofing off:** two children racing paper boats down a channel; one asleep in a barge with a hat over their face, drifting; one fishing from a bridge and catching only a boot; a picnic on the bank; one dangling their feet in the water.
-- **Animals:** herons wading in the shallows, ducks and ducklings in a line, sheep on the banks, a cat on a warm thatched roof, a dog that barks at the beam of light.
+- **Animals:** herons wading in the shallows, ducks and ducklings in a line, sheep on the banks, a cat on a warm thatched roof, a dog that barks at the beam of light. *In the game today:* ducklings behind their duck and carp in the canals, three sheep, a dog that follows the lead villager, a heron and a cat on a roof.
 
 **Weather:** fair and still by default, with tall white clouds. Now and then a light warm summer shower patters on the river and a little rainbow forms over the mill, then the sun comes back (Default, to confirm). Shower and mist stay within the green.
 
@@ -358,7 +358,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** vine weavers cutting lanes, hanging and mending vine bridges, sweeping the platforms.
 - **Goofing off:** Lio swinging on vines; one weaver asleep in a hammock; two splashing in the pool.
-- **Animals:** parrots, butterflies, frogs on the platforms, a small monkey or two in the trees.
+- **Animals:** parrots, butterflies, frogs on the platforms, a small monkey or two in the trees. *In the game today:* a capybara, a monkey, a parrot, two kinds of frog and butterflies on the platforms, a pink river dolphin and bright fish below.
 
 **Weather:** clear and warm by default. The land has no mist of its own (decision, 23 Dec: see-through layers are what phones pay most for); spray rises where the fall lands. Now and then a short warm shower.
 
@@ -406,7 +406,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Rue walking the rafts checking every knot; two sailors re-lashing a raft's planks; one tarring a barrel; one mending a net on the jetty; one hauling a lobster pot; Jory up the lookout post with the telescope. The nearest sailor raises a hat toward the field just played.
 - **Goofing off:** Pim playing the squeezebox while two sailors dance a jig on a raft; one swinging off the ship's mast on a rope and dropping into the water; one dozing in a hammock between palms; a child jumping from raft to raft; Nell asleep on a barrel with a rod in the water.
-- **Animals:** gulls on every post; a turtle paddling slowly through the lanes over many games; a crab crossing the beach sideways; a shoal of small fish that scatters under the rafts; a pelican that steals Nell's fish.
+- **Animals:** gulls on every post; a turtle paddling slowly through the lanes over many games; a crab crossing the beach sideways; a shoal of small fish that scatters under the rafts; a pelican that steals Nell's fish. *In the game today:* a dolphin that leaps, a turtle, an octopus and shoals of silver fish between the rafts, a crab, a gull and a pelican on the sand, gulls over the ships, and a whale that comes up to blow out at sea.
 
 **Weather:** sunny and breezy by default, with small waves and puffy clouds sailing past. Now and then a warm squall blows in from the sea: the swell grows, rain patters on the rafts, the sailors run for the ship, then the sun comes back and a rainbow stands over the bay (Default, to confirm). The squall stays over the cove and does not cross into its neighbours. When a player wins the cove, the sea goes calm.
 
@@ -452,7 +452,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** stargazers reading the stones with lanterns and setting up telescopes; Wenna cutting and stacking peat; Tibb moving the sheep.
 - **Goofing off:** Ash asleep in the heather; two stargazers arguing over a star chart; one trying to balance a pebble on top of a stone.
-- **Animals:** sheep, hares, fireflies, an owl on a stone, moths round the lanterns.
+- **Animals:** sheep, hares, fireflies, an owl on a stone, moths round the lanterns. *In the game today:* two sheep, a hare, an owl on a stone, an otter floating in the burn and fireflies at night.
 
 **Weather:** a steady breeze in the heather by default. Now and then a low mist rolls in from the cliff edge and pools between the stones, then clears. The mist stays inside the land.
 
