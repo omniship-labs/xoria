@@ -6,13 +6,13 @@ extends Label
 ## Performance budgets; issue #71). Hidden until asked for: a three-finger tap
 ## on a touch screen, or F3 on a keyboard. Updates twice a second.
 
-## Start the speed test (speed_test.gd).
-signal speed_test_pressed
+## Start the performance check (performance_check.gd).
+signal performance_check_pressed
 
 const WINDOW := 0.5
 
 ## Only shows beside the meter, and only while can_test says a test may run.
-var speed_test_button: Button
+var performance_check_button: Button
 var can_test := func() -> bool: return false
 
 var _time := 0.0
@@ -30,11 +30,11 @@ func _init() -> void:
 	add_theme_color_override("font_color", Color.WHITE)
 	add_theme_color_override("font_outline_color", Color.BLACK)
 	add_theme_constant_override("outline_size", 4)
-	speed_test_button = XoriaUI.button("Speed test", true, false, 44)
-	speed_test_button.position = Vector2(4, 232)  # clear of the players and the map
-	speed_test_button.visible = false
-	speed_test_button.pressed.connect(func() -> void: speed_test_pressed.emit())
-	add_child(speed_test_button)
+	performance_check_button = XoriaUI.button("Performance check", true, false, 44)
+	performance_check_button.position = Vector2(4, 232)  # clear of the players and the map
+	performance_check_button.visible = false
+	performance_check_button.pressed.connect(func() -> void: performance_check_pressed.emit())
+	add_child(performance_check_button)
 
 
 func _input(event: InputEvent) -> void:
@@ -54,7 +54,7 @@ func toggle() -> void:
 	_time = 0.0
 	_frames = 0
 	_worst = 0.0
-	speed_test_button.visible = visible and can_test.call()
+	performance_check_button.visible = visible and can_test.call()
 
 
 func _process(delta: float) -> void:
@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	_worst = maxf(_worst, delta)
 	if _time >= WINDOW:
 		text = summary(_frames, _time, _worst) + "\n" + drawn(get_viewport())
-		speed_test_button.visible = visible and can_test.call()
+		performance_check_button.visible = visible and can_test.call()
 		_time = 0.0
 		_frames = 0
 		_worst = 0.0

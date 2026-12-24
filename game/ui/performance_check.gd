@@ -1,4 +1,4 @@
-class_name XoriaSpeedTest
+class_name XoriaPerformanceCheck
 extends Control
 ## Finds out what slows this device down (issue #71). It takes one part of the
 ## picture away at a time (the shadows, the plants, the villagers and so on),
@@ -79,7 +79,7 @@ var _code_usec := 0
 
 
 func _init() -> void:
-	name = "SpeedTest"
+	name = "PerformanceCheck"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP  # no taps reach the game
 	_bar = MarginContainer.new()
@@ -564,7 +564,7 @@ func play_title() -> String:
 
 ## The results as text, to share.
 func report() -> String:
-	var out: Array[String] = ["Xoria speed test", device_line(), as_text(land_rows(land_results)),
+	var out: Array[String] = ["Xoria performance check", device_line(), as_text(land_rows(land_results)),
 		play_title(), as_text(XoriaPauseLog.spent_rows(play.spent)), as_text(XoriaPauseLog.pause_rows(play.pauses))]
 	for i in range(0, results.size(), ABREAST):
 		out.append(as_text(rows(results.slice(i, i + ABREAST))))
@@ -616,7 +616,7 @@ static func rows(views: Array[Dictionary]) -> Array[Array]:
 	var out: Array[Array] = []
 	var line := func(title: String, value: Callable) -> void:
 		out.append([title] + views.map(value))
-	line.call("Speed test", func(v: Dictionary) -> String: return v.name)
+	line.call("Performance check", func(v: Dictionary) -> String: return v.name)
 	line.call("Frame as played", func(v: Dictionary) -> String: return "%.1f ms" % v.plain_ms)
 	line.call("Frames a second", func(v: Dictionary) -> String: return "%d" % roundi(1000.0 / maxf(v.plain_ms, 0.1)))
 	# Not every graphics chip can time itself; then it reads 0.

@@ -151,6 +151,6 @@ func test_words_alone_are_copied_where_no_sheet_opens() -> void:
 	share.has_plugin = func() -> bool: return false
 	share.is_web = func() -> bool: return false
 	share.copy = func(text: String) -> void: copied.append(text)
-	assert_eq(share.send_words("Speed test"), XoriaShare.Way.COPIED)
-	assert_eq(copied, ["Speed test"] as Array[String])
+	assert_eq(share.send_words("Performance check"), XoriaShare.Way.COPIED)
+	assert_eq(copied, ["Performance check"] as Array[String])
 	assert_eq(share.send_words(""), XoriaShare.Way.NONE)

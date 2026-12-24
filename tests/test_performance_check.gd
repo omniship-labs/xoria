@@ -1,14 +1,14 @@
 extends GutTest
-## The speed test that shows what slows a device down (issue #71).
+## The performance check that shows what slows a device down (issue #71).
 
-const T := preload("res://game/ui/speed_test.gd")
+const T := preload("res://game/ui/performance_check.gd")
 
 
 func _main() -> Node:
 	var main: Node = (load("res://game/main.tscn") as PackedScene).instantiate()
 	main.ask_name = false
 	main.ask_rules = false
-	main.settings_path = "user://test_speed_test.cfg"
+	main.settings_path = "user://test_performance_check.cfg"
 	add_child_autofree(main)
 	return main
 
@@ -50,15 +50,15 @@ func _same(before: Dictionary, after: Dictionary) -> void:
 
 func test_it_measures_both_views_and_puts_everything_back() -> void:
 	var main := await _in_game()
-	var test: XoriaSpeedTest = main.screens.speed_test
+	var test: XoriaPerformanceCheck = main.screens.performance_check
 	test.settle = 0.0
 	test.warm_up = 0.0
 	test.measure = 0.0
 	test.placing = 0.0
 	Engine.max_fps = 30
 	var before := _state(main)
-	assert_true(main.can_speed_test())
-	main.start_speed_test()
+	assert_true(main.can_check_performance())
+	main.start_performance_check()
 	assert_eq(main.screens.current, test)
 	await wait_until(func() -> bool: return not test.running, 60)
 	assert_eq(test.results.size(), 10, "every land and the whole board")
@@ -111,13 +111,13 @@ func test_it_measures_both_views_and_puts_everything_back() -> void:
 
 func test_stop_puts_everything_back_at_once() -> void:
 	var main := await _in_game()
-	var test: XoriaSpeedTest = main.screens.speed_test
+	var test: XoriaPerformanceCheck = main.screens.performance_check
 	test.settle = 0.05
 	test.warm_up = 0.0
 	test.measure = 0.05
 	test.placing = 0.05
 	var before := _state(main)
-	main.start_speed_test()
+	main.start_performance_check()
 	await wait_process_frames(12)
 	test.stop_button.pressed.emit()
 	await wait_until(func() -> bool: return not test.running, 10)
@@ -130,7 +130,7 @@ func test_the_button_only_shows_beside_the_meter_in_a_game() -> void:
 	await wait_process_frames(2)
 	var meter: XoriaFrameMeter = main.screens.frame_meter
 	meter.toggle()
-	assert_false(meter.speed_test_button.visible, "not on the title")
+	assert_false(meter.performance_check_button.visible, "not on the title")
 	meter.toggle()
 	main.rig.flights_enabled = false
 	main.start_game(0, {})
@@ -138,9 +138,9 @@ func test_the_button_only_shows_beside_the_meter_in_a_game() -> void:
 	main.rig.skip_flight()
 	assert_false(meter.visible)
 	meter.toggle()
-	assert_true(meter.speed_test_button.visible)
+	assert_true(meter.performance_check_button.visible)
 	main.open_menu()
-	assert_false(main.can_speed_test(), "not over a menu")
+	assert_false(main.can_check_performance(), "not over a menu")
 
 
 func test_lands_have_their_names() -> void:

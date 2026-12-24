@@ -1,9 +1,9 @@
 class_name XoriaPauseLog
 extends Node
-## Finds the pauses in real play (issue #71). The speed test (speed_test.gd)
+## Finds the pauses in real play (issue #71). The performance check (performance_check.gd)
 ## times what it sets up itself; this watches the game as it is played, for as
 ## long as the frame meter shows, and keeps the longest frames: when each came,
-## what the game was doing and what had just happened. The speed test puts them
+## what the game was doing and what had just happened. The performance check puts them
 ## in its report.
 ##
 ## Like the meter it is for measuring, not for players, and nothing runs until
@@ -135,7 +135,7 @@ static func _shaders_made() -> int:
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW))
 
 
-# --- As tables, for the speed test's report ----------------------------------------
+# --- As tables, for the performance check's report ----------------------------------------
 
 ## How much play it has watched, as "2:05".
 func watched() -> String:
