@@ -72,8 +72,7 @@ func _init() -> void:
 	photo_button.pressed.connect(func() -> void: photo_pressed.emit())
 	_bottom.add_child(photo_button)
 
-	_touch = DisplayServer.is_touchscreen_available() and (OS.has_feature("mobile")
-		or OS.has_feature("web_ios") or OS.has_feature("web_android"))
+	_touch = DisplayServer.is_touchscreen_available() and XoriaPhoneTier.is_phone()
 	dpad = XoriaDPad.new()
 	dpad.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	dpad.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -85,7 +84,7 @@ func _init() -> void:
 func set_touch(on: bool) -> void:
 	_touch = on
 	dpad.visible = on
-	_hint_box.add_theme_constant_override("margin_bottom", int(XoriaDPad.PAD + 16.0) if on else 0)
+	_hint_box.add_theme_constant_override("margin_bottom", int(XoriaDPad.TOP + XoriaDPad.PAD + 16.0) if on else 0)
 	_fill_hints()
 
 
@@ -98,7 +97,7 @@ func hint_pairs() -> Array:
 	if _touch:
 		return [["Drag", "to move"], ["Pinch", "to zoom"], ["Twist", "to turn"],
 			["Two fingers", "up or down to tilt"], ["Double tap", "to fly there"],
-			["Pad", "to fly, up and down"]]
+			["Pad", "to fly, turn, up and down"]]
 	return [["Drag", "to move"], ["Scroll", "to zoom"], ["Right-drag", "to turn and tilt"],
 		["Double-click", "to fly there"], ["WASD", "to fly"]]
 

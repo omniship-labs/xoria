@@ -136,24 +136,12 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
 
-      - name: Check for export presets
-        id: presets
-        run: |
-          if [ -f base/export_presets.cfg ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::The base commit has no export_presets.cfg, so there is no base build to compare against."
-          fi
-
       - uses: ./.github/actions/setup-godot
-        if: steps.presets.outputs.found == 'true'
         with:
           version: "4.8"
           templates: 'true'
 
       - name: Export the base web build
-        if: steps.presets.outputs.found == 'true'
         working-directory: base
         run: |
           godot --headless --import --path . || true
@@ -163,7 +151,6 @@ jobs:
           (cd build/web && zip -qr ../../../dist/xoria-base-web.zip .)
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: steps.presets.outputs.found == 'true'
         with:
           name: xoria-visual-base
           path: dist/*

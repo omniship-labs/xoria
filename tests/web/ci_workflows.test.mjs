@@ -5,7 +5,10 @@
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const read = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8');
 
@@ -219,4 +222,15 @@ test('pull requests reuse main\'s screenshots of their base when they exist', ()
   for (const body of [save, compare]) {
     assert.ok(body.includes('path: visual-base') && body.includes('key: ${{ needs.plan.outputs.key }}'), 'save and restore use the same path and key');
   }
+});
+
+test('a push to main tests everything but leaves the iPhone compile and the Play bundle to pull requests and the nightly', () => {
+  const script = new URL('../../tools/ci/changes.sh', import.meta.url).pathname;
+  const run = (event) => {
+    const out = join(mkdtempSync(join(tmpdir(), 'changes-')), 'output');
+    execFileSync('bash', [script], { env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: out } });
+    return readFileSync(out, 'utf8').trim().split('\n');
+  };
+  assert.deepEqual(run('push'), ['docs_only=false', 'ai_changed=true', 'ios_changed=false', 'android_changed=false']);
+  assert.deepEqual(run('workflow_dispatch'), ['docs_only=false', 'ai_changed=true', 'ios_changed=true', 'android_changed=true']);
 });

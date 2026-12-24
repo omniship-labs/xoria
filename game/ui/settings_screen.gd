@@ -393,7 +393,7 @@ func _build_look() -> void:
 		"The drone flies between lands after each move")
 	camera_flight_switch.toggled.connect(func(on: bool) -> void: _change("camera_flight", on))
 	battery_saver_switch = switch_row(rows, "Battery saver",
-		"Draws 30 frames a second, so a phone lasts longer")
+		"Holds the game to 30 frames a second: cooler, and lasts longer")
 	battery_saver_switch.toggled.connect(func(on: bool) -> void: _change("battery_saver", on))
 
 

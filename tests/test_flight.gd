@@ -188,13 +188,24 @@ func test_the_view_faces_the_way_it_flies() -> void:
 			if a == b:
 				continue
 			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
-			for i in range(40, 61):
+			# Flights to the bottom row run out over the south edge, where facing
+			# the way would show only the void, so those may turn less; flights
+			# back down the board turn north again sooner.
+			if b >= 6:
+				continue
+			var south := b / 3 > a / 3
+			for i in range(36 if south else 40, 45 if south else 61):
 				var xf := path.frame(i / 100.0)
 				var moved := path.frame(i / 100.0 + 0.005).origin - path.frame(i / 100.0 - 0.005).origin
 				var way := Vector2(moved.x, moved.z).normalized()
 				var ahead := Vector2(-xf.basis.z.x, -xf.basis.z.z).normalized()
 				assert_lt(rad_to_deg(absf(way.angle_to(ahead))), 30.0,
 					"facing forward, %d to %d at %d/100" % [a, b, i])
+	for a in 9:
+		for b in 9:
+			if a == b:
+				continue
+			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
 			for t: float in [0.0, 1.0]:
 				assert_almost_eq(path.frame(t).basis.x, Vector3.RIGHT, Vector3.ONE * 0.001,
 					"north up at the play views, %d to %d" % [a, b])
@@ -205,7 +216,10 @@ func test_the_view_faces_the_way_it_flies() -> void:
 func check_looks_ahead(pair: Array) -> void:
 	var path := rig.flight_path(rig.land_pose(pair[0]), rig.land_pose(pair[1]))
 	var down := rad_to_deg(asin(path.frame(0.5).basis.z.y))
-	assert_between(down, 0.0, 16.0, "looking nearly level, %s" % str(pair))
+	# Back down the board it looks further down, at the lands rather than the
+	# empty sky past the edge.
+	var most := 48.0 if pair[1] / 3 > pair[0] / 3 or pair[1] >= 6 else 25.0
+	assert_between(down, 0.0, most, "looking nearly level, %s" % str(pair))
 	assert_lt(path.frame(0.5).origin.y, 8.5, "low over the lands, %s" % str(pair))
 
 
@@ -232,7 +246,7 @@ func test_the_gaze_lifts_only_as_the_drone_sinks() -> void:
 				var dip := XoriaFlightPath.dip_at(t)
 				var least := lerpf(view, -rig.flight_look, dip)
 				assert_between(down, least - 0.05,
-					least + XoriaFlightPath.LOOK_SOUTH * dip + 0.05, "%d to %d at %d/40" % [a, b, i])
+					lerpf(view, -rig.flight_steepest, dip) + 0.05, "%d to %d at %d/40" % [a, b, i])
 
 
 ## On a phone held upright the play views stand far higher. The glide still
@@ -302,6 +316,54 @@ func test_the_turn_is_an_inspector_setting() -> void:
 	var path := rig.flight_path(rig.land_pose(3), rig.land_pose(5))
 	var ahead := -path.frame(0.5).basis.z
 	assert_almost_eq(ahead.x, 0.0, 0.001, "no turn: facing straight up the board")
+
+
+## How much of the picture is empty sky past the board's edge at time t.
+func empty_share(path: XoriaFlightPath, t: float) -> float:
+	var xf := path.frame(t)
+	var turn := xf.basis.get_euler()
+	return XoriaFlightPath._empty_share(xf.origin, turn.y, turn.x,
+		tan(deg_to_rad(rig.vfov) * 0.5), rig.aspect())
+
+
+## Decision (24 Dec): a flight back down the board shows the lands, not the void
+## past the south edge.
+func test_flights_down_the_board_keep_the_lands_in_view() -> void:
+	var was := get_tree().root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(390, 844)]:
+		get_tree().root.size = size
+		await get_tree().process_frame
+		for a in 6:
+			for b in range(a / 3 * 3 + 3, 9):
+				var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
+				for i in range(5, 20):
+					var t := i / 20.0
+					var facing := absf(path.frame(t).basis.get_euler().y)
+					# Facing north the mountains stand in that sky.
+					if facing > PI * 0.6:
+						assert_lt(empty_share(path, t), 0.65,
+							"%d to %d at %d/20, %s" % [a, b, i, str(size)])
+	get_tree().root.size = was
+
+
+## The camera's look can be tuned on the rig in the Inspector.
+func test_the_look_down_is_an_inspector_setting() -> void:
+	var from := rig.land_pose(1)
+	var to := rig.land_pose(4)
+	var normal := rig.flight_path(from, to).frame(0.4).basis.z.y
+	rig.flight_sky = 1.0
+	assert_almost_eq(rad_to_deg(asin(rig.flight_path(from, to).frame(0.4).basis.z.y)),
+		-rig.flight_look, 1.0, "no limit on the sky: looking as level as set")
+	rig.flight_sky = 0.0
+	assert_gt(rig.flight_path(from, to).frame(0.4).basis.z.y, normal, "less sky looks further down")
+
+
+func test_backing_away_from_the_edge_is_an_inspector_setting() -> void:
+	var from := rig.land_pose(4)
+	var to := rig.land_pose(7)
+	assert_lt(-rig.flight_path(from, to).frame(0.4).basis.z.z, 0.0, "faces the lands")
+	rig.flight_turn_sky = 1.0
+	assert_gt(-rig.flight_path(from, to).frame(0.4).basis.z.z, 0.0, "always faces the way it flies")
 
 
 func test_the_level_route_is_one_interface() -> void:

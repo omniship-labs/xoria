@@ -10,6 +10,9 @@ extends RefCounted
 ## lies about as high as the nearest field. Cells a villager can step between
 ## share a stretch number, so nobody sets off for a spot they can't reach.
 ##
+## It also says where there is open water and how high its surface lies, for the
+## animals that swim (XoriaAnimals), in stretches of the same kind.
+##
 ## Everything is in board space (metres). Baked by tools/world/bake_walk.gd.
 
 const G = preload("res://game/world/board_geometry.gd")
@@ -34,6 +37,12 @@ const OFF_FIELD := 0.9
 ## Stretches smaller than this many cells are left out.
 const SMALLEST := 24
 const NONE := -100.0
+## Open water is at least this deep, in metres (the painted beds of the canals
+## lie just under it), over at least this many of a cell's spots, and its
+## stretches are at least this many cells big.
+const DEEP := 0.01
+const MOSTLY := 6
+const SMALLEST_WATER := 16
 
 ## Plants, light and spray: a villager walks through them.
 const SOFT := ["land_sway", "jungle_sway", "meadow_sway", "bush_grow", "rainbow",
@@ -44,6 +53,9 @@ const SOFT_NAMES := ["fern", "tufts", "needles", "glow", "aurora"]
 
 var heights := PackedFloat32Array()
 var stretches := PackedInt32Array()
+## The same for open water: its surface at rest, and its stretches.
+var water_heights := PackedFloat32Array()
+var waters := PackedInt32Array()
 
 
 func load_baked(path: String = BAKED) -> bool:
@@ -54,6 +66,8 @@ func load_baked(path: String = BAKED) -> bool:
 		return false
 	heights = baked.heights
 	stretches = baked.stretches
+	water_heights = baked.water_heights
+	waters = baked.waters
 	return true
 
 
@@ -61,6 +75,8 @@ func to_baked() -> XoriaBakedWalk:
 	var baked := XoriaBakedWalk.new()
 	baked.heights = heights
 	baked.stretches = stretches
+	baked.water_heights = water_heights
+	baked.waters = waters
 	return baked
 
 
@@ -81,6 +97,18 @@ static func middle(cell: int) -> Vector2:
 func stretch_at(p: Vector2) -> int:
 	var c := cell_of(p)
 	return stretches[c] if c >= 0 else 0
+
+
+## Which stretch of open water a spot belongs to; 0 where nothing can swim.
+func water_at(p: Vector2) -> int:
+	var c := cell_of(p)
+	return waters[c] if c >= 0 and not waters.is_empty() else 0
+
+
+## The water's surface at rest at a spot where there is water.
+func water_height_at(p: Vector2) -> float:
+	var c := cell_of(p)
+	return water_heights[c] if c >= 0 and not waters.is_empty() else 0.0
 
 
 ## The ground's height at a spot a villager can stand on, smoothed between
@@ -190,8 +218,13 @@ func _judge(solid: PackedFloat32Array, water: PackedFloat32Array, fields: XoriaF
 	heights.resize(SIZE * SIZE)
 	stretches.resize(SIZE * SIZE)
 	stretches.fill(0)
+	water_heights.resize(SIZE * SIZE)
+	waters.resize(SIZE * SIZE)
+	waters.fill(0)
 	var open := PackedByteArray()
 	open.resize(SIZE * SIZE)
+	var open_water := PackedByteArray()
+	open_water.resize(SIZE * SIZE)
 	for cell in SIZE * SIZE:
 		@warning_ignore("integer_division")
 		var z := cell / SIZE
@@ -200,6 +233,8 @@ func _judge(solid: PackedFloat32Array, water: PackedFloat32Array, fields: XoriaF
 		var high := -INF
 		var sum := 0.0
 		var wet := false
+		var deep := 0
+		var surface := 0.0
 		for dz in FINE:
 			for dx in FINE:
 				var at := (z * FINE + dz) * FINE_SIZE + x * FINE + dx
@@ -207,12 +242,18 @@ func _judge(solid: PackedFloat32Array, water: PackedFloat32Array, fields: XoriaF
 				high = maxf(high, solid[at])
 				sum += solid[at]
 				wet = wet or water[at] > solid[at] - 0.02
+				if water[at] > solid[at] + DEEP:
+					deep += 1
+					surface += water[at]
 		heights[cell] = sum / (FINE * FINE)
 		var spot := middle(cell)
 		open[cell] = 1 if not wet and high - low <= ROUGH \
 			and absf(heights[cell] - _field_height(spot, fields)) <= OFF_FIELD \
 			and not _on_raft(spot, fields) else 0
-	_number_stretches(open)
+		water_heights[cell] = surface / deep if deep > 0 else 0.0
+		open_water[cell] = 1 if deep >= MOSTLY and not _on_raft(spot, fields, 0.05) else 0
+	_number_stretches(open, heights, stretches, SMALLEST)
+	_number_stretches(open_water, water_heights, waters, SMALLEST_WATER)
 
 
 ## The height of the field nearest to a spot.
@@ -230,11 +271,11 @@ static func _field_height(p: Vector2, fields: XoriaFieldLayout) -> float:
 
 
 ## Rafts rise and fall, so nobody is given a spot on one.
-static func _on_raft(p: Vector2, fields: XoriaFieldLayout) -> bool:
+static func _on_raft(p: Vector2, fields: XoriaFieldLayout, room := 0.2) -> bool:
 	var l := land_at(p)
 	for f in 9:
 		var mv := l * 9 + f
-		if fields.swell(mv) > 0.0 and fields.contains(mv, Vector3(p.x, 0.0, p.y), 0.2):
+		if fields.swell(mv) > 0.0 and fields.contains(mv, Vector3(p.x, 0.0, p.y), room):
 			return true
 	return false
 
@@ -246,7 +287,8 @@ static func land_at(p: Vector2) -> int:
 
 ## Gives each stretch of connected open cells a number of its own. A stretch
 ## never crosses into another land, since villagers don't either.
-func _number_stretches(open: PackedByteArray) -> void:
+static func _number_stretches(open: PackedByteArray, tops: PackedFloat32Array, into: PackedInt32Array,
+		smallest: int) -> void:
 	var next := 1
 	for start in SIZE * SIZE:
 		if open[start] == 0:
@@ -262,12 +304,12 @@ func _number_stretches(open: PackedByteArray) -> void:
 				var n: int = c + step
 				if n < 0 or n >= SIZE * SIZE or open[n] == 0 \
 						or (absi(step) == 1 and absi(n % SIZE - c % SIZE) != 1) \
-						or absf(heights[n] - heights[c]) > STEP or land_at(middle(n)) != land:
+						or absf(tops[n] - tops[c]) > STEP or land_at(middle(n)) != land:
 					continue
 				open[n] = 0
 				found.append(n)
-		if found.size() < SMALLEST:
+		if found.size() < smallest:
 			continue
 		for c in found:
-			stretches[c] = next
+			into[c] = next
 		next += 1

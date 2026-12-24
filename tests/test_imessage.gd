@@ -59,3 +59,10 @@ func test_each_land_up_close_is_a_sharp_square_in_both_catalogs() -> void:
 			assert_not_null(image, path)
 			if image:
 				assert_eq(image.get_size(), Vector2i(900, 900), path)
+
+
+func test_its_icon_is_the_apps_logo() -> void:
+	var icon := DIR + "Assets.xcassets/iMessage App Icon.stickersiconset/"
+	var big := FileAccess.get_file_as_bytes(icon + "icon-1024x1024@1x-ios-marketing.png")
+	assert_eq(big, FileAccess.get_file_as_bytes("res://assets/ui/logo/icon-ios-1024.png"))
+	assert_string_contains(FileAccess.get_file_as_string("res://tools/widgets/make_pictures.py"), "def logo_icon(")

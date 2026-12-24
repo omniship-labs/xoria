@@ -39,6 +39,7 @@ class Shape:
         self.verts, self.faces, self.mats, self.cols, self.uvs = [], [], [], [], []
 
     def face(self, points, mat, colour, uvs=None):
+        """colour: one colour, or a list with one per corner."""
         first = len(self.verts)
         self.verts += [tuple(p) for p in points]
         self.faces.append(tuple(range(first, first + len(points))))
@@ -46,19 +47,46 @@ class Shape:
         self.cols.append(colour)
         self.uvs.append(uvs or [(0, 0)] * len(points))
 
-    def mesh(self, name):
+    def mesh(self, name, soft=True):
+        """The mesh. soft: faces that meet share their corners and shade smooth, with sharp
+        edges kept where faces meet at more than 50 degrees (box corners, cut ends), so round
+        things look round instead of faceted. Colours and UVs stay per corner."""
+        verts, faces, mats, cols, uvs = self.verts, self.faces, self.mats, self.cols, self.uvs
+        if soft:
+            verts, faces, mats, cols, uvs, seen = [], [], [], [], [], {}
+            for f, m, c, uv in zip(self.faces, self.mats, self.cols, self.uvs):
+                out, keep, corner = [], [], []
+                per = c if isinstance(c, list) else [c] * len(f)
+                for i, u, cc in zip(f, uv, per):
+                    key = tuple(round(c_, 5) for c_ in self.verts[i])
+                    if key not in seen:
+                        seen[key] = len(verts)
+                        verts.append(self.verts[i])
+                    if seen[key] not in out:  # a corner that welds onto another drops out
+                        out.append(seen[key])
+                        keep.append(u)
+                        corner.append(cc)
+                if len(out) >= 3:
+                    faces.append(tuple(out))
+                    mats.append(m)
+                    cols.append(corner)
+                    uvs.append(keep)
         me = bpy.data.meshes.new(name)
-        me.from_pydata(self.verts, [], self.faces)
-        used = list(dict.fromkeys(self.mats))
+        me.from_pydata(verts, [], faces)
+        used = list(dict.fromkeys(mats))
         for m in used:
             me.materials.append(m)
         col = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
         uv = me.uv_layers.new().data
-        for f, m, colour, uvs in zip(me.polygons, self.mats, self.cols, self.uvs):
+        for f, m, colour, uvs in zip(me.polygons, mats, cols, uvs):
             f.material_index = used.index(m)
             for k, li in enumerate(f.loop_indices):
-                col.data[li].color = (*colour, 1)
+                col.data[li].color = (*(colour[k] if isinstance(colour, list) else colour), 1)
                 uv[li].uv = uvs[k]
+        if soft:
+            for poly in me.polygons:
+                poly.use_smooth = True
+            me.set_sharp_from_angle(angle=math.radians(50))
         return me
 
 

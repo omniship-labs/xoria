@@ -62,9 +62,11 @@ var detail_range := true
 ## The sun's shadows. Off in a phone's browser: there every material needs a
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
-var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
+var sun_shadows := not XoriaPhoneTier.is_phone_browser()
 ## Cheaper sun shadows, for phones (XoriaPhoneTier).
 var light_shadows := XoriaPhoneTier.is_phone()
+## How dark they are now, from this height (fade_shadows).
+var _shadow_strength := 1.0
 ## With light shadows, one simple shape casts for each land's still props
 ## (XoriaShadowShapes). Off only while the shapes are baked.
 var use_shadow_shapes := true
@@ -165,6 +167,13 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
+## Each land's own night lights (XoriaLandNight), or null where it has none.
+var _night_lights: Array = [null, null, null, null, null, null, null, null, null]
+
+
+## A land's own night lights, its lamps among them, or null.
+func night_lights(land: int) -> XoriaLandNight:
+	return _night_lights[land] if land >= 0 and land < 9 else null
 ## The haze, the low mist and the shafts of light (atmosphere.gd).
 var atmosphere: XoriaAtmosphere
 
@@ -480,6 +489,7 @@ func _add_painted_land(land: int) -> void:
 	if lights:
 		XoriaPaintedMaterial.apply(lights)
 		node.add_child(lights)
+		_night_lights[land] = lights
 	XoriaLandShade.keep_out(node)
 	if _shade:
 		XoriaLandShade.add_decals(node, _shade, land)
@@ -489,6 +499,7 @@ func _add_painted_land(land: int) -> void:
 	if not _terrain_baked:
 		terrain.add_node(node, board.global_transform.affine_inverse())
 	weather.add_land(land, node)
+	XoriaPlainParticles.apply(node)
 	if batch_props:
 		XoriaPropBatch.batch(node)
 	if detail_range:
@@ -814,14 +825,42 @@ func notify_mark_landed(move: int, mark: Node3D) -> void:
 	mark_landed.emit(land, field, mark)
 	var node := lands.get_node_or_null("Land%d" % land) as Node3D
 	if node:
-		var pose := (lands.transform * node.transform).affine_inverse() * fields.pose(move)
-		var reactors: Array[Node] = [node]
-		reactors.append_array(node.find_children("*", "", true, false).filter(
-			func(n: Node) -> bool: return n.is_in_group(MARK_REACTOR_GROUP)))
-		for r in reactors:
-			if r.has_method("mark_landed"):
-				r.call("mark_landed", field, mark, pose)
+		_react(node, field, mark, (lands.transform * node.transform).affine_inverse() * fields.pose(move))
 	_push_at(board.global_transform * fields.center(move))
+
+
+## Hands a landed mark to a land's own reactors. pose is in the land's space.
+func _react(node: Node3D, field: int, mark: Node3D, pose: Transform3D) -> void:
+	for r in _reactors(node):
+		if r.has_method("mark_landed"):
+			r.call("mark_landed", field, mark, pose)
+			XoriaPlainParticles.apply(r)
+
+
+static func _reactors(node: Node3D) -> Array[Node]:
+	var out: Array[Node] = [node]
+	out.append_array(node.find_children("*", "", true, false).filter(
+		func(n: Node) -> bool: return n.is_in_group(MARK_REACTOR_GROUP)))
+	return out
+
+
+## Has a land throw up what it does when a mark lands, at a spot in the world,
+## and returns what it added (XoriaMarkRehearsal).
+func rehearse_reactions(land: int, at: Vector3) -> Array[Node]:
+	var out: Array[Node] = []
+	var node := lands.get_node_or_null("Land%d" % land) as Node3D
+	if node == null:
+		return out
+	for r in _reactors(node):
+		if not r.has_method("mark_landed"):
+			continue
+		var before := r.get_children()
+		r.call("mark_landed", 0, null, Transform3D(Basis(), (r as Node3D).to_local(at)))
+		XoriaPlainParticles.apply(r)
+		for child in r.get_children():
+			if child not in before:
+				out.append(child)
+	return out
 
 
 ## The landing push as a damped wobble: out, back past rest, and still.
@@ -875,12 +914,28 @@ static func haze_push(camera_distance: float) -> float:
 
 
 func _process(delta: float) -> void:
+	if light_shadows and sun_shadows:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			fade_shadows(XoriaPhoneTier.shadow_strength(camera.global_position.y))
 	if not fields.has_swell():
 		return
 	if not _reduced_motion:
 		fields.swell_time = fmod(fields.swell_time + delta, 3600.0)
 	RenderingServer.global_shader_parameter_set(&"xoria_swell_time", fields.swell_time)
 	_move_rafts()
+
+
+## Makes the sun's shadows this dark, and stops drawing them at 0. Only a
+## change touches the sun, so what else switches them off is left alone.
+func fade_shadows(strength: float) -> void:
+	if is_equal_approx(strength, _shadow_strength):
+		return
+	_shadow_strength = strength
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.shadow_opacity = strength
+		sun.shadow_enabled = strength > 0.0
 
 
 ## Puts each raft where its field is now on the swell.

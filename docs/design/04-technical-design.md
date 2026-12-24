@@ -88,6 +88,8 @@ Title, Setup, then a loop of Choosing, Placing, Land won or tied, and Flight, un
 - **Marks:** one scene per land, built from its material, with a shared rising and settling animation.
 - **Grass, trees and props:** MultiMesh instances, culled by land. The region in focus draws at full detail and distant parts use simpler versions.
 - **Villagers:** simple steering over the walk map (`game/world/walk_map.gd`, a baked grid of where the ground is solid, level and dry), with a cap of 40 on phones and 120 on desktop (**Default, to confirm**).
+- **Animals:** the same rules on the same walk map, which also holds the open water for those that swim. `animal_gait.gd` poses each kind as plain maths, `animal_brain.gd` decides, `animals.gd` places them and sends `called(kind, at)` for their sounds. The lands' water is solid, so swimmers are drawn slightly nearer the camera and tinted.
+- **Falling water** (`assets/art/waterfall.gd`): a land's build script only lays a flat ribbon where water falls, in a material named `fall`. On import it becomes a sheet rounded across, with the seconds a drop takes to reach each point stored along it, so one scrolling pattern speeds up and stretches on the way down. The water starts clear, whitens and tears into strands, and a ring of moving foam lies on the pool in the same surface. Each mesh's falling water is one draw and one see-through layer with back faces left out, and nothing reads the scene's depth. The snowy ridge's frozen fall is solid ice made the same way.
 - **Pirate cove waves:** a water shader sums two or three slow waves, and the same wave function in GDScript sets each raft's height and tilt every frame, so what you see and what you tap agree. Reduced motion sets the waves to zero.
 - **Ultra on desktop:** a setting for graphics cards with ray tracing (NVIDIA RTX 20 series or newer, AMD RDNA2 or newer, Intel Arc) on the Forward+ renderer. It adds soft shadows, reflections in wet paths and water, and bounce light, such as gold light glowing through pine needles. When this was written (Godot 4.7) the engine had only the low-level Vulkan ray tracing groundwork, so until a stable release ships ready-made effects, Ultra uses Godot's own bounce lighting (SDFGI), screen-space reflections and volumetric fog, and the ray-traced versions arrive later as a normal engine upgrade. NVIDIA's experimental path-tracing build of Godot is not used. The web, phones and headsets never use ray tracing. Ultra's effects come on top of the glow and grade every build has.
 
@@ -181,9 +183,9 @@ The display font, Almendra, and the logo are game assets in `assets/ui/`, as the
 | Time to the title screen | 5 s | 8 s | 10 s |  |
 | Download | Under 300 MB | Under 150 MB | Under 40 MB to start |  |
 
-**Menus on a phone:** a menu with a dimmed background holds the world still. The world is drawn once into a picture (`game/world/still_world.gd`), its own drawing stops, and the menu runs at 60 frames a second instead of the game's 30 (30 with Battery saver on). A setting redraws the light only when it changes the light.
+**Menus on a phone:** a menu with a dimmed background holds the world still. The world is drawn once into a picture (`game/world/still_world.gd`), its own drawing stops, and the menu gets a frame rate of its own, up to the screen's (30 with Battery saver on; [how it is found](../phones.md#how-many-frames-a-second)). A setting redraws the light only when it changes the light.
 
-The speed test beside the frame meter shows what each part of the picture costs on a real device ([how to run it](../phones.md#finding-what-slows-a-phone-down)).
+The performance check beside the frame meter shows what each part of the picture costs on a real device ([how to run it](../phones.md#finding-what-slows-a-phone-down)).
 
 ## Testing and CI
 

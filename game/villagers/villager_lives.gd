@@ -46,6 +46,29 @@ enum Quirk {
 }
 const Q = Quirk
 
+## What some do for their land besides (Game design, Villagers, Quirks): light
+## the lamps at dusk, leave a loaf at the foot of each new mark, shake a
+## branch so petals fall on it, or let a small reed boat drift past it.
+enum Chore { LAMPS, LOAF, PETALS, BOAT }
+
+## By land and name, from the land sheets: Wick lights the village green's iron
+## lamps, Bryony is its baker and Pell its ferry-keeper; Ysolde taps a branch
+## over each mark in the blossom hills and Lumi, who makes the paper lanterns,
+## lights them. Default, to confirm: Pip lights the pine wood's lanterns (late,
+## as ever), Ondo the welder the rust wastes' work lamps.
+const CHORES := {
+	"pine_wood": {"pip": [Chore.LAMPS]},
+	"rust_wastes": {"ondo": [Chore.LAMPS]},
+	"village_green": {"wick": [Chore.LAMPS], "bryony": [Chore.LOAF], "pell": [Chore.BOAT]},
+	"blossom_hills": {"ysolde": [Chore.PETALS], "lumi": [Chore.LAMPS]},
+}
+
+
+## What someone does for their land besides.
+static func chores(land: String, who: String) -> Array:
+	return (CHORES.get(land, {}) as Dictionary).get(who, [])
+
+
 ## What work looks like: a few poses gone through in turn.
 const HANDS := [Act.WORK, Act.WORK, Act.WORK, Act.STAND]
 const LOOKOUT := [Act.POINT, Act.STAND, Act.STAND]

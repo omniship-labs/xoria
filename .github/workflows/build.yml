@@ -2,8 +2,9 @@
 #   1. GUT tests, in six parallel shards, and the quick non-Godot checks
 #      alongside them (job `test` gathers both).
 #   2. One build of the web version, the Android APK and the iOS Xcode project
-#      (artifact xoria-test-phones) to try the change. A macOS runner checks
-#      the Xcode project compiles. Main also makes the web version on its own
+#      (artifact xoria-test-phones) to try the change. On pull requests
+#      that change the iPhone build, a macOS runner checks that the Xcode
+#      project compiles. Main also makes the web version on its own
 #      (artifact xoria-test), so the site doesn't wait for the phone builds.
 #      When the Android build could have changed, also the Play bundle
 #      (xoria-test-play).
@@ -17,9 +18,6 @@ on:
     # still going for a merged or closed PR (see concurrency), and needs no
     # runner to do it.
     types: [opened, synchronize, reopened, closed]
-  # The merge queue builds each PR on top of main plus the PRs ahead of it
-  # and merges only if this passes, so PRs need not be rebased by hand.
-  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -172,10 +170,11 @@ jobs:
       run-tests: false
       retention-days: 7
       # macOS runners are scarce: a pull request only compiles the iPhone
-      # project when something the iPhone build depends on changed.
+      # project when something the iPhone build depends on changed, and main
+      # leaves it to the nightly.
       ios-check: ${{ needs.changes.outputs.ios_changed == 'true' }}
       # The Play bundle's Gradle export is slower, so a pull request builds it
-      # only when something it depends on changed (main always does).
+      # only when something it depends on changed (main skips it: nightly builds it).
       play-bundle: ${{ needs.changes.outputs.android_changed == 'true' }}
 
   pages:

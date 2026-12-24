@@ -92,3 +92,45 @@ func test_play_view_drifts_only_on_the_other_side_s_turn() -> void:
 	main.ray_input.dragged.emit(Vector2(30, 0))
 	assert_true(main.rig.drifting, "their turn: a drag drifts")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_drift.cfg"))
+
+
+## Decision (23 Dec): two fingers twisting turn the view in play too, round
+## the spot in the middle of the screen, which stays where it is.
+func test_a_twist_turns_round_the_middle_of_the_view() -> void:
+	for l in [4, 0, 8]:
+		rig.view_land(l, true)
+		var ray := rig.free_ray()
+		var xf := rig.camera.global_transform
+		var ahead := -xf.basis.z
+		var spot := xf.origin + ahead * (-xf.origin.y / ahead.y)
+		for i in 10:
+			rig.drift_twist(0.05)
+		assert_true(rig.drifting)
+		xf = rig.camera.global_transform
+		ahead = -xf.basis.z
+		var now := xf.origin + ahead * (-xf.origin.y / ahead.y)
+		assert_almost_eq(rig.free.yaw, -0.5, 0.01, "turned right by the twist, land %d" % l)
+		assert_lt(Vector2(now.x, now.z).distance_to(Vector2(spot.x, spot.z)), 1.0,
+			"the middle stays put, land %d" % l)
+		rig.view_land(l, true)
+
+
+func test_a_twist_is_sent_by_two_turning_fingers() -> void:
+	var input := XoriaRayInput.new()
+	input.camera = rig.camera
+	add_child_autofree(input)
+	watch_signals(input)
+	for i in 2:
+		var t := InputEventScreenTouch.new()
+		t.index = i
+		t.position = Vector2(300 + i * 200, 400)
+		t.pressed = true
+		input._unhandled_input(t)
+	var d := InputEventScreenDrag.new()
+	d.index = 1
+	d.position = Vector2(500, 460)
+	d.relative = Vector2(0, 60)
+	input._unhandled_input(d)
+	assert_signal_emitted(input, "twisted")
+	var angle: float = get_signal_parameters(input, "twisted")[0]
+	assert_lt(angle, 0.0, "fingers turning clockwise turn the view left")

@@ -61,10 +61,14 @@ var game_center_reports: XoriaGameCenterReports
 var nearby_match: XoriaNearbyMatch
 ## The villagers of every land (issues #50 and #54).
 var villagers := XoriaVillagers.new()
+## The animals of every land, on the villagers' ground and in the water (#537).
+var animals := XoriaAnimals.new()
 ## Where the villagers' memories are kept (tests point it elsewhere before _ready).
 var villagers_path := XoriaVillagers.DEFAULT_MEMORY
 ## Ambience, music and the sounds of play (issue #44).
 var soundscape := XoriaSoundscape.new()
+## The voices of the villagers and animals (issue #59).
+var voices := XoriaVoices.new()
 ## Stands in for the world behind a menu on a phone.
 var still_world := XoriaStillWorld.new()
 ## Explore's drone controls (play mode 3).
@@ -84,6 +88,10 @@ func _ready() -> void:
 	soundscape.scene_now = sound_scene
 	add_child(soundscape)
 	soundscape.attach(rig, session)
+	voices.awake = func() -> bool: return sound_scene() == XoriaSoundscape.Scene.PLAY
+	add_child(voices)
+	voices.attach(villagers)
+	animals.called.connect(voices.animal)
 	settings = XoriaSettings.load_from(settings_path)
 	# Build the screens in the chosen theme, so nothing changes colour at launch.
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
@@ -147,9 +155,10 @@ func _ready() -> void:
 	screens.menu.rules_pressed.connect(func() -> void: screens.show_rules(screens.menu))
 	screens.menu.leave_pressed.connect(show_title)
 	play_view.menu_requested.connect(open_menu)
-	screens.frame_meter.can_test = can_speed_test
-	screens.frame_meter.speed_test_pressed.connect(start_speed_test)
-	screens.speed_test.closed.connect(close_menu)
+	screens.frame_meter.can_test = can_check_performance
+	screens.frame_meter.performance_check_pressed.connect(start_performance_check)
+	screens.performance_check.closed.connect(close_menu)
+	_setup_pause_log()
 	play_view.undo_requested.connect(undo)
 	play_view.game_over_ready.connect(show_game_over)
 	screens.game_over.rematch_pressed.connect(rematch)
@@ -205,6 +214,7 @@ var _photo_focus := 0.0
 ## The computer thinks a little every frame and moves once the flight and the
 ## last mark have settled and no screen is open.
 func _process(delta: float) -> void:
+	_keep_pace()
 	if settings.theme == XoriaSettings.ThemeChoice.SKY:
 		_sky_wait -= delta
 		if _sky_wait <= 0.0:
@@ -241,6 +251,7 @@ func apply_settings() -> void:
 	rig.reduced_motion = settings.reduced_motion
 	XoriaUI.reduced_motion = settings.reduced_motion
 	villagers.reduced_motion = settings.reduced_motion
+	animals.reduced_motion = settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
 	screens.toast.reduced_motion = settings.reduced_motion
@@ -263,18 +274,53 @@ func apply_settings() -> void:
 func _setup_still_world() -> void:
 	still_world.may_hold = func() -> bool:
 		return not holding_3d and boot_cover == null
-	still_world.resting = [villagers]
+	still_world.resting = [villagers, animals]
 	still_world.changed.connect(set_frame_cap)
 	screens.screen_changing.connect(func(dimmed: bool) -> void: still_world.covered = dimmed)
 	world.relit.connect(func() -> void: still_world.wait(XoriaStillWorld.LIGHT_FRAMES))
 	add_child(still_world)
 
 
-## A menu over the still world (still_world.gd) runs at twice a phone's cap.
+## Whether this phone finds its own frame rate (pace.gd). Tests set it.
+var paced := XoriaPhoneTier.finds_its_pace()
+## One pace for the world and one for the menus over the still world
+## (still_world.gd), which are far lighter to draw.
+var world_pace := XoriaPace.new()
+var menu_pace := XoriaPace.new()
+var _last_frame_usec := 0
+
+
+## As many frames as the phone holds, or 30 with the battery saver. A phone's
+## browser has a set rate, twice as high over the still world.
 func set_frame_cap() -> void:
+	if screens.performance_check.running:
+		return  # it draws flat out, and puts the cap back
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
-	if still_world.holding and not settings.battery_saver:
+	if settings.battery_saver:
+		return
+	if paced:
+		Engine.max_fps = _pace().cap()
+	elif still_world.holding:
 		Engine.max_fps = XoriaStillWorld.MENU_FPS
+
+
+func _pace() -> XoriaPace:
+	return menu_pace if still_world.holding else world_pace
+
+
+## Watches how long frames take, and sets the rate they allow.
+func _keep_pace() -> void:
+	var now := Time.get_ticks_usec()
+	var took := (now - _last_frame_usec) / 1e6
+	_last_frame_usec = now
+	if not paced or settings.battery_saver or holding_3d or boot_cover != null \
+			or screens.performance_check.running:
+		return
+	var pace := _pace()
+	pace.set_screen(DisplayServer.screen_get_refresh_rate())
+	pace.add_frame(took)
+	if Engine.max_fps != pace.cap():
+		set_frame_cap()
 
 
 ## Light is the morning and Dark the night, in the menus and in the world.
@@ -484,6 +530,7 @@ func show_title() -> void:
 	world.reset_lands()
 	villagers.clear_marks()
 	villagers.set_chosen(-1)
+	animals.step_off()
 	play_view.marks.clear()
 	play_view.land_results.sync_to(XoriaBoard.new_game())
 	screens.speech.hush()
@@ -509,6 +556,10 @@ func show_title() -> void:
 	if first:
 		_start_first_game()
 		return
+	# The launch glide fades the logo and buttons in; any other way here shows
+	# them at once (Wisp's opening hides the buttons, and Skip leaves it early).
+	var shown := 0.0 if _launch_pending else 1.0
+	screens.title.set_reveal(shown, shown)
 	if ask_name and settings.needs_name():
 		screens.show_screen(screens.first_open)
 		return
@@ -517,8 +568,6 @@ func show_title() -> void:
 		open_nearby()
 		return
 	screens.show_screen(screens.title)
-	if _launch_pending:
-		screens.title.set_reveal(0.0, 0.0)
 	_title_shown = true
 	_show_link_invite()
 	_open_widget_link()
@@ -596,16 +645,18 @@ func close_photo_mode() -> void:
 
 ## Waits until a frame has been drawn (without the UI), or half a second of
 ## frames when nothing draws (a headless run), so the UI always comes back.
-func _a_frame_drawn() -> void:
+## Whether one was drawn.
+func _a_frame_drawn() -> bool:
 	var drawn := [false]
 	var mark := func() -> void: drawn[0] = true
 	RenderingServer.frame_post_draw.connect(mark, CONNECT_ONE_SHOT)
 	for i in 30:
 		await get_tree().process_frame
 		if drawn[0]:
-			return
+			return true
 	if RenderingServer.frame_post_draw.is_connected(mark):
 		RenderingServer.frame_post_draw.disconnect(mark)
+	return false
 
 
 func is_photo_mode() -> bool:
@@ -655,14 +706,20 @@ func take_photo() -> void:
 
 
 ## Villagers follow the game: they come round each new mark and cheer, cheer
-## when their land is won, and step off a field that is being chosen.
+## when their land is won, and step off a field that is being chosen. So do the
+## animals.
 func _setup_villagers() -> void:
 	villagers.world = world
 	world.board.add_child(villagers)
 	villagers.memory_path = villagers_path
 	villagers.populate()
+	animals.world = world
+	animals.villagers = villagers
+	world.board.add_child(animals)
+	animals.populate()
 	world.mark_landed.connect(func(land: int, field: int, _mark: Node3D) -> void:
-		villagers.on_mark(R.move_of(land, field), session.board().field_owner(land, field)))
+		villagers.on_mark(R.move_of(land, field), session.board().field_owner(land, field))
+		animals.on_mark(R.move_of(land, field)))
 	session.land_closed.connect(func(land: int, owner: int, _line: int, _b: XoriaBoard) -> void:
 		if owner == R.CROSS or owner == R.RING:
 			villagers.on_land_won(land, owner))
@@ -670,8 +727,11 @@ func _setup_villagers() -> void:
 		villagers.on_game_over(b))
 	for sig in ["started", "undone"]:
 		session.connect(sig, func(a = null, b = null) -> void:
-			villagers.sync(b if b is XoriaBoard else a))
-	play_view.preview_changed.connect(villagers.set_chosen)
+			villagers.sync(b if b is XoriaBoard else a)
+			animals.step_off())
+	play_view.preview_changed.connect(func(mv: int) -> void:
+		villagers.set_chosen(mv)
+		animals.step_off())
 
 
 ## The rule toggles for a new game, from the settings (the computer plays them
@@ -735,20 +795,61 @@ func open_menu() -> void:
 	screens.show_screen(screens.menu)
 
 
-## The speed test runs over a game on this device, so no friend waits for it,
+## The performance check runs over a game on this device, so no friend waits for it,
 ## and only between turns' flights.
-func can_speed_test() -> bool:
+func can_check_performance() -> bool:
 	return in_game and screens.current == null and not session.is_nearby() and not rig.is_flying()
 
 
-## Times what each part of the picture costs (speed_test.gd). The game waits
+## Times what each part of the picture costs (performance_check.gd). The game waits
 ## under it as it does under the menu.
-func start_speed_test() -> void:
-	if not can_speed_test():
+func start_performance_check() -> void:
+	if not can_check_performance():
 		return
 	open_menu()
-	screens.show_screen(screens.speed_test)
-	screens.speed_test.run(world, rig, villagers)
+	screens.show_screen(screens.performance_check)
+	screens.performance_check.held = ("Held in play: %d frames a second, in menus: %d" % [world_pace.rate, menu_pace.rate]
+		if paced and not settings.battery_saver else "Held to %d frames a second" % XoriaPhoneTier.FPS_CAP
+		if Engine.max_fps > 0 else "")
+	screens.performance_check.run(world, rig, [villagers, animals] as Array[Node])
+
+
+## Watches real play for pauses while the frame meter shows (pause_log.gd).
+func _setup_pause_log() -> void:
+	var log := screens.pause_log
+	log.doing = _doing
+	screens.frame_meter.visibility_changed.connect(func() -> void:
+		log.recording = screens.frame_meter.visible)
+	screens.performance_check.share_pressed.connect(func(text: String) -> void:
+		if share.send_words(text) == XoriaShare.Way.COPIED:
+			screens.performance_check.share_button.text = "Copied")
+	session.started.connect(func(_b: XoriaBoard) -> void: log.note("a new game"))
+	session.move_played.connect(func(mv: int, _p: int, _b: XoriaBoard) -> void:
+		log.note("a mark, " + XoriaPerformanceCheck.land_name(R.land_of(mv)).to_lower()))
+	session.land_closed.connect(func(land: int, _o: int, _line: int, _b: XoriaBoard) -> void:
+		log.note("the end of " + XoriaPerformanceCheck.land_name(land).to_lower()))
+	session.game_ended.connect(func(_w: int, _n: int, _b: XoriaBoard) -> void: log.note("the last mark"))
+	play_view.preview_changed.connect(func(mv: int) -> void:
+		if mv >= 0:
+			log.note("choosing a field"))
+	rig.flight_started.connect(func() -> void: log.note("setting off"))
+	rig.arrived.connect(func() -> void: log.note("arriving"))
+
+
+## What the game is doing, for the pause log. The performance check
+## doesn't count, and nor does the launch.
+func _doing() -> String:
+	if holding_3d or boot_cover != null or screens.current == screens.performance_check:
+		return ""
+	if screens.current == screens.title:
+		return "Title"
+	if screens.current == screens.explore or screens.current == screens.photo:
+		return "Exploring"
+	if screens.current != null:
+		return "Menus"
+	if play_view.is_holding():
+		return "A mark landing"
+	return "Flying" if rig.is_flying() else "Between marks"
 
 
 func close_menu() -> void:
@@ -1081,6 +1182,17 @@ func _hold_3d_for_first_frame() -> void:
 	if not is_inside_tree() or boot_cover == null:
 		return
 	XoriaBootLog.mark("world drawn")
+	if not XoriaMarkRehearsal.is_done():
+		var rehearsal := XoriaMarkRehearsal.new()
+		rehearsal.start(world, rig.camera)
+		for i in XoriaMarkRehearsal.FRAMES:
+			var drawn := await _a_frame_drawn()
+			if not is_inside_tree() or boot_cover == null:
+				return
+			if not drawn:
+				break  # nothing draws here, so there is nothing to prepare
+		rehearsal.free()
+		XoriaBootLog.mark("marks rehearsed")
 	if _launch_pending:
 		get_tree().create_timer(BOOT_COVER_FADE + LAUNCH_HOLD).timeout.connect(_start_launch_glide)
 	var fade := create_tween()

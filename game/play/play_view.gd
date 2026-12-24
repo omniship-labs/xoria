@@ -89,6 +89,11 @@ func _ready() -> void:
 			rig.drift_pixels(rel)
 		else:
 			rig.pan_pixels(rel))
+	# Two fingers twisting turn the view round the middle of the screen, on
+	# either side's turn (decision 23 Dec); the next turn's view eases back
+	# from there, north up.
+	ray_input.twisted.connect(func(angle: float) -> void:
+		rig.drift_twist(angle))
 	ray_input.zoomed.connect(func(steps: float) -> void:
 		if picks_blocked:
 			rig.drift_zoom(steps)
@@ -188,6 +193,11 @@ func _on_game_ended(winner: int, winning_lands: int, b: XoriaBoard) -> void:
 func hold_for(seconds: float) -> void:
 	_hold = maxf(_hold, seconds)
 	set_locked(true)
+
+
+## True while the last mark settles, before the next turn.
+func is_holding() -> bool:
+	return _hold > 0.0
 
 
 func _process(delta: float) -> void:

@@ -56,7 +56,7 @@ The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, villa
 
 - **At work:** painters at easels round the clearings, turning to paint the field just played; one stretching a canvas on a frame; one grinding colours on a flat stone; one up a ladder touching up the Old Pine's bark; one hanging wet canvases on the line; one splitting wood for the camp fire.
 - **Goofing off:** two painters in a brush-flick fight, splattering each other; one painting a moustache on a sleeping friend; one painting a deer as it wanders out of the picture; one stepping back to admire their work and tripping over a root into the ferns; a child painter leaving rainbow footprints on the path that fade.
-- **Animals:** deer grazing at the wood's edge that lift their heads at a placed mark; a red squirrel stealing a painter's sandwich; a woodpecker on one trunk; jays; an owl asleep in the Old Pine by day.
+- **Animals:** deer grazing at the wood's edge that lift their heads at a placed mark; a red squirrel stealing a painter's sandwich; a woodpecker on one trunk; jays; an owl asleep in the Old Pine by day. *In the game today:* a deer and a stag that keep together, a squirrel, a fox, jays and an owl on a mossy log.
 
 Thin blue smoke rises from the camp.
 
@@ -107,7 +107,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** two masons working a long ice saw back and forth on the lake, chips flying; one hauling a fresh block out with tongs; a team pulling a loaded sled along a path, one riding on top and pretending to steer; a mason on a ladder setting a block on the hall's roof; one chipping at the half-carved statue by the door, a little further along each game. The nearest mason lifts a block toward the field just played.
 - **Goofing off:** one lying in the snow making snow angels; a snowball fight between two masons that a third walks straight into; one sliding across the lake on their belly; a mason building a small snowman who adds a piece each time a mark is placed and gives it a hat when the land is won; two trying to balance a block on their heads; one asleep against the stacked blocks, a raven on their boot.
-- **Animals:** mountain goats on the rocks, a snow hare leaving tracks across the open snow, ravens hopping by the hall and stealing a glove now and then.
+- **Animals:** mountain goats on the rocks, a snow hare leaving tracks across the open snow, ravens hopping by the hall and stealing a glove now and then. *In the game today:* a seal, two goats, a snow hare, a raven and a snowy owl on a rock.
 
 **Weather:** clear dawn by default. Now and then a soft snowfall passes: a thin fresh layer covers the paths and old furrows, and the masons come out with wide shovels and clear it (Default, to confirm). Wind gusts blow fine snow off the crests.
 
@@ -158,7 +158,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Lune swinging planks into a bridge; two rope-walkers hauling a new line across the chasm with a pulley; Tobin tying and testing knots on a post; one winding rope on the big spool by the cave; one carrying a stack of slates to mend a wall; Fenn on a ledge with swifts coming and going. The nearest rope-walker turns and points their pole at the field just played.
 - **Goofing off:** one hanging upside down by their knees from a bridge, eating an apple; two racing across the same rope from opposite ends and meeting in the middle; one jumping off a ledge into the pool; a child walking a rope a hand's width off the ground with great seriousness; one asleep in a rope hammock slung over the chasm.
-- **Animals:** swifts in a swirling flock round the falls; mountain goats on the slate ledges; a heron fishing at the pool's edge; a fat marmot sunning on a wall.
+- **Animals:** swifts in a swirling flock round the falls; mountain goats on the slate ledges; a heron fishing at the pool's edge; a fat marmot sunning on a wall. *In the game today:* white and brown goats, a marmot, a songbird, a heron in the pool and swifts round the falls.
 
 **Weather:** clear and blowy by default, with big clouds sailing past. Now and then the wind drops and the mist from the falls thickens across the fields, then the wind returns and clears it (Default, to confirm).
 
@@ -170,7 +170,7 @@ Thin blue smoke rises from the camp.
 
 **Assets:** the Bright Fall and its pool, the spool cave behind it; the slate cliff and ledges; stacked slate walls and slab paths; rope bridges in two lengths, posts, pulleys and the big spool; rope hammock; ferns, moss, a few hardy wind-bent trees; the overflow falls on the east edge; rapids and slate steps for the south seam; goats, swifts, a heron, a marmot.
 
-**For headsets and phones:** the falls are scrolling water cards with a spray particle at the foot, the rainbow is one soft card, mist is layered height fog, and the lens droplets are a light overlay that fades fast. Phones keep fewer swifts and one overflow fall.
+**For headsets and phones:** each fall is one rounded sheet and the foam on its pool in a single see-through surface (Technical design, Falling water), with a few puffs of spray at the foot, the rainbow is one soft card, mist is layered height fog, and the lens droplets are a light overlay that fades fast. Phones keep fewer swifts and one overflow fall.
 
 ## Rust wastes (middle left)
 
@@ -182,16 +182,16 @@ Thin blue smoke rises from the camp.
 - **Concept sketch:** low across the red sand at sunset, the Old Engine half-buried behind, its chimney smoking, Wexa up a ladder with a spanner, two patched-up buggies with tall flags racing past in a trail of dust, Ondo welding in a shower of sparks, a tinker asleep in a hammock strung between two broken columns, a dust devil spinning in the distance, and a lizard on a warm gear.
 - **Story:** the tinkerers' grandparents built engines to bring down more marks, and the engines burned the ground to dust. Now the tinkerers dig the old machines out one bolt at a time and make them do something useful, or at least something loud. When the next mark came down in the wastes, Wexa walked round it twice, tapped it, and asked what it ran on.
 
-**Signature place, the Old Engine:** one huge old engine half-buried in the dunes at the north-west, tilted, with great rusted wheels, pipes and a tall crooked chimney. Decision (14 Dec): the engine is kept from the first concepts and is always being hacked at and fixed: tinkerers swarm over it with spanners, welders and ropes, panels hang open and a wheel is half off. They have also turned it into their workshop: doors cut into its side, a crane on its back, lamps in its windows and lines of washing between its pipes. From high above, its chimney's thin smoke and the ring of tracks round it are how you find the rust wastes on the map.
+**Signature place, the Old Engine:** one huge old engine in a yard dug out of the dunes at the north-west, nose up, patched in teal, cream and rust, with great red spoked wheels, pipes and a tall crooked chimney. Decision (14 Dec): the engine is kept from the first concepts and is always being hacked at and fixed: tinkerers swarm over it with spanners, welders and ropes, panels hang open and a wheel is half off. They have also turned it into their workshop: doors cut into its side, a crane on its back, lamps in its windows and lines of washing between its pipes. From high above, its chimney's thin smoke and the ring of tracks round it are how you find the rust wastes on the map.
 
 **Light:** low warm sun from the west through hazy dust, so the air glows orange and every column and engine throws a long purple shadow. When a field is chosen, the dust clears over it for a moment and a clean shaft of sun lands on it. Welding sparks and the workshop lamps are the land's small bright accents.
 
-**Fields:** nine squarish patches of hard-packed red sand over the rolling dunes, with no walls or paler patches: the dune ridges along the lanes divide them (decision, 14 Dec), and their middles stay clear for the marks. The grid lines are paths of cracked old flagstones half-covered in drifting sand. Broken stone columns and half-buried engine parts stand where the paths cross. Decision (14 Dec): the land is shaped by real dunes, so it reads in 3D: tall red dunes roll round the board and between it and the engine, with sand spilling over the outer walls. The fields need only be squarish, not flat: they lie over the dunes on slopes, hollows and low crests, and each mark tilts to sit on its field.
+**Fields:** nine riveted steel decks of an old machine that the sand has half swallowed (decision, 23 Dec; replaces the packed-sand fields and flagstone lanes of 14 Dec). Each is a square with cut corners, in its own worn paint (teal, cream, ochre or bare iron), at its own height and leaning up to 5 degrees. The land itself has shape: it steps down from 1.6 m in the north-west, by the engine and the buttes, to ground level in the south-east. The five high decks sit on stumps of banded sandstone, the four low ones on girders sunk in the sand, and a dry riverbed of pale cracked mud winds between them from the pine wood out to the village green. Rust shows where the paint has chipped, and sand has blown over a corner or two, clear of the mark. The other lanes are rippled red sand, heaped against the decks, with half-buried gears where they cross, pipes that surface and dive again, and loose nuts and bolts. Red paint is kept for the engine and scrap: a rusty mark is hard to read on it.
 
 **Borders:**
 
 - North, to the pine wood: the pines grow sparse and dry and the red dust starts in patches. The painters' world meets the tinkerers' at a felled-timber yard of stumps, stacked logs and an old rusty saw cart.
-- West: the outer edge of the board. Past it, a short run of red dunes (decision, 14 Dec: kept close to the board), and the buggies' race track runs out round them and back.
+- West: the outer edge of the board. Past it, a short run of crested red dunes (decision, 14 Dec: kept close to the board) with banded sandstone buttes and a rock arch, and the buggies' race track runs out round them and back.
 - East, to the village green: low scrap fences slowly turn into green hedges along their length, red dust gives way to grass, and a small villager ties a flower to the last piece of scrap. The tinkerers trade mended tools to the green for bread.
 - South, to the blossom hills: an old leaking pipeline waters the ground, so the dust turns to dark earth, then low terraces, then the first almond trees in white flower.
 
@@ -208,7 +208,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Wexa up a ladder on the Old Engine with a spanner; Ondo welding a pipe joint in a shower of sparks; Pell sorting scrap into piles; two tinkers hauling a rusted gear out of the sand with a rope and a crane; one patching a buggy's wheel; one sweeping a field smooth with a wide broom. The nearest tinker lifts a spanner toward the field just played.
 - **Goofing off:** two buggies racing round the board in a cloud of dust, one losing a wheel; a tinker asleep in a hammock between two columns; one trying to fly a kite made of sheet metal; a child banging a pipe like a drum; one being chased by the dust devil.
-- **Animals:** lizards sunning on warm metal; crows on the chimney stealing bolts; a lone tortoise crossing the board very slowly over many games; a hawk circling high.
+- **Animals:** lizards sunning on warm metal; crows on the chimney stealing bolts; a lone tortoise crossing the board very slowly over many games; a hawk circling high. *In the game today:* a tortoise, two lizards, a raven and a hawk circling over the dunes.
 
 **Weather:** hazy and warm by default, with dust blowing low over the ground. Now and then a dust devil wanders across the land and a short dust squall dims the sun, then the air clears and the tinkerers come out with brooms (Default, to confirm). The dust stays inside the land and settles before the borders.
 
@@ -218,7 +218,7 @@ Thin blue smoke rises from the camp.
 
 **At ground level:** ripples in the red sand, cracked flagstones, flaking rust with bright metal showing through at worn edges, bolts and rivets, sun-bleached stone with old carvings, dry tufts of grass. **In Ultra on desktop:** heat shimmer over the sand, light scattering in the dust, glints on worn chrome.
 
-**Assets:** the Old Engine and its crane and lamps; half-buried engine parts, gears and pipes; scrap plates; patched-up buggies with tall flags; ladders, a welding rig, scrap piles, brooms; the hammock; dunes and mesas for the west edge; the felled-timber yard and saw cart for the north seam, scrap-to-hedge fences for the east seam, the leaking pipeline for the south seam; lizards, crows, a tortoise, a hawk.
+**Assets:** the Old Engine and its crane and lamps; half-buried engine parts, gears and pipes; scrap plates; patched-up buggies with tall flags; ladders, a welding rig, scrap piles, brooms; the hammock; dunes, buttes and an arch for the west edge; the felled-timber yard and saw cart for the north seam, scrap-to-hedge fences for the east seam, the leaking pipeline for the south seam; lizards, crows, a tortoise, a hawk.
 
 **For headsets and phones:** blowing dust is low height fog with a light particle near the ground, the dust devil is a few spinning cards, heat shimmer is Ultra only, and sparks are light particles. Phones keep one buggy and fewer dust particles.
 
@@ -256,7 +256,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Ysolde on a ladder hanging lanterns; Bram tending the hives in a soft cloud of bees; Lumi folding paper lanterns at a table; two keepers pruning with long hooks; one raking petals off a field into a basket; one carrying a sapling to plant at the edge. The nearest keeper taps a branch toward the field just played.
 - **Goofing off:** Pip asleep in a tree; two keepers having a petal fight; a child on the swing under the Festival Tree; one trying to catch petals in a hat; one fallen asleep against a beehive.
-- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream.
+- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream. *In the game today:* a hare, a goat, a songbird, a heron by the stream, carp in it, bees and butterflies.
 
 **Weather:** soft and breezy by default, with petals always drifting. Now and then a gust lifts a big swirl of petals off the orchard, or a light spring shower passes and the petals darken on the grass, then the sun comes out (Default, to confirm). The petals stay inside the land and settle before the borders.
 
@@ -277,14 +277,14 @@ Thin blue smoke rises from the camp.
 **Concept sketch and villagers:**
 
 - **Lead villager, Pell, the eldest ferry-keeper:** long and slow-moving, a wide reed hat, a barge pole taller than any cottage, and a pocket full of breadcrumbs for the herons. Talks to the river as if it were an old friend and swears it remembers every boat. Lets a small reed boat drift past each new mark. On a land win, Pell poles a barge right along the winning line's channel while the whole village lines the banks and the bell rings (Default, to confirm). The other three are Bryony, the baker, flour to the elbows, who hands a loaf to anyone crossing her bridge; Corran, the shepherd, whose sheep never go where they are told; and Wick, the lamplighter, who lights the iron lamps at dusk with a long taper.
-- **Concept sketch:** low over a canal at golden hour, Pell poling a flat barge between two plots of wheat, Bryony carrying a tray of loaves across a plank bridge, Corran chasing a sheep through a ford, Wick on a ladder at a lamp, herons in the reeds, bunting on the old well, the mill wheel turning at the river's bend and thatched cottages along the banks.
+- **Concept sketch:** low over a canal at golden hour, Pell poling a flat barge between two plots of wheat, Bryony carrying a tray of loaves across a plank bridge, Corran chasing a sheep through a ford, Wick on a ladder at a lamp, herons in the reeds, bunting on the old well, the windmill turning at the river's bend and thatched cottages along the banks.
 - **Story:** The ferry-keepers say the river was here before the land: when the first ring fell, the first farmers dug canals off it in a 3 by 3 grid round where it landed, and the plots have been farmed ever since. The bakers trade bread to every neighbour (ice blocks from the ridge, mended tools from the wastes, salt fish from the cove), so every road in the world ends at the green. Before each game on the farm, Pell poles round every plot and asks each, politely, to keep still.
 
-**Signature place, the Bell Mill:** an old whitewashed water mill with a golden thatched roof at the north-east corner, where the river splits, its wooden wheel turning in the mill race and a small bell cote on its roof. The bell rings for every land won anywhere in the world. From high above, the turning wheel, the patchwork of crops between silver canals and the bunting round the well are how you find the village green.
+**Signature place, the Bell Mill:** an old round windmill at the north-east corner, where the river splits (decision, 23 Dec: it was a small water mill, too plain and too small to notice). A whitewashed stone tower with bare stone at its foot, a timber stage round its front, a golden thatched cap with a small bell cote on top, and four patched canvas sails that turn slowly. It faces south-west, over the green, so the sails show in the play view and stay inside the land. The bell rings for every land won anywhere in the world. From high above, the turning sails, the patchwork of crops between silver canals and the bunting round the well are how you find the village green.
 
 **Light:** the warmest in the world: low gold sun from the west, warm bounce off the water, soft violet shadows. When a field is chosen, the light on its plot brightens and the canals round it sparkle. At dusk the iron lamps are the land's warm glow.
 
-**Fields:** decision (15 Dec): farm plots, not islands, so the green does not look like the pirate cove. Each of the nine fields is a squarish tilled plot on gently sloping ground (decision, 15 Dec: every plot different; wheat, cabbage rows and pumpkins along the top, the farmyard, the sheep meadow and carrots across the middle, strawberries, wildflowers and barley along the bottom), with an open middle where the marks sit. Decision (22 Dec): the fields must look grown, not printed: every crop is modelled and stands in turned soil, no plant is painted on the ground, the plots have worn edges, and what grows in a field's middle stays under about 0.2 m so the mark lies on it. Narrow, slightly wandering canals edged with old stone run between the plots and are the grid lines, with small sluice gates and plank bridges across. Where the canals meet stand the old well with its bunting and the iron lamps. No walls or hedges divide the grid: the canals do. Decision (15 Dec): the picked concept is the farm with canals (`vg-farm-free` s101). One field, on the west lane, is the farmyard: the farmhouse stands on its edge and the mark played there leans against the house's wall (game support in #203). The Bell Mill, a small square tower, stands astride the river on the north-east field's outer corner, wholly inside the land so the cliff falls' rock never cuts into it; that field sits 0.22 m south-west of its grid spot to leave it room. The bakery and a cottage stand at the west corners, never on a field's middle.
+**Fields:** decision (15 Dec): farm plots, not islands, so the green does not look like the pirate cove. Each of the nine fields is a squarish tilled plot on gently sloping ground (decision, 15 Dec: every plot different; wheat, cabbage rows and pumpkins along the top, the farmyard, the sheep meadow and carrots across the middle, strawberries, wildflowers and barley along the bottom), with an open middle where the marks sit. Decision (22 Dec): the fields must look grown, not printed: every crop is modelled and stands in turned soil, no plant is painted on the ground, the plots have worn edges, and what grows in a field's middle stays under about 0.2 m so the mark lies on it. Narrow, slightly wandering canals edged with old stone run between the plots and are the grid lines, with small sluice gates and plank bridges across. Where the canals meet stand the old well with its bunting and the iron lamps. No walls or hedges divide the grid: the canals do. Decision (15 Dec): the picked concept is the farm with canals (`vg-farm-free` s101). One field, on the west lane, is the farmyard: the farmhouse stands on its edge and the mark played there leans against the house's wall (game support in #203). The Bell Mill stands by the river on the north-east field's outer corner, wholly inside the land so the cliff falls' rock never cuts into it; that field sits 0.22 m south-west of its grid spot to leave it room. The bakery and a cottage stand at the west corners, never on a field's middle. Decision (23 Dec): the houses look like an old Dutch village, to go with the windmill: painted timber or brick, a stepped gable on the bakery, white trim, hourglass shutters, half doors and tulip boxes.
 
 **Water:** decision (15 Dec): snowmelt from the snowy ridge comes down the foothills in small streams and joins into one slow river along the green's north side. Sluices let it into the canals, which drain back to it. At the Bell Mill (north-east bend) the river splits: the main branch runs east and widens into the pirate cove's lagoon, and a smaller branch runs south along the green's east side into the jungle falls, joining the pool at the foot of its tall fall (the tall fall keeps its own source up the mountain).
 
@@ -295,13 +295,13 @@ Thin blue smoke rises from the camp.
 - North-east, to cliff falls: grassy terraces climb toward the plateau, with a rope bridge or two from the cliff falls side landing on the green's lanes.
 - West, to the rust wastes: hedges along the lanes slowly turn into low scrap fences, grass gives way to red dust, and a small villager ties a flower to the last piece of scrap.
 - East, to the pirate cove: the river's main branch leaves here, widening over pale sand and pebbles into the cove's lagoon, with a jetty where barges meet the rafts.
-- South, to the jungle falls: the meadow grows thick and tall, ferns and broad leaves crowd the banks, and the river's south branch slips into the jungle toward the pool under the tall fall.
+- South, to the jungle falls: the meadow grows thick and tall, ferns and broad leaves crowd the banks, and the river's south branch slips into the jungle and spreads out under its slabs.
 
 **What the camera touches:**
 
 - Skimming the river leaves a soft wake and sets the lily pads rocking; the reflections ripple and settle.
 - Herons lift off the shallows and glide to the next canal.
-- Bunting on the well flutters as it passes, and the mill wheel throws a little spray.
+- Bunting on the well flutters as it passes, and the windmill's sails swing past close by.
 - Sheep scatter on the banks and drift back together.
 - Brushing past a barge makes it rock, and Pell waves the pole.
 - Chimney smoke from the bakery swirls round the camera, carrying a little flour.
@@ -310,66 +310,65 @@ Thin blue smoke rises from the camp.
 
 - **At work:** farmers cutting wheat and hoeing rows; Pell and another ferry-keeper poling barges loaded with sacks and baskets along the canals; Bryony taking loaves out of the bakery oven and carrying trays across the bridges; Corran herding sheep along the banks; Wick lighting the lamps at dusk; a miller hauling flour sacks at the Bell Mill; someone hanging washing between two cottages. The nearest villager turns and points at the field just played.
 - **Goofing off:** two children racing paper boats down a channel; one asleep in a barge with a hat over their face, drifting; one fishing from a bridge and catching only a boot; a picnic on the bank; one dangling their feet in the water.
-- **Animals:** herons wading in the shallows, ducks and ducklings in a line, sheep on the banks, a cat on a warm thatched roof, a dog that barks at the beam of light.
+- **Animals:** herons wading in the shallows, ducks and ducklings in a line, sheep on the banks, a cat on a warm thatched roof, a dog that barks at the beam of light. *In the game today:* ducklings behind their duck and carp in the canals, three sheep, a dog that follows the lead villager, a heron and a cat on a roof.
 
 **Weather:** fair and still by default, with tall white clouds. Now and then a light warm summer shower patters on the river and a little rainbow forms over the mill, then the sun comes back (Default, to confirm). Shower and mist stay within the green.
 
-**Sound:** birds, chatter, slow water in the canals and river, the mill wheel creaking and splashing, sheep, a bakery door, the village bell for every land won.
+**Sound:** birds, chatter, slow water in the canals and river, the windmill's sails creaking and swishing, sheep, a bakery door, the village bell for every land won.
 
 **Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground). A cross of two long fat bundles of golden hay and reeds tied with twine, one laid over the other on the grass; a ring of a thick reed bundle bent into a circle and tied, like a big wreath with an open middle, lying flat. Three variants each, picked at random. The great mark on a win is a tall cross or ring of bundled reeds, hung with bunting by the villagers, who dance round it.
 
-**At ground level:** short soft grass with clover and daisies, reeds and lily pads, smooth river pebbles under clear water, worn planks with nail heads, whitewash flaking off stone, thatch with visible straw ends, rough iron on the lamps.
+**At ground level:** short soft grass with clover and daisies, reeds and lily pads, smooth river pebbles under clear water, worn planks with nail heads, painted boards and brick, whitewash flaking off the mill's stone, thatch with visible straw ends, rough iron on the lamps.
 
-**Assets:** the Bell Mill and its wheel; whitewashed thatched cottages in two sizes and the bakery; the old well with bunting; iron lamp posts; plank bridges and stepping stones; flat barges and poles; reed beds, lily pads, pebbles; a few round orchard trees; sheep, herons, ducks, a cat, a dog; the snowmelt streams for the north seam, hedge-to-scrap fences for the west seam, the river mouth and jetty for the east seam.
+**Assets:** the Bell Mill and its sails; the three Dutch houses (green timber farmhouse under thatch, brick bakery with a stepped gable, blue timber cottage under clay tiles); the old well with bunting; iron lamp posts; plank bridges and stepping stones; flat barges and poles; reed beds, lily pads, pebbles; a few round orchard trees; sheep, herons, ducks, a cat, a dog; the snowmelt streams for the north seam, hedge-to-scrap fences for the west seam, the river mouth and jetty for the east seam.
 
-**For headsets and phones:** the river is one scrolling water surface with a cheap reflection; the mill wheel is one animated mesh; reeds and grass are cards; phones keep fewer sheep and ducks and one barge.
+**For headsets and phones:** the river is one scrolling water surface with a cheap reflection; the mill's sails are one turning mesh; reeds and grass are cards; phones keep fewer sheep and ducks and one barge.
 ## Jungle falls (bottom centre)
 
-**Mood:** a warm, humid late morning deep in the jungle, light falling in soft shafts through the mist, everything dripping and growing. Lush and a little secret: an old ruin the jungle has nearly taken back, kept open by the vine weavers. Decision (15 Dec): the chosen look is `jf-concept-ruins_s103`, old mossy stone platforms lifted and tilted by roots.
+**Mood:** a warm, humid late morning deep in an Amazon jungle, sun on wet leaves, everything dripping and growing. Lush and a little secret, kept open by the vine weavers. Decision (23 Dec): no palms and no ruin; mossy slabs that roots have lifted over a jade river, at clearly different heights and tilts. This replaces the stone platforms of 15 Dec (`jf-concept-ruins_s103`), whose unevenness it keeps.
 
 **Concept sketch and villagers:**
 
 - **Lead villager, Tamsa, the eldest vine weaver:** small and wiry, a hat of folded broad leaves, a coil of liana over one shoulder and a long hooked knife for cutting lanes. On each placed mark she whistles and a parrot drops a red flower on it (Default, to confirm). On a land win she pulls a vine and every hanging bridge in the land unrolls at once, with flowers falling from them over the winning line. The other three are Obi, who climbs to the top of the fall to watch the weather; Reni, who keeps the ruins swept and talks to the frogs; and Lio, the youngest, who swings everywhere on vines instead of walking.
-- **Concept sketch:** from the north over the platforms, the slim mountain behind them in the mist with the tall fall dropping into the turquoise pool, vine bridges between the platforms, Tamsa cutting back a fern from a lane, Reni sweeping a platform, Lio mid-swing, parrots and butterflies.
-- **Story:** long before the first game, someone built a terrace of stone platforms at the foot of the mountain. The jungle took them back. When the marks came, they landed on the old platforms exactly, and the vine weavers have kept them clear ever since.
+- **Concept sketch:** from the south over the slabs, the flat-topped mountain on the left with the tall fall dropping into the river, kapoks towering at the sides, Tamsa cutting back a leaf from a root, Reni sweeping a slab, Lio mid-swing, parrots and butterflies.
+- **Story:** long before the first game, the kapoks' roots took hold of nine slabs of the mountain that had fallen in the river, and lifted them out a little more each year. When the marks came, they landed on the slabs exactly, and the vine weavers have kept them clear ever since.
 
-**Signature place, the Hidden Fall:** one tall, thin waterfall that drops from high on the slim jungle mountain in the land's south-east corner (the board floats, so the mountain stands on the island, not past its edge) into a clear turquoise pool at its north foot. The pool overflows round the mountain's foot and pours over the island's cliff at the south border into the clouds. It must stay apart from cliff falls' Bright Fall: here the fall is thin, half hidden in green and mist, and the rock is warm brown under moss, not open grey slate.
+**Signature place, the Hidden Fall:** one tall, thin waterfall that drops from the notch in the top of a slim, flat-topped mountain on the land's west side, about 6 m high, into a small pool at its foot. It faces the play view, so it is seen while playing (decision, 23 Dec; the first mountain stood behind the camera). It must stay apart from cliff falls' Bright Fall: here the fall is thin, half hidden in green, and the rock is warm red-brown, not open grey slate.
 
-**Light:** warm, hazy and green, from high in the south-east, falling in shafts through the mist and the canopy. When a field is chosen, a shaft of light opens over it.
+**Light:** warm, bright and green, from high in the south-east.
 
-**Fields:** decision (15 Dec): nine old square stone platforms, worn and covered in moss, a little west of the land's middle (to leave the east side for the river and the mountain), loosely spaced with gaps, each at its own height and a little tilted where roots have lifted it. Their tops are flat and open, bare earth and moss in the middle for the marks; roots and vines creep over their edges. Lanes of trodden earth run between them, cut through the growth. Trees and giant leaves crowd round the platforms but never cover a top.
+**Fields:** decision (23 Dec): nine rounded slabs of honey-coloured stone under thick moss, each held up by its own mass of roots, standing in the river. No two neighbours lie level: tops run from 0.5 m to 2.4 m high and lean 8 to 11 degrees, in different directions. Down a column a slab stands at most about 0.6 m over the one north of it, so none hides another in the play view. The tops are flat and open for the marks; thick roots curl up over the rims and tufts of leaves grow in their crooks.
 
-**Water:** the village green's river sends its smaller branch south into the jungle along the east side, to the pool at the foot of the fall (decision, 15 Dec). The fall has its own source up the mountain. The pool's overflow runs round the mountain's west foot and over the island's edge as a second, smaller fall (decision, 15 Dec).
+**Water:** the village green's river sends its smaller branch south into the jungle at the east side of the north edge (decision, 15 Dec), where it spreads out into a jade river under and between all nine slabs. The fall runs into it from the west. Leafy banks close it in, and mossy islets stand where the lanes cross.
 
 **Borders:**
 
 - North, to the village green: the meadow grows thick and tall, ferns and broad leaves crowd in, and the river's south branch slips into the jungle on the east side.
 - West, to the blossom hills: the jungle thins into wild tangled trees, ferns and hanging vines, then the garden's clipped pines and sakura.
 - North-east corner, toward the pirate cove: a lane runs out toward the cove's palms and mangroves.
-- East, to the standing stones: the jungle runs on round the foot of the mountain (to settle when the standing stones are built).
-- South: the outer edge of the board, which is the floating island's cliff (decision, 15 Dec: the land has a south border). Ferns, giant leaves and palms lean out over the drop, roots and vines hang down the rock, and the pool's overflow pours over the edge into the clouds.
+- East, to the standing stones: a kapok and smaller trees on a narrow leafy bank, then the dry-stone wall.
+- South: a low mossy bank, then the round island's own jungle, the same trees on the same moss, out to the rim.
 
 **What the camera touches:**
 
 - A low pass through the canopy shakes down drips and a few leaves, and sends parrots up squawking.
 - Flying through the fall's spray wets the lens for a moment.
-- Brushing a vine bridge sets it swinging.
 
 **Life:**
 
 - **At work:** vine weavers cutting lanes, hanging and mending vine bridges, sweeping the platforms.
 - **Goofing off:** Lio swinging on vines; one weaver asleep in a hammock; two splashing in the pool.
-- **Animals:** parrots, butterflies, frogs on the platforms, a small monkey or two in the trees.
+- **Animals:** parrots, butterflies, frogs on the platforms, a small monkey or two in the trees. *In the game today:* a capybara, a monkey, a parrot, two kinds of frog and butterflies on the platforms, a pink river dolphin and bright fish below.
 
-**Weather:** warm haze and mist by default, with drifting mist near the fall. Now and then a short warm shower, then steam rising off the stones. The mist stays inside the land.
+**Weather:** clear and warm by default. The land has no mist of its own (decision, 23 Dec: see-through layers are what phones pay most for); spray rises where the fall lands. Now and then a short warm shower.
 
 **Sound:** falling water, dripping leaves, frogs and birds (from the audio brief).
 
-**Marks:** decision (15 Dec): natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. The cross is two old carved stone columns bound with lianas: one lies on the ground, the other has broken in two and fallen across it. The ring is a thick carved stone ring of worn blocks with moss and a small fern on top. Three looks each, picked at random. Marks touch the world: when a mark lands, frogs and butterflies scatter from the platform, the ferns at its edge bend away, and the nearest trees shake down a few drips and leaves (on the hook from #203). The marks lean with their platform's tilt.
+**Marks:** decision (23 Dec, with the new land): natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. The cross is two pale kapok limbs with the tree's stubby thorns, one lying on the moss and one fallen across it, lashed with green lianas. The ring is a thick coil of two pale lianas twisted round each other. Broad leaves sprout from both. Three looks each, picked at random: plain, mossier, and one with red bromeliads. Marks touch the world: when a mark lands, frogs and butterflies scatter from the slab, the leaves at its edge bend away, and the nearest trees shake down a few drips and leaves (on the hook from #203). The marks lean with their slab's tilt.
 
-**Assets:** the slim mountain, the fall, the pool and its overflow fall; nine stone platforms with vine bridges between some of them; jungle trees, palms, tree ferns, giant leaves, ferns and hanging vines; the river branch; red and orange flowers; parrots, butterflies, frogs.
+**Assets:** the flat-topped mountain and its fall; nine mossy slabs on their roots; two kapoks with buttress roots, flat crowns and hanging lianas; smaller broad-leaved trees; broad low leaves and red heliconias; the river, mossy stones; parrots, butterflies, frogs.
 
-**For headsets and phones:** leaves and crowns are painted cards, the fall a scrolling material, mist a few soft particles.
+**For headsets and phones:** leaves are solid shapes, never cut-out cards; all the low plants are one mesh, and a tree is one mesh with two materials; the fall is one see-through sheet (Technical design, Falling water); no mist; nothing reads the scene's depth.
 
 ## Pirate cove (middle right)
 
@@ -407,7 +406,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Rue walking the rafts checking every knot; two sailors re-lashing a raft's planks; one tarring a barrel; one mending a net on the jetty; one hauling a lobster pot; Jory up the lookout post with the telescope. The nearest sailor raises a hat toward the field just played.
 - **Goofing off:** Pim playing the squeezebox while two sailors dance a jig on a raft; one swinging off the ship's mast on a rope and dropping into the water; one dozing in a hammock between palms; a child jumping from raft to raft; Nell asleep on a barrel with a rod in the water.
-- **Animals:** gulls on every post; a turtle paddling slowly through the lanes over many games; a crab crossing the beach sideways; a shoal of small fish that scatters under the rafts; a pelican that steals Nell's fish.
+- **Animals:** gulls on every post; a turtle paddling slowly through the lanes over many games; a crab crossing the beach sideways; a shoal of small fish that scatters under the rafts; a pelican that steals Nell's fish. *In the game today:* a dolphin that leaps, a turtle, an octopus and shoals of silver fish between the rafts, a crab, a gull and a pelican on the sand, gulls over the ships, and a whale that comes up to blow out at sea.
 
 **Weather:** sunny and breezy by default, with small waves and puffy clouds sailing past. Now and then a warm squall blows in from the sea: the swell grows, rain patters on the rafts, the sailors run for the ship, then the sun comes back and a rainbow stands over the bay (Default, to confirm). The squall stays over the cove and does not cross into its neighbours. When a player wins the cove, the sea goes calm.
 
@@ -444,7 +443,7 @@ Thin blue smoke rises from the camp.
 **Borders:**
 
 - North, to the pirate cove: the heath runs down through dune grass to a purplish beach, sand stained by the heather (decision, 15 Dec), then the cove's sand. The path off the cove's south bridge (near x 0.6) comes up onto the heath, and the burn runs out across the beach into the bay.
-- West, to the jungle falls: the jungle runs on round the foot of its slim mountain, which stands just past this land's west edge at the south; here it thins to gorse, bracken and a few twisted trees, then heather. Decision (15 Dec): a low dry-stone wall runs along this border, and the jungle comes over it: creepers with leaves and jungle flowers drape across its top, and the vine weavers have woven an arch of vines over the one gap, a gate between the two lands.
+- West, to the jungle falls: the jungle's leafy bank and a tall kapok stand just past this land's west edge; here it thins to gorse, bracken and a few twisted trees, then heather. Decision (15 Dec): a low dry-stone wall runs along this border, and the jungle comes over it: creepers with leaves and jungle flowers drape across its top, and the vine weavers have woven an arch of vines over the one gap, a gate between the two lands.
 - East and south: the outer edge of the board, the floating island's cliff. Decision (15 Dec): the cliff is round columns of grey rock in narrowing drums, with turfed ledges. Heather and turf curl over a rocky lip; a few stones lean out over the drop. Decision (15 Dec): the edge follows day and night too. By day it is bare rock and short turf. At dusk the bushes grow up along the lip, the leaning stones' runes wake first, and a soft mist spills slowly over the edge like a quiet waterfall into the clouds; at dawn it thins away.
 
 **What the camera touches:** a low pass sets the runes flickering on the nearest stones and sends fireflies up in a swirl; brushing the heather sends a hare running; flying low over the tarn ripples the moon's reflection.
@@ -453,7 +452,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** stargazers reading the stones with lanterns and setting up telescopes; Wenna cutting and stacking peat; Tibb moving the sheep.
 - **Goofing off:** Ash asleep in the heather; two stargazers arguing over a star chart; one trying to balance a pebble on top of a stone.
-- **Animals:** sheep, hares, fireflies, an owl on a stone, moths round the lanterns.
+- **Animals:** sheep, hares, fireflies, an owl on a stone, moths round the lanterns. *In the game today:* two sheep, a hare, an owl on a stone, an otter floating in the burn and fireflies at night.
 
 **Weather:** a steady breeze in the heather by default. Now and then a low mist rolls in from the cliff edge and pools between the stones, then clears. The mist stays inside the land.
 

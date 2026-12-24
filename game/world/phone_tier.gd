@@ -15,9 +15,28 @@ const MAX_3D_PIXELS := 1_300_000
 const MIN_SCALE := 0.5
 
 
+## The phone and tablet apps, and the website on a phone or tablet.
 static func is_phone() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("web_ios") \
-		or OS.has_feature("web_android")
+	return OS.has_feature("mobile") or is_phone_browser()
+
+
+## Whether this is the website on a phone or tablet. Godot goes by the name the
+## browser gives itself, and every iPad, and any phone asked for the desktop
+## site, calls itself a computer. So a touch screen as the main way to point
+## counts too.
+static func is_phone_browser() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	if _phone_browser < 0:
+		_phone_browser = int(OS.has_feature("web_ios") or OS.has_feature("web_android")
+			or bool(JavaScriptBridge.eval(TOUCHES, true)))
+	return _phone_browser == 1
+
+
+## Asks the browser once; -1 before that. No Mac has a touch screen.
+static var _phone_browser := -1
+const TOUCHES := "navigator.maxTouchPoints > 1 && (/Mac/.test(navigator.userAgent)" \
+	+ " || matchMedia('(pointer: coarse)').matches) ? 1 : 0"
 
 
 ## The 3D render scale for a window of this many pixels: 1 when it is small
@@ -90,6 +109,20 @@ static func lighten_sun(sun: DirectionalLight3D) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 
+## The camera heights, in metres, between which a phone's sun shadows fade out on
+## the way up. The highest view of one land is at 27 m, the lowest of the whole
+## board at 44 m. From there the shadows are a pixel or two wide, and most of
+## the board lies past the distance they are drawn to anyway, but drawing them
+## took a sixth of the frame (issue #71).
+const SHADOWS_FULL := 30.0
+const SHADOWS_GONE := 43.0
+
+
+## How dark a phone's sun shadows are from this high up: 1 as set, 0 none.
+static func shadow_strength(height: float) -> float:
+	return 1.0 - smoothstep(SHADOWS_FULL, SHADOWS_GONE, height)
+
+
 ## Stops a land's low props casting shadows. Returns how many it stopped.
 static func trim_shadows(land_root: Node3D) -> int:
 	var stopped := 0
@@ -113,11 +146,16 @@ static func trim_shadows(land_root: Node3D) -> int:
 	return stopped
 
 
-## Frames a second a phone draws for now (Engine.max_fps), so every frame is
-## finished and the phone runs cooler. Battery saver has the same 30 on any device.
+## Frames a second with the battery saver on, on any device, and in a phone's
+## browser. The phone apps start from it and find what they can hold (pace.gd).
 const FPS_CAP := 30
 
 
 ## The frame cap to set: 0 is no cap.
 static func frame_cap(battery_saver: bool, phone: bool = is_phone()) -> int:
 	return FPS_CAP if (battery_saver or phone) else 0
+
+
+## Whether a phone app finds its own frame rate (pace.gd).
+static func finds_its_pace() -> bool:
+	return is_phone() and not is_phone_browser()

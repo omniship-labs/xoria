@@ -30,6 +30,9 @@ const TURN := 6.0
 var land := 0
 var position := Vector2.ZERO
 var target := Vector2.ZERO
+## Where they go after the target, in turn, when the way isn't straight (round
+## a canal, over a bridge); the last is where they mean to get to.
+var route := PackedVector2Array()
 var state := State.PAUSE
 var timer := 0.0
 ## Which way it faces, radians about up (0 faces north, -z).
@@ -54,6 +57,9 @@ var _side := 1.0
 var _blocked := 0.0
 ## Calmer with reduced motion: slower, and no hopping.
 var calm := false
+## Someone they walk with (friends, a couple, a child and their family): the
+## two keep to the slower one's pace until they get there.
+var alongside: XoriaVillagerBrain
 
 
 func _init(home_land: int = 0, seed_value: int = 0) -> void:
@@ -63,7 +69,10 @@ func _init(home_land: int = 0, seed_value: int = 0) -> void:
 
 func speed() -> float:
 	var s := HURRY if state == State.GATHER else WALK
-	return s * pace * (0.6 if calm else 1.0)
+	var p := pace
+	if alongside != null and state == State.WANDER and alongside.state == State.WANDER:
+		p = minf(pace, alongside.pace)
+	return s * p * (0.6 if calm else 1.0)
 
 
 ## How high the figure hops right now (cheering), in metres.
@@ -97,8 +106,14 @@ func step(delta: float, free: Callable, pick_spot: Callable) -> void:
 				busy([XoriaVillagerFigure.Act.STAND], rng.randf_range(0.5, 2.0))
 		State.WANDER, State.GATHER:
 			var to := target - position
+			if to.length() <= ARRIVED and not route.is_empty():
+				# On to the next turn of the way.
+				target = route[0]
+				route.remove_at(0)
+				return
 			if to.length() <= ARRIVED:
 				var was := state
+				alongside = null
 				busy(_then, _then_for, _then_facing)
 				arrived = true
 				_blocked = 0.0
@@ -138,6 +153,14 @@ func _wander_to(spot: Vector2) -> void:
 	state = State.WANDER
 
 
+## Sets off for a spot with someone, keeping to their pace; what to do there
+## is said with will_do() first.
+func walk_with(other: XoriaVillagerBrain, spot: Vector2) -> void:
+	_wander_to(spot)
+	alongside = other
+	_blocked = 0.0
+
+
 ## Says what to do at the next spot they walk to.
 func will_do(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 	_then = acts
@@ -148,6 +171,8 @@ func will_do(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 ## Does something where they stand.
 func busy(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 	state = State.PAUSE
+	alongside = null
+	route.clear()
 	doing = acts
 	timer = seconds
 	facing = toward
@@ -158,8 +183,16 @@ func busy(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 func gather_at(spot: Vector2, acts: Array = [XoriaVillagerFigure.Act.CHEER],
 		seconds: float = CHEER_SECONDS, toward := Vector2.INF) -> void:
 	will_do(acts, seconds, toward)
+	route.clear()
 	target = spot
 	state = State.GATHER
+
+
+## Hurries somewhere by the turns of a way (the last is where they mean to get
+## to), to do something there.
+func gather_by(way: PackedVector2Array, acts: Array, seconds: float, toward := Vector2.INF) -> void:
+	gather_at(way[0], acts, seconds, toward)
+	route = way.slice(1)
 
 
 ## Celebrates where they stand (or, for some, doesn't).

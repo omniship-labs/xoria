@@ -8,12 +8,14 @@ recent version): World (the nine lands as one board, 900 px) and one picture
 per land (240 px), one land up close per land (900 px, the iMessage game
 and the App Clip only), into the asset catalogs of XoriaWidgets, XoriaMessages
 and XoriaClip under addons/xoria_native/ios/, plus the iMessage app icon
-(the world on the dark ground, in every size Messages asks for), the App
-Clip's icon (one 1024 px picture) and its launch colour. Run it after
+(the logo, in every size Messages asks for), the App Clip's icon (the app's
+own) and its launch colour. Run it after
 changing land_pictures.py and commit the PNGs.
 """
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -43,6 +45,23 @@ LANDS = {
     "blossom_hills": "LandBlossomHills", "jungle_falls": "LandJungleFalls", "standing_stones": "LandStandingStones",
 }
 INFO = {"author": "xcode", "version": 1}
+# The app's icon (the logo: a ring and a cross on warm dark glass), drawn by
+# art/brand/make_logo.py. The App Clip and the iMessage game use it too.
+APP_ICON = os.path.join(ROOT, "assets", "ui", "logo", "icon-ios-1024.png")
+LOGO = os.path.join(ROOT, "assets", "ui", "logo", "icon.svg")
+LOGO_SMALL = os.path.join(ROOT, "assets", "ui", "logo", "icon-small.svg")
+
+
+def logo_icon(w, h):
+    """The logo's ring and cross on its dark ground, filling a w by h icon
+    (Messages' icons are wider than tall). Small icons use the bolder marks."""
+    with open(LOGO_SMALL if h <= 90 else LOGO) as f:
+        logo = f.read()
+    defs = re.search(r"<defs>.*?</defs>", logo).group(0)
+    marks = "".join(re.findall(r"<(?:circle|path) [^>]*/>", logo))
+    return (f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" style="display:block">{defs}'
+            f'<rect width="{w}" height="{h}" fill="url(#xoria-bg)"/>'
+            f'<svg x="{(w - h) / 2}" y="0" width="{h}" height="{h}" viewBox="0 0 512 512">{marks}</svg></svg>')
 
 pictures = {"World": (lp.world(900), 900)}
 for land, name in LANDS.items():
@@ -77,12 +96,13 @@ icon_images = []
 for points, idiom, scale, platform in ICON_SIZES:
     w, h = (int(n) * scale for n in points.split("x"))
     name = f"icon-{points}@{scale}x-{idiom}.png"
-    side = round(h * 0.84) if w != h else round(h * 0.8)
-    page = os.path.join(work, name + ".html")
-    with open(page, "w") as f:
-        f.write(f'<html><body style="margin:0;width:{w}px;height:{h}px;background:{GROUND};display:flex;'
-                f'align-items:center;justify-content:center">{lp.world(side)}</body></html>')
-    jobs.append({"page": page, "w": w, "h": h, "out": os.path.join(MESSAGES_ICON, name), "clear": False})
+    if w == h == 1024:
+        shutil.copyfile(APP_ICON, os.path.join(MESSAGES_ICON, name))
+    else:
+        page = os.path.join(work, name + ".html")
+        with open(page, "w") as f:
+            f.write(f'<html><body style="margin:0">{logo_icon(w, h)}</body></html>')
+        jobs.append({"page": page, "w": w, "h": h, "out": os.path.join(MESSAGES_ICON, name), "clear": False})
     entry = {"filename": name, "idiom": idiom, "scale": f"{scale}x", "size": points}
     if platform:
         entry["platform"] = platform
@@ -90,14 +110,10 @@ for points, idiom, scale, platform in ICON_SIZES:
 with open(os.path.join(MESSAGES_ICON, "Contents.json"), "w") as f:
     json.dump({"images": icon_images, "info": INFO}, f, indent=2)
 
-# The App Clip's icon: one 1024 px picture, which Xcode scales for every use.
+# The App Clip's icon: the app's own 1024 px icon, which Xcode scales for every use.
 clip_icon = os.path.join(CLIP, "AppIcon.appiconset")
 os.makedirs(clip_icon, exist_ok=True)
-page = os.path.join(work, "clip-icon.html")
-with open(page, "w") as f:
-    f.write(f'<html><body style="margin:0;width:1024px;height:1024px;background:{GROUND};display:flex;'
-            f'align-items:center;justify-content:center">{lp.world(820)}</body></html>')
-jobs.append({"page": page, "w": 1024, "h": 1024, "out": os.path.join(clip_icon, "icon-1024.png"), "clear": False})
+shutil.copyfile(APP_ICON, os.path.join(clip_icon, "icon-1024.png"))
 with open(os.path.join(clip_icon, "Contents.json"), "w") as f:
     json.dump({"images": [{"filename": "icon-1024.png", "idiom": "universal", "platform": "ios",
                            "size": "1024x1024"}], "info": INFO}, f, indent=2)

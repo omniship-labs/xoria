@@ -10,6 +10,16 @@ extends Node3D
 
 ## Seconds a dusk or dawn takes.
 const CHANGE_SECONDS := 4.0
+## A lamp a hand can reach (a lantern on a post, or a lantern glow no higher
+## than this over the ground) is lit one by one at dusk: by the land's
+## lamplighter when one is on their way (tend()), otherwise by itself, one
+## after another this many seconds apart.
+const LAMP_REACH := 2.5
+const LAMPS_APART := 0.8
+## Someone on their way may take this long before the lamps light by
+## themselves after all, and a lamp takes this long to come up once lit.
+const TENDED_FOR := 45.0
+const LAMP_RISES := 1.2
 const LANTERN := Color(1.0, 0.72, 0.38)
 const WINDOW := Color(1.0, 0.78, 0.45)
 const EMBER := Color(1.0, 0.45, 0.16)
@@ -52,18 +62,18 @@ const LOOKS := {
 	# lamps light the yard.
 	"rust_wastes": {
 		"glows": [
-			[Vector3(-8.3, 3.3, -0.9), EMBER, 4.0, 0.25], [Vector3(-7.6, 2.4, 2.4), LANTERN, 2.5, 0.1],
+			[Vector3(-7.17, 2.0, -1.8), EMBER, 4.0, 0.25], [Vector3(-10.45, 2.4, -1.5), LANTERN, 2.5, 0.1],
 			[Vector3(0.2, 1.8, -5.6), LANTERN, 3.0, 0.1],
 		],
-		"sparks": [Vector3(-8.2, 3.6, -0.9)],
+		"sparks": [Vector3(-8.15, 1.8, -1.3)],
 	},
 	# Cottage windows and the bakery's oven glow, the village lamps come on and
-	# a lantern hangs on the Bell Mill.
+	# a lantern hangs on the Bell Mill's stage.
 	"village_green": {
 		"glows": [
 			[Vector3(1.5, 1.55, -2.6), LANTERN, 2.5, 0.1], [Vector3(-1.9, 1.55, 2.6), LANTERN, 2.5, 0.1],
-			[Vector3(-4.9, 0.8, -3.4), EMBER, 2.2, 0.0], [Vector3(-5.0, 0.7, 5.7), WINDOW, 2.0, 0.0],
-			[Vector3(-4.9, 0.9, 0.0), WINDOW, 2.0, 0.0], [Vector3(5.2, 1.9, -5.4), LANTERN, 2.8, 0.12],
+			[Vector3(-5.2, 0.9, -2.6), EMBER, 2.2, 0.0], [Vector3(-5.0, 0.7, 5.7), WINDOW, 2.0, 0.0],
+			[Vector3(-4.95, 1.0, 1.2), WINDOW, 2.2, 0.0], [Vector3(5.51, 1.42, -4.49), LANTERN, 2.8, 0.12],
 		],
 	},
 	# A bonfire on the beach, lanterns on the ships, and the sea sparkles blue
@@ -89,12 +99,12 @@ const LOOKS := {
 	# under the hidden fall glow from below.
 	"jungle_falls": {
 		"glows": [
-			[Vector3(4.8, 0.15, -3.0), SEA_GLOW, 3.0, 0.0], [Vector3(4.9, 0.15, 2.9), SEA_GLOW, 3.0, 0.0],
-			[Vector3(-2.7, 0.55, -2.2), SPORE, 1.6, 0.07], [Vector3(0.9, 0.55, -2.0), SPORE, 1.6, 0.07],
-			[Vector3(-2.2, 0.55, 1.2), SPORE, 1.6, 0.07], [Vector3(-5.2, 0.5, -5.2), SPORE, 0.0, 0.07],
-			[Vector3(1.8, 0.5, 4.9), SPORE, 0.0, 0.07], [Vector3(-5.0, 0.5, 2.0), SPORE, 0.0, 0.07],
+			[Vector3(4.6, 0.15, 0.3), SEA_GLOW, 3.0, 0.0], [Vector3(-2.25, 0.15, -1.1), SEA_GLOW, 3.0, 0.0],
+			[Vector3(1.3, 0.55, 2.4), SPORE, 1.6, 0.07], [Vector3(-2.2, 0.55, 2.4), SPORE, 1.6, 0.07],
+			[Vector3(1.3, 0.55, -1.15), SPORE, 1.6, 0.07], [Vector3(5.3, 0.5, 4.3), SPORE, 0.0, 0.07],
+			[Vector3(-5.7, 0.5, 4.9), SPORE, 0.0, 0.07], [Vector3(3.0, 0.5, -5.3), SPORE, 0.0, 0.07],
 		],
-		"sparkles": [[Vector3(0.0, 1.2, 0.0), Vector3(5.6, 1.0, 5.6), SPORE, 50, 0.08]],
+		"sparkles": [[Vector3(0.0, 1.8, 0.0), Vector3(5.6, 1.2, 5.6), SPORE, 50, 0.08]],
 	},
 }
 
@@ -108,6 +118,19 @@ var _aurora: MeshInstance3D
 var _clock := 0.0
 ## Seconds since the land was made: the first light it sees is taken at once.
 var _age := 0.0
+## The lamps a hand can reach: where each hangs, in the land's own metres, how
+## far it has come up (0 to 1), and whether it has been lit since dusk.
+var _lamp_at: Array[Vector3] = []
+var _lamp_up := PackedFloat32Array()
+var _lamp_on := PackedByteArray()
+## Which lamp each light and each bulb belongs to (-1 for none: it follows the
+## night as a whole).
+var _light_lamp := PackedInt32Array()
+var _bulb_lamp := PackedInt32Array()
+## Seconds since dusk, and which lamps someone is on their way to light.
+var _since_dusk := 0.0
+var _tended := PackedByteArray()
+var _was_night := false
 
 
 static func has_look(key: String) -> bool:
@@ -128,7 +151,10 @@ func build(look: Dictionary) -> void:
 	for l in look.get("lanterns", []):
 		_add_lantern(l[0], l[1])
 	for g in look.get("glows", []):
-		_add_glow(self, g[0], g[1], g[2], g[3])
+		var lamp := -1
+		if g[1] == LANTERN and g[3] > 0.0 and is_reachable(g[0]):
+			lamp = _new_lamp(g[0])
+		_add_glow(self, g[0], g[1], g[2], g[3], lamp)
 	for s in look.get("sparkles", []):
 		_add_particles(_make_sparkles(s[0], s[1], s[2], s[3], s[4]))
 	for at in look.get("sparks", []):
@@ -137,12 +163,58 @@ func build(look: Dictionary) -> void:
 		_add_aurora(look.aurora[0], look.aurora[1])
 
 
+## True when a lantern glow hangs low enough for a hand to light it.
+static func is_reachable(at: Vector3) -> bool:
+	return at.y <= LAMP_REACH
+
+
+func _new_lamp(at: Vector3) -> int:
+	_lamp_at.append(at)
+	_lamp_up.append(0.0)
+	_lamp_on.append(0)
+	_tended.append(0)
+	return _lamp_at.size() - 1
+
+
+## How many lamps a hand can reach.
+func lamp_count() -> int:
+	return _lamp_at.size()
+
+
+## Where a lamp hangs, in the land's own metres.
+func lamp_at(k: int) -> Vector3:
+	return _lamp_at[k]
+
+
+## True once a lamp has been lit since dusk (or the land was made at night).
+func is_lamp_lit(k: int) -> bool:
+	return _lamp_on[k] != 0
+
+
+## Lights a lamp (the lamplighter has reached it).
+func light_lamp(k: int) -> void:
+	if k >= 0 and k < _lamp_on.size():
+		_lamp_on[k] = 1
+
+
+## Someone is on their way to light these lamps by hand, so they don't light
+## themselves (for a while). The others still do.
+func tend(lamps: Array) -> void:
+	for k: int in lamps:
+		if k >= 0 and k < _tended.size():
+			_tended[k] = 1
+
+
 func _ready() -> void:
 	var n := get_parent()
 	while n and not ("night" in n):
 		n = n.get_parent()
 	_world = n
 	lit = 1.0 if _is_night() else 0.0
+	_was_night = _is_night()
+	if _was_night:
+		_lamp_on.fill(1)
+		_lamp_up.fill(1.0)
 	_apply()
 
 
@@ -153,19 +225,44 @@ func _is_night() -> bool:
 func _process(delta: float) -> void:
 	_age += delta
 	_clock += delta
-	var goal := 1.0 if _is_night() else 0.0
+	var night := _is_night()
+	var goal := 1.0 if night else 0.0
 	lit = goal if _age < 1.0 else move_toward(lit, goal, delta / CHANGE_SECONDS)
+	if night and not _was_night:
+		_since_dusk = 0.0
+		if _age < 1.0:
+			# Made at night: the lamps are already lit.
+			_lamp_on.fill(1)
+	elif not night and _was_night:
+		_lamp_on.fill(0)
+		_tended.fill(0)
+	_was_night = night
+	if night:
+		_since_dusk += delta
+		for k in _lamp_on.size():
+			var wait := TENDED_FOR if _tended[k] != 0 else 0.0
+			if _since_dusk >= wait + LAMPS_APART * (k + 1):
+				_lamp_on[k] = 1
+	for k in _lamp_up.size():
+		_lamp_up[k] = move_toward(_lamp_up[k], float(_lamp_on[k]), delta / LAMP_RISES)
 	_apply()
+
+
+## How lit one light or bulb is: its lamp's own light, or the night's.
+func _level(lamp: int) -> float:
+	return lit if lamp < 0 else minf(lit, _lamp_up[lamp])
 
 
 func _apply() -> void:
 	for i in _lights.size():
 		# Each flame flickers on its own beat.
 		var flicker := 0.9 + 0.06 * sin(_clock * 7.3 + i * 2.1) + 0.04 * sin(_clock * 13.1 + i)
-		_lights[i].light_energy = 1.6 * lit * flicker
-		_lights[i].visible = lit > 0.01
+		var level := _level(_light_lamp[i])
+		_lights[i].light_energy = 1.6 * level * flicker
+		_lights[i].visible = level > 0.01
 	for i in _bulbs.size():
-		_bulbs[i].emission_energy_multiplier = 3.0 * lit * (0.93 + 0.07 * sin(_clock * 5.0 + i * 1.7))
+		_bulbs[i].emission_energy_multiplier = 3.0 * _level(_bulb_lamp[i]) \
+			* (0.93 + 0.07 * sin(_clock * 5.0 + i * 1.7))
 	var shown := smoothstep(0.3, 1.0, lit)
 	for p in _particles:
 		p.amount_ratio = shown
@@ -190,11 +287,13 @@ func _add_lantern(at: Vector3, height: float) -> void:
 	post.material_override = wood
 	post.position.y = height * 0.5
 	lantern.add_child(post)
-	_add_glow(lantern, Vector3(0, height + 0.02, 0), LANTERN, 2.6, 0.15)
+	_add_glow(lantern, Vector3(0, height + 0.02, 0), LANTERN, 2.6, 0.15,
+		_new_lamp(at + Vector3(0, height + 0.02, 0)))
 
 
 ## A light, with a small glowing lamp or ember where it hangs (bulb > 0).
-func _add_glow(parent: Node3D, at: Vector3, colour: Color, light_range: float, bulb: float) -> void:
+func _add_glow(parent: Node3D, at: Vector3, colour: Color, light_range: float, bulb: float,
+		lamp_index: int = -1) -> void:
 	if bulb > 0.0:
 		var glass := StandardMaterial3D.new()
 		glass.albedo_color = colour.darkened(0.7)
@@ -212,6 +311,7 @@ func _add_glow(parent: Node3D, at: Vector3, colour: Color, light_range: float, b
 		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(lamp)
 		_bulbs.append(glass)
+		_bulb_lamp.append(lamp_index)
 	if light_range > 0.0:
 		var light := OmniLight3D.new()
 		light.light_color = colour
@@ -221,10 +321,12 @@ func _add_glow(parent: Node3D, at: Vector3, colour: Color, light_range: float, b
 		light.position = at + Vector3(0, 0.05, 0)
 		parent.add_child(light)
 		_lights.append(light)
+		_light_lamp.append(lamp_index)
 
 
 func _add_particles(p: GPUParticles3D) -> void:
 	p.name = "%s_%d" % [p.name, _particles.size()]
+	XoriaPlainParticles.apply(p)
 	add_child(p)
 	_particles.append(p)
 
@@ -300,6 +402,7 @@ static func _make_sparks(at: Vector3) -> GPUParticles3D:
 	rise.color_ramp = ramp
 	var p := GPUParticles3D.new()
 	p.name = "sparks"
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = at
 	p.amount = 18
 	p.lifetime = 1.6

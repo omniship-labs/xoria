@@ -50,8 +50,16 @@ static func invite_text(from_name: String, code: String) -> String:
 ## Sends the link with its words. Returns how it went out, so the screen can
 ## say "Link copied" when no sheet opened.
 func send(text: String, url: String) -> Way:
-	if url.is_empty():
-		return Way.NONE
+	return Way.NONE if url.is_empty() else _send(text, url)
+
+
+## Sends words alone, such as a test tool's results; they are what is copied
+## when no sheet opens.
+func send_words(text: String) -> Way:
+	return Way.NONE if text.is_empty() else _send(text, "")
+
+
+func _send(text: String, url: String) -> Way:
 	last_text = text
 	if has_plugin.call() and native != null and native.send({"op": "share", "text": text, "url": url}):
 		waiting = true
@@ -59,7 +67,7 @@ func send(text: String, url: String) -> Way:
 	if is_web.call() and _web_share(text, url):
 		waiting = true
 		return Way.SHEET
-	copy.call(url)
+	copy.call(text if url.is_empty() else url)
 	return Way.COPIED
 
 
@@ -106,5 +114,9 @@ func _web_share(text: String, url: String) -> bool:
 		+ " if (e && e.name === 'AbortError') { window.xoriaShare = 'cancelled'; return; }" \
 		+ " if (navigator.clipboard) navigator.clipboard.writeText(%s);" \
 		+ " window.xoriaShare = 'copied'; });"
+	if url.is_empty():
+		js = js.replace(", url: %s", "")
+		JavaScriptBridge.eval(js % [JSON.stringify(text), JSON.stringify(text)], true)
+		return true
 	JavaScriptBridge.eval(js % [JSON.stringify(text), JSON.stringify(url), JSON.stringify(url)], true)
 	return true

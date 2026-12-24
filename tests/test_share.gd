@@ -143,3 +143,14 @@ func test_invite_sent_waits_for_the_sheet() -> void:
 	assert_false(main.far_waiting.is_empty())
 	if FileAccess.file_exists("user://test_share.cfg"):
 		DirAccess.remove_absolute("user://test_share.cfg")
+
+
+func test_words_alone_are_copied_where_no_sheet_opens() -> void:
+	var share := XoriaShare.new()
+	var copied: Array[String] = []
+	share.has_plugin = func() -> bool: return false
+	share.is_web = func() -> bool: return false
+	share.copy = func(text: String) -> void: copied.append(text)
+	assert_eq(share.send_words("Performance check"), XoriaShare.Way.COPIED)
+	assert_eq(copied, ["Performance check"] as Array[String])
+	assert_eq(share.send_words(""), XoriaShare.Way.NONE)

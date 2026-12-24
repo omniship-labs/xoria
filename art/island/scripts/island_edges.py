@@ -80,7 +80,7 @@ FILL = {
     "pirate_cove": dict(ground="ocean", roll=0.0, props=[], rocks="headland"),
     "blossom_hills": dict(ground="hills_west", roll=0.9, props=["sakura", "almond", "maple", "pine"], gap=2.4, most=30),
     # A buffer of the jungle's own mossy edge ground, thick with trees, rather than its whole-land picture.
-    "jungle_falls": dict(ground="south_edge", roll=0.4, props=["jungle_tree", "palm"], gap=1.3, most=60),
+    "jungle_falls": dict(ground="south_edge", roll=0.4, props=["jungle_tree"], gap=1.3, most=60),
     # A buffer of the heath's own turf (its cliff lip), with heather and gorse, stones and boulders.
     "standing_stones": dict(ground="cliff_lip", roll=0.35, props=["stone", "edge_stone"], gap=1.1, most=10, rocks="boulders",
                             heath=True, turf=(178, 166, 112)),

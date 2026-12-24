@@ -55,3 +55,35 @@ func test_a_phone_draws_fewer_shadows_but_keeps_the_tall_ones() -> void:
 		if not name.contains("@") and not kept.has(name) and all[name] is MeshInstance3D:
 			var g: MeshInstance3D = all[name]
 			assert_lt((g.global_transform * g.get_aabb()).size.y, XoriaPhoneTier.SHADOW_HEIGHT, name)
+
+
+func test_a_phone_drops_the_shadows_high_over_the_board() -> void:
+	assert_eq(XoriaPhoneTier.shadow_strength(27.5), 1.0, "over any one land")
+	assert_eq(XoriaPhoneTier.shadow_strength(43.9), 0.0, "over the whole board")
+	var world: XoriaWorld = WORLD.instantiate()
+	world.light_shadows = true
+	add_child_autofree(world)
+	var sun := world.get_node("Sun") as DirectionalLight3D
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	camera.make_current()
+	for step: Array in [[20.0, true, 1.0], [36.5, true, 0.5], [80.0, false, 0.0], [20.0, true, 1.0]]:
+		camera.position.y = step[0]
+		world._process(0.0)
+		assert_eq(sun.shadow_enabled, step[1], "at %d m" % step[0])
+		assert_almost_eq(sun.shadow_opacity, step[2] as float, 0.001)
+	sun.shadow_enabled = false
+	world._process(0.0)
+	assert_false(sun.shadow_enabled, "switched off by the performance check, it stays off")
+
+
+func test_a_desktop_keeps_them_at_any_height() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	world.light_shadows = false
+	add_child_autofree(world)
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	camera.make_current()
+	camera.position.y = 80.0
+	world._process(0.0)
+	assert_true((world.get_node("Sun") as DirectionalLight3D).shadow_enabled)

@@ -2,7 +2,7 @@
 extends "res://assets/art/rust_wastes_post_import.gd"
 ## The village green in the same wind as the other lands: the standing wheat,
 ## the vegetables, the hedge and the orchard trees sway, the canals ripple and
-## catch the gold light, the mill wheel turns in the river, and the bakery's
+## catch the gold light, the windmill's sails turn, and the bakery's
 ## chimney puffs a little smoke. When a mark lands, the plants near it bend
 ## away, the canals ripple out from it and the sheep shy off, then come back. Nothing blows far: the smoke rises and thins
 ## over the bakery, so it stays inside the land.
@@ -12,18 +12,18 @@ const SPINNING := preload("res://assets/art/spinning.gd")
 const STARTLED := preload("res://assets/art/startled.gd")
 const BAKERY_SMOKE := Color(0.62, 0.6, 0.58)
 ## The bakery chimney's top, as village_green_land.py places it (Godot axes).
-const BAKERY_CHIMNEY := Vector3(-5.43, 2.4, -3.44)
+const BAKERY_CHIMNEY := Vector3(-5.52, 2.52, -3.59)
 
 
 func _post_import(scene: Node) -> Object:
 	var done := {}
 	for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		if node.name.begins_with("mill_wheel"):
+		if node.name.begins_with("mill_sails"):
 			node.set_script(SPINNING)
-			# Blender's north (+Y) is Godot's -Z: the wheel turns round the canal's
-			# cross axis, with the water flowing east under it.
+			# The sails are modelled round their hub, facing south in Blender (-Y),
+			# which is +Z here. Seen from the front they turn anticlockwise.
 			node.set("axis", Vector3(0, 0, 1))
-			node.set("speed", -0.7)
+			node.set("speed", 0.55)
 		if node.name.begins_with("sheep"):
 			# Sheep shy away from a mark landing near them, then wander back (#203).
 			node.set_script(STARTLED)

@@ -53,7 +53,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 | Village green | Warm gold light, silver water; the base look | Light glinting on the slow river between grassy islands | Bundles of hay and reeds |
 | Pirate cove | Turquoise water, pale sand, bright sails | Barrels, ropes and sails; the raft fields sway | Barrels and ship planks |
 | Blossom hills | Soft pinks and whites, a pale spring sky | Petals drifting and pooling on the paths, paper lanterns | Thick almond boughs and a sakura wreath |
-| Jungle falls | Deep greens, turquoise water and bright flower reds | Broad leaf shapes, soft mist and light falling in shafts | Vine-wrapped logs and mossy stones |
+| Jungle falls | Bright leaf greens, jade water, red-brown rock and flower reds | Broad solid leaf shapes, moss, thick roots | Pale kapok limbs and twisted lianas |
 | Standing stones | Dusk violet heath | Runes glowing pink and violet, with soft bloom on the runes only | Grey stones, the cross carved with plain runes |
 
 ## What never changes between lands
@@ -82,6 +82,7 @@ Each land keeps a light touch of its own, carried only by palette, sky, props, p
 6. **Paths for villagers.** A flat mesh over the lanes named with `-navmesh` becomes the navigation mesh. Lands need no collision meshes, since fields are picked by position.
 7. **Marks.** For each land, the pieces of one cross and one ring in its material, with the same footprint everywhere. Each piece is a separate object with its pivot at its base so the engine can raise them one by one, plus a thin seam strip with a material named `seam`, in a plain natural colour that the game leaves alone. The animations are made in the engine.
 8. **Villagers.** One body for all, with different hats, colours, sizes and things they carry. `art/villagers/scripts/people.py` lists who lives in each land and `figure.py` builds them, all into one `villagers.glb`. There is no rig: every corner says in its UV which part it belongs to (body, head, arms, legs) and `villager.gdshader` turns the parts round shared joints, so a villager is one mesh, one material and one draw. The poses (walk, wave, point, cheer, dance, sit, nap, work, sulk, clap) are in `game/villagers/villager_figure.gd`.
+   Animals are made the same way (`art/animals/scripts/`): one mesh in vertex colours each, up to 1,500 triangles, with parts turned round their joints by `animal.gdshader`. A flock or a shoal is one mesh too, and `flock.gdshader` moves its members. Pale colours are held back, or the colour grade burns them out.
 9. **Export.** glTF 2.0 as .glb, +Y Up, Apply Modifiers on, Animation on only for rigged files. One .glb per land and per shared set.
 10. **Check in Godot.** Next to a 1 m test cube and a villager, check that the field empties line up with the grid, and fix things in Blender, never in the imported scene.
 
@@ -94,17 +95,19 @@ Every land is built to one scale, so props match across borders (decision, 16 De
 | Villager | 1 m | the lead villagers; a child is about 0.7 m |
 | Door | 1 to 1.4 m tall | cottage doors, hut doors: a villager walks through without ducking |
 | Sheep, goat | 0.35 to 0.55 m | village green and standing stones sheep |
+| Deer, stag | 0.9 to 1.15 m, antlers included | |
+| Dog, fox, hare, goat and other small animals | 0.1 to 0.7 m | shown a little larger than life so they read from the play view; `art/animals/scripts/animals.py` |
 | Bush, fern | 0.3 to 1 m | |
 | Cart, buggy, small machine | 0.8 to 1.8 m | the rust wastes buggy |
 | Young tree | 1.2 to 2.5 m | pine wood's young pines |
 | Cottage, hut, pavilion | 1.8 to 2.8 m | village green's cottages, standing stones huts, the ice hall, the tea pavilion |
 | Ordinary tree | 1.8 to 4.5 m | pines, orchard trees, sakura, jungle trees |
-| Palm | 2.2 to 4 m | pirate cove, cliff falls and jungle falls palms |
+| Palm | 2.2 to 4 m | pirate cove and cliff falls palms |
 | Standing stone | 1.2 to 2.6 m | |
 | Hall, mill, tower | 2.6 to 4.5 m | the bell mill, the pagoda |
 | Big machine | 2.6 to 4 m, chimney included | the Old Engine |
 | Ship | 5 to 7 m long, masts 4 to 6 m | the cove's ships |
-| Landmark tree | 5 to 7.5 m | the Old Pine |
+| Landmark tree | 5 to 7.5 m | the Old Pine, jungle falls' kapoks |
 | Mountain, cliff, rim peaks | 5 to 14 m | the north rim climbs from pine wood (5 to 7.4 m) to snowy ridge (up to 11 m) and cliff falls; these are the largest set pieces allowed, and nothing on the board is taller |
 
 **Starting assets, Default, to confirm:** free CC0 packs restyled to match, replaced with Xoria's own models over time.
@@ -134,11 +137,11 @@ Briefs for a concept artist or prompts for an image tool. Leave the names of oth
 - **Pine wood:** A pine wood just after rain. Tall dark pines with orange trunks stand round nine sunlit clearings of moss and ferns, joined by soft dirt paths strewn with needles. Shafts of gold light fall through the branches onto a huge ancient pine with a painters' camp in its shade, and soft bands of mist hang between the trunks.
 - **Snowy ridge:** A raised snowfield on a high ridge at dawn. Packed-snow paths lined with marker poles and ice lanterns, a long hall of cut ice blocks glowing gold from within against a slate-blue cliff, and a frozen lake with neat squares cut from it. Pink-gold light on the crests and long blue shadows.
 - **Cliff falls:** A round green plateau below a tall grey slate cliff. A waterfall drops into a deep turquoise pool, throwing mist and a faint rainbow across the fields. Stacked slate walls divide the fields, rope bridges cross a misty chasm, ferns and moss cover every rock.
-- **Rust wastes:** A sun-baked waste of red dust and rust where a machine age burned out long ago. Broken columns and half-buried old engines where the paths cross, fields of packed sand between low scrap walls, patched-up buggies with tall flags, a dust devil under a hazy orange sky.
-- **Village green:** A cosy village green at the heart of the world, where a slow, clear braided river winds between low grassy islands. Whitewashed cottages with thatched roofs stand on the islands, joined by plank bridges and shallow fords, iron lamps light the lanes, bunting hangs beside a well, a wooden water mill turns at the river's bend and herons wade in the shallows, all in the warmest gold light in the world.
+- **Rust wastes:** A sun-baked waste of red dust and rust where a machine age burned out long ago. Nine riveted machine decks in worn teal, cream, ochre and iron half sunk in the dunes, stepping down over terraces of banded sandstone to a dry riverbed, gears and pipes between them, a great old engine under repair, banded sandstone buttes, a patched-up buggy with a tall flag, a dust devil under a hazy orange sky.
+- **Village green:** A cosy village green at the heart of the world, where a slow, clear braided river winds between low grassy islands. Dutch village houses in painted timber and brick stand on the islands, joined by plank bridges and shallow fords, iron lamps light the lanes, bunting hangs beside a well, a windmill turns at the river's bend and herons wade in the shallows, all in the warmest gold light in the world.
 - **Pirate cove:** A sheltered bay of clear turquoise water ringed by pale sand and leaning palms, open to the sea on one side. The fields are round rafts of lashed planks and barrels, roped together by plank walkways and rocking on small waves, with a weathered ship beached on its side, a lookout post with a patched flag, lanterns and gulls.
 - **Blossom hills:** Gentle terraced hills in early spring under a soft pale sky. Rows of cherry trees in pink and almond trees in white, petals drifting across the fields and pooling along the paths, beehives under the trees, paper lanterns in the branches, low stone walls and a wooden footbridge over a small stream.
-- **Jungle falls:** A dense, warm jungle. One tall, thin waterfall drops from a tall jungle-covered mountain through the canopy into a clear pool, with giant leaves, hanging vines, ferns and bright flowers all round, mist in shafts of light and lanes cut through the growth between the fields.
+- **Jungle falls:** A dense, warm Amazon jungle, without palms. Mossy slabs lifted by roots stand unevenly in a jade river; one tall, thin waterfall drops from a flat-topped red-brown mountain on the east side, clear of the title's view over the west side; kapoks with buttress roots tower over broad leaves and red heliconias.
 - **Standing stones:** A windswept heath at dusk. A ring of tall grey standing stones circles the centre field, some carved with softly glowing runes, purple heather in the fields, fireflies rising in the blue hour and a thin crescent moon.
 - **The whole world:** The nine lands from high above, joined into one square map and blending at their seams through rivers with small bridges, hedgerows, a forest belt and low foothills. Tall snowy peaks only along the north rim, rolling hills and forest far beyond in golden haze, tiny villagers on the paths.
 - **Marks:** A cross and a ring, each about as wide as a cottage, built from the land's own material, resting in a clearing, in its natural colours, with a plain binding between the pieces and no coloured light.

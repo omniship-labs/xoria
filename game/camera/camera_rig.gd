@@ -67,15 +67,31 @@ var fold_bottom_px := 0.0
 ## How fast the drone climbs to get over them, in metres a second, so it
 ## starts rising well before it gets there and comes back down after.
 @export var terrain_climb := 5.0
+## Where the camera looks on the way. Try them while the game runs: pick the
+## camera rig in the Remote scene tree; each new flight uses what is set.
+@export_group("Flight camera")
 ## The furthest the view turns from north to face the way it flies, in degrees
 ## (180 always faces forward, 0 keeps facing straight up the board).
 @export_range(0.0, 180.0, 5.0) var flight_turn := XoriaFlightPath.TURN_LIMIT
 ## Where the view looks on the level part of a flight, in degrees (0 is level,
 ## negative is down): the horizon shows near the top of the picture.
 @export_range(-60.0, 0.0, 1.0) var flight_look := XoriaFlightPath.LOOK_PITCH
+## On flights back down the board: how much of the picture may be empty sky
+## past the board's edge. Less looks further down at the lands, 1 never does.
+@export_range(0.0, 1.0, 0.01) var flight_sky := XoriaFlightPath.SKY
+## The steepest it looks down for that, in degrees.
+@export_range(-85.0, 0.0, 1.0) var flight_steepest := XoriaFlightPath.STEEPEST
+## Where a flight would face mostly empty sky however far it looks down, it
+## keeps facing the lands and backs away instead. This is how much of the
+## picture may be empty before it does (1 always turns to face the way).
+@export_range(0.0, 1.0, 0.01) var flight_turn_sky := XoriaFlightPath.TURN_SKY
+## On flights back down the board: by what share of the flight the view has
+## turned back to north. Less turns back sooner, 1 only at the very end.
+@export_range(0.5, 1.0, 0.01) var flight_turned_back := XoriaFlightPath.SOUTH_TURNED
 ## How low the level part lies, as a share of the lower play view's height
 ## (never below eye_height).
 @export_range(0.0, 1.0, 0.01) var flight_low_share := XoriaFlightPath.LOW_SHARE
+@export_group("")
 ## A tap, click or key eases the flight into its stop over this long.
 @export var skip_seconds := 0.3
 @export var fade_seconds := 0.22
@@ -758,6 +774,22 @@ func drift_zoom(steps: float) -> void:
 	_apply_free()
 
 
+## Turns the view by angle radians (positive right) round the ground spot in
+## the middle of the screen, as a two-finger twist does in play.
+func drift_twist(angle: float) -> void:
+	if is_flying():
+		return
+	if not drifting:
+		_start_drift()
+	# The drone circles the middle of the view: let the drift's edge hold the
+	# whole circle, so a twist never pushes the view off the spot.
+	var pivot := _view_pivot()
+	var arm := Vector2(free.position.x - pivot.x, free.position.z - pivot.z).length()
+	var off := Vector2(pivot.x - free.centre.x, pivot.z - free.centre.y)
+	free.edge = maxf(free.edge, maxf(absf(off.x), absf(off.y)) + arm + 0.5)
+	free_twist(angle)
+
+
 func _start_drift() -> void:
 	var l := land
 	start_free()
@@ -914,8 +946,7 @@ func free_zoom_at(factor: float, screen_pos: Vector2 = Vector2(-1, -1)) -> void:
 func free_twist(angle: float) -> void:
 	if view != View.FREE:
 		return
-	var ray := free_ray()
-	var pivot := free.position + ray * free_ground_distance(ray)
+	var pivot := _view_pivot()
 	var arm := free.position - pivot
 	arm = arm.rotated(Vector3.UP, -angle)
 	free.turn(Vector2(angle, 0.0))
@@ -961,6 +992,16 @@ func _advance_glide(delta: float) -> void:
 	free.move_to(_glide_from.lerp(_glide_to, ease_travel(_glide_t)))
 	if _glide_t >= 1.0:
 		_glide_t = -1.0
+
+
+## The spot a twist turns round: where the middle of the view meets the
+## board (its base level, so a tree or a roof in the middle doesn't pull the
+## spot toward the camera), or FREE_SKY_DISTANCE ahead when it looks up.
+func _view_pivot() -> Vector3:
+	var ray := free_ray()
+	var d := FREE_SKY_DISTANCE if ray.y > -0.05 else minf(free.position.y / -ray.y,
+		FREE_SKY_DISTANCE * 2.0)
+	return free.position + ray * d
 
 
 ## Tilts the view by angle radians (positive looks up).
@@ -1048,7 +1089,8 @@ static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform
 func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
 		world.terrain if world else null, eye_height, terrain_clearance, terrain_radius,
-		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share)
+		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share,
+		flight_sky, flight_steepest, flight_turned_back, flight_turn_sky, vfov, aspect())
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing

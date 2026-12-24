@@ -46,6 +46,31 @@ func test_the_bell_mill_stands_inside_its_own_land() -> void:
 	assert_gt(box.position.z, -half, "clear of the snowy ridge and cliff falls")
 
 
+## The windmill's sails turn on their own, and the whole circle they sweep
+## stays over the green, above head height and clear of the mill's walls.
+func test_the_windmill_sails_turn_inside_their_own_land() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var land := world.lands.get_node("Land4") as Node3D
+	var sails := land.find_child("mill_sails", true, false) as MeshInstance3D
+	assert_not_null(sails)
+	var axis: Vector3 = sails.get("axis")
+	assert_ne(sails.get("speed"), 0.0, "the sails turn")
+	var half := G.LAND_SIZE / 2.0
+	var home := land.global_transform.affine_inverse() * sails.global_transform
+	var low := Vector3(INF, INF, INF)
+	var high := -low
+	for step in 24:
+		var turned := home * Transform3D(Basis(axis, TAU * step / 24.0), Vector3.ZERO)
+		for p in sails.mesh.get_faces():
+			var at := turned * p
+			low = low.min(at)
+			high = high.max(at)
+	assert_lt(high.x, half, "clear of the pirate cove")
+	assert_gt(low.z, -half, "clear of the snowy ridge")
+	assert_gt(low.y, 1.1, "over a villager's head")
+
+
 ## Cliff falls' meadows are modelled: in the middle of every field the turf is
 ## level with the top a mark stands on, and what grows there stays low, so
 ## the mark lies on it.
@@ -138,3 +163,17 @@ func test_land_pictures_are_lossy() -> void:
 			assert_eq(int(cfg.get_value("params", "compress/mode")), 1, file + " should be lossy")
 			checked += 1
 	assert_gt(checked, 50)
+
+
+func test_a_land_has_each_picture_once() -> void:
+	# A repeat is unpacked again at launch and takes up memory again.
+	for key in XoriaLandArt.LANDS.values():
+		var dir := "res://assets/art/%s/" % key
+		var seen := {}
+		for file in DirAccess.get_files_at(dir):
+			if not file.ends_with(".png"):
+				continue
+			var holds := FileAccess.get_sha256(dir + file)
+			assert_false(seen.has(holds), "%s is the same picture as %s: run art/tools/share_textures.py and import again"
+				% [file, seen.get(holds, "")])
+			seen[holds] = file

@@ -8,7 +8,9 @@ extends RefCounted
 ## something about them; the strongest one wins. Mood rises when the player
 ## they lean towards does well in their land and sinks when the other does,
 ## then settles back to how the last few games left them. Someone let down
-## three games running changes sides.
+## three games running changes sides. When the game is close (both players a
+## land away from winning it) the whole land gets restless: more pacing and
+## fretting, less rest and goofing.
 
 const R = preload("res://core/rules.gd")
 const Act = XoriaVillagerFigure.Act
@@ -46,6 +48,11 @@ var rest := 0.0
 var company := 0.0
 var curiosity := 0.0
 var plan := Plan.STROLL
+## What they do for their land besides (XoriaVillagerLives.Chore).
+var chores: Array = []
+## From 0 (calm) to 1 (the game hangs on the next land): how close the game
+## is, which XoriaVillagers works out from the lands won.
+var restless := 0.0
 ## The mark they mean to go and see, as a move (-1 for none).
 var to_see := -1
 var _shy_for := 0.0
@@ -59,6 +66,7 @@ func _init(land: String = "", who: String = "", rng: RandomNumberGenerator = nul
 		friend = life[2]
 		likes = life[3]
 		job = life[4]
+	chores = XoriaVillagerLives.chores(land, who)
 	if rng:
 		work = rng.randf()
 		rest = rng.randf() * 0.7
@@ -68,6 +76,10 @@ func _init(land: String = "", who: String = "", rng: RandomNumberGenerator = nul
 
 func has(quirk: Quirk) -> bool:
 	return quirk in quirks
+
+
+func does(chore: XoriaVillagerLives.Chore) -> bool:
+	return chore in chores
 
 
 # --- Needs, and what to do next --------------------------------------------------
@@ -106,15 +118,18 @@ func decide(night: bool, marks: int, rng: RandomNumberGenerator) -> Plan:
 ## How strongly each thing draws them right now.
 func pulls(night: bool, marks: int) -> Dictionary:
 	var glad := maxf(mood, 0.0)
+	# A close game keeps them on their feet: pacing, not resting or goofing.
+	var calm := 1.0 - restless
 	return {
-		Plan.STROLL: 0.42,
-		Plan.WORK: work * (0.5 if night else 1.0),
-		Plan.REST: rest * (1.6 if night else 0.9),
+		Plan.STROLL: 0.42 + 0.6 * restless,
+		Plan.WORK: work * (0.5 if night else 1.0) * (1.0 - 0.5 * restless),
+		Plan.REST: rest * (1.6 if night else 0.9) * (1.0 - 0.7 * restless),
 		Plan.CHAT: company * (1.2 if night else 0.8),
 		# Only when there is a mark to see, and the shy only once it is quiet.
 		Plan.LOOK: curiosity * 1.3 if to_see >= 0 and _shy_for <= 0.0 else 0.0,
 		# The fuller the land, the more they goof about.
-		Plan.PLAY: 0.12 + 0.06 * marks + 0.4 * glad + (0.25 if has(Quirk.SHOW_OFF) else 0.0),
+		Plan.PLAY: (0.12 + 0.06 * marks + 0.4 * glad + (0.25 if has(Quirk.SHOW_OFF) else 0.0)) \
+			* (0.4 + 0.6 * calm),
 		Plan.GAZE: 1.1 if night and has(Quirk.STARGAZER) else 0.0,
 	}
 
@@ -136,11 +151,21 @@ func poses(rng: RandomNumberGenerator) -> Array:
 			return [Act.DANCE] if mood >= -0.3 else [Act.SULK]
 		Plan.GAZE:
 			return [Act.SIT, Act.SIT, Act.POINT]
-	return [Act.SULK] if mood < -0.55 else [Act.STAND]
+	if mood < -0.55:
+		return [Act.SULK]
+	if restless >= 0.5:
+		# Can't keep still: fret, look up, fret.
+		return [Act.WORRY, Act.STAND] if has(Quirk.WORRIER) or rng.randf() < restless * 0.6 \
+			else [Act.STAND, Act.POINT]
+	return [Act.STAND]
 
 
-## How long they keep at it, in seconds.
+## How long they keep at it, in seconds; shorter in a close game.
 func spell(rng: RandomNumberGenerator) -> float:
+	return _spell(rng) * (1.0 - 0.45 * restless)
+
+
+func _spell(rng: RandomNumberGenerator) -> float:
 	match plan:
 		Plan.WORK:
 			return rng.randf_range(6.0, 12.0)
