@@ -104,7 +104,7 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 ## What CI checks
 
 - The Android APK and the Xcode project are exported on Linux for every pull request.
-- A macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added.
+- When a pull request changes the iPhone build, a macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added. Main doesn't repeat it: every nightly compiles the project for TestFlight.
 - How it feels on a real phone is only known once someone has played it there.
 
 ## Finding what slows a phone down
