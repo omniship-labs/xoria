@@ -20,6 +20,10 @@ extends Node3D
 ## - In between they follow their needs: work, rest, company, curiosity.
 ## - They never hold up play: nothing waits for them.
 
+## Two of them have met and talk for some seconds, the first having come to the
+## other.
+signal met(one: int, other: int, seconds: float)
+
 const R = preload("res://core/rules.gd")
 const G = preload("res://game/world/board_geometry.gd")
 const Act = XoriaVillagerFigure.Act
@@ -498,6 +502,7 @@ func _meet(i: int) -> void:
 	b.busy(minds[i].chat(minds[f], true), b.timer, other.position)
 	other.busy(minds[f].chat(minds[i], false), b.timer, b.position)
 	minds[f].company = 0.0
+	met.emit(i, f, b.timer)
 
 
 ## Those standing about wave at a camera that comes close.
@@ -564,14 +569,14 @@ func _place_figures(delta: float) -> void:
 			continue
 		var fig := figures[i]
 		fig.walked = b.walked
-		fig.pose(_seen_doing(i) if _leap[i] >= 1.0 else Act.CHEER,
+		fig.pose(seen_doing(i) if _leap[i] >= 1.0 else Act.CHEER,
 			_clock + i * 1.7, delta, reduced_motion)
 		fig.stand(at + Vector3.UP * b.hop(), b.heading)
 
 
 ## What someone is seen doing: their own thing, or for a copycat standing near
 ## the lead villager, whatever the lead does.
-func _seen_doing(i: int) -> Act:
+func seen_doing(i: int) -> Act:
 	var b: XoriaVillagerBrain = brains[i]
 	if b.state == BRAIN.State.PAUSE:
 		var lead := _lead_of(i)

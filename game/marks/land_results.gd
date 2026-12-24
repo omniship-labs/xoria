@@ -151,12 +151,38 @@ func _place_great(land: int, owner: int) -> Node3D:
 	return great
 
 
-func _unshaded(colour: Color) -> StandardMaterial3D:
+static func _unshaded(colour: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = colour
 	return m
+
+
+static func _ribbon_light(colour: Color, on_top: bool) -> StandardMaterial3D:
+	var mat := _unshaded(Color(colour.r, colour.g, colour.b, 0.0))
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # a flat ribbon, seen from either side
+	if on_top:
+		mat.no_depth_test = true
+		mat.render_priority = 10
+	return mat
+
+
+## The lights of a won land and a won game, standing still and small, to be
+## drawn once ahead of time (XoriaMarkRehearsal).
+static func rehearse_lights() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var line := PackedVector3Array([Vector3.LEFT, Vector3.ZERO, Vector3.RIGHT])
+	for on_top: bool in [false, true]:
+		var bar := MeshInstance3D.new()
+		bar.mesh = streak_mesh(line, 0.5, Transform3D())
+		bar.material_override = _ribbon_light(Color.WHITE, on_top)
+		out.append(bar)
+	var column := MeshInstance3D.new()
+	column.mesh = CylinderMesh.new()
+	column.material_override = _ribbon_light(Color.WHITE, false)
+	out.append(column)
+	return out
 
 
 ## A streak of light through the points, bending at each to follow their
@@ -167,11 +193,7 @@ func _streak(points: PackedVector3Array, colour: Color, delay: float, hold: floa
 	var last := points[points.size() - 1]
 	var bar := MeshInstance3D.new()
 	bar.name = "Streak"
-	var mat := _unshaded(Color(colour.r, colour.g, colour.b, 0.0))
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED # a flat ribbon, seen from either side
-	if on_top:
-		mat.no_depth_test = true
-		mat.render_priority = 10
+	var mat := _ribbon_light(colour, on_top)
 	bar.material_override = mat
 	# The bar's own z runs along the line, so growing it is one scale.
 	var frame := Transform3D(Basis.looking_at((last - first).normalized(), Vector3.UP),

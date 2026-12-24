@@ -62,8 +62,8 @@ const LOOKS := {
 	"village_green": {
 		"glows": [
 			[Vector3(1.5, 1.55, -2.6), LANTERN, 2.5, 0.1], [Vector3(-1.9, 1.55, 2.6), LANTERN, 2.5, 0.1],
-			[Vector3(-4.9, 0.8, -3.4), EMBER, 2.2, 0.0], [Vector3(-5.0, 0.7, 5.7), WINDOW, 2.0, 0.0],
-			[Vector3(-4.9, 0.9, 0.0), WINDOW, 2.0, 0.0], [Vector3(5.51, 1.42, -4.49), LANTERN, 2.8, 0.12],
+			[Vector3(-5.2, 0.9, -2.6), EMBER, 2.2, 0.0], [Vector3(-5.0, 0.7, 5.7), WINDOW, 2.0, 0.0],
+			[Vector3(-4.95, 1.0, 1.2), WINDOW, 2.2, 0.0], [Vector3(5.51, 1.42, -4.49), LANTERN, 2.8, 0.12],
 		],
 	},
 	# A bonfire on the beach, lanterns on the ships, and the sea sparkles blue

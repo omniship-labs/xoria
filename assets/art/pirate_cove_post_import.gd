@@ -7,13 +7,16 @@ extends "res://assets/art/land_post_import.gd"
 ## (raft_0 to raft_8, each holding its field), for the game to ride on the
 ## swell (#55). No needles and no grass here.
 
-const FALLING := preload("res://assets/art/falling_water.gdshader")
+const FALLS := preload("res://assets/art/waterfall.gd")
 const SEA := preload("res://assets/art/sea_water.gdshader")
 const STILL := preload("res://assets/art/still_water.gdshader")
 const RIPPLE := preload("res://assets/art/ripple.gdshader")
 const SURF := preload("res://assets/art/surf.gdshader")
-## Where the headland's fall meets the sea, as pirate_cove_land.py places it (Godot axes).
-const SPRAY := Vector3(9.4, 0.16, -2.4)
+## Where the sea runs over the island's edge, lip first, and how wide, as
+## pirate_cove_land.py places it (Godot axes).
+const EDGE: Array[Vector3] = [Vector3(17.9, 0.07, 0.8), Vector3(18.15, 0.02, 0.8), Vector3(18.42, -0.45, 0.8),
+	Vector3(18.72, -2.5, 0.8), Vector3(18.9, -7.0, 0.8), Vector3(19.0, -14.0, 0.8)]
+const EDGE_WIDTH := 13.2
 
 
 func _post_import(scene: Node) -> Object:
@@ -31,12 +34,6 @@ func _post_import(scene: Node) -> Object:
 			var name := from.resource_name
 			if name == "ground":
 				mesh.surface_set_material(i, _rippling(from))
-			elif name == "fall":
-				var pouring := ShaderMaterial.new()
-				pouring.resource_name = name
-				pouring.shader = FALLING
-				pouring.set_shader_parameter("albedo", from.albedo_texture)
-				mesh.surface_set_material(i, pouring)
 			elif name.begins_with("river"):
 				var still := ShaderMaterial.new()
 				still.resource_name = name
@@ -65,55 +62,25 @@ func _post_import(scene: Node) -> Object:
 				swaying.set_shader_parameter("sway", 0.14)
 				swaying.set_shader_parameter("sheen", 0.3)
 				mesh.surface_set_material(i, swaying)
-	var spray := _spray()
+	var spray := _pour(scene)
 	scene.add_child(spray)
 	spray.owner = scene
 	return scene
 
 
-## Fine spray rising where the headland's fall meets the sea, blown off downwind.
-func _spray() -> GPUParticles3D:
-	var blow := ParticleProcessMaterial.new()
-	blow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	blow.emission_box_extents = Vector3(0.7, 0.1, 0.3)
-	blow.direction = Vector3(0, 1, 0) + WIND_DIR * 0.5
-	blow.spread = 30.0
-	blow.initial_velocity_min = 0.5
-	blow.initial_velocity_max = 1.2
-	blow.gravity = WIND_DIR * 0.35 + Vector3(0, -0.05, 0)
-	blow.scale_min = 0.6
-	blow.scale_max = 1.6
-	var fade := Gradient.new()
-	fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	var ramp := GradientTexture1D.new()
-	ramp.gradient = fade
-	blow.color_ramp = ramp
-
-	var dot := GradientTexture2D.new()
-	dot.gradient = Gradient.new()
-	dot.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(1.0, 0.5)
-	var look := StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	look.vertex_color_use_as_albedo = true
-	look.albedo_color = Color(1, 1, 1, 0.35)
-	look.albedo_texture = dot
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.6, 0.6)
-	quad.material = look
-
-	var spray := GPUParticles3D.new()
-	spray.name = "spray"
-	spray.position = SPRAY
-	spray.amount = 50
-	spray.lifetime = 2.4
-	spray.preprocess = 2.4
-	spray.process_material = blow
-	spray.draw_pass_1 = quad
-	spray.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 6, 8))
-	return spray
+## The headland's fall into the sea, with its spray, and the sea itself going
+## over the island's edge in one long curtain that thins away into the clouds.
+func _pour(scene: Node) -> GPUParticles3D:
+	for name: String in ["headland_fall", "sea_fall", "stream_mouth"]:
+		FALLS.drop_foam((scene.find_child(name) as MeshInstance3D).mesh as ArrayMesh)
+	var over := (scene.find_child("sea_fall") as MeshInstance3D).mesh as ArrayMesh
+	var surface := FALLS.surface_of(over)
+	var curtain := FALLS.ribbon(EDGE, Vector3(0, 0, 1), EDGE_WIDTH, EDGE_WIDTH)
+	curtain.pool = false
+	curtain.thins_over = 9.0
+	FALLS.pour(over, surface, [curtain] as Array[FALLS.Ribbon])
+	var mesh := (scene.find_child("headland_fall") as MeshInstance3D).mesh as ArrayMesh
+	surface = FALLS.surface_of(mesh)
+	var runs := FALLS.ribbons(mesh, surface)
+	FALLS.pour(mesh, surface, runs)
+	return FALLS.spray("spray", runs[0].foot() + Vector3.UP * 0.1, runs[0].width(), 2.5)
