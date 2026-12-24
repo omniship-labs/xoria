@@ -2,8 +2,9 @@
 #   1. GUT tests, in six parallel shards, and the quick non-Godot checks
 #      alongside them (job `test` gathers both).
 #   2. One build of the web version, the Android APK and the iOS Xcode project
-#      (artifact xoria-test-phones) to try the change. A macOS runner checks
-#      the Xcode project compiles. Main also makes the web version on its own
+#      (artifact xoria-test-phones) to try the change. On pull requests
+#      that change the iPhone build, a macOS runner checks that the Xcode
+#      project compiles. Main also makes the web version on its own
 #      (artifact xoria-test), so the site doesn't wait for the phone builds.
 #   3. On main: pages.yml puts that build live at https://xoria.omniship.dev/.
 # Desktop test builds come from the nightly prerelease (nightly.yml).
@@ -166,7 +167,8 @@ jobs:
       run-tests: false
       retention-days: 7
       # macOS runners are scarce: a pull request only compiles the iPhone
-      # project when something the iPhone build depends on changed.
+      # project when something the iPhone build depends on changed, and main
+      # leaves it to the nightly.
       ios-check: ${{ needs.changes.outputs.ios_changed == 'true' }}
 
   pages:

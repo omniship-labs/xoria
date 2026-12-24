@@ -5,6 +5,7 @@
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const read = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8');
@@ -179,4 +180,14 @@ test('pull requests reuse main\'s screenshots of their base when they exist', ()
   for (const body of [save, compare]) {
     assert.ok(body.includes('path: visual-base') && body.includes('key: ${{ needs.plan.outputs.key }}'), 'save and restore use the same path and key');
   }
+});
+
+test('a push to main tests everything but leaves the iPhone compile to pull requests and the nightly', () => {
+  const script = new URL('../../tools/ci/changes.sh', import.meta.url).pathname;
+  const run = (event) => execFileSync('bash', [script], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: '/dev/stdout' },
+  }).trim().split('\n');
+  assert.deepEqual(run('push'), ['docs_only=false', 'ai_changed=true', 'ios_changed=false']);
+  assert.deepEqual(run('workflow_dispatch'), ['docs_only=false', 'ai_changed=true', 'ios_changed=true']);
 });
