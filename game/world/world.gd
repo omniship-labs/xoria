@@ -165,6 +165,13 @@ const MIN_SHADOW_ELEVATION := 12.0
 
 ## Night (Dark) or morning (Light). In the Sky theme, whether the sun is down.
 var night := true
+## Each land's own night lights (XoriaLandNight), or null where it has none.
+var _night_lights: Array = [null, null, null, null, null, null, null, null, null]
+
+
+## A land's own night lights, its lamps among them, or null.
+func night_lights(land: int) -> XoriaLandNight:
+	return _night_lights[land] if land >= 0 and land < 9 else null
 ## The haze, the low mist and the shafts of light (atmosphere.gd).
 var atmosphere: XoriaAtmosphere
 
@@ -480,6 +487,7 @@ func _add_painted_land(land: int) -> void:
 	if lights:
 		XoriaPaintedMaterial.apply(lights)
 		node.add_child(lights)
+		_night_lights[land] = lights
 	XoriaLandShade.keep_out(node)
 	if _shade:
 		XoriaLandShade.add_decals(node, _shade, land)

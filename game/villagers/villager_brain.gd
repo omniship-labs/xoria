@@ -54,6 +54,9 @@ var _side := 1.0
 var _blocked := 0.0
 ## Calmer with reduced motion: slower, and no hopping.
 var calm := false
+## Someone they walk with (friends, a couple, a child and their family): the
+## two keep to the slower one's pace until they get there.
+var alongside: XoriaVillagerBrain
 
 
 func _init(home_land: int = 0, seed_value: int = 0) -> void:
@@ -63,7 +66,10 @@ func _init(home_land: int = 0, seed_value: int = 0) -> void:
 
 func speed() -> float:
 	var s := HURRY if state == State.GATHER else WALK
-	return s * pace * (0.6 if calm else 1.0)
+	var p := pace
+	if alongside != null and state == State.WANDER and alongside.state == State.WANDER:
+		p = minf(pace, alongside.pace)
+	return s * p * (0.6 if calm else 1.0)
 
 
 ## How high the figure hops right now (cheering), in metres.
@@ -99,6 +105,7 @@ func step(delta: float, free: Callable, pick_spot: Callable) -> void:
 			var to := target - position
 			if to.length() <= ARRIVED:
 				var was := state
+				alongside = null
 				busy(_then, _then_for, _then_facing)
 				arrived = true
 				_blocked = 0.0
@@ -138,6 +145,14 @@ func _wander_to(spot: Vector2) -> void:
 	state = State.WANDER
 
 
+## Sets off for a spot with someone, keeping to their pace; what to do there
+## is said with will_do() first.
+func walk_with(other: XoriaVillagerBrain, spot: Vector2) -> void:
+	_wander_to(spot)
+	alongside = other
+	_blocked = 0.0
+
+
 ## Says what to do at the next spot they walk to.
 func will_do(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 	_then = acts
@@ -148,6 +163,7 @@ func will_do(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 ## Does something where they stand.
 func busy(acts: Array, seconds: float, toward := Vector2.INF) -> void:
 	state = State.PAUSE
+	alongside = null
 	doing = acts
 	timer = seconds
 	facing = toward
