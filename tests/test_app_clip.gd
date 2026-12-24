@@ -82,3 +82,9 @@ func test_ci_checks_it_is_in_the_project_and_signs_it() -> void:
 	var flight := _read("res://.github/workflows/testflight.yml")
 	assert_string_contains(flight, "CLIP_ID: dev.omniship.xoria.Clip")
 	assert_string_contains(flight, "\"$CLIP_ID=$CLIP_PROFILE_NAME\"")
+
+
+func test_its_icon_is_the_apps_logo() -> void:
+	var clip := FileAccess.get_file_as_bytes(DIR + "Assets.xcassets/AppIcon.appiconset/icon-1024.png")
+	var app := FileAccess.get_file_as_bytes("res://assets/ui/logo/icon-ios-1024.png")
+	assert_true(clip.size() > 0 and clip == app, "the App Clip uses the app's own icon")
