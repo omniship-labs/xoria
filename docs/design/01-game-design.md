@@ -117,6 +117,8 @@ Every land has its own people (the Story bible says who), and every villager is 
 
 **Work, goofing off and animals.** In every land some villagers are always at work and some are always goofing off, and animals live alongside them. The goofing grows as the land fills with marks (**Default, to confirm**). Each land sheet lists its work, goofing, animals and four named villagers.
 
+**Animals today.** Every land has its own animals, 62 in all, each where it would really live: swimmers only in open water, herons, crabs and frogs beside it, walkers on dry ground (`game/animals/`). Each kind moves in its own way: hares bound, deer walk and trot, herons stalk, seals flop, turtles row, octopuses jet and dolphins arc and leap. They get hungry and tired, sleep at night (owls wake then), greet each other nose to nose, play chase, and come up to a villager for a pat. When a mark lands near them the shy run off, the curious come to look and the calm look up. They follow the villagers' rules: never on a field being chosen or marked, never in front of a mark. Phones show the first four of each land.
+
 **With the game.** Villagers walk the lanes and tend the fields, crowd the edge of the field a player is about to choose, and gather round a new mark to touch it, sit, dance and cheer. They never stand on a field being chosen and never hide a mark from the play view, and they never hold up play.
 
 **Quirks.** Each villager gets two from a shared list:

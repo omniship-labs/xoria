@@ -4,7 +4,7 @@ extends SceneTree
 ## (tests/test_walk_map.gd fails until you do):
 ##   godot --headless --path . -s tools/world/bake_walk.gd [-- print]
 ## print also draws each land as text: a letter for each stretch of ground,
-## a dot where nobody can stand.
+## a tilde for open water, a dot for the rest.
 
 
 func _initialize() -> void:
@@ -32,6 +32,7 @@ func _print_land(map: XoriaWalkMap, l: int) -> void:
 		var row := ""
 		for x in n:
 			@warning_ignore("integer_division")
-			var s := map.stretches[(l / 3 * n + z) * XoriaWalkMap.SIZE + l % 3 * n + x]
-			row += "." if s == 0 else char(97 + s % 26)
+			var c: int = (l / 3 * n + z) * XoriaWalkMap.SIZE + l % 3 * n + x
+			var s := map.stretches[c]
+			row += char(97 + s % 26) if s != 0 else ("~" if map.waters[c] != 0 else ".")
 		print(row)
