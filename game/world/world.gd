@@ -65,6 +65,8 @@ var detail_range := true
 var sun_shadows := not (OS.has_feature("web_ios") or OS.has_feature("web_android"))
 ## Cheaper sun shadows, for phones (XoriaPhoneTier).
 var light_shadows := XoriaPhoneTier.is_phone()
+## How dark they are now, from this height (fade_shadows).
+var _shadow_strength := 1.0
 ## With light shadows, one simple shape casts for each land's still props
 ## (XoriaShadowShapes). Off only while the shapes are baked.
 var use_shadow_shapes := true
@@ -909,12 +911,28 @@ static func haze_push(camera_distance: float) -> float:
 
 
 func _process(delta: float) -> void:
+	if light_shadows and sun_shadows:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			fade_shadows(XoriaPhoneTier.shadow_strength(camera.global_position.y))
 	if not fields.has_swell():
 		return
 	if not _reduced_motion:
 		fields.swell_time = fmod(fields.swell_time + delta, 3600.0)
 	RenderingServer.global_shader_parameter_set(&"xoria_swell_time", fields.swell_time)
 	_move_rafts()
+
+
+## Makes the sun's shadows this dark, and stops drawing them at 0. Only a
+## change touches the sun, so what else switches them off is left alone.
+func fade_shadows(strength: float) -> void:
+	if is_equal_approx(strength, _shadow_strength):
+		return
+	_shadow_strength = strength
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.shadow_opacity = strength
+		sun.shadow_enabled = strength > 0.0
 
 
 ## Puts each raft where its field is now on the swell.
