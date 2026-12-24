@@ -669,8 +669,6 @@ func on_land_won(l: int, owner: int = R.NONE) -> void:
 		if brains[i].is_crossing():
 			# Half way over a bridge or up a ladder: they get to the end first.
 			continue
-		if brains[i].is_crossing():
-			continue
 		var does := minds[i].at_win(owner)
 		var middle := Vector2(c.x, c.z)
 		if minds[i].has(Quirk.GRUMBLER):
