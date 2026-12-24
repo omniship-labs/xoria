@@ -61,6 +61,7 @@ Record every asset here when it is added, with enough to show its origin later (
 | Asset | Path | Made by or from | Licence or owner | Prompt, seed or link | Approved |
 | --- | --- | --- | --- | --- | --- |
 | Site and README screenshots (title, play, New game, Explore; title and play on a phone) | `site/screens/` | Captured from the live web build (main at `9c45f1e`) in Chromium at the visual tests' desktop and phone sizes, 22 Dec 2026 | omniship-labs | none, played by hand | Pending |
+| Link preview picture (title view, logo, no buttons) | `site/share/xoria.jpg` | Captured from the game (desktop renderer) at 1200 by 630, 24 Dec 2026 | omniship-labs | none | Pending |
 | Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for omniship-labs, 12 Dec 2026 | omniship-labs | none, hand-written SVG | Pending |
 | Pine wood concepts and 3D piece pictures | `art/lands/pine_wood/paintings/concepts/`, `art/lands/pine_wood/paintings/pieces/` | Z-Image-Turbo (Apache 2.0, rev `f332072aa7`, Q4 GGUF) in ComfyUI on MJ's Mac, 12 and 13 Dec 2026 | omniship-labs or no one | `art/lands/pine_wood/prompts/pine_wood.batch.json`, seed in each file name | Concepts liked, pieces pending |
 | Key art tries | `art/key_art/paintings/`, `art/lands/jungle_falls/paintings/` | Z-Image-Turbo as above; the `grid` versions painted over a layout drawn by `art/key_art/lands/pine_wood/scripts/key_art_layout.py` | omniship-labs or no one | `art/key_art/key_art.batch.json`, seed in each file name | `key-art-v4-grid-rich_s103` liked |
