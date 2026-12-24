@@ -5,7 +5,8 @@ extends MeshInstance3D
 ## shader. What they are doing comes from their brain; this only shows it.
 
 ## What a villager can be seen doing.
-enum Act { STAND, WALK, CHEER, WAVE, POINT, DANCE, SIT, NAP, WORK, SULK, CLAP, WORRY, PAT }
+enum Act { STAND, WALK, CHEER, WAVE, POINT, DANCE, SIT, NAP, WORK, SULK, CLAP, WORRY, PAT, LEAP,
+	CLIMB }
 
 const PEOPLE := preload("res://assets/art/villagers/villagers.glb")
 const SHADER := preload("res://assets/art/villagers/villager.gdshader")
@@ -115,6 +116,13 @@ static func look_of(act: Act, t: float, distance: float, holding: bool, calm: bo
 			# Bends down and strokes whoever is in front of them.
 			var p := sin(t * 5.0) * 0.16 * small
 			return [Vector4(0.85 + p, 0.1, -0.1, 0.0), Vector4(0.1, -0.1, -0.2, 0), 0.03, 0.3]
+		Act.LEAP:
+			# Arms thrown up, one leg ahead of the other.
+			return [Vector4(2.3, 0.55 if holding else 2.1, 0.45, 0.2 if holding else 0.45), Vector4(0.75, -0.6, 0.12, 0), 0.0, 0.12]
+		Act.CLIMB:
+			# Hand over hand, the legs following.
+			var u := sin(distance * STRIDES_PER_METRE * TAU * 1.5)
+			return [Vector4(2.3 + u * 0.55, 2.3 - u * 0.55, -0.1, -0.1), Vector4(0.55 - u * 0.45, 0.55 + u * 0.45, 0.2, 0), 0.0, 0.0]
 	return [Vector4(sin(t * 1.4) * 0.05, 0, 0, 0), Vector4(0, 0, 0, sin(t * 0.5) * 0.35), 0.0, 0.0]
 
 

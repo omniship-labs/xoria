@@ -134,7 +134,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 14. Villagers
 
 - **Player gets:** small villagers who live in each land, gather round new marks and react to wins, with the work, goofing and quirks in section 5 of the Game design tab and each land's sheet.
-- **Rules:** they never stand on a field the player is choosing, and they never hide a mark from the play view.
+- **Rules:** they roam the whole island and its edges but are drawn to their own land; they never stand on a field the player is choosing, never set out over a bridge or jump that lands on one, and they never hide a mark from the play view.
 - **Done when:** a tester can always see every field and mark with villagers present.
 
 ## 15. Pirate cove rafts
