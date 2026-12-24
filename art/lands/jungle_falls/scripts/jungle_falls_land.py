@@ -8,7 +8,7 @@ import, then the four bakes in tools/world (terrain, shade, shadows, walk).
 
 An Amazon jungle (decision, 23 Dec). The fields are nine mossy slabs of stone that the roots under
 them have lifted, each at its own height and leaning its own way, standing in a jade river. Leafy
-banks close the river in. A flat-topped red-brown mountain stands on the west side, where the
+banks close the river in. A flat-topped red-brown mountain stands on the east side, where the
 play view sees it, and one tall thin fall drops down its face into the river. Two kapoks with
 buttress roots and flat crowns tower at the sides, smaller broad-leaved trees between them. The
 village green's canal comes in at the north edge on the east side. No palms.
@@ -381,7 +381,7 @@ def cliff_radius(a, t):
     r = MR * (1.08 - 0.1 * t + 0.3 * max(0.0, 0.14 - t) / 0.14)              # steep, on a skirt of fallen rock
     r *= 1 + 0.16 * noise.noise(Vector((out.x * 1.6, out.y * 1.6, 4))) + 0.24 * noise.noise(Vector((out.x * 4, out.y * 4, t * 0.7)))
     r *= 1 + 0.045 * (1 if math.sin(t * 17 + 0.6) > 0 else -1)               # hard ledges
-    away = max(0.0, math.cos(a - FALL_TURN - 2.6))                           # a lower shoulder behind the fall
+    away = max(0.0, math.cos(a - FALL_TURN + 2.6))                           # a lower shoulder behind the fall
     r *= 1 + 0.34 * away * (1 - smoothstep(0.52, 0.6, t))
     return r * (1 - 0.18 * max(0.0, 1 - abs((a - FALL_TURN + math.pi) % TAU - math.pi) / 0.4))  # the fall's gully
 
@@ -406,7 +406,7 @@ for k in range(7):  # the wood on its top, open where the fall leaves
                (1, 1, rng.uniform(0.75, 0.95)), 20 + k, 1)
 crown_blob(mountain, (MX, MY + 0.12, MH + 0.12), 0.42, 0.8, (0.92, 1, 0.85), 29, 1)
 for k in range(4):  # on its shoulder
-    a = FALL_TURN + 2.6 + (k - 1.5) * 0.55
+    a = FALL_TURN - 2.6 + (k - 1.5) * 0.55
     crown_blob(mountain, (MX + math.cos(a) * MR * 1.08, MY + math.sin(a) * MR * 1.08, MH * 0.57), rng.uniform(0.32, 0.44), 0.8, (0.95, 1, 0.8), 34 + k, 1)
 for k in range(9):  # and green on its ledges
     a, t = FALL_TURN + rng.uniform(0.6, TAU - 0.6), rng.uniform(0.12, 0.82)
@@ -577,9 +577,9 @@ def lane(a, b, half=0.3):
 for lx in LANES_X:
     lane((lx, 5.9), (lx, -5.9))
 for ly in LANES_Y:
-    lane((-5.9, ly), (5.9, ly))
-lane((-5.35, -0.6), (-5.35, -5.7))
-lane((-5.35, -5.7), (5.7, -5.7))
+    lane((-5.9, ly), (5.9 if ly < 0 else 3.9, ly))
+lane((5.0, -0.8), (5.0, -5.7))
+lane((-5.7, -5.7), (5.0, -5.7))
 place("lanes-navmesh", nav.mesh("lanes-navmesh"))
 
 # Every closed shape faces outward.

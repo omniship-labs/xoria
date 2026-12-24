@@ -164,6 +164,24 @@ func test_skip_goes_to_the_name_and_never_comes_back() -> void:
 	assert_true(XoriaSettings.load_from(PATH).rules_seen)
 
 
+func test_the_title_has_its_buttons_after_skipping() -> void:
+	# From each line of the story, and from the lesson through the menu.
+	for steps in 3:
+		before_each()
+		_main()
+		for i in steps:
+			_next()
+		if steps < 2:
+			main.screens.speech.skip_pressed.emit()
+		else:
+			main.show_title()
+		main.screens.first_open.name_edit.text = "Starry Kite"
+		main.screens.first_open.play_button.pressed.emit()
+		assert_eq(main.screens.current, main.screens.title)
+		assert_eq(main.screens.title.logo_alpha(), 1.0, "after %d lines" % steps)
+		assert_eq(main.screens.title.actions_alpha(), 1.0, "Play is there after %d lines" % steps)
+
+
 func test_escape_skips_the_story() -> void:
 	_main()
 	var esc := InputEventKey.new()

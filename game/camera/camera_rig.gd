@@ -758,6 +758,22 @@ func drift_zoom(steps: float) -> void:
 	_apply_free()
 
 
+## Turns the view by angle radians (positive right) round the ground spot in
+## the middle of the screen, as a two-finger twist does in play.
+func drift_twist(angle: float) -> void:
+	if is_flying():
+		return
+	if not drifting:
+		_start_drift()
+	# The drone circles the middle of the view: let the drift's edge hold the
+	# whole circle, so a twist never pushes the view off the spot.
+	var pivot := _view_pivot()
+	var arm := Vector2(free.position.x - pivot.x, free.position.z - pivot.z).length()
+	var off := Vector2(pivot.x - free.centre.x, pivot.z - free.centre.y)
+	free.edge = maxf(free.edge, maxf(absf(off.x), absf(off.y)) + arm + 0.5)
+	free_twist(angle)
+
+
 func _start_drift() -> void:
 	var l := land
 	start_free()
@@ -914,8 +930,7 @@ func free_zoom_at(factor: float, screen_pos: Vector2 = Vector2(-1, -1)) -> void:
 func free_twist(angle: float) -> void:
 	if view != View.FREE:
 		return
-	var ray := free_ray()
-	var pivot := free.position + ray * free_ground_distance(ray)
+	var pivot := _view_pivot()
 	var arm := free.position - pivot
 	arm = arm.rotated(Vector3.UP, -angle)
 	free.turn(Vector2(angle, 0.0))
@@ -961,6 +976,16 @@ func _advance_glide(delta: float) -> void:
 	free.move_to(_glide_from.lerp(_glide_to, ease_travel(_glide_t)))
 	if _glide_t >= 1.0:
 		_glide_t = -1.0
+
+
+## The spot a twist turns round: where the middle of the view meets the
+## board (its base level, so a tree or a roof in the middle doesn't pull the
+## spot toward the camera), or FREE_SKY_DISTANCE ahead when it looks up.
+func _view_pivot() -> Vector3:
+	var ray := free_ray()
+	var d := FREE_SKY_DISTANCE if ray.y > -0.05 else minf(free.position.y / -ray.y,
+		FREE_SKY_DISTANCE * 2.0)
+	return free.position + ray * d
 
 
 ## Tilts the view by angle radians (positive looks up).

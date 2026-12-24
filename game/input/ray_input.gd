@@ -14,6 +14,9 @@ signal cancelled
 ## A drag on empty space, in pixels, for camera panning.
 signal dragged(relative: Vector2)
 signal zoomed(steps: float)
+## Two fingers twisting, in radians: positive turns the view right (the
+## fingers turning anticlockwise), like turning a map.
+signal twisted(angle: float)
 
 @export var camera: Camera3D
 
@@ -25,6 +28,10 @@ var _pressed := false
 var _dragging := false
 var _touches := {}
 var _pinch_start := 0.0
+var _twist_from := 0.0
+## Turns smaller than this (radians) gather before a twist is sent, so a
+## pinch that wobbles a little does not turn.
+const TWIST_SLOP := 0.06
 ## Two or more fingers touched since the screen was last clear: a pinch or a
 ## gesture such as the frame meter's three-finger tap, never a tap on a field.
 var _multi_touch := false
@@ -84,6 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_multi_touch = true
 			if _touches.size() == 2:
 				_pinch_start = _pinch_distance()
+				_twist_from = _pinch_angle()
 		else:
 			_touches.erase(event.index)
 	elif event is InputEventScreenDrag:
@@ -93,6 +101,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _pinch_start > 0.0 and absf(d - _pinch_start) > 20.0:
 				zoomed.emit((d - _pinch_start) / 60.0)
 				_pinch_start = d
+			var turned := angle_difference(_twist_from, _pinch_angle())
+			if absf(turned) > TWIST_SLOP:
+				# Fingers turning clockwise on screen turn the land with them,
+				# so the view turns left.
+				twisted.emit(-turned)
+				_twist_from = _pinch_angle()
+
+
+func _pinch_angle() -> float:
+	var pts := _touches.values()
+	return ((pts[1] as Vector2) - (pts[0] as Vector2)).angle()
 
 
 func _pinch_distance() -> float:
