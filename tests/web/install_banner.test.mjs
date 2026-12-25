@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const banner = require('../../site/install/banner.js');
-const links = JSON.parse(readFileSync(new URL('../../site/install/links.json', import.meta.url)));
+const shipped = JSON.parse(readFileSync(new URL('../../site/install/links.json', import.meta.url)));
+// The same list with no store or test link filled in.
+const links = { ...shipped, testFlight: '' };
 
 const UA = {
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
@@ -63,6 +65,11 @@ test('each device gets its own download', () => {
   assert.equal(banner.offerFor('windows', withDownloads).actions[0].href, withDownloads.downloads.windows);
   assert.equal(banner.offerFor('linux', withDownloads).actions[0].href, withDownloads.downloads.linux);
   assert.equal(banner.offerFor('ios', withDownloads), null, 'iPhone has no download');
+});
+
+test('the shipped list offers iPhone and iPad the public test', () => {
+  assert.match(shipped.testFlight, /^https:\/\/testflight\.apple\.com\/join\/\w+$/);
+  assert.equal(banner.offerFor('ios', shipped).actions[0].href, shipped.testFlight);
 });
 
 test('iPhone and iPad: test link first, then the App Store', () => {

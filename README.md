@@ -36,7 +36,7 @@ Xoria is ultimate tic-tac-toe played on a 3D world of nine lands. Each small boa
   </tr>
 </table>
 
-<p align="center"><sub>Screenshots of the web build, 22 December 2026. The villagers are stand-ins, and there is no sound or music yet.</sub></p>
+<p align="center"><sub>Screenshots of the web build, 22 December 2026.</sub></p>
 
 > **Status: early access, not released yet.** You can play the latest build of main in your browser at https://xoria.omniship.dev/. Nightly builds for web, macOS, Windows, Linux, Android and iPhone are on the [Releases page](https://github.com/omniship-labs/xoria/releases), and iPhone builds also go to TestFlight. Nothing is in an app store yet.
 
