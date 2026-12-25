@@ -355,7 +355,7 @@ test('the Mac part names the app only in the job\'s env, so another app can reus
 
 test('everything that needs a Mac runs on one machine, and one failed part never stops the others', () => {
   const text = read('.github/workflows/testflight.yml');
-  assert.equal((text.match(/runs-on: macos/g) || []).length, 1);
+  assert.equal((text.match(/runs-on: (macos|xcode)-/g) || []).length, 1);
   const body = job(text, 'apple');
   const steps = body.split('\n      - ');
   const parts = ['testflight-iphone', 'testflight-mac', 'mac-notarize'];
