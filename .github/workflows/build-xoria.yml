@@ -125,7 +125,8 @@ jobs:
     timeout-minutes: 30
     # The deployment environments hold the signing secrets (as in eyeread's
     # build-app.yml): nightly for nightly, release for stable. Test builds name
-    # none, so they get no secrets and sign Android with a throwaway key.
+    # none, so they get only organization secrets; without the Android key
+    # there, they sign Android with a throwaway key.
     environment: ${{ inputs.channel == 'nightly' && 'nightly' || inputs.channel == 'stable' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
