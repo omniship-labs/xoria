@@ -148,6 +148,12 @@ func test_remind_needs_an_open_link() -> void:
 	assert_false(a.ping_turn("bbbb0002"))
 
 
+func test_the_native_side_puts_a_pinged_board_into_the_widgets() -> void:
+	var src := FileAccess.get_file_as_string("res://addons/xoria_native/ios/XoriaNative.swift")
+	assert_string_contains(src, "xoria?[\"board\"]")
+	assert_string_contains(src, "XoriaWidgetStore.apply(board)")
+
+
 ## A saved game with Sam where it's Sam's move (Alex played one).
 func game_waiting_on_sam(games: XoriaNearbyGames) -> String:
 	var rec := XoriaRecord.new_game()
@@ -177,6 +183,11 @@ func test_a_friend_who_leaves_on_their_move_gets_one_turn_ping() -> void:
 	pump([a])
 	assert_eq(relay.pings.size(), 1)
 	assert_eq(relay.pings[0]["kind"], "turn")
+	# The board goes along, for the widgets on Sam's phone.
+	assert_eq(relay.pings[0]["game"], "g1")
+	assert_eq(relay.pings[0]["state"]["cells"],
+		XoriaWidgetFeed.cells_text(games.record("g1").board()))
+	assert_eq(relay.pings[0]["state"]["turn"], "o")
 	# Leaving again on the same move sends nothing more.
 	pings._on_lost("bbbb0002")
 	now += XoriaTurnPings.DELAY_MS

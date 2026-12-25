@@ -149,6 +149,14 @@ func test_sends_once_then_only_after_a_change() -> void:
 	assert_eq(native.sent[1].snapshot.waiting, 1)
 
 
+func test_leaving_the_app_sends_a_fresh_move_at_once() -> void:
+	var f := feed()
+	f.poll()
+	games.keep("g1", "friend-a", "A", R.RING, played([36]))
+	f.flush()
+	assert_eq(native.sent.size(), 2)
+
+
 func test_resend_sends_the_same_snapshot_again() -> void:
 	var f := feed()
 	f.poll()

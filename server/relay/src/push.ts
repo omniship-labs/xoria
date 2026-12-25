@@ -73,7 +73,13 @@ export type Control =
   | { t: "_live"; address: PushAddress | null }
   | { t: "_state"; state: LiveState }
   | { t: "_remind" }
-  | { t: "_turn" };
+  | { t: "_turn"; board?: Board };
+
+// The game a turn ping is about, as the friend's widgets need it: which game,
+// and where it stands.
+export interface Board extends LiveState {
+  game: string;
+}
 
 // Remind pressed, or a move that leaves the friend to play.
 export type PingKind = "remind" | "turn";
@@ -110,7 +116,13 @@ export function readControl(text: string): Control | null {
   if (typeof msg !== "object" || msg === null || Array.isArray(msg)) return null;
   const m = msg as { t?: unknown; token?: unknown; sandbox?: unknown; state?: unknown };
   if (m.t === "_remind") return { t: "_remind" };
-  if (m.t === "_turn") return { t: "_turn" };
+  if (m.t === "_turn") {
+    // A ping without a readable board (an older game) is still a ping.
+    const game = (msg as { game?: unknown }).game;
+    if (typeof game !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(game) || !validState(m.state)) return { t: "_turn" };
+    const { cells, lands, last, sent, turn, winner } = m.state;
+    return { t: "_turn", board: { game, cells, lands, last, sent, turn, winner } };
+  }
   if (m.t === "_state") {
     if (!validState(m.state)) return null;
     const { cells, lands, last, sent, turn, winner } = m.state;
@@ -139,7 +151,9 @@ export function configFrom(env: {
 // The notification a friend who is away sees. Their friend's name is the one
 // they picked for online play; the code lets the game find the game, and the
 // pull-back find the notification.
-export function remindPayload(fromName: string, code: string, kind: PingKind = "remind"): object {
+// A turn ping with the board also wakes the app for a moment
+// (content-available), so it can bring its widgets up to date.
+export function remindPayload(fromName: string, code: string, kind: PingKind = "remind", board?: Board): object {
   const who = fromName.trim() || "Your friend";
   const body = kind === "turn" ? `${who} played. It's your turn.` : `${who} is waiting for you to play.`;
   return {
@@ -147,8 +161,9 @@ export function remindPayload(fromName: string, code: string, kind: PingKind = "
       alert: { title: "Xoria", body },
       sound: "default",
       "thread-id": code,
+      ...(board ? { "content-available": 1 } : {}),
     },
-    xoria: { remind: code },
+    xoria: board ? { remind: code, board } : { remind: code },
   };
 }
 

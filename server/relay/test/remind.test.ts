@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { LIVE_END_SHOW_S, LIVE_GAP_MS, LIVE_TOPIC, LIVE_TTL_S, REMIND_GAP_MS, REMIND_TTL_S, TOPIC, TURN_GAP_MS, type ApnsConfig, type LiveState } from "../src/push.ts";
+import { LIVE_END_SHOW_S, LIVE_GAP_MS, LIVE_TOPIC, LIVE_TTL_S, REMIND_GAP_MS, REMIND_TTL_S, TOPIC, TURN_GAP_MS, readControl, type ApnsConfig, type LiveState } from "../src/push.ts";
 import { liveUpdate, pullBack, remind, remindedMessage, Signer, type RemindDeps } from "../src/remind.ts";
 import { Room, type Store } from "../src/room.ts";
 
@@ -250,4 +250,21 @@ test("an activity Apple no longer knows is forgotten; no key sends nothing", asy
   assert.equal(await liveUpdate(r, "aaaa", STATE, { ...deps, cfg: null, signer: null }), false);
   assert.equal(sent.length, 1);
   assert.equal(await r.setLive("zzzz", { token: TOKEN, sandbox: false }), false);
+});
+
+test("a turn ping with the board wakes the app and carries it to the widgets", async () => {
+  const { r, sent, deps } = await setup();
+  await r.setPush("bbbb", { token: TOKEN, sandbox: false });
+  const state = { cells: "x" + ".".repeat(80), lands: ".".repeat(9), last: 0, sent: 0, turn: "o", winner: "" };
+  const control = readControl(JSON.stringify({ t: "_turn", game: "g-1", state }));
+  assert.ok(control?.t === "_turn" && control.board);
+  assert.equal(await remind(r, "ABC234", "aaaa", deps, "turn", control.board), "sent");
+  assert.equal(sent[0].body.aps["content-available"], 1);
+  assert.deepEqual(sent[0].body.xoria, { remind: "ABC234", board: { game: "g-1", ...state } });
+});
+
+test("a turn ping with no board, or a broken one, is still a plain ping", () => {
+  assert.deepEqual(readControl('{"t":"_turn"}'), { t: "_turn" });
+  assert.deepEqual(readControl('{"t":"_turn","game":"g","state":{"cells":"x"}}'), { t: "_turn" });
+  assert.deepEqual(readControl('{"t":"_turn","game":"../x","state":null}'), { t: "_turn" });
 });

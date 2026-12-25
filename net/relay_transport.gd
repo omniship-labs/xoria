@@ -244,9 +244,15 @@ func remind(friend_id: String) -> bool:
 	return _control(friend_id, {"t": "_remind"})
 
 
-## Asks the relay to tell a friend who is away that it's their turn.
-func ping_turn(friend_id: String) -> bool:
-	return _control(friend_id, {"t": "_turn"})
+## Asks the relay to tell a friend who is away that it's their turn. game and
+## state (XoriaLiveFeed.state_of) say where the game stands, so the friend's
+## widgets can show it without the game being opened.
+func ping_turn(friend_id: String, game := "", state: Dictionary = {}) -> bool:
+	var msg := {"t": "_turn"}
+	if not game.is_empty():
+		msg["game"] = game
+		msg["state"] = state
+	return _control(friend_id, msg)
 
 
 ## Tells the friend's code where this player's Live Activity for the game is
