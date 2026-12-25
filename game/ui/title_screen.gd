@@ -4,6 +4,8 @@ extends Control
 ## bar at the bottom with Play, Explore, Achievements and Settings (UX spec,
 ## mockup "Title screen"; Achievements from issue #331).
 
+## The button bar grew, shrank or moved.
+signal bar_resized
 signal play_pressed
 signal explore_pressed
 signal settings_pressed
@@ -59,6 +61,7 @@ func _init() -> void:
 	_bar = bar
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bottom.add_child(bar)
+	bottom.resized.connect(func() -> void: bar_resized.emit())
 	_stack = VBoxContainer.new()
 	_stack.add_theme_constant_override("separation", 10)
 	bar.add_child(_stack)
@@ -85,6 +88,11 @@ func _init() -> void:
 	trophy.pressed.connect(func() -> void: achievements_pressed.emit())
 	for b in [play_button, explore, trophy, settings]:
 		row.add_child(b)
+
+
+## How far up from the bottom edge the button bar reaches.
+func bar_reach() -> float:
+	return _bottom.size.y
 
 
 ## Phone portrait (UX spec, canvas board PhoneTop): a smaller logo with

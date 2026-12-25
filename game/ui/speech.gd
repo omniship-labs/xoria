@@ -64,6 +64,7 @@ func _init() -> void:
 	next_button.custom_minimum_size.x = 96
 	next_button.pressed.connect(func() -> void: next_pressed.emit())
 	_buttons.add_child(next_button)
+	resized.connect(_fit_width)
 	set_portrait(false)
 
 
@@ -120,10 +121,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func set_portrait(on: bool) -> void:
 	_portrait = on
-	_panel.custom_minimum_size.x = 366 if on else 480
-	# Known before the first layout, so the words wrap at the right width.
-	text_label.custom_minimum_size.x = _panel.custom_minimum_size.x - 40
+	_fit_width()
 	_place()
+
+
+## 366 wide on an upright phone and 480 elsewhere, or the screen's width less
+## 12 px each side where that is narrower (larger text).
+func _fit_width() -> void:
+	var wide := 366.0 if _portrait else 480.0
+	if size.x > 0.0:
+		wide = minf(wide, size.x - 24.0)
+	_panel.custom_minimum_size.x = wide
+	# Known before the first layout, so the words wrap at the right width.
+	text_label.custom_minimum_size.x = wide - 40.0
 
 
 ## Clear of the in-game buttons: above them on a phone held upright, between

@@ -18,6 +18,14 @@ var later_button: Button
 ## Shown for a friend far away.
 var globe: XoriaIcon
 var _panel: PanelContainer
+var _portrait := false
+## False on screens an invite should not cover (menus, the play view): it
+## waits there and shows again where it is allowed.
+var allowed := true:
+	set(v):
+		allowed = v
+		_show()
+var _above := 0.0
 var _dock: MarginContainer
 
 
@@ -32,12 +40,15 @@ func _init() -> void:
 	_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dock)
 	_panel = XoriaUI.glass_panel(24, 12, 16)
+	# Nearly solid: it lies over titles and words, which would show through.
+	(_panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(PAL.GLASS, 0.97)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_panel.custom_minimum_size = Vector2(460, 0)
+	XoriaUI.keep_within(self, _panel, 460.0)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dock.add_child(_panel)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	# The buttons go under the words where larger text leaves no room beside.
+	var row := BoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
 	_panel.add_child(row)
 	globe = XoriaIcon.new(XoriaIcon.GLOBE)
 	globe.custom_minimum_size = Vector2(22, 22)
@@ -49,25 +60,29 @@ func _init() -> void:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 2)
 	name_label = XoriaUI.label("", 16, PAL.CREAM, 600)
-	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	words.add_child(name_label)
 	line_label = XoriaUI.label("", 13, PAL.MUTED)
 	words.add_child(line_label)
 	row.add_child(words)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 8)
 	later_button = XoriaUI.button("Later", true, false, 44)
 	later_button.flat = true
 	later_button.pressed.connect(func() -> void:
 		var id := game_id
 		hide_invite()
 		later_pressed.emit(id))
-	row.add_child(later_button)
+	actions.add_child(later_button)
 	play_button = XoriaUI.button("Play", true, true, 44)
-	play_button.custom_minimum_size.x = 84
+	play_button.custom_minimum_size.x = 72
 	play_button.pressed.connect(func() -> void:
 		var id := game_id
 		hide_invite()
 		play_pressed.emit(id))
-	row.add_child(play_button)
+	actions.add_child(play_button)
+	row.add_child(actions)
+	XoriaUI.stack_when_tight(row)
 
 
 ## Shows the banner for an invite. resume: it picks up a saved game. far: the
@@ -75,11 +90,16 @@ func _init() -> void:
 func show_invite(p_game_id: String, friend_name: String, resume: bool = false, far: bool = false) -> void:
 	game_id = p_game_id
 	name_label.text = friend_name
+	XoriaUI.keep_words(name_label)
 	# How the friend is reached is never shown (Decision, 18 Dec): no globe,
 	# one line for every new game.
 	line_label.text = "Wants to pick up your game" if resume else "Wants to play"
 	globe.visible = false
-	visible = true
+	_show()
+
+
+func _show() -> void:
+	visible = allowed and not game_id.is_empty()
 
 
 ## Shows the banner for a saved game: the friend played, or it is over.
@@ -97,4 +117,21 @@ func set_portrait(on: bool) -> void:
 	for side in ["left", "right"]:
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
 	_panel.size_flags_horizontal = Control.SIZE_FILL if on else Control.SIZE_SHRINK_CENTER
-	_dock.add_theme_constant_override("margin_top", 52 if on else 20)
+	_portrait = on
+	_arrange()
+
+
+## Docks the banner this far above the bottom edge instead of at the top, so
+## it covers nothing there; 0 puts it back at the top. The title screen needs
+## it, where the top is the game's name.
+func set_above(px: float) -> void:
+	_above = px
+	_arrange()
+
+
+func _arrange() -> void:
+	var low := _above > 0.0
+	_dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if low else Control.PRESET_TOP_WIDE)
+	_dock.grow_vertical = Control.GROW_DIRECTION_BEGIN if low else Control.GROW_DIRECTION_END
+	_dock.add_theme_constant_override("margin_top", 0 if low else 52 if _portrait else 20)
+	_dock.add_theme_constant_override("margin_bottom", int(_above))
