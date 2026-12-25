@@ -2,6 +2,7 @@
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { lastBuilt, pick, stateOf } from '../../tools/ci/pick_tested.mjs';
 
@@ -28,6 +29,17 @@ test("a fresh push's run gets a moment to show up", () => {
   const states = from({ b: 'none', a: 'passed' });
   assert.equal(pick(...states, { polls: 0 }).wait, 'b');
   assert.equal(pick(...states, { polls: 2 }).sha, 'a');
+});
+
+test('a run by hand can build the newest commit whatever its tests say', () => {
+  const script = new URL('../../tools/ci/pick_tested.mjs', import.meta.url).pathname;
+  // No gh and no token here: it must not look anything up.
+  const out = execFileSync(process.execPath, [script], { encoding: 'utf8', env: { UNTESTED: 'true', GITHUB_SHA: 'abcdef1234' } });
+  assert.ok(out.includes('without checking its tests'));
+  assert.ok(out.includes('sha=abcdef1234\nshould_run=true'));
+  const nightly = read('nightly.yml');
+  assert.match(nightly, /untested:\n.*\n\s+type: boolean\n\s+default: false/);
+  assert.ok(nightly.includes('Built without checking its tests.'), 'the release says so');
 });
 
 test('nothing is built when no commit passed', () => {

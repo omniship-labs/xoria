@@ -11,13 +11,19 @@
 # It runs no tests itself: build.yml runs them on every push to main, and the
 # nightly builds the newest commit that passed (tools/ci/pick_tested.mjs). It
 # waits for tests still running, and goes back to an older commit when they
-# failed.
+# failed. A run started by hand can tick "untested" to build the newest commit
+# without looking at its tests; its release says so.
 name: Release nightly
 
 on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      untested:
+        description: Build the newest commit even if its tests failed or are still running
+        type: boolean
+        default: false
 
 concurrency:
   group: nightly
@@ -47,6 +53,7 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          UNTESTED: ${{ inputs.untested }}
         run: node tools/ci/pick_tested.mjs
 
       - name: Find latest stable version
@@ -158,6 +165,7 @@ jobs:
           draft: true
           body: |
             Daily test build of main at ${{ needs.stamp.outputs.sha }}. May be unstable.
+            ${{ inputs.untested && 'Built without checking its tests.' || '' }}
 
             ${{ needs.testflight.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
             Windows: unsigned, so choose More info, then Run anyway.

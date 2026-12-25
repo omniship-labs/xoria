@@ -10,6 +10,8 @@
 //     differ, the nightly stops.
 //   - On the daily run, a commit the last good nightly already built is
 //     skipped.
+//   - With UNTESTED=true (a box to tick on a run started by hand), the newest
+//     commit is built whatever its tests say.
 //
 // Run: node tools/ci/pick_tested.mjs   (in GitHub Actions, with GH_TOKEN)
 // Writes sha and should_run to GITHUB_OUTPUT.
@@ -67,13 +69,20 @@ export function lastBuilt(runs, tags) {
 const WORDS = { failed: 'its tests failed', running: 'its tests were still running', none: 'its tests never ran' };
 
 function main() {
-  const { GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_EVENT_NAME, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
+  const { GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_EVENT_NAME, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY, UNTESTED } = process.env;
   const api = (path) => JSON.parse(execFileSync('gh', ['api', `repos/${GITHUB_REPOSITORY}/${path}`], { encoding: 'utf8', maxBuffer: 1 << 28 }));
   const say = (line) => {
     console.log(line);
     if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `${line}\n\n`);
   };
   const output = (line) => (GITHUB_OUTPUT ? appendFileSync(GITHUB_OUTPUT, `${line}\n`) : console.log(line));
+
+  if (UNTESTED === 'true') {
+    say(`Building ${GITHUB_SHA.slice(0, 7)} without checking its tests, as asked.`);
+    output(`sha=${GITHUB_SHA}`);
+    output('should_run=true');
+    return;
+  }
 
   const shas = api(`commits?sha=${GITHUB_SHA}&per_page=${COMMITS}`).map((commit) => commit.sha);
   const settled = new Map();
