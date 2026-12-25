@@ -59,3 +59,5 @@ func _export_end() -> void:
 	_path = ""
 	if not Xcode.write_swift(path, FileAccess.get_file_as_string(SWIFT)):
 		push_error("Xoria native: the native code didn't go into the Xcode project at %s" % path)
+	if not Xcode.allow_windows(path):
+		push_error("Xoria native: no Info.plist in the Xcode project at %s" % path)

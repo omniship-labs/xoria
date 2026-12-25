@@ -346,6 +346,10 @@ jobs:
               || { echo "::error::Export iOS left out the native code (addons/xoria_native)"; exit 1; }
             grep -q "xoria_native_start" build/ios/Xoria/dummy.cpp \
               || { echo "::error::Export iOS doesn't start the native code (addons/xoria_native)"; exit 1; }
+            # An iPad app in a window: no full screen key, every orientation.
+            python3 -c 'import plistlib, sys; p = plistlib.load(open(sys.argv[1], "rb")); o = p.get("UISupportedInterfaceOrientations~ipad", []); print("iPad orientations:", o); sys.exit("UIRequiresFullScreen" in p or len(o) != 4)' \
+              build/ios/Xoria/Xoria-Info.plist \
+              || { echo "::error::The iPad app can't live in a window (addons/xoria_native/xcode_project.gd)"; exit 1; }
             # Widgets, the iMessage game and the App Clip are targets Godot
             # can't make: add them to the exported project
             # (tools/ios/add_targets.rb, issues #297, #308 and #311).

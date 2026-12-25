@@ -48,6 +48,20 @@ func test_nothing_is_written_without_a_project_or_the_right_code() -> void:
 	assert_eq(Xcode.find_dummy_swift(root.path_join("nowhere/Xoria.ipa")), "")
 
 
+func test_the_ipad_app_may_live_in_a_window() -> void:
+	var root := _project()
+	var plist := root.path_join("Xoria/Xoria-Info.plist")
+	var f := FileAccess.open(plist, FileAccess.WRITE)
+	f.store_string("<dict>\n\t<key>UIRequiresFullScreen</key>\n\t<true/>\n\t<key>UIStatusBarHidden</key>\n\t<true/>\n</dict>\n")
+	f.close()
+	assert_true(Xcode.allow_windows(root.path_join("Xoria.ipa")))
+	assert_eq(FileAccess.get_file_as_string(plist),
+		"<dict>\n\t<key>UIStatusBarHidden</key>\n\t<true/>\n</dict>\n")
+	assert_false(Xcode.allow_windows(root.path_join("nowhere/Xoria.ipa")))
+	assert_eq(int(ProjectSettings.get_setting("display/window/handheld/orientation")),
+		DisplayServer.SCREEN_SENSOR, "an iPad window needs every orientation")
+
+
 func test_the_swift_code_is_started_and_marked() -> void:
 	var src := FileAccess.get_file_as_string(SWIFT)
 	assert_string_contains(src, Xcode.MARK)
