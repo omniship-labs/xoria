@@ -76,7 +76,7 @@ struct XoriaWorldView: View {
 				Image("World").resizable().frame(width: side, height: side)
 				ForEach(0..<9, id: \.self) { l in
 					landLayer(l, cell: cell)
-						.frame(width: cell, height: cell)
+						.frame(width: cell, height: cell, alignment: .topLeading)
 						.offset(x: CGFloat(l % 3) * cell, y: CGFloat(l / 3) * cell)
 				}
 			}
