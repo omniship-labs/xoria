@@ -167,8 +167,6 @@ func test_each_phone_tab_fits_a_small_phone_without_scrolling() -> void:
 ## A finger dragged over a tile or over a card scrolls a screen too short for
 ## the cards (the web build on a phone).
 func test_dragging_a_finger_over_the_cards_scrolls_them() -> void:
-	var was := Input.emulate_touch_from_mouse
-	Input.emulate_touch_from_mouse = true # counts as a touch screen
 	var s := _screen(Vector2(393, 480), true)
 	# In a viewport of its own, where nothing of the test runner is in the way.
 	var view := SubViewport.new()
@@ -186,24 +184,20 @@ func test_dragging_a_finger_over_the_cards_scrolls_them() -> void:
 		await wait_physics_frames(2)
 		assert_gt(scroll.scroll_vertical, 0, "dragging on %s" % from.get_class())
 	assert_eq(s.selected, s.tiles.keys()[0], "a drag is not a tap")
-	Input.emulate_touch_from_mouse = was
 
 
 func _drag(view: Viewport, from: Vector2, to: Vector2) -> void:
-	var down := InputEventMouseButton.new()
-	down.button_index = MOUSE_BUTTON_LEFT
+	var down := InputEventScreenTouch.new()
 	down.pressed = true
 	down.position = from
 	view.push_input(down)
 	var last := from
 	for i in 6:
-		var move := InputEventMouseMotion.new()
-		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		var move := InputEventScreenDrag.new()
 		move.position = from.lerp(to, (i + 1) / 6.0)
 		move.relative = move.position - last
 		last = move.position
 		view.push_input(move)
-	var up := InputEventMouseButton.new()
-	up.button_index = MOUSE_BUTTON_LEFT
+	var up := InputEventScreenTouch.new()
 	up.position = to
 	view.push_input(up)
