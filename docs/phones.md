@@ -176,3 +176,17 @@ Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `ever
 Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` (lowest first). The weekly boards `online_wins.weekly` and `wins_expert.weekly` get the wins counted this week: the game keeps that count on the device and restarts it every Monday 08:00 UTC, the start date and 7-day repeat set on the boards in App Store Connect (21 Dec 2026, 00:00 GMT-8). Change both together if the boards' schedule ever changes (`WEEK_START` in `core/achievements.gd`).
 
 Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approved by Apple): one per `fewest_moves_*` board is set up. The Achievements screen shows Apple's Game Center badge, which opens the dashboard with achievements, leaderboards and challenges.
+
+## Google Play Games (Android, from Google Play)
+
+The Google Play bundle carries the Google Play Games Services plugin (MIT), whose Android library CI fetches from its GitHub release v3.4.0 and checks against a pinned SHA-256 (`tools/ci/fetch_play_games.sh`). Our own export step (`addons/xoria_native/play_games_export.gd`) puts it in, with the game's id in the manifest, and `tools/ci/check_play_games.sh` checks that the finished bundle has both. The APK on the Releases page has no Google code in it, so it has no Google Play Games.
+
+Google's library signs in the player's Play Games profile by itself when the game opens; the game never opens a sign-in sheet. Once signed in, the game copies the player's achievements across (`net/play_games_reports.gd`), including the ones earned before. Google shows its own banner beside the game's. Leaderboards are not sent yet.
+
+In Play Console, Grow users, Play Games Services, Setup and management:
+
+- **Configuration:** the game project, linked to the "OmniShip Labs" Google Cloud project. Its id is `GAME_ID` in `net/play_games_ids.gd`. It needs an Android credential for each app signing certificate Google Play signs Xoria with (Protected with Play, Play Store protection, Manage Play app signing): copies from the store carry Google's certificate, not the upload key's. A copy signed with any other certificate runs, but never signs in.
+- **Achievements:** all of `core/achievements.gd`, imported from the zip that `tools/play/make_achievements_zip.py` makes (names, texts, points, goals and medals). An import only adds, so for a new achievement name just its id, import that zip, and copy the id Google gives it into `net/play_games_ids.gd`; a test fails until it is there. Once published, an achievement can be edited or archived, not deleted, and its goal type and hidden state are fixed.
+- **Testers:** until the game project is published, only the Google accounts listed here can sign in. Saved drafts work for them.
+
+To test on a phone: be on that list, install Xoria from the internal testing link, have a Play Games profile (the Google Play Games app makes one), then open Xoria. A "Welcome back" banner from Google means it signed in. Reset an achievement on its page in Play Console to earn it again.

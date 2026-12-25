@@ -61,7 +61,7 @@ while IFS= read -r f; do
     .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/testflight.yml|.github/actions/testflight-iphone/*|docs/phones.md) ios_changed=true ;;
   esac
   case "$f" in
-    export_presets.cfg|project.godot|addons/*|*.gdextension|android/*|.github/actions/setup-godot/*|\
+    export_presets.cfg|project.godot|addons/*|*.gdextension|android/*|net/play_games_ids.gd|tools/ci/*_play_games.sh|.github/actions/setup-godot/*|\
     .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/google-play.yml) android_changed=true ;;
   esac
 done <<< "$files"

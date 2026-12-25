@@ -45,6 +45,7 @@ By opening a pull request you agree that your contribution is under the AGPL-3.0
 | Godot Engine (not vendored, used to build) | | MIT | https://godotengine.org |
 | GUT, Godot Unit Test | `addons/gut/` | MIT | https://github.com/bitwes/Gut |
 | GameCenterKit 1.0.1 (not vendored: fetched by CI for the iPhone and Mac App Store builds, pinned by checksum) | `addons/gamecenter/` in the iPhone export and the Mac App Store app only | MIT (statically links godot-cpp, MIT) | https://github.com/keremvatandas/godot-ios-gamecenter |
+| Google Play Games Services plugin 3.4.0 (not vendored: CI fetches its Android library for the Google Play bundle, pinned by checksum) | `addons/play_games/` during that export only | MIT. It uses Google's Play Games Services v2 library 21.0.0, under the Android Software Development Kit License, and Gson 2.11.0, Apache 2.0; Gradle fetches both | https://github.com/godot-sdk-integrations/godot-play-game-services |
 
 ## Fonts
 

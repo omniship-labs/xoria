@@ -10,6 +10,9 @@ xoria-web.zip
 .DS_Store
 .mcp/
 
+# The Google Play Games library, fetched for the Play bundle (tools/ci/fetch_play_games.sh)
+/addons/play_games/
+
 # Python caches
 __pycache__/
 native/XoriaKit/.build/
