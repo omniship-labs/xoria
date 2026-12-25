@@ -194,3 +194,60 @@ func test_a_whole_game_through_the_lobby() -> void:
 		guard += 1
 	assert_eq(alex.current.record.moves(), sam.current.record.moves(), "both saw the same game")
 	assert_ne(alex.current.state, XoriaNearbyMatch.State.PLAYING, "the game reached its end")
+
+
+func _linked_pair() -> Array:
+	var a := make("aaaa0001", "Alex")
+	var b := make("bbbb0002", "Blake")
+	var code := a.my_code()
+	b.join_code(code)
+	pump([a, b], 6)
+	return [a, b, code]
+
+
+func test_a_silent_link_is_dropped_and_comes_back() -> void:
+	var p := _linked_pair()
+	var a: XoriaRelayTransport = p[0]
+	var b: XoriaRelayTransport = p[1]
+	watch_signals(b)
+	now = 30000 # a PING goes out and the relay answers
+	pump([a, b])
+	var sock: XoriaFakeRelay.Socket = b.rooms[p[2]].socket
+	sock.muted = true
+	now = 60000
+	pump([a, b])
+	assert_signal_not_emitted(b, "peer_lost", "not silent for long enough yet")
+	now = 30000 + XoriaRelayTransport.DEAD_MS
+	pump([a, b])
+	assert_signal_emitted(b, "peer_lost", "silence after the relay had answered cuts the link")
+	now += 100
+	pump([a, b], 8)
+	assert_true(b.peers().has("aaaa0001"), "and it reconnects and finds the friend again")
+
+
+func test_an_older_relay_that_never_answers_is_not_cut_off() -> void:
+	relay.answers_pings = false
+	var p := _linked_pair()
+	var a: XoriaRelayTransport = p[0]
+	var b: XoriaRelayTransport = p[1]
+	for step in 10:
+		now += 20000
+		pump([a, b], 2)
+	assert_true(b.peers().has("aaaa0001"))
+	assert_not_null(b.rooms[p[2]].socket)
+
+
+func test_a_message_to_a_dead_link_is_held_not_lost() -> void:
+	var p := _linked_pair()
+	var a: XoriaRelayTransport = p[0]
+	var b: XoriaRelayTransport = p[1]
+	b.rooms[p[2]].socket.muted = true
+	watch_signals(b)
+	# What the real relay does once it sees the socket is dead: it closes it
+	# and holds the message. Here the link closes and a message waits.
+	b.rooms[p[2]].socket._drop(4001)
+	a.send("bbbb0002", M.hello("aaaa0001", "Alex", -1))
+	pump([a, b], 2)
+	now += 3000
+	pump([a, b], 8)
+	assert_true(b.peers().has("aaaa0001"))
