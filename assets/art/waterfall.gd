@@ -148,6 +148,7 @@ static func pour(mesh: ArrayMesh, surface: int, runs: Array[Ribbon]) -> void:
 	mesh.surface_remove(surface)
 	st.commit(mesh)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, look)
+	_drop_shadow_mesh(mesh)
 
 
 ## Points along a run: where its middle is, the half of its width, how far the
@@ -317,6 +318,14 @@ static func drop_foam(mesh: ArrayMesh) -> void:
 		st.optimize_indices_for_cache()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, look)
+		_drop_shadow_mesh(mesh)
+
+
+## The importer's shadow mesh still has the surfaces as they were before. It is
+## drawn in the depth and shadow passes, where the stale one throws black shapes
+## into the sky and hides the stones round the fall.
+static func _drop_shadow_mesh(mesh: ArrayMesh) -> void:
+	mesh.shadow_mesh = null
 
 
 ## Soft spray rising where a run lands and drifting off downwind. Few, soft
