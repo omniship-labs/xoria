@@ -1,7 +1,7 @@
 extends GutTest
 ## About: opens from Settings (its card's Show, and its row in the phone's
 ## list), shows the version, the source and its licence, the privacy policy,
-## the credits (LICENSING.md) and the studio, sends every link to the browser, and goes back
+## the asset record (LICENSING.md) and the studio, sends every link to the browser, and goes back
 ## to Settings with Close or Escape. It fits a small phone and eases in like
 ## every other screen.
 
@@ -64,8 +64,8 @@ func test_shows_what_the_other_apps_about_shows() -> void:
 	var words := " | ".join(_texts(about, []))
 	assert_eq(about.wordmark.accessibility_name, "Xoria", "the wordmark is read out as the name")
 	for want in [XoriaAboutScreen.version_text(), "© 2026 OmniShip Labs", "nightly builds", "Created with", "MJ",
-			"SOURCE AND LICENCE", "Open source · AGPL-3.0", "GitHub", "LEGAL AND CREDITS", "Privacy policy",
-			"Credits", "OUR FIRST EXPLORERS", "Alpha testers", XoriaTesters.thanks(), "An OmniShip Labs project",
+			"SOURCE AND LICENCE", "Open source · AGPL-3.0", "GitHub", "LEGAL", "Privacy policy",
+			"Assets and licences", "OUR FIRST EXPLORERS", "Alpha testers", XoriaTesters.thanks(), "An OmniShip Labs project",
 			"OPEN MEETS NEW IDEAS"]:
 		assert_string_contains(words, want)
 	for url in [XoriaAboutScreen.REPO_URL, XoriaAboutScreen.PRIVACY_URL, XoriaAboutScreen.RELEASES_URL,
