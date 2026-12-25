@@ -50,6 +50,7 @@ ultimate,tic tac toe,tictactoe,strategy,board game,puzzle,noughts,crosses,two pl
 | Support URL | https://xoria.omniship.dev/about/ |
 | Marketing URL | https://xoria.omniship.dev/about/ |
 | Copyright | 2026 omniship-labs |
+| App Review and TestFlight feedback email | support@omniship.dev |
 
 ## Screenshots
 
