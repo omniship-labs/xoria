@@ -99,7 +99,7 @@ func _init() -> void:
 	menu_button.pressed.connect(func() -> void: menu_pressed.emit())
 	undo_button = XoriaUI.icon_pill(XoriaIcon.UNDO, "Undo")
 	undo_button.pressed.connect(func() -> void: undo_pressed.emit())
-	moves_button = XoriaUI.icon_button(XoriaIcon.LIST, "Moves so far")
+	moves_button = XoriaUI.icon_button(XoriaIcon.TRAIL, "Moves so far")
 	moves_button.toggle_mode = true
 	moves_button.toggled.connect(func(on: bool) -> void:
 		moves_panel.open(on)
