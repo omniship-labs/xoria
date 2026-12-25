@@ -162,6 +162,16 @@ const FREE_START := {"target": Vector3(0, 0, -2), "distance": 28.0, "pitch": -24
 var _free_pending := false
 
 
+## Whether the in-game controls are stacked, as on a phone held upright, and
+## need its taller bands: 1 yes, 0 no (a tablet held upright has them as on a
+## wide screen), -1 goes by the screen's shape. Main sets it from the screens.
+var stacked_controls := -1
+
+
+func _phone_bands() -> bool:
+	return aspect() < 0.8 if stacked_controls < 0 else stacked_controls == 1
+
+
 func _ready() -> void:
 	arrived.connect(func() -> void:
 		if _free_pending:
@@ -182,7 +192,7 @@ func aspect() -> float:
 ## The share of the screen height kept free at the bottom for the controls.
 func bottom_share() -> float:
 	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	var band := portrait_bottom_px if aspect() < 0.8 else landscape_controls_px
+	var band := portrait_bottom_px if _phone_bands() else landscape_controls_px
 	if fold_bottom_px > 0.0:
 		return clampf(fold_bottom_px / maxf(h, 1.0), 0.0, 0.6)
 	if extra_bottom_px > 0.0:
@@ -195,7 +205,7 @@ func bottom_share() -> float:
 ## The share of the screen height kept free at the top for the controls.
 func top_share() -> float:
 	var h := get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	var band := portrait_top_px if aspect() < 0.8 else top_controls_px
+	var band := portrait_top_px if _phone_bands() else top_controls_px
 	if fold_bottom_px > 0.0:
 		return 0.04
 	if extra_top_px > 0.0:

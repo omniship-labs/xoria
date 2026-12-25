@@ -13,17 +13,24 @@ extends RefCounted
 ## screen's density. A phone held sideways gets the short layout: the wide
 ## layouts on a base about 480 pixels tall, so text keeps its upright size.
 ## Density also tells a big screen (tablet, opened foldable: shortest side
-## 600 dp or more) from a phone. A big screen goes portrait as soon as it is taller than wide, and its
-## base grows with the screen so the UI is not blown up to phone size: about
-## 1.2 dp per base pixel in portrait, and 1 dp in wide, with the wide base
-## between 960 and 1280 pixels across. Folding or unfolding a phone changes
-## the window, and the layout follows.
+## 600 dp or more) from a phone. A big screen keeps the wide layouts (centred
+## panels, not the phone's edge-to-edge ones) both ways up. Its base grows with
+## the screen: about 1.1 dp per base pixel upright, on a base 744 to 960 across,
+## and 1 dp per pixel held wide, up to 1280 across. Folding a phone, or
+## resizing a window on a tablet, changes the window, and the layout follows.
 
 ## Shortest side, in dp, from which a screen counts as big (Android's own
 ## line between phones and tablets).
 const BIG_SCREEN_DP := 600.0
 const PHONE_PORTRAIT := Vector2i(390, 700)
 const WIDE := Vector2i(1280, 720)
+## Base widths for a big screen held upright: the wide layouts need the first,
+## and the second keeps text from getting small on the largest tablets.
+const BIG_UPRIGHT := Vector2(744.0, 960.0)
+const BIG_UPRIGHT_DP_PER_BASE := 1.1
+## A small window (split screen, say) less wide than this for its height gets
+## the upright phone layouts: the sideways ones need more width.
+const SHORT_LEAST_ASPECT := 1.2
 
 
 ## True for a phone's screen (also a foldable's outer one): the density is
@@ -36,12 +43,14 @@ static func is_phone_sized(win: Vector2, dp_per_px: float) -> bool:
 ## screens or one side of a book half open (fold, the insets from fold_layout).
 ## On a phone it also leaves out what the clock, the camera and the home bar
 ## cover (safe): a closed iPhone Duo gives up 84 points down its right side,
-## and every menu has to fit in what is left. A bigger screen has room to spare.
+## and every menu has to fit in what is left. So does a big screen (an opened
+## one gives up as much), as long as what is left is still big.
 static func free_pane(win: Vector2, dp_per_px: float, fold: Vector4, safe: Vector4) -> Vector2:
 	var pane := Vector2(win.x - fold.x - fold.z, win.y)
-	if not is_phone_sized(pane, dp_per_px):
+	if dp_per_px <= 0.0:
 		return pane
-	return Vector2(win.x - maxf(fold.x, safe.x) - maxf(fold.z, safe.z), win.y - safe.y - safe.w)
+	var clear := Vector2(win.x - maxf(fold.x, safe.x) - maxf(fold.z, safe.z), win.y - safe.y - safe.w)
+	return clear if is_phone_sized(pane, dp_per_px) or is_big(clear, dp_per_px) else pane
 
 
 ## A base picked for a pane, widened to the whole window at the same scale.
@@ -52,24 +61,32 @@ static func widen(base: Vector2i, pane: Vector2, win: Vector2) -> Vector2i:
 	return Vector2i(roundi(win.x / scale), roundi(win.y / scale))
 
 
-## Returns {"portrait": bool, "base": Vector2i}. win is the window in pixels;
-## dp_per_px is 1 / (screen dpi / 160), or 0 when the density is not known
+## Whether a window (in pixels) is as big as a tablet's.
+static func is_big(win: Vector2, dp_per_px: float) -> bool:
+	return dp_per_px > 0.0 and minf(win.x, win.y) * dp_per_px >= BIG_SCREEN_DP
+
+
+## Returns {"portrait": bool, "base": Vector2i}, with "short": true for a phone
+## held sideways and "big": true for a big screen held upright. win is the
+## window in pixels; dp_per_px is 1 / (screen dpi / 160), or 0 when the density is not known
 ## (web and desktop).
 static func pick(win: Vector2, dp_per_px: float) -> Dictionary:
 	if win.x <= 0.0 or win.y <= 0.0:
 		return {"portrait": false, "base": WIDE}
 	var win_dp := win * dp_per_px
-	var big := dp_per_px > 0.0 and minf(win_dp.x, win_dp.y) >= BIG_SCREEN_DP
-	if not big:
-		var tall := win.x < win.y * 0.8
+	if not is_big(win, dp_per_px):
+		var tall := win.x < win.y * (SHORT_LEAST_ASPECT if dp_per_px > 0.0 else 0.8)
 		if tall or dp_per_px <= 0.0:
 			return {"portrait": tall, "base": PHONE_PORTRAIT if tall else WIDE}
 		return {"portrait": false, "short": true, "base": short_base(win_dp)}
 	if win.x < win.y:
-		var w := clampf(win_dp.x / 1.2, float(PHONE_PORTRAIT.x), 720.0)
-		var h := w * float(PHONE_PORTRAIT.y) / float(PHONE_PORTRAIT.x)
-		return {"portrait": true, "base": Vector2i(roundi(w), roundi(h))}
-	var wide_w := clampf(win_dp.x, 960.0, float(WIDE.x))
+		var w := clampf(win_dp.x / BIG_UPRIGHT_DP_PER_BASE, BIG_UPRIGHT.x, BIG_UPRIGHT.y)
+		return {"portrait": true, "big": true,
+			"base": Vector2i(roundi(w), roundi(w * win_dp.y / win_dp.x))}
+	# No wider than the window's shape at 720 tall, so a nearly square window
+	# isn't drawn smaller than it has to be.
+	var least := clampf(WIDE.y * win_dp.x / win_dp.y, BIG_UPRIGHT.x, 960.0)
+	var wide_w := clampf(win_dp.x, least, float(WIDE.x))
 	return {"portrait": false, "base": Vector2i(roundi(wide_w), WIDE.y)}
 
 
@@ -77,14 +94,21 @@ static func pick(win: Vector2, dp_per_px: float) -> Dictionary:
 ## and buttons keep about their upright size instead of shrinking to half.
 ## SHORT_DP_PER_BASE dp per base pixel, height clamped to SHORT_HEIGHT: at
 ## least 480, so every menu fits the shortest phones (an iPhone SE sideways is
-## 375 dp tall), where the UI draws a little smaller.
+## 375 dp tall), where the UI draws a little smaller. The base is at least
+## SHORT_LEAST_WIDTH across, as on that phone, so a stubbier window (half a
+## tablet's screen) gets a taller base instead of a squeezed one.
 const SHORT_DP_PER_BASE := 0.82
 const SHORT_HEIGHT := Vector2(480.0, 540.0)
+const SHORT_LEAST_WIDTH := 853.0
 
 
 static func short_base(win_dp: Vector2) -> Vector2i:
 	var h := clampf(win_dp.y / SHORT_DP_PER_BASE, SHORT_HEIGHT.x, SHORT_HEIGHT.y)
-	return Vector2i(roundi(h * win_dp.x / win_dp.y), roundi(h))
+	var w := h * win_dp.x / win_dp.y
+	if w < SHORT_LEAST_WIDTH:
+		w = SHORT_LEAST_WIDTH
+		h = w * win_dp.y / win_dp.x
+	return Vector2i(roundi(w), roundi(h))
 
 
 ## dp per pixel for this device: known in the phone and tablet apps, 0

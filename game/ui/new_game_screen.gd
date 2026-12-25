@@ -142,7 +142,11 @@ func _init() -> void:
 	_panel = panel
 	centre.add_child(panel)
 	XoriaUI.keep_within(self, panel, 820.0)
-	resized.connect(func() -> void: _fit_pin.call_deferred())
+	resized.connect(func() -> void:
+		_fit_pin.call_deferred()
+		_show_corner()
+		for card in level_cards:
+			_fit_card_width(card, _portrait or _short))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	panel.add_child(col)
@@ -360,7 +364,6 @@ func set_portrait(on: bool) -> void:
 	else:
 		_centre.add_child(_panel)
 	_scroll.visible = on
-	_back_icon.visible = not on
 	# Back and Start stay pinned at the bottom.
 	_buttons.get_parent().remove_child(_buttons)
 	if on:
@@ -408,13 +411,21 @@ func set_short(on: bool) -> void:
 	_apply_compact()
 
 
+## The corner's Back arrow shows only where it stands clear of the panel:
+## Back sits beside Start as well.
+const CORNER_CLEAR := 980.0
+
+
+func _show_corner() -> void:
+	_back_icon.visible = not (_portrait or _short) and (size.x <= 0.0 or size.x >= CORNER_CLEAR)
+
+
 ## The pieces a phone shares in both ways of holding it. Short words and slim
 ## segments are for upright phones only; sideways there is room for the words.
 func _apply_compact() -> void:
 	var on := _portrait
 	var compact := _portrait or _short
-	# Back sits beside Start on any phone, so the corner arrow goes.
-	_back_icon.visible = not compact
+	_show_corner()
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
 		box.content_margin_left = 12 if on else 36
@@ -500,10 +511,11 @@ func _compact_card(card: Button, on: bool) -> void:
 
 ## A compact card is at least as wide as its name, so the longest name
 ## (Thunderhead) never runs into the next card; the row shares what is left
-## evenly, and wraps to a second row when even that does not fit. The wide
-## layout keeps its even cards, which have room for every name.
+## evenly, and wraps to a second row when even that does not fit. So on a narrow
+## tablet or window. The wide layout keeps its even cards, which have room for
+## every name.
 func _fit_card_width(card: Button, compact: bool) -> void:
-	if not compact:
+	if not compact and (size.x <= 0.0 or size.x >= CORNER_CLEAR):
 		card.custom_minimum_size.x = 0.0
 		return
 	var head: Label = card.get_meta("head")

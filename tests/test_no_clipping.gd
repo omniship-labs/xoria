@@ -1,17 +1,23 @@
 extends GutTest
 ## Every menu stays inside the screen and keeps its words whole, at every text
-## size, on the smallest phones upright and sideways (issue #363 follow-up:
+## size, on the smallest phones upright and sideways and on tablets held
+## upright (issue #363 follow-up:
 ## "Your friend" and "Thunderhead" were cut at their pill's edge, and the
 ## Accessibility page ran off the right with the largest text).
 
 ## Base sizes the UI draws on: upright small phone, a narrow Android phone,
-## and a phone held sideways. Larger text shrinks the base, so the same
+## a phone held sideways, and tablets upright and in a square window, which
+## use the wide layouts. Larger text shrinks the base, so the same
 ## interface draws bigger.
 const LAYOUTS := {
 	"small phone": Vector2(393, 700),
 	"narrow phone": Vector2(360, 640),
 	"sideways phone": Vector2(854, 480),
+	"upright tablet": Vector2(744, 1100),
+	"large upright tablet": Vector2(938, 1251),
+	"square window": Vector2(764, 720),
 }
+const PHONES_UPRIGHT := ["small phone", "narrow phone"]
 const TEXT_SCALES := [1.0, 1.15, 1.3]
 
 
@@ -132,8 +138,8 @@ func _check(make: Callable, what: String, setup: Callable = Callable()) -> void:
 		for scale in TEXT_SCALES:
 			var screen: Control = make.call()
 			var base: Vector2 = LAYOUTS[layout]
-			var portrait: bool = layout != "sideways phone"
-			var host := _show(screen, base, scale, portrait, not portrait)
+			var portrait: bool = layout in PHONES_UPRIGHT
+			var host := _show(screen, base, scale, portrait, layout == "sideways phone")
 			if setup.is_valid():
 				setup.call(screen)
 			await wait_process_frames(3)

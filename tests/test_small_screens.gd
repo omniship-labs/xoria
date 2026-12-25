@@ -164,6 +164,7 @@ func test_back_from_the_list_leaves_settings() -> void:
 
 func test_wide_settings_shows_every_card() -> void:
 	var scr := _settings_screen()
+	(scr.get_parent() as Control).size = Vector2(1280, 720)
 	scr.set_portrait(false)
 	assert_false(scr.section_list.visible)
 	for heading in scr._cards:

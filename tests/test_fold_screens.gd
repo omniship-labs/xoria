@@ -36,11 +36,15 @@ func _room(win: Vector2, safe: Vector4) -> Dictionary:
 	return {"portrait": fit.portrait, "size": pane / F.ui_scale(win, base)}
 
 
-func test_only_a_phone_gives_up_room_for_the_clock() -> void:
+func test_an_open_screen_gives_up_room_for_the_clock_too() -> void:
 	var open := Vector2(2853, 2007)
-	assert_eq(F.free_pane(open, POINT, Vector4.ZERO, Vector4(0, 0, 252, 60)), open)
+	assert_eq(F.free_pane(open, POINT, Vector4.ZERO, Vector4(0, 0, 252, 60)), Vector2(2601, 1947))
 	assert_eq(F.free_pane(Vector2(2784, 1800), 160.0 / 400.0, Vector4(0, 0, 1434, 0), Vector4.ZERO),
 		Vector2(1350, 1800), "one of two screens")
+	# A small tablet keeps its tablet layout when the clock takes it just under.
+	var small := Vector2(1810, 2700)
+	assert_eq(F.free_pane(small, POINT, Vector4.ZERO, Vector4(30, 72, 0, 0)), small)
+	assert_eq(F.free_pane(open, 0.0, Vector4.ZERO, Vector4(0, 0, 252, 60)), open, "density not known")
 
 
 func test_a_pane_that_is_the_whole_window_keeps_its_base() -> void:
