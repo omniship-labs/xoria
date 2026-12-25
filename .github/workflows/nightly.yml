@@ -2,20 +2,28 @@
 # (iPhone, and Mac when the Mac signing secrets are set too) when the App
 # Store Connect secrets are set (testflight.yml).
 #
-# Runs at 03:00 UTC (skipped when main hasn't changed since the last
+# Runs at 03:00 UTC (skipped when there is nothing new to build since the last
 # successful nightly) or on demand from the Actions tab. Each run gets its own
 # tag, nightly-v<latest stable>-<YYYYMMDD-HHMMSS>, because immutable releases
 # never let a tag be reused. Only the newest 3 nightly Releases are kept; the
 # tags stay for history. Same design as eyeread.in's daily prerelease workflow.
 #
-# It runs no tests itself: build.yml runs them on every pull request and on
-# main. So check main is green before trusting a nightly.
+# It runs no tests itself: build.yml runs them on every push to main, and the
+# nightly builds the newest commit that passed (tools/ci/pick_tested.mjs). It
+# waits for tests still running, and goes back to an older commit when they
+# failed. A run started by hand can tick "untested" to build the newest commit
+# without looking at its tests; its release says so.
 name: Release nightly
 
 on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      untested:
+        description: Build the newest commit even if its tests failed or are still running
+        type: boolean
+        default: false
 
 concurrency:
   group: nightly
@@ -28,31 +36,25 @@ jobs:
   stamp:
     name: Pick the nightly version
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Up to 15 minutes of it waiting for main's tests.
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
     outputs:
+      sha: ${{ steps.check.outputs.sha }}
       version: ${{ steps.compute.outputs.version }}
       tag: ${{ steps.compute.outputs.tag }}
       should_run: ${{ steps.check.outputs.should_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Skip if main hasn't changed since the last nightly
+      - name: Pick the newest commit that passed its tests
         id: check
-        if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          LAST_SHA=$(gh run list --repo "${{ github.repository }}" --workflow nightly.yml \
-            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
-          if [ "$LAST_SHA" = "${{ github.sha }}" ]; then
-            echo "No commits on main since the last nightly ($LAST_SHA), skipping."
-            echo "should_run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-          fi
+          UNTESTED: ${{ inputs.untested }}
+        run: node tools/ci/pick_tested.mjs
 
       - name: Find latest stable version
         id: latest
@@ -74,6 +76,7 @@ jobs:
     uses: ./.github/workflows/build-xoria.yml
     with:
       channel: nightly
+      ref: ${{ needs.stamp.outputs.sha }}
       version: ${{ needs.stamp.outputs.version }}
       targets: all
       # testflight.yml compiles the Xcode project anyway (signed when the
@@ -154,14 +157,15 @@ jobs:
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
           tag_name: ${{ needs.stamp.outputs.tag }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ needs.stamp.outputs.sha }}
           name: Xoria nightly ${{ needs.stamp.outputs.version }}
           prerelease: true
           # Immutable releases lock assets once published, so attach them to
           # a draft first and publish in the next step.
           draft: true
           body: |
-            Daily test build of main at ${{ github.sha }}. May be unstable.
+            Daily test build of main at ${{ needs.stamp.outputs.sha }}. May be unstable.
+            ${{ inputs.untested && 'Built without checking its tests.' || '' }}
 
             ${{ needs.testflight.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
             Windows: unsigned, so choose More info, then Run anyway.
