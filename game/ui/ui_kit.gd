@@ -282,6 +282,13 @@ static func icon_button(kind: int, tip: String, enabled: bool = true) -> Button:
 	return b
 
 
+## Changes a round icon button's icon and what it says it does.
+static func set_icon_button(b: Button, kind: int, tip: String) -> void:
+	(b.get_meta("icon") as XoriaIcon).kind = kind
+	b.tooltip_text = tip
+	b.accessibility_name = tip
+
+
 ## A title in the display font (never below 24 px).
 static func title(text: String, size: int = 44, bold: bool = true) -> Label:
 	var l := Label.new()

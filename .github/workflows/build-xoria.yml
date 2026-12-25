@@ -47,12 +47,17 @@ on:
         required: true
         type: string
       version:
-        description: Version to stamp. Empty means <latest stable>-dev.<run>.<sha>.
+        description: Version to stamp. Empty means <build version>-dev.<build number>, or <build version>-pr.<number>.<sha> on a pull request.
         required: false
         type: string
         default: ''
       ref:
         description: Commit to build. Empty means the one that started the run.
+        required: false
+        type: string
+        default: ''
+      build-number:
+        description: Build number to stamp. Empty means the commit's (tools/ci/build_number.mjs).
         required: false
         type: string
         default: ''
@@ -100,11 +105,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The X.Y.Z that phone and Mac App Store builds show (TestFlight, About)
-  # until there is a stable vX.Y.Z tag. Raise it to start a new test version.
-  TEST_VERSION: "0.2.0"
-
 jobs:
   export:
     name: Export every platform
@@ -133,14 +133,25 @@ jobs:
         id: version
         env:
           GIVEN: ${{ inputs.version }}
-          BASE: ${{ steps.latest.outputs.version }}
+          BASE: ${{ steps.latest.outputs.build-version }}
+          NUMBER: ${{ inputs.build-number }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # The build number counts the merges on main up to this commit, so
+          # the web and phone builds of one commit show the same one, and a
+          # higher one is newer code (tools/ci/build_number.mjs). Nightly and
+          # stable pass theirs, because the App Store takes each number once.
+          CODE="${NUMBER:-$(node tools/ci/build_number.mjs "$(git -C "$PROJECT_DIR" rev-parse HEAD)")}"
           if [ -n "$GIVEN" ]; then
             VERSION="$GIVEN"
+          elif [ -n "$PR" ]; then
+            VERSION="${BASE}-pr.${PR}.$(git -C "$PROJECT_DIR" rev-parse --short=7 HEAD)"
           else
-            VERSION="${BASE}-dev.${GITHUB_RUN_NUMBER}.$(git -C "$PROJECT_DIR" rev-parse --short=7 HEAD)"
+            VERSION="${BASE}-dev.${CODE}"
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$CODE" >> "$GITHUB_OUTPUT"
           echo "Building Xoria $VERSION (${{ inputs.channel }})" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: ./.github/actions/setup-godot
@@ -184,32 +195,30 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Stamp phone build numbers
-        if: inputs.targets == 'all' || inputs.targets == 'phones'
         env:
+          CODE: ${{ steps.version.outputs.build }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # Android and the App Store only take a build over another with a
-          # higher build number: minutes since 2026-01-01 always grows and
-          # fits in 32 bits. Both stores also want a plain X.Y.Z version.
+          # The stores want a plain X.Y.Z version beside the build number.
           # The sed also stamps the "macOS App Store" preset, so the Mac
           # build on TestFlight carries the same numbers as the iPhone one.
-          CODE=$(( ($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60 ))
-          SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true)
-          if [ -z "$SHORT" ] || [ "$SHORT" = "0.0.0" ]; then SHORT="$TEST_VERSION"; fi
+          SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
           sed -i \
-            -e "s/^version\/code=.*/version\/code=$CODE/" \
+            -e "s/^version\/code=.*/version\/code=${CODE%.*}/" \
             -e "s/^application\/version=.*/application\/version=\"$CODE\"/" \
             -e "s/^application\/short_version=.*/application\/short_version=\"$SHORT\"/" \
             "$PROJECT_DIR/export_presets.cfg"
-          echo "Phone builds: version $SHORT, build number $CODE" >> "$GITHUB_STEP_SUMMARY"
+          echo "Shown as $SHORT ($CODE)" >> "$GITHUB_STEP_SUMMARY"
 
+      # Not on pull requests: their number would be a later merge's on main, so
+      # About shows the pull request and commit instead.
       - name: Stamp the build number for About
-        if: inputs.targets == 'all' || inputs.targets == 'phones'
+        if: github.event_name != 'pull_request'
         run: |
-          # About shows "0.2.0 (506885)": the store version and the build
+          # About shows "0.2.0 (600333)": the store version and the build
           # number the step above gave the phone builds, read back so every
           # export in this run shows the same pair.
-          CODE=$(grep -m1 '^version/code=' "$PROJECT_DIR/export_presets.cfg" | cut -d= -f2)
+          CODE=$(grep -m1 '^application/version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
           SHORT=$(grep -m1 '^application/short_version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
           python3 tools/ci/stamp_version.py --build "$CODE" "$SHORT" "$PROJECT_DIR/project.godot"
 

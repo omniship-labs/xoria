@@ -100,9 +100,69 @@ func test_move_list() -> void:
 	main.start_game(0)
 	main.session.play(R.move_of(4, 2))
 	main.session.play(R.move_of(2, 0))
-	assert_eq(hud.move_list.item_count, 2)
-	assert_eq(hud.move_list.get_item_text(0), "1.  Player 1 · middle land, top right")
-	assert_eq(hud.move_list.get_item_text(1), "2.  Player 2 · top right land, top left")
+	var panel := hud.moves_panel
+	hud.moves_button.button_pressed = true
+	assert_true(panel.visible)
+	assert_eq(panel.step, 2, "it opens on the latest move")
+	assert_eq(panel.board_view.moves.size(), 2)
+	assert_eq(panel.headline_label.text, "Move 2 · Player 2")
+	assert_eq(panel.detail_label.text, "Top right land, top left. Player 1 goes to the top left land.")
+	panel.bar.scrubbed.emit(1)
+	assert_eq(panel.board_view.moves.size(), 1, "the board goes back with the bar")
+	assert_eq(panel.board_view.board.field_owner(2, 0), R.NONE)
+	main.refresh_hud()
+	assert_eq(panel.step, 1, "a refresh leaves the move being looked at")
+	main.play_view.release_hold()
+	main.undo()
+	assert_eq(panel.step, 1, "an undo shows the latest")
+	panel.close_button.pressed.emit()
+	assert_false(panel.visible)
+	assert_false(hud.moves_button.button_pressed)
+
+
+func test_move_list_says_what_a_move_won() -> void:
+	main.start_game(0)
+	# Cross takes the top left land with its top row.
+	for mv in [[0, 0], [0, 4], [4, 1], [1, 0], [0, 1], [1, 3], [3, 2], [2, 0], [0, 2]]:
+		assert_true(main.session.play(R.move_of(mv[0], mv[1])))
+	hud.moves_button.button_pressed = true
+	assert_eq(hud.moves_panel.headline_label.text, "Move 9 · Player 1 won a land!")
+	assert_eq(hud.moves_panel.board_view.board.land_owner[0], R.CROSS)
+	hud.moves_panel.show_step(8)
+	assert_eq(hud.moves_panel.board_view.board.land_owner[0], R.NONE)
+
+
+func test_the_game_plays_back() -> void:
+	main.start_game(0)
+	for mv in [[0, 0], [0, 4], [4, 1]]:
+		main.session.play(R.move_of(mv[0], mv[1]))
+	var panel := hud.moves_panel
+	hud.moves_button.button_pressed = true
+	panel.play_button.pressed.emit()
+	assert_true(panel.is_playing())
+	assert_eq(panel.step, 1, "from the latest it starts over")
+	panel.advance()
+	assert_eq(panel.step, 2)
+	panel.advance()
+	assert_eq(panel.step, 3)
+	assert_false(panel.is_playing(), "it stops on the latest")
+	panel.bar.size = Vector2(300, 44) # not laid out yet
+	assert_eq(panel.bar.step_at(0.0), 1)
+	assert_eq(panel.bar.step_at(panel.bar.size.x), 3)
+
+
+func test_a_land_on_the_board_flies_there() -> void:
+	main.start_game(0)
+	main.session.play(R.move_of(4, 2))
+	main.play_view.release_hold()
+	hud.moves_button.button_pressed = true
+	hud.moves_panel.board_view.land_tapped.emit(4)
+	assert_true(main.play_view.away)
+	assert_eq(main.play_view.looking, 4)
+	assert_true(hud.moves_panel.visible, "it stays open on a wide screen")
+	hud.set_portrait(true)
+	hud.moves_panel.board_view.land_tapped.emit(4)
+	assert_false(hud.moves_panel.visible, "it makes room for the land on a phone")
 
 
 func test_full_game_from_title_to_rematch() -> void:
