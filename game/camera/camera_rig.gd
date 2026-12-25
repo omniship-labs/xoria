@@ -1089,7 +1089,10 @@ func _apply_free() -> void:
 		board_xf * free.position)
 	# Close to the ground the small drone gets close to walls too: draw them
 	# from nearer, so none is cut open. Higher up, the usual depth precision.
-	camera.near = clampf(free.position.y * 0.1, 0.1, 0.3) * board_xf.basis.get_scale().x
+	# Behind someone on foot it keeps only XoriaExploreWalk.LENS from walls,
+	# however high up they are.
+	var near := WALK_NEAR if walking else clampf(free.position.y * 0.1, 0.1, 0.3)
+	camera.near = near * board_xf.basis.get_scale().x
 	# Keep the pose in step, so a flight from here starts where the drone is.
 	_pose_land = -1
 	target = free.position - basis.z * 10.0
@@ -1144,6 +1147,8 @@ func _apply_flight(t: float) -> void:
 ## How near the camera draws from, in metres, and when it flies low.
 const NEAR := 0.3
 const NEAR_LOW := 0.1
+## And behind someone on foot.
+const WALK_NEAR := 0.07
 
 
 ## A flight to or from the whole world (such as Game over) at k (0 to 1 along
