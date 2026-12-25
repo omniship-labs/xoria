@@ -19,7 +19,7 @@ Until a release key is added as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE
 
 Every nightly and stable build is signed and uploaded to App Store Connect (`testflight.yml`), once the secrets below are set. Install Apple's TestFlight app on the iPhone; new builds show there about half an hour after the nightly, and TestFlight can update them by itself. Testers in the App Store Connect team get builds straight away; testers outside it need Apple's beta review first.
 
-GitHub sometimes has no free Mac machine and cancels an upload after about 15 minutes. `nightly-retry.yml` then runs the jobs that missed out again, up to five attempts in all, unless a newer nightly has started.
+GitHub sometimes has no free Mac machine and cancels an upload after about 15 minutes. `nightly-retry.yml` then runs the jobs that missed out again, waiting 5 minutes first and twice as long each time, up to seven attempts in all (about seven hours), unless a newer nightly has started.
 
 Set up once, by the Apple Developer account holder:
 

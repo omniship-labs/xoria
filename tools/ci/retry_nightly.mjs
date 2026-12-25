@@ -9,17 +9,25 @@
 //   run.json   the finished run
 //   jobs.json  its jobs, latest attempt only
 //   runs.json  recent runs of the same workflow
-// Prints {"retry": true|false, "reason": "..."}.
+// Prints {"retry": true|false, "reason": "...", "wait": minutes}.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const MAX_ATTEMPTS = 5;
+export const MAX_ATTEMPTS = 7;
+
+// How long to wait before the next attempt: 5 minutes, then twice as long each
+// time (10, 20, 40, 80, 160). With about 15 minutes in the queue per attempt,
+// seven attempts cover about seven hours.
+export const waitMinutes = (attempt) => 5 * 2 ** (attempt - 1);
 
 export function neverStarted(job) {
   return job.conclusion === 'cancelled' && !job.runner_id && (job.steps ?? []).length === 0;
 }
 
-export function decide(run, jobs, runs) {
+// attempt: the attempt that just failed. The answer is asked for again after
+// the wait, when someone may have started the run again by hand.
+export function decide(run, jobs, runs, attempt = run.run_attempt) {
+  if (run.run_attempt !== attempt) return { retry: false, reason: 'Someone has tried it again since.' };
   // A run that a newer nightly replaced, or that someone stopped, ends as
   // cancelled, not failure.
   if (run.conclusion !== 'failure') return { retry: false, reason: `The nightly ended as ${run.conclusion}.` };
@@ -33,10 +41,11 @@ export function decide(run, jobs, runs) {
   if (runs.some((other) => other.run_number > run.run_number)) {
     return { retry: false, reason: 'A newer nightly has started since.' };
   }
-  return { retry: true, reason: `No machine was free for: ${waiting.join(', ')}.` };
+  return { retry: true, reason: `No machine was free for: ${waiting.join(', ')}.`, wait: waitMinutes(attempt) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [run, jobs, runs] = process.argv.slice(2).map((path) => JSON.parse(readFileSync(path, 'utf8')));
-  console.log(JSON.stringify(decide(run, jobs.jobs, runs.workflow_runs)));
+  const attempt = process.env.ATTEMPT ? Number(process.env.ATTEMPT) : undefined;
+  console.log(JSON.stringify(decide(run, jobs.jobs, runs.workflow_runs, attempt)));
 }
