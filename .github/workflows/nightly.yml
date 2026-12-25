@@ -45,7 +45,7 @@ jobs:
       sha: ${{ steps.check.outputs.sha }}
       version: ${{ steps.compute.outputs.version }}
       tag: ${{ steps.compute.outputs.tag }}
-      build: ${{ steps.compute.outputs.build }}
+      time: ${{ steps.compute.outputs.time }}
       shown: ${{ steps.compute.outputs.shown }}
       should_run: ${{ steps.check.outputs.should_run }}
     steps:
@@ -70,8 +70,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.check.outputs.sha }}
         run: |
-          BUILD=$(node tools/ci/build_number.mjs "$SHA")
-          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          TIME=$(node tools/ci/build_time.mjs "$SHA")
+          # As build-xoria.yml writes it.
+          BUILD=$(TZ=America/Los_Angeles date -d "@$TIME" +%Y%m%d.%H%M)
+          echo "time=$TIME" >> "$GITHUB_OUTPUT"
           BASE="${{ steps.latest.outputs.build-version }}"
           echo "version=${BASE}-nightly.${BUILD}" >> "$GITHUB_OUTPUT"
           echo "shown=${BASE} (${BUILD})" >> "$GITHUB_OUTPUT"
@@ -86,7 +88,7 @@ jobs:
       channel: nightly
       ref: ${{ needs.stamp.outputs.sha }}
       version: ${{ needs.stamp.outputs.version }}
-      build-number: ${{ needs.stamp.outputs.build }}
+      build-time: ${{ needs.stamp.outputs.time }}
       targets: all
       # testflight.yml compiles the Xcode project anyway (signed when the
       # App Store Connect secrets are set, unsigned when not), so the separate

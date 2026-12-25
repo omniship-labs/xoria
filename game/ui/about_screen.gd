@@ -216,8 +216,8 @@ func _build_footer() -> void:
 
 
 ## The version this build was stamped with, as the stores show it: "Version
-## 0.1.0 (506885)", the plain version and the phone build number, which CI
-## stamps into the project settings of every build, the website's too
+## 0.2.0 (20261224.1821)", the plain version and when its code was merged, which
+## CI stamps into the project settings of every build, the website's too
 ## (tools/ci/stamp_version.py). A build with no build number shows its whole
 ## version; run from source, a plain word.
 static func version_text(stamped: Variant = null, build: Variant = null, short: Variant = null) -> String:
@@ -232,7 +232,7 @@ static func version_text(stamped: Variant = null, build: Variant = null, short: 
 	return "Version " + v if not v.is_empty() else "Built from source"
 
 
-## The version and the commit it was built from, "Version 0.2.0 (515661) ·
+## The version and the commit it was built from, "Version 0.2.0 (20261224.1821) ·
 ## 17bb732". The number says which build is newer; only the commit proves that
 ## two builds hold the same code.
 static func build_text(version: Variant = null, commit: Variant = null) -> String:

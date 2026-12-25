@@ -56,8 +56,8 @@ on:
         required: false
         type: string
         default: ''
-      build-number:
-        description: Build number to stamp. Empty means the minute the commit was made (the current minute for stable).
+      build-time:
+        description: Time to show as the build number, in seconds since 1970. Empty means the commit's (the current time for stable).
         required: false
         type: string
         default: ''
@@ -134,18 +134,18 @@ jobs:
         env:
           GIVEN: ${{ inputs.version }}
           BASE: ${{ steps.latest.outputs.build-version }}
-          NUMBER: ${{ inputs.build-number }}
+          TIME: ${{ inputs.build-time }}
           CHANNEL: ${{ inputs.channel }}
         run: |
-          # Android and the App Store only take a build over another with a
-          # higher build number: minutes since 2026-01-01 always grows and
-          # fits in 32 bits. Counting to the commit, not to the build, gives
-          # the web and phone builds of one commit the same number; a nightly
-          # passes its own (tools/ci/build_number.mjs), and a stable build,
-          # whose commit a nightly has usually used, counts to now.
-          WHEN=$(git -C "$PROJECT_DIR" log -1 --format=%ct)
+          # The build number is a date and time, 20261224.1839 for 18:39 on
+          # 24 December 2026, Pacific time. It is the commit's, not the
+          # build's, so the web and phone builds of one commit show the same
+          # one. The stores only take a higher number each time, so a nightly
+          # passes its own time (tools/ci/build_time.mjs), and a stable build,
+          # whose commit a nightly has usually used, takes the current one.
+          WHEN="${TIME:-$(git -C "$PROJECT_DIR" log -1 --format=%ct)}"
           if [ "$CHANNEL" = stable ]; then WHEN=$(date -u +%s); fi
-          CODE="${NUMBER:-$(( (WHEN - $(date -u -d 2026-01-01 +%s)) / 60 ))}"
+          CODE=$(TZ=America/Los_Angeles date -d "@$WHEN" +%Y%m%d.%H%M)
           if [ -n "$GIVEN" ]; then
             VERSION="$GIVEN"
           else
@@ -153,6 +153,9 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$CODE" >> "$GITHUB_OUTPUT"
+          # Android's own number has to fit in 32 bits: minutes since
+          # 2026-01-01. Nobody sees it; About shows the date.
+          echo "android=$(( (WHEN - $(date -u -d 2026-01-01 +%s)) / 60 ))" >> "$GITHUB_OUTPUT"
           echo "Building Xoria $VERSION (${{ inputs.channel }})" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: ./.github/actions/setup-godot
@@ -198,6 +201,7 @@ jobs:
       - name: Stamp phone build numbers
         env:
           CODE: ${{ steps.version.outputs.build }}
+          ANDROID_CODE: ${{ steps.version.outputs.android }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           # The stores want a plain X.Y.Z version beside the build number.
@@ -205,7 +209,7 @@ jobs:
           # build on TestFlight carries the same numbers as the iPhone one.
           SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
           sed -i \
-            -e "s/^version\/code=.*/version\/code=$CODE/" \
+            -e "s/^version\/code=.*/version\/code=$ANDROID_CODE/" \
             -e "s/^application\/version=.*/application\/version=\"$CODE\"/" \
             -e "s/^application\/short_version=.*/application\/short_version=\"$SHORT\"/" \
             "$PROJECT_DIR/export_presets.cfg"
@@ -213,10 +217,10 @@ jobs:
 
       - name: Stamp the build number for About
         run: |
-          # About shows "0.2.0 (506885)": the store version and the build
+          # About shows "0.2.0 (20261224.1839)": the store version and the build
           # number the step above gave the phone builds, read back so every
           # export in this run shows the same pair.
-          CODE=$(grep -m1 '^version/code=' "$PROJECT_DIR/export_presets.cfg" | cut -d= -f2)
+          CODE=$(grep -m1 '^application/version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
           SHORT=$(grep -m1 '^application/short_version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
           python3 tools/ci/stamp_version.py --build "$CODE" "$SHORT" "$PROJECT_DIR/project.godot"
           # And the commit, which tells for certain whether two builds match.

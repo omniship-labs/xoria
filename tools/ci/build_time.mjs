@@ -1,23 +1,23 @@
-// The build number a nightly gives its phone and Mac builds: the minutes from
-// 2026-01-01 to the moment its commit reached main. The web build of the same
-// commit counts the same way (build-xoria.yml), so both show the same version,
-// such as "0.2.0 (515600)".
+// The time a nightly puts in its version, in seconds since 1970: when its
+// commit reached main. build-xoria.yml writes it as the build number, such as
+// "0.2.0 (20261224.1839)", and the web build of the same commit does the same,
+// so both show the same version.
 //
 // The stores refuse a number that isn't higher than the last one, so when the
 // commit is older than the last nightly's number (the same commit built twice,
-// say), the nightly takes the current minute instead.
+// say), the nightly takes the current time instead.
 //
-// Run: node tools/ci/build_number.mjs <commit>   (in GitHub Actions, with GH_TOKEN)
-// Prints the number.
+// Run: node tools/ci/build_time.mjs <commit>   (in GitHub Actions, with GH_TOKEN)
+// Prints the time.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const minutes = (time) => Math.floor((new Date(time) - Date.UTC(2026, 0, 1)) / 60_000);
+const minute = (time) => Math.floor(new Date(time) / 60_000);
 
 // lastTaken: when the last nightly that took a number did so, or null.
-export function buildNumber(committed, lastTaken, now) {
-  if (lastTaken && minutes(committed) <= minutes(lastTaken)) return minutes(now);
-  return minutes(committed);
+export function buildTime(committed, lastTaken, now) {
+  const time = lastTaken && minute(committed) <= minute(lastTaken) ? now : committed;
+  return Math.floor(new Date(time) / 1000);
 }
 
 // When a nightly run took its number, no earlier than it did; null when it
@@ -37,7 +37,7 @@ function main() {
     last = takenAt(api(`actions/runs/${run.id}/jobs?per_page=100`).jobs, 'Pick the nightly version');
     if (last) break;
   }
-  console.log(buildNumber(committed, last, Date.now()));
+  console.log(buildTime(committed, last, Date.now()));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

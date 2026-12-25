@@ -90,7 +90,7 @@ const GOOD_ENTITLEMENTS = [
 const GAME_CENTER_LIBRARY = 'libgamecenter.macos.template_release.universal.dylib';
 
 function bundle({
-  version = '503000',
+  version = '20261224.0821',
   bundleId = 'dev.omniship.xoria',
   localNetwork = true,
   cpus = [ARM64, X86_64],
@@ -140,7 +140,7 @@ test('a sandboxed universal app passes and its entitlements are kept for signing
 });
 
 for (const [what, options, message] of [
-  ['an unstamped build number', { version: '1.0.0' }, 'not a whole number'],
+  ['an unstamped build number', { version: '1.0.0' }, 'not a date and time'],
   ['another bundle ID', { bundleId: 'com.example.game' }, 'Bundle ID'],
   ['no local network line', { localNetwork: false }, 'NSLocalNetworkUsageDescription'],
   ['an Apple silicon only program', { cpus: [ARM64] }, 'universal binary'],
