@@ -215,16 +215,6 @@ func _small_targets(c: Node, out: Array[String]) -> void:
 		_small_targets(ch, out)
 
 
-func test_nearby_looking_tag_stays_on_one_line() -> void:
-	var scr := XoriaNearbyScreen.new()
-	_host(scr)
-	scr.set_portrait(true)
-	await wait_process_frames(3)
-	var tag := scr.looking_label
-	assert_gt(tag.size.x, tag.size.y, "wider than tall: one line")
-	assert_lt(tag.size.y, 30.0)
-
-
 func test_a_switch_flips_from_the_keyboard() -> void:
 	var sw := XoriaSwitch.new()
 	_host(sw)

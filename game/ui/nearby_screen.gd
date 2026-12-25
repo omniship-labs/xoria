@@ -1,14 +1,13 @@
 class_name XoriaNearbyScreen
 extends Control
-## Play online (UX spec; canvas board "Phone: play online"). One screen for
-## every game with a friend on their own device: Ready to play lists the
-## friends the game can reach right now, each with Play; Your games lists the
-## games with friends, each with Continue while its friend can be reached (and
-## a row for an invite still waiting); Invite a friend sends a link, and Have a
-## code? opens the code screen. Whether a friend is on the same network or
-## reached over the internet is never shown (Decision, 18 Dec). Everyone on
-## this screen is visible to friends close by: there is no Host or Join. Fits
-## a small phone (393 by 700) with no scrolling.
+## Play online (UX spec; canvas board "Phone: play online"). One list of
+## friends: the games going on with them, this player's turns first, then the
+## friends who are ready for a new game. Each row says in words how things
+## stand, and opens with one button. Under the list, Invite a friend sends a
+## link, and Have a code? opens the code screen. How a friend is reached is
+## never shown (Decision, 18 Dec), and there is no dot or searching line to
+## read (Decision, 25 Dec). Everyone on this screen is visible to friends
+## close by: there is no Host or Join.
 
 signal back_pressed
 signal play_pressed(friend_id: String)
@@ -32,17 +31,18 @@ const PAL = preload("res://game/ui/palette.gd")
 const MAX_GAMES := 3
 
 var back_button: Button
-## Ready to play: one row per friend, with its Play button in meta "play".
+## Friends ready for a new game, each row's Play button in meta "play".
 var friend_rows: VBoxContainer
+## Games going on with friends, each row's button in meta "continue".
 var games_rows: VBoxContainer
 ## Friends reminded since Play online opened (friend id -> true): their
 ## Remind button says Reminded.
 var reminded := {}
-var looking_label: Label
-## A short line on the friends card: nobody yet, or an answer to an invite.
+## The line while the list is empty.
+var empty_label: Label
+## A short line under the list: an answer to an invite or a reminder.
 var note_label: Label
-var friends_card: PanelContainer
-var games_card: PanelContainer
+var list_card: PanelContainer
 var invite_button: Button
 var have_code_button: Button
 ## A short line under Invite a friend: no internet, or the relay is busy.
@@ -84,29 +84,21 @@ func _init() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_col.add_child(t)
 
-	friends_card = _card()
-	var head := HBoxContainer.new()
-	var h := XoriaUI.label("Ready to play", 16, PAL.CREAM, 600)
-	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(h)
-	looking_label = XoriaUI.label("Looking…", 13, PAL.MUTED, 500)
-	# One line: a wrapping label in a row shrinks to a letter a line.
-	looking_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	looking_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(looking_label)
-	friends_card.get_child(0).add_child(head)
-	note_label = XoriaUI.label("", 14, PAL.MUTED)
-	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	friends_card.get_child(0).add_child(note_label)
-	friend_rows = VBoxContainer.new()
-	friend_rows.add_theme_constant_override("separation", 8)
-	friends_card.get_child(0).add_child(friend_rows)
-
-	games_card = _card()
-	games_card.get_child(0).add_child(XoriaUI.label("Your games", 16, PAL.CREAM, 600))
+	list_card = _card()
+	var col := list_card.get_child(0)
+	empty_label = XoriaUI.label(NOBODY, 14, PAL.MUTED)
+	empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(empty_label)
 	games_rows = VBoxContainer.new()
 	games_rows.add_theme_constant_override("separation", 8)
-	games_card.get_child(0).add_child(games_rows)
+	col.add_child(games_rows)
+	friend_rows = VBoxContainer.new()
+	friend_rows.add_theme_constant_override("separation", 8)
+	col.add_child(friend_rows)
+	note_label = XoriaUI.label("", 14, PAL.MUTED)
+	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note_label.visible = false
+	col.add_child(note_label)
 
 	var actions := VBoxContainer.new()
 	actions.add_theme_constant_override("separation", 2)
@@ -153,98 +145,130 @@ func _card() -> PanelContainer:
 	return panel
 
 
-## Fills both cards from the lobby.
+## Fills the list from the lobby.
 func show_lobby(lobby: XoriaNearbyLobby) -> void:
-	for row in friend_rows.get_children():
-		friend_rows.remove_child(row)
-		row.queue_free()
-	var list := lobby.friend_list()
-	for f in list:
-		var id: String = f[0]
-		var waiting := asking == id
-		var gap := lobby.version_gap(id)
-		var sub := "Asking…" if waiting else update_line(gap)
-		var row := make_row(XoriaIcon.UNKNOWN, PAL.MUTED, f[1], true, sub)
-		if gap == 0:
-			var play := XoriaUI.button("Play", not waiting, true, 44)
-			play.custom_minimum_size.x = 84
-			play.accessibility_name = "Play with %s" % f[1]
-			play.pressed.connect(func() -> void: play_pressed.emit(id))
-			row.add_child(play)
-			row.set_meta("play", play)
-		row.set_meta("friend", id)
-		friend_rows.add_child(wrap_row(row))
-	if list.is_empty() and note_label.text.is_empty():
-		note_label.text = NOBODY
-	elif not list.is_empty() and note_label.text == NOBODY:
-		note_label.text = ""
-	note_label.visible = not note_label.text.is_empty()
-
-	for row in games_rows.get_children():
-		games_rows.remove_child(row)
-		row.queue_free()
-	var rows := 0
+	for list: VBoxContainer in [games_rows, friend_rows]:
+		for row in list.get_children():
+			list.remove_child(row)
+			row.queue_free()
 	if not waiting_code.is_empty():
-		var w := make_row(XoriaIcon.SHARE, PAL.MUTED, "Invite sent", false, "Waiting for your friend")
-		w.get_child(1).get_child(0).get_child(1).visible = false # no dot: nobody yet
+		var w := make_row(XoriaIcon.SHARE, PAL.MUTED, "Invite sent", "Waiting for your friend")
 		var show := XoriaUI.button("Show", true, false, 44)
 		show.accessibility_name = "Show the invite"
 		show.pressed.connect(func() -> void: waiting_pressed.emit())
 		w.add_child(show)
 		w.set_meta("waiting", show)
 		games_rows.add_child(wrap_row(w))
-		rows += 1
-	var online := lobby.transport.peers()
-	for game_id in lobby.games.ids():
-		if rows >= MAX_GAMES:
-			break
-		var friend_id := lobby.games.friend_of(game_id)
-		var here := lobby.is_near(friend_id) or online.has(friend_id)
-		var theirs := R.RING if lobby.games.my_mark(game_id) == R.CROSS else R.CROSS
-		var gap := lobby.version_gap(friend_id) if here else 0
-		var reach := lobby.can_reach(friend_id) and gap == 0
-		var sub := away_line(Time.get_unix_time_from_system() - lobby.games.last_played(game_id))
-		if gap != 0:
-			sub = update_line(gap)
-		elif reach:
-			sub = "Your turn" if lobby.games.is_my_turn(game_id) else "Their turn"
-		var row := make_row(XoriaIcon.CROSS if theirs == R.CROSS else XoriaIcon.RING,
-			PAL.colour_of(theirs), lobby.games.friend_name(game_id), here and gap == 0, sub)
-		row.set_meta("game", game_id)
-		if reach:
-			var cont := XoriaUI.button("Continue", true, true, 44)
-			cont.accessibility_name = "Continue with %s" % lobby.games.friend_name(game_id)
-			cont.pressed.connect(func() -> void: continue_pressed.emit(game_id))
-			row.add_child(cont)
-			row.set_meta("continue", cont)
-			if not here and lobby.transport.known_peers().has(friend_id):
-				_add_remind(row, friend_id, lobby.games.friend_name(game_id))
-		elif not here:
-			# A friend who is away can't be reached, so the game can only wait
-			# or go.
-			var remove := XoriaUI.button("Remove", false, false, 44)
-			remove.accessibility_name = "Remove the game with %s" % lobby.games.friend_name(game_id)
-			remove.pressed.connect(func() -> void: remove_pressed.emit(game_id))
-			row.add_child(remove)
-			row.set_meta("remove", remove)
-		games_rows.add_child(wrap_row(row))
-		rows += 1
-	games_card.visible = rows > 0
+	var playing := {}
+	for game_id in games_in_order(lobby):
+		playing[lobby.games.friend_of(game_id)] = true
+		if games_rows.get_child_count() < MAX_GAMES:
+			games_rows.add_child(wrap_row(_game_row(lobby, game_id)))
+	for f in lobby.friend_list():
+		if not playing.has(f[0]):
+			friend_rows.add_child(wrap_row(_friend_row(lobby, f[0], f[1])))
+	games_rows.visible = games_rows.get_child_count() > 0
+	friend_rows.visible = friend_rows.get_child_count() > 0
+	empty_label.visible = not games_rows.visible and not friend_rows.visible
 
 
-## Remind before Continue for a friend far away who is away.
+## The games that wait on this player (or have ended) first, then the rest,
+## each most recently played first.
+static func games_in_order(lobby: XoriaNearbyLobby) -> PackedStringArray:
+	var mine := PackedStringArray()
+	var rest := PackedStringArray()
+	for id in lobby.games.ids():
+		if lobby.games.is_my_turn(id) or not lobby.games.ending(id).is_empty():
+			mine.append(id)
+		else:
+			rest.append(id)
+	mine.append_array(rest)
+	return mine
+
+
+func _game_row(lobby: XoriaNearbyLobby, game_id: String) -> HBoxContainer:
+	var friend_id := lobby.games.friend_of(game_id)
+	var who := lobby.games.friend_name(game_id)
+	var here := lobby.is_near(friend_id) or lobby.transport.peers().has(friend_id)
+	var theirs := R.RING if lobby.games.my_mark(game_id) == R.CROSS else R.CROSS
+	var gap := lobby.version_gap(friend_id) if here else 0
+	var ended := not lobby.games.ending(game_id).is_empty()
+	var opens := ended or (lobby.can_reach(friend_id) and gap == 0)
+	var my_turn := lobby.games.is_my_turn(game_id) and not ended
+	var sub := away_line(Time.get_unix_time_from_system() - lobby.games.last_played(game_id))
+	if ended:
+		sub = "Finished"
+	elif gap != 0:
+		sub = update_line(gap)
+	elif opens:
+		sub = "Your turn" if my_turn else "Their turn"
+	var row := make_row(XoriaIcon.CROSS if theirs == R.CROSS else XoriaIcon.RING,
+		PAL.colour_of(theirs), who, sub, my_turn and opens)
+	row.set_meta("game", game_id)
+	if opens:
+		if not here and not my_turn and not ended:
+			_add_remind(row, friend_id, who)
+		var go := XoriaUI.button("Play" if my_turn else "Open", true, my_turn, 44)
+		go.custom_minimum_size.x = 84
+		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		go.accessibility_name = ("Play your turn with %s" if my_turn else "Open the game with %s") % who
+		go.pressed.connect(func() -> void: continue_pressed.emit(game_id))
+		row.add_child(go)
+		row.set_meta("continue", go)
+	elif not here:
+		# No way to reach this friend, so the game can only wait or go.
+		var remove := XoriaUI.button("Remove", false, false, 44)
+		remove.accessibility_name = "Remove the game with %s" % who
+		remove.pressed.connect(func() -> void: remove_pressed.emit(game_id))
+		row.add_child(remove)
+		row.set_meta("remove", remove)
+	return row
+
+
+func _friend_row(lobby: XoriaNearbyLobby, id: String, who: String) -> HBoxContainer:
+	var waiting := asking == id
+	var gap := lobby.version_gap(id)
+	var sub := "Asking…" if waiting else "Ready to play" if gap == 0 else update_line(gap)
+	var row := make_row(XoriaIcon.UNKNOWN, PAL.MUTED, who, sub)
+	if gap == 0:
+		var play := XoriaUI.button("Play", not waiting, true, 44)
+		play.custom_minimum_size.x = 84
+		play.accessibility_name = "Play with %s" % who
+		play.pressed.connect(func() -> void: play_pressed.emit(id))
+		row.add_child(play)
+		row.set_meta("play", play)
+	row.set_meta("friend", id)
+	return row
+
+
+## Remind beside Their turn, for a friend who isn't there: a quiet word on
+## the row's second line, so the name keeps its room on a phone.
 func _add_remind(row: HBoxContainer, friend_id: String, friend_name: String) -> void:
 	var done := reminded.has(friend_id)
 	var remind := XoriaUI.button("Reminded" if done else "Remind", not done, false, 44)
 	remind.accessibility_name = ("%s was reminded" if done else "Remind %s") % friend_name
+	remind.add_theme_font_size_override("font_size", 13)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var bare := StyleBoxEmpty.new()
+		bare.content_margin_left = 8
+		bare.content_margin_right = 8
+		remind.add_theme_stylebox_override(state, bare)
 	remind.pressed.connect(func() -> void: remind_pressed.emit(friend_id))
-	row.add_child(remind)
-	row.move_child(remind, row.get_child_count() - 2)
+	var words := row.get_child(1)
+	var says := words.get_child(1) as Label
+	says.autowrap_mode = TextServer.AUTOWRAP_OFF
+	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var line := HFlowContainer.new()
+	line.add_theme_constant_override("h_separation", 4)
+	words.remove_child(says)
+	line.add_child(says)
+	line.add_child(remind)
+	words.add_child(line)
+	words.add_theme_constant_override("separation", -8)
 	row.set_meta("remind", remind)
 
 
-## The line on Ready to play while nobody can be reached yet.
-const NOBODY := "Friends close by show up here when they open Play online too. Far away? Invite them below."
+const NOBODY := "No games yet. Invite a friend, or have them open Play online next to you."
 
 
 ## The line under a friend who is away: when the game was last played, so
@@ -274,7 +298,7 @@ static func update_line(gap: int) -> String:
 	return ""
 
 
-## Shows a line on the friends card (an answer to an invite), or clears it.
+## Shows a line under the list (an answer to an invite), or clears it.
 func show_note(text: String) -> void:
 	note_label.text = text
 	note_label.visible = not text.is_empty()
@@ -290,9 +314,10 @@ func on_shown() -> void:
 	invite_button.grab_focus()
 
 
-## One row: the mark (or a dotted ring), the name with a dot (green when the
-## friend can be reached now), a line under it, then the button the caller adds.
-static func make_row(icon_kind: int, icon_colour: Color, who: String, near: bool, sub: String) -> HBoxContainer:
+## One row: the friend's mark (or a dotted ring), the name, a line under it
+## (bright when it is this player's turn), then the button the caller adds.
+static func make_row(icon_kind: int, icon_colour: Color, who: String, sub: String,
+		bright: bool = false) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var badge := PanelContainer.new()
@@ -309,19 +334,12 @@ static func make_row(icon_kind: int, icon_colour: Color, who: String, near: bool
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 2)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
 	var name_label := XoriaUI.label(who, 16, PAL.CREAM, 600)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	line.add_child(name_label)
-	var dot := _Dot.new()
-	dot.colour = PAL.NEAR if near else PAL.AWAY
-	dot.custom_minimum_size = Vector2(8, 8)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(dot)
-	words.add_child(line)
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(name_label)
 	if not sub.is_empty():
-		words.add_child(XoriaUI.label(sub, 13, PAL.MUTED))
+		words.add_child(XoriaUI.label(sub, 13, PAL.CREAM if bright else PAL.MUTED, 600 if bright else 400))
 	row.add_child(words)
 	row.set_meta("name", name_label)
 	return row
@@ -344,12 +362,3 @@ static func wrap_row(row: HBoxContainer) -> PanelContainer:
 	box.add_child(row)
 	box.set_meta("row", row)
 	return box
-
-
-## A small round dot.
-class _Dot:
-	extends Control
-	var colour := Color.WHITE
-
-	func _draw() -> void:
-		XoriaCrisp.circle(self, size * 0.5, minf(size.x, size.y) * 0.5, colour)
