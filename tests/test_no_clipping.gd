@@ -210,7 +210,7 @@ func test_achievements_with_progress() -> void:
 func test_the_quiet_lines_over_the_play_view() -> void:
 	await _check(func() -> Control: return XoriaScreens.new(), "Friend's turn line",
 		func(s: XoriaScreens) -> void:
-			s.show_far_turn("Thunderhead's turn. Leave any time, the game waits.")
+			s.show_far_turn("Thunderhead's turn.")
 			s.reconnecting.visible = true)
 
 
@@ -230,12 +230,10 @@ func test_play_online_with_games() -> void:
 	await _check(func() -> Control: return XoriaNearbyScreen.new(), "Play online, games",
 		func(s: XoriaNearbyScreen) -> void:
 			var row := XoriaNearbyScreen.make_row(XoriaIcon.RING, XoriaPalette.MUTED,
-				"Starry Puddle", false, "Their turn")
-			row.add_child(XoriaUI.button("Remind", true, false, 44))
-			row.add_child(XoriaUI.button("Continue", true, true, 44))
-			s.games_rows.add_child(XoriaNearbyScreen.wrap_row(row))
-			s.games_card.visible = true
-			s._fit_rows())
+				"Starry Puddle", "Their turn")
+			s._add_remind(row, "f", "Starry Puddle")
+			row.add_child(XoriaUI.button("Open", true, false, 44))
+			s.games_rows.add_child(XoriaNearbyScreen.wrap_row(row)))
 
 
 func test_an_invite_shows_low_and_only_where_it_covers_nothing() -> void:

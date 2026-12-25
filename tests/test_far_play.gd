@@ -72,7 +72,7 @@ func open_far() -> void:
 func test_new_game_opens_play_online() -> void:
 	open_far()
 	assert_eq(main.screens.current, main.screens.nearby)
-	assert_false(main.screens.nearby.games_card.visible, "no games with friends yet")
+	assert_false(main.screens.nearby.games_rows.visible, "no games with friends yet")
 	assert_true(main.screens.new_game.who_segments[1].button_pressed, "A friend stays chosen")
 	assert_eq(main.screens.new_game.start_button.text, "Find a friend")
 	assert_true(main.screens.new_game._seats.visible, "who starts shows online too")
@@ -171,7 +171,7 @@ func test_your_games_lists_games_with_far_friends() -> void:
 	pump()
 	open_far()
 	var scr: XoriaNearbyScreen = main.screens.nearby
-	assert_true(scr.games_card.visible)
+	assert_true(scr.games_rows.visible)
 	var row: HBoxContainer = scr.games_rows.get_child(0).get_meta("row")
 	assert_eq((row.get_meta("name") as Label).text, "Sam")
 	assert_true(row.has_meta("continue"))

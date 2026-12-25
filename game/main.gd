@@ -1523,7 +1523,7 @@ func _on_reminded(friend_id: String, reason: String) -> void:
 			scr.reminded[friend_id] = true
 			scr.show_note("You reminded %s a moment ago." % who)
 		"online":
-			scr.show_note("%s is here now." % who)
+			scr.show_note("") # they just came back: their row says so
 		_:
 			scr.show_note(REMIND_FAILED)
 	_refresh_nearby()
@@ -1690,7 +1690,7 @@ func _update_far_turn() -> void:
 	if in_game and screens.current == null and session.is_nearby() and session.is_friend_turn() \
 			and nearby_match and not lobby.away and not screens.reconnecting.visible \
 			and is_far(nearby_match.friend_id):
-		text = "%s's turn. Leave any time, the game waits." % session.friend_name
+		text = "%s's turn." % session.friend_name
 	if (screens.far_turn.get_meta("label") as Label).text != text or screens.far_turn.visible != not text.is_empty():
 		screens.show_far_turn(text)
 

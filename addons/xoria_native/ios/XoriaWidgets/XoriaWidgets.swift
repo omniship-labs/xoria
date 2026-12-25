@@ -200,13 +200,15 @@ struct XoriaMark: View {
 struct XoriaWorldBoard: View {
 	var game: XoriaGame
 	var fieldMarks: Bool
+	/// The world underneath: the Live Activity needs its own, smaller one.
+	var picture = "World"
 
 	var body: some View {
 		GeometryReader { geo in
 			let size = min(geo.size.width, geo.size.height)
 			let r = size / 3
 			ZStack(alignment: .topLeading) {
-				Image("World").resizable().interpolation(.high).frame(width: size, height: size)
+				Image(picture).resizable().interpolation(.high).frame(width: size, height: size)
 				ForEach(0..<9, id: \.self) { land in
 					landLayer(land, r: r)
 						.frame(width: r, height: r)
