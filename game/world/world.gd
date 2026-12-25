@@ -873,7 +873,12 @@ static func push_strength(k: float) -> float:
 	return sin(k * PI * 3.0 + PI * 0.5) * exp(-4.0 * k) * smoothstep(0.0, 0.04, k)
 
 
+## Something landed on the board here, hard enough to shake what is near.
+signal pushed(at: Vector3)
+
+
 func _push_at(at: Vector3) -> void:
+	pushed.emit(at)
 	if _push_tween and _push_tween.is_valid():
 		_push_tween.kill()
 	if _reduced_motion or not is_inside_tree():

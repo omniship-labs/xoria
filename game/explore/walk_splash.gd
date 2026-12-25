@@ -9,6 +9,8 @@ const RING_SECONDS := 1.1
 ## A ring for every so many metres swum.
 const EVERY := 0.34
 
+## Whether to draw the rings: not where the water itself moves (XoriaWaterWaves).
+var rings := true
 var _rings: Array[MeshInstance3D] = []
 var _ages := PackedFloat32Array()
 var _next := 0
@@ -69,6 +71,8 @@ func splash(at: Vector3, hard: float) -> void:
 
 
 func ring(at: Vector3, wide: float) -> void:
+	if not rings:
+		return
 	var r := _rings[_next]
 	_ages[_next] = 0.0
 	_next = (_next + 1) % RINGS
