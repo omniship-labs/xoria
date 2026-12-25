@@ -50,3 +50,8 @@ test('a retry leaves a published nightly release alone', () => {
     assert.ok(nightly.includes(`- name: ${step}\n        if: steps.existing.outputs.published != 'true'`), step);
   }
 });
+
+test('the website points at a published nightly even when TestFlight failed', () => {
+  const pages = read('nightly.yml').split('\n  pages:\n')[1];
+  assert.ok(pages.includes("if: ${{ !cancelled() && needs.publish.result == 'success' }}"));
+});

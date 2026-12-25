@@ -1,7 +1,8 @@
 # Tries a nightly again when GitHub had no free Mac machine for one of its jobs
 # (the TestFlight uploads and the Mac download's signing). Only the jobs that
 # failed, and the jobs that wait for them, run again; the exported files are
-# reused. tools/ci/retry_nightly.mjs decides, and stops after 5 attempts.
+# reused. tools/ci/retry_nightly.mjs decides, and stops after
+# 20 attempts, about five hours.
 name: Retry nightly
 
 on:

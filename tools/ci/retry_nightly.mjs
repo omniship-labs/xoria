@@ -13,7 +13,9 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const MAX_ATTEMPTS = 5;
+// Each attempt waits about 15 minutes, so 20 cover about five hours. A shortage
+// can outlast an hour and a half; waiting in the queue costs nothing.
+export const MAX_ATTEMPTS = 20;
 
 export function neverStarted(job) {
   return job.conclusion === 'cancelled' && !job.runner_id && (job.steps ?? []).length === 0;
