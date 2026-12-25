@@ -293,6 +293,17 @@ static func title(text: String, size: int = 44, bold: bool = true) -> Label:
 	return l
 
 
+## Keeps a wrapping label at least as wide as its longest word, so a crowded
+## row never breaks a word in two. Call it again when the words change.
+static func keep_words(l: Label) -> void:
+	var font := l.get_theme_font("font")
+	var widest := 0.0
+	for word in l.text.split(" ", false):
+		widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			l.get_theme_font_size("font_size")).x)
+	l.custom_minimum_size.x = ceilf(widest) + 1.0
+
+
 static func label(text: String, size: int = 16, colour: Color = PAL.CREAM, weight: int = 400) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -534,6 +545,27 @@ static func clip_only_to_scroll(scroll: ScrollContainer) -> void:
 	fit.call()
 
 
+## Lets what a full-screen container centres scroll where the screen is too
+## short for it (larger text, a short window), so nothing is cut off at the
+## bottom. Returns the scroll, which takes the container's place.
+static func scroll_when_tall(holder: Control) -> ScrollContainer:
+	var parent := holder.get_parent()
+	var scroll := ScrollContainer.new()
+	clip_only_to_scroll(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	scroll.follow_focus = true
+	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	parent.add_child(scroll)
+	parent.move_child(scroll, holder.get_index())
+	parent.remove_child(holder)
+	scroll.add_child(holder)
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return scroll
+
+
 ## A centred glass panel holding a column, for Rules.
 static func centred_panel(parent: Control, min_width: float = 380) -> VBoxContainer:
 	var centre := CenterContainer.new()
@@ -547,6 +579,7 @@ static func centred_panel(parent: Control, min_width: float = 380) -> VBoxContai
 	col.add_theme_constant_override("separation", 14)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(col)
+	scroll_when_tall(centre)
 	return col
 
 

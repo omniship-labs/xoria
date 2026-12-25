@@ -122,6 +122,9 @@ func _init() -> void:
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
+	# A short screen (a phone sideways with larger text) scrolls it; the corner
+	# Back stays above the scroll, so it still takes taps.
+	move_child(back_icon, XoriaUI.scroll_when_tall(centre).get_index())
 	# On a phone in portrait the panel moves into a full-height scroll.
 	_scroll = ScrollContainer.new()
 	XoriaUI.clip_only_to_scroll(_scroll)
@@ -263,7 +266,7 @@ func _init() -> void:
 ## The row that stands for the rules on a phone: which are on, and Change.
 func _make_rules_row() -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 6)
 	var head := XoriaUI.section("Rules")
 	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(head)
@@ -338,6 +341,7 @@ func rules_summary_text() -> String:
 func _show_rules_summary() -> void:
 	if rules_summary:
 		rules_summary.text = rules_summary_text()
+		XoriaUI.keep_words(rules_summary)
 
 
 ## Phone portrait: a compact panel that fits without scrolling (decision,
@@ -413,8 +417,8 @@ func _apply_compact() -> void:
 	_back_icon.visible = not compact
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
-		box.content_margin_left = 16 if on else 36
-		box.content_margin_right = 16 if on else 36
+		box.content_margin_left = 12 if on else 36
+		box.content_margin_right = 12 if on else 36
 		box.content_margin_top = 18 if on else 12 if compact else 22
 		box.content_margin_bottom = 18 if on else 12 if compact else 22
 	_col.add_theme_constant_override("separation", 6 if _short and not on else 10)

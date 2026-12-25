@@ -342,6 +342,8 @@ func _build_you() -> void:
 	var rows := card(_left, "You")
 	var row := _row(rows)
 	var l := XoriaUI.label("Your name", 16, XoriaPalette.CREAM, 600)
+	# One line: a wrapping label beside a filling box collapses to nothing.
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	row.add_child(l)
 	name_edit = LineEdit.new()
 	name_edit.max_length = XoriaPlayerNames.MAX_LENGTH

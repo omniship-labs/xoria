@@ -128,12 +128,39 @@ func _init() -> void:
 	have_code_button.pressed.connect(func() -> void: have_code_pressed.emit())
 	actions.add_child(have_code_button)
 	_size_cards()
+	resized.connect(_fit_rows)
 
 
 ## Phone portrait: the cards fill the width, 12 px from each side.
 func set_portrait(on: bool) -> void:
 	_panel_width = 366.0 if on else 560.0
 	_size_cards()
+	_fit_rows()
+
+
+## Moves a row's buttons to a line of their own where the name and the buttons
+## do not fit side by side (Remind and Continue on a narrow phone), and back
+## where they do.
+func _fit_rows() -> void:
+	# The card's width less its padding and the row's.
+	var wide := minf(_panel_width, size.x - 24.0) if size.x > 0.0 else _panel_width
+	var room := wide - 36.0 - 22.0
+	for box in friend_rows.get_children() + games_rows.get_children():
+		if box.is_queued_for_deletion() or not box.has_meta("under"):
+			continue
+		var row: HBoxContainer = box.get_meta("row")
+		var under: HFlowContainer = box.get_meta("under")
+		var buttons := row.get_children().filter(func(c: Node) -> bool: return c is Button) \
+			+ under.get_children()
+		var need := 0.0
+		for c: Control in row.get_children().filter(func(c: Node) -> bool: return not c is Button) + buttons:
+			need += c.get_combined_minimum_size().x + 12.0
+		var home: Container = under if need - 12.0 > room else row
+		for b: Button in buttons:
+			if b.get_parent() != home:
+				b.get_parent().remove_child(b)
+				home.add_child(b)
+		under.visible = home == under
 
 
 func _size_cards() -> void:
@@ -230,6 +257,7 @@ func show_lobby(lobby: XoriaNearbyLobby) -> void:
 		games_rows.add_child(wrap_row(row))
 		rows += 1
 	games_card.visible = rows > 0
+	_fit_rows()
 
 
 ## Remind before Continue for a friend far away who is away.
@@ -341,8 +369,18 @@ static func wrap_row(row: HBoxContainer) -> PanelContainer:
 	style.content_margin_bottom = 6
 	box.add_theme_stylebox_override("panel", style)
 	box.custom_minimum_size = Vector2(0, 60)
-	box.add_child(row)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 6)
+	box.add_child(lines)
+	lines.add_child(row)
+	var under := HFlowContainer.new()
+	under.alignment = FlowContainer.ALIGNMENT_END
+	under.add_theme_constant_override("h_separation", 8)
+	under.add_theme_constant_override("v_separation", 6)
+	under.visible = false
+	lines.add_child(under)
 	box.set_meta("row", row)
+	box.set_meta("under", under)
 	return box
 
 
