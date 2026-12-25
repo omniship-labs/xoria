@@ -668,7 +668,8 @@ func skip_flight() -> void:
 
 
 func advance_flight(delta: float) -> void:
-	if not _flying:
+	# A fade (reduced motion) sets the new view itself, half way.
+	if not _flying or (_fade and _fade.is_valid()):
 		return
 	if _skipping:
 		_skip_t = minf(1.0, _skip_t + delta / maxf(_skip_len, 0.001))

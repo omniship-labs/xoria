@@ -4,16 +4,43 @@
 # Runs on a Mac.
 #
 #   ios_xcode.sh use-newest
-#       Selects the newest Xcode on the machine. The newest SDK makes the app
-#       native on the newest devices (iPhone Duo needs the iOS 27.1 SDK).
+#       Selects the newest finished Xcode on the machine, passing over betas and
+#       release candidates, and stops when it is older than MIN_XCODE. The app
+#       fills both of iPhone Duo's screens only when built with the iOS 27.1 SDK
+#       or later; an older one leaves it in a phone-sized box.
 #   ios_xcode.sh build-unsigned <folder with Xoria.xcodeproj>
 #       Compiles the project for iPhone without signing it.
 set -euo pipefail
 
+MIN_XCODE=27.1
+# Where to look (the tests point it elsewhere).
+APPS=${XCODE_APPS:-/Applications}
+
+# The newest finished Xcode. The machine also has links with plain names, such
+# as Xcode_27.3.app, that lead to a release candidate, so links are followed
+# before names are judged.
+newest_xcode() {
+  local app real
+  for app in "$APPS"/Xcode_*.app; do
+    [ -e "$app" ] || continue
+    real=$(cd "$app" && pwd -P)
+    case "$(basename "$real" | tr '[:upper:]' '[:lower:]')" in
+      *beta* | *candidate* | *_rc*) ;;
+      *) echo "$real" ;;
+    esac
+  done | sort -uV | tail -n 1
+}
+
 case "${1:-}" in
   use-newest)
-    xcode=$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -n 1)
-    [ -n "$xcode" ] || { echo "::error::No Xcode in /Applications"; exit 1; }
+    xcode=$(newest_xcode)
+    [ -n "$xcode" ] || { echo "::error::No finished Xcode in $APPS"; exit 1; }
+    version=$(basename "$xcode" .app)
+    version=${version#Xcode_}
+    if [ "$(printf '%s\n' "$MIN_XCODE" "$version" | sort -V | head -n 1)" != "$MIN_XCODE" ]; then
+      echo "::error::The newest Xcode here is $version; the iPhone app needs $MIN_XCODE or later (runs-on: xcode-27)"
+      exit 1
+    fi
     sudo xcode-select -s "$xcode"
     echo "Using $xcode" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
     ;;
