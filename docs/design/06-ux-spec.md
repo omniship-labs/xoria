@@ -50,7 +50,7 @@ Every screen, what it holds, how players move between them, and the states each 
 - **Loading:** the world fades in; buttons wait until it can play.
 - **The computer thinking:** the computer player's card says Thinking; input stays open for camera moves only.
 - **Reconnecting:** a quiet banner, Reconnecting, with a count; the board stays visible.
-- **Friend away:** Your friend is away, your game is saved, with Play something else and Wait here; the game waits in Your games and picks up when they return.
+- **Friend away:** with a friend who shares a game code the board stays open and moves wait for them; Continue opens a saved game at once, and a friend's move shows a banner with Play anywhere else in the game (Decision, 25 Dec). Only a friend close by with no code: Your friend is away, your game is saved, with Play something else and Wait here; the game waits in Your games and picks up when they return.
 - **Versions differ:** Update to play together, on the older device.
 - **Your friend's turn:** in an online game the friend is not beside you for, one quiet line while the friend thinks; the player can leave and come back.
 - **Achievement earned:** a short toast at the top with the badge and the achievement's name, about 4 seconds, one after another when several are earned at once. Achievements are earned when a game ends, so on Game over it sits just under the headline and never covers the board during a move (board: Phone: achievement earned toast).

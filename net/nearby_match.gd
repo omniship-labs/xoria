@@ -25,6 +25,8 @@ signal declined
 ## The game is over: a winner (XoriaRules.CROSS, RING or TIED), on the board
 ## or by a resign.
 signal ended(winner: int)
+## The friend has this many of the game's moves.
+signal confirmed(moves: int)
 
 var transport: XoriaTransport
 var game_id := ""
@@ -37,6 +39,8 @@ var state := State.INVITING
 var winner := R.NONE
 ## Moves to send again once accepted (see from_invite's local).
 var _resend := PackedInt32Array()
+## How many moves the last resync carried.
+var _told := 0
 
 
 ## True when a holds every move of b, in order, and more, under the same rules.
@@ -69,6 +73,69 @@ static func resume(p_transport: XoriaTransport, games: XoriaNearbyGames, p_game_
 		return null
 	return invite(p_transport, games.friend_of(p_game_id), games.my_mark(p_game_id), rec.toggles,
 		rec, p_game_id)
+
+
+## Opens a saved game at once, without waiting for the friend. They are sent
+## the game as it stands (tell), so whichever side missed moves gets them.
+static func open(p_transport: XoriaTransport, games: XoriaNearbyGames, p_game_id: String,
+		tell: bool = true) -> XoriaNearbyMatch:
+	var rec := games.record(p_game_id)
+	if rec == null:
+		return null
+	var m := XoriaNearbyMatch.new()
+	m._setup(p_transport, games.friend_of(p_game_id), p_game_id)
+	m.is_host = true
+	m.my_mark = games.my_mark(p_game_id)
+	m.record = rec
+	m.state = State.PLAYING
+	if tell:
+		m.resync()
+	return m
+
+
+## The friend's last message, kept while the board was closed.
+func replay(msg: Dictionary) -> void:
+	_on_message(friend_id, msg)
+
+
+## Sends the friend the game as it stands here.
+func resync() -> void:
+	_told = record.move_count()
+	transport.send(friend_id, M.invite(game_id, record.toggles, my_mark, record.to_dict()))
+
+
+## The friend sent the game as it stands there: each side gets the moves it
+## missed, with the board left open. False when the two don't belong together.
+func sync(msg: Dictionary) -> bool:
+	if state != State.PLAYING or int(msg["mark"]) == my_mark:
+		return false
+	var theirs := XoriaRecord.from_dict(msg["record"])
+	if theirs == null or theirs.toggles != record.toggles:
+		return false
+	var mine := record.moves()
+	var other := theirs.moves()
+	var both := mini(mine.size(), other.size())
+	if mine.slice(0, both) != other.slice(0, both):
+		return false
+	is_host = false
+	transport.send(friend_id, M.accept(game_id, record.toggles["early_draw"]))
+	_send_from(both)
+	confirmed.emit(other.size())
+	if other.size() == both + 1 and board().to_move != my_mark:
+		record.play(other[both])
+		move_played.emit(other[both], false)
+	elif other.size() > both:
+		record = theirs
+		record_reset.emit()
+	_check_end()
+	return true
+
+
+## Sends this side's moves again from the nth on.
+func _send_from(n: int) -> void:
+	var moves := record.moves()
+	for i in range(n, moves.size()):
+		transport.send(friend_id, M.move(game_id, i, moves[i]))
 
 
 ## The other side of an invite. Returns null when the invite's record doesn't
@@ -169,6 +236,12 @@ func _on_message(peer_id: String, msg: Dictionary) -> void:
 				if record.toggles["early_draw"] and msg.get("early_draw") != true:
 					record = record.without_early_draw()
 				_start()
+			elif state == State.PLAYING:
+				confirmed.emit(_told)
+				# An older app may have said Play only now: what was played
+				# since the game was sent goes again.
+				_send_from(_told)
+				_told = record.move_count()
 		M.DECLINE:
 			if state == State.INVITING:
 				state = State.DECLINED
@@ -176,7 +249,9 @@ func _on_message(peer_id: String, msg: Dictionary) -> void:
 		M.MOVE:
 			_on_move(int(msg["n"]), int(msg["move"]))
 		M.ACK:
-			if not is_host and not bool(msg["ok"]):
+			if bool(msg["ok"]):
+				confirmed.emit(int(msg["n"]) + 1)
+			elif not is_host:
 				var fixed := XoriaRecord.from_dict(msg["record"])
 				if fixed != null:
 					record = fixed
@@ -190,12 +265,19 @@ func _on_message(peer_id: String, msg: Dictionary) -> void:
 func _on_move(n: int, move: int) -> void:
 	if state != State.PLAYING:
 		return
+	if n < record.move_count() and record.moves()[n] == move:
+		transport.send(friend_id, M.ack(game_id, n, true)) # sent twice
+		return
+	if n > record.move_count():
+		resync() # one went missing on the way
+		return
 	var theirs := board().to_move != my_mark
 	var ok := theirs and n == record.move_count() and record.play(move)
-	if is_host:
+	if ok or is_host:
 		var rec := {} if ok else record.to_dict()
 		transport.send(friend_id, M.ack(game_id, n, ok, rec))
 	if ok:
+		confirmed.emit(n + 1)
 		move_played.emit(move, false)
 		_check_end()
 

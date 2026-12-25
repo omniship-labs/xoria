@@ -19,6 +19,8 @@ func _init(p_near: XoriaTransport, p_far: XoriaTransport) -> void:
 	far.peer_found.connect(func(id: String, info: Dictionary) -> void: _found("far", id, info))
 	near.peer_lost.connect(func(id: String) -> void: _lost("near", id))
 	far.peer_lost.connect(func(id: String) -> void: _lost("far", id))
+	near.linked.connect(func(id: String, online: bool) -> void: linked.emit(id, online))
+	far.linked.connect(func(id: String, online: bool) -> void: linked.emit(id, online))
 	near.message_received.connect(func(id: String, msg: Dictionary) -> void: message_received.emit(id, msg))
 	far.message_received.connect(func(id: String, msg: Dictionary) -> void: message_received.emit(id, msg))
 
@@ -76,6 +78,15 @@ func join_far(code: String) -> bool:
 	return far.join_far(code)
 
 
+func friend_in(code: String) -> String:
+	return far.friend_in(code)
+
+
+func wake_far(p_player_id: String, p_info: Dictionary) -> void:
+	near.wake_far(p_player_id, p_info)
+	far.wake_far(p_player_id, p_info)
+
+
 func close() -> void:
 	near.close()
 	far.close()
@@ -91,16 +102,22 @@ func _found(link: String, id: String, info: Dictionary) -> void:
 	if not _links.has(id):
 		_links[id] = {"near": false, "far": false}
 	_links[id][link] = true
+	XoriaNetLog.add("friend %s reached %s" % [XoriaNetLog.short(id), "close by" if link == "near" else "online"])
 	# The relay's hello for a friend already seen close by adds nothing new.
 	if was_up and link == "far":
 		return
 	peer_found.emit(id, info)
+	if was_up:
+		linked.emit(id, true) # from online to close by, in the middle of a game
 
 
 func _lost(link: String, id: String) -> void:
 	if not _links.has(id):
 		return
 	_links[id][link] = false
+	XoriaNetLog.add("friend %s lost %s" % [XoriaNetLog.short(id), "close by" if link == "near" else "online"])
 	if not _links[id]["near"] and not _links[id]["far"]:
 		_links.erase(id)
 		peer_lost.emit(id)
+	else:
+		linked.emit(id, true) # the other link carries on

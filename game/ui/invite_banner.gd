@@ -82,6 +82,12 @@ func show_invite(p_game_id: String, friend_name: String, resume: bool = false, f
 	visible = true
 
 
+## Shows the banner for a saved game: the friend played, or it is over.
+func show_turn(p_game_id: String, friend_name: String, over: bool) -> void:
+	show_invite(p_game_id, friend_name)
+	line_label.text = "Finished your game" if over else "Played. Your turn"
+
+
 func hide_invite() -> void:
 	game_id = ""
 	visible = false

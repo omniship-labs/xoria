@@ -8,11 +8,15 @@ extends Label
 
 ## Start the performance check (performance_check.gd).
 signal performance_check_pressed
+## Open the connection log (connection_log_panel.gd).
+signal connection_log_pressed
 
 const WINDOW := 0.5
 
 ## Only shows beside the meter, and only while can_test says a test may run.
 var performance_check_button: Button
+## Shows with the meter, anywhere in the game.
+var connection_log_button: Button
 var can_test := func() -> bool: return false
 
 var _time := 0.0
@@ -35,6 +39,10 @@ func _init() -> void:
 	performance_check_button.visible = false
 	performance_check_button.pressed.connect(func() -> void: performance_check_pressed.emit())
 	add_child(performance_check_button)
+	connection_log_button = XoriaUI.button("Connection log", true, false, 44)
+	connection_log_button.position = Vector2(4, 284)
+	connection_log_button.pressed.connect(func() -> void: connection_log_pressed.emit())
+	add_child(connection_log_button)
 
 
 func _input(event: InputEvent) -> void:

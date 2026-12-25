@@ -34,6 +34,12 @@ func _on_lost(friend_id: String) -> void:
 		_due[friend_id] = int(clock.call()) + DELAY_MS
 
 
+## This player moved: a friend who isn't there is told at once.
+func moved(friend_id: String) -> void:
+	if relay.room_of(friend_id) != null and not relay.peers().has(friend_id):
+		_due[friend_id] = int(clock.call())
+
+
 ## True while a ping to the friend is waiting for its time.
 func is_due(friend_id: String) -> bool:
 	return _due.has(friend_id)
