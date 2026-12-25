@@ -5,7 +5,7 @@ extends RefCounted
 ## wants it shown, since the game and this file are public, and change the
 ## same line on the website (site/index.html); a test keeps the two alike.
 
-const NAMES: Array[String] = ["Mittu", "Swag", "Mom", "Dad", "Maggi", "Sai", "Heman"]
+const NAMES: Array[String] = ["Mittu", "Swag", "Mom", "Dad", "Maggi", "Sai", "Heman", "Viks", "MJ"]
 
 
 ## The names as one line of text, which wraps where it needs to.
