@@ -8,8 +8,8 @@
 //     commit must have the same workflows and build scripts as this run, which
 //     uses the newest ones; GitHub also refuses to tag it otherwise. If they
 //     differ, the nightly stops.
-//   - On the daily run, a commit the last good nightly already built is
-//     skipped.
+//   - On the daily run, nothing is built when the last good nightly already
+//     built that commit or a newer one.
 //   - With UNTESTED=true (a box to tick on a run started by hand), the newest
 //     commit is built whatever its tests say.
 //
@@ -116,8 +116,10 @@ function main() {
       .trim().split('\n').filter(Boolean)
       .map((line) => line.split('\t'))
       .map(([sha, ref]) => ({ sha, name: ref.replace('refs/tags/', '') }));
-    if (lastBuilt(runs, tags) === choice.sha) {
-      say(`The last nightly already built ${short}, so there is nothing new to build.`);
+    // The App Store takes no older number either, so never go back.
+    const last = shas.indexOf(lastBuilt(runs, tags));
+    if (last !== -1 && last <= shas.indexOf(choice.sha)) {
+      say(`The last nightly already built ${shas[last].slice(0, 7)}, so there is nothing newer to build.`);
       output('should_run=false');
       return;
     }

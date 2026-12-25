@@ -5,7 +5,9 @@ description: >-
   project.godot carries no version and CI stamps one on every build.
   Reads the tags from the remote (git ls-remote), so any checkout works,
   shallow ones included.
-  Same as eyeread.in's action of the same name.
+  Also gives the version that test and nightly builds carry (TEST_VERSION
+  below until there is a stable tag), so every build says the same one.
+  Based on eyeread.in's action of the same name.
 
 inputs:
   exclude:
@@ -17,6 +19,9 @@ outputs:
   version:
     description: The latest stable version, such as 0.1.0, or 0.0.0.
     value: ${{ steps.find.outputs.version }}
+  build-version:
+    description: The version test and nightly builds carry, such as 0.2.0.
+    value: ${{ steps.find.outputs.build-version }}
 
 runs:
   using: composite
@@ -25,6 +30,10 @@ runs:
       shell: bash
       env:
         EXCLUDE: ${{ inputs.exclude }}
+        # The X.Y.Z every test and nightly build shows, on every platform,
+        # until there is a stable vX.Y.Z tag. Raise it to start a new test
+        # version.
+        TEST_VERSION: "0.2.0"
       run: |
         LATEST_TAG=$(git ls-remote --tags --refs origin 'v*' \
           | sed 's#.*refs/tags/##' \
@@ -33,3 +42,4 @@ runs:
           | sort -V | tail -n1)
         VERSION="${LATEST_TAG#v}"
         echo "version=${VERSION:-0.0.0}" >> "$GITHUB_OUTPUT"
+        echo "build-version=${VERSION:-$TEST_VERSION}" >> "$GITHUB_OUTPUT"

@@ -11,7 +11,7 @@ ProjectSettings.get_setting("application/config/version").
 
 With --build it stamps the phone build number and the plain X.Y.Z store
 version as application/config/build and application/config/short_version,
-which About shows as "0.1.0 (506885)".
+which About shows as "0.2.0 (600333)".
 """
 import re
 import sys
@@ -35,8 +35,8 @@ def main() -> None:
     args = sys.argv[1:]
     if args[:1] == ["--build"]:
         # --build <number> <x.y.z> [project.godot]: the phone build number and
-        # store version, which About shows as "0.1.0 (506885)".
-        if len(args) not in (3, 4) or not args[1].isdigit() or not re.fullmatch(r"\d+\.\d+\.\d+", args[2]):
+        # store version, which About shows as "0.2.0 (600333)".
+        if len(args) not in (3, 4) or not re.fullmatch(r"\d+(\.\d+)?", args[1]) or not re.fullmatch(r"\d+\.\d+\.\d+", args[2]):
             sys.exit("usage: stamp_version.py --build <number> <x.y.z> [path/to/project.godot]")
         project = Path(args[3]) if len(args) == 4 else PROJECT
         text = stamp(project.read_text(), "build", args[1])
