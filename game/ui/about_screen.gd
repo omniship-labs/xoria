@@ -106,7 +106,7 @@ func _build_hero() -> void:
 
 	wordmark = Wordmark.new(46)
 	_col.add_child(wordmark)
-	version_label = _centred(build_text(), 14, XoriaPalette.MUTED, 500)
+	version_label = _centred(version_text(), 14, XoriaPalette.MUTED, 500)
 	version_label.name = "Version"
 	_col.add_child(version_label)
 	_col.add_child(_centred("© %d OmniShip Labs" % YEAR, 14, XoriaPalette.MUTED))
@@ -216,10 +216,11 @@ func _build_footer() -> void:
 
 
 ## The version this build was stamped with, as the stores show it: "Version
-## 0.2.0 (202612241821)", the plain version and when its code was merged, which
-## CI stamps into the project settings of every build, the website's too
-## (tools/ci/stamp_version.py). A build with no build number shows its whole
-## version; run from source, a plain word.
+## 0.2.0 (600333)", the plain version and the build number, which CI stamps
+## into the project settings of every build, the website's too
+## (tools/ci/stamp_version.py). The number counts the merges on main, so the
+## same number means the same code. A pull request's build has none and shows
+## its whole version; run from source, a plain word.
 static func version_text(stamped: Variant = null, build: Variant = null, short: Variant = null) -> String:
 	var v := _setting("version", stamped)
 	var code := _setting("build", build)
@@ -230,15 +231,6 @@ static func version_text(stamped: Variant = null, build: Variant = null, short: 
 	if not code.is_empty() and not plain.is_empty():
 		return "Version %s (%s)" % [plain, code]
 	return "Version " + v if not v.is_empty() else "Built from source"
-
-
-## The version and the commit it was built from, "Version 0.2.0 (202612241821) ·
-## 17bb732". The number says which build is newer; only the commit proves that
-## two builds hold the same code.
-static func build_text(version: Variant = null, commit: Variant = null) -> String:
-	var text := version_text() if version == null else str(version)
-	var code := _setting("commit", commit)
-	return text if code.is_empty() else "%s · %s" % [text, code]
 
 
 static func _setting(key: String, given: Variant) -> String:
