@@ -25,3 +25,19 @@ func test_baked_heights_match_the_lands() -> void:
 func test_a_world_without_a_baked_map_still_works_it_out() -> void:
 	var t := XoriaTerrainHeights.new()
 	assert_false(t.load_baked("res://no/such/file.res"))
+
+
+func test_the_baked_rim_matches_the_island() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	world.batch_props = false
+	add_child_autofree(world)
+	var fresh := world.work_out_rim()
+	assert_not_null(world.rim, "baked shape is there")
+	for part: String in ["tops", "edge", "rock"]:
+		var a: PackedFloat32Array = fresh.get(part)
+		var b: PackedFloat32Array = world.rim.get(part)
+		assert_eq(a.size(), b.size())
+		var worst := 0.0
+		for i in a.size():
+			worst = maxf(worst, absf(a[i] - b[i]))
+		assert_lt(worst, 0.001, "the rim's %s are out of date: run tools/world/bake_terrain.gd" % part)

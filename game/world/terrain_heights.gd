@@ -16,6 +16,9 @@ const MARGIN := 6.0
 const CELL := 0.5
 ## Meshes lower than this never get in the drone's way.
 const MIN_TOP := 0.6
+## From here out the outermost cells also hold whatever stands beyond the grid,
+## so Explore reads the island's outer shape instead (XoriaRimShape).
+const EDGE := 18.0 + MARGIN - CELL
 
 var half := 18.0 + MARGIN
 var size := int(ceil(2.0 * half / CELL))
