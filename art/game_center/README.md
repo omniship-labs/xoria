@@ -4,9 +4,10 @@ The pictures uploaded to App Store Connect for Xoria's Game Center items, and th
 
 | Folder | What's in it | Size |
 | --- | --- | --- |
-| `achievements/` | 22 achievement medals: an X or an O with a face, built from its land's mark material, often with the cloud player it's about, in a gold ring with the badge glyph as a seal at the bottom | 1024 x 1024 PNG, RGB, 72 ppi |
+| `achievements/` | 22 achievement medals: an X or an O with a face, built from its land's mark material, often with the cloud player it's about, in a gold ring with the badge glyph as a seal at the bottom. The seven from walking in Explore show the island's people instead | 1024 x 1024 PNG, RGB, 72 ppi |
 | `leaderboards/` | 15 leaderboard pictures: the same characters with a prop for what the board counts (stars for wins, a meter for win rate, a stopwatch for fewest moves, a calendar for weekly boards) and the board's glyph seal | 1024 x 1024 PNG, RGB, 72 ppi |
 | `challenges/` | 5 challenge pictures: a land painting with a stopwatch seal | 3840 x 2160 JPEG (quality 92, to stay under the uploader's size limit) |
+| `people/` | The island's people in the poses the walking medals need, drawn from the game's own models by `tools/brand/make_medal_people.gd` | 1536 x 1536 PNG, transparent |
 | `scripts/` | Pillow scripts that draw all of the above | |
 
 Decision (18 Dec): the drawings were picked one by one in review and replace the code-drawn badge glyphs as the store images (#413). The game shows the same medals on earned achievements (#420): `scripts/game_badges.py` cuts each one round and shrinks it to 192 x 192 in `assets/ui/achievements/`. Run it again after redrawing a medal.
