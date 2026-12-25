@@ -346,6 +346,56 @@ func test_bumping_into_a_wall_is_not_climbing_it() -> void:
 	assert_false(w.climbing)
 
 
+## A solid block in the empty sky, with its faces to the outside, as the lands'
+## own are.
+func _block(from: Vector3, to: Vector3) -> StaticBody3D:
+	var box := BoxMesh.new()
+	box.size = to - from
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(box.get_faces())
+	var holder := CollisionShape3D.new()
+	holder.shape = shape
+	var body := StaticBody3D.new()
+	body.collision_layer = XoriaWalkGround.LAYER
+	body.add_child(holder)
+	main.walk.ground.add_child(body)
+	body.position = (from + to) / 2.0
+	return body
+
+
+## How far back the camera gets from a spot high over the island, past a block
+## that lies between those two distances behind it.
+func _room_past(near: float, far: float) -> float:
+	var at := Vector3(0, 30, 0)
+	var block := _block(at + Vector3(-1, -1, near), at + Vector3(1, 1, far))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var room: float = main.walk._room_behind(at, Vector3.BACK, 3.0)
+	block.free()
+	return room
+
+
+func test_the_camera_stays_out_of_what_is_solid() -> void:
+	# What is thin is looked past.
+	assert_almost_eq(await _room_past(1.0, 1.1), 3.0, 0.01, "a post")
+	# The camera would end up inside this: it stops in front.
+	assert_lt(await _room_past(1.0, 6.0), 1.0, "a hill")
+	assert_lt(await _room_past(2.8, 6.0), 2.8, "just inside a hill")
+	# A wall close at their back is not stepped through.
+	assert_lt(await _room_past(0.25, 6.0), 0.25, "a wall at their back")
+	# Past a post there is a wall again.
+	var post := _block(Vector3(-1, 29, 1.0), Vector3(1, 31, 1.1))
+	assert_lt(await _room_past(2.0, 6.0), 1.0, "a hill behind a post")
+	post.free()
+
+
+func test_the_walking_camera_draws_from_close_by() -> void:
+	# Also high up a mountain, or near walls are cut open and show their insides.
+	main.rig.follow_walk(Vector3(0, 9, 0), 0.0, 0.0)
+	var corner := (main.rig.camera as Camera3D).near * 1.7
+	assert_lt(corner, XoriaExploreWalk.LENS, "the picture's corners stay within the camera's own size")
+
+
 func test_the_camera_stands_behind_them() -> void:
 	var w := _put(Vector3(0, 0.05, 0))
 	_steps(w, 0.3)

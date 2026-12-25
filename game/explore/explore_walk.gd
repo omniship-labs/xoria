@@ -275,6 +275,22 @@ func _room_behind(from: Vector3, back: Vector3, wanted: float) -> float:
 		query.transform.origin += query.motion
 		query.motion = -query.motion
 		var from_there := space.cast_motion(query)
-		if from_there.is_empty() or wanted * (1.0 - hit[0] - from_there[0]) > THIN:
+		if from_there.is_empty() or not _passes(space, query, wanted, hit[0], from_there[0]):
 			room = wanted * hit[0]
-	return maxf(room, 0.3)
+	return maxf(room, 0.05)
+
+
+## True if what the camera's way back met is thin, with clear air behind it up
+## to where the camera wants to be. query is the look back from there.
+func _passes(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D,
+		wanted: float, near: float, far: float) -> bool:
+	# Solid things are solid from outside only: a look back that meets nothing
+	# started inside one.
+	if far >= 1.0 or wanted * (1.0 - near - far) > THIN:
+		return false
+	# From just behind the thin thing, on to the end.
+	var back := query.motion
+	query.transform.origin += back * far
+	query.motion = -back * far
+	var on := space.cast_motion(query)
+	return on.is_empty() or on[0] >= 1.0
