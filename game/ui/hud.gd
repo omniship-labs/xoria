@@ -36,7 +36,7 @@ var _away := false
 ## move.
 var swap_button: Button
 var _can_swap := false
-## The moves so far, opened by moves_button.
+## The whole board and its replay, opened by moves_button.
 var moves_panel: XoriaMovesPanel
 var map_box: PanelContainer
 var _dock: MarginContainer
@@ -158,12 +158,10 @@ func _layout() -> void:
 	map_box.position = Vector2((w - map_box.size.x) * 0.5, map_y)
 	left_row.position = Vector2(m, h - m - left_row.size.y)
 	view_button.position = Vector2(w - m - view_button.size.x, h - m - view_button.size.y)
-	# The move list sits on the bottom left row and grows upwards, up to the
-	# chip (on a phone to half the screen, so the lands stay in sight).
+	# The move panel sits on the bottom left row and grows upwards, over the
+	# map if it needs to, up to the chips.
 	var floor_y := left_row.position.y - 12.0
 	var room := floor_y - (m + chips[0].size.y + 10.0)
-	if _portrait:
-		room = minf(room, h * 0.5)
 	moves_panel.custom_minimum_size.x = w - 2.0 * m if _portrait else minf(XoriaMovesPanel.WIDTH, w - 2.0 * m)
 	if not is_equal_approx(moves_panel.max_height, room):
 		moves_panel.max_height = room

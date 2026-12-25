@@ -1,122 +1,165 @@
 class_name XoriaMovesPanel
 extends PanelContainer
-## The story of the game so far, newest first, in a glass panel that opens
-## above its button in the play view. A thread runs down through every move's
-## mark, from one player's colour to the other's. The last move is a large card
-## with a close-up of its land and where it sends the other player; a move that
-## won a land or the game glows. The header counts the lands each side holds.
-## Tapping a move flies to its land. The panel is as tall as its rows need, up
-## to the room it is given.
+## The whole board, all 81 fields, in a glass panel that opens above its button
+## in the play view, with a bar below to play the game back. Every mark carries
+## the number of its move, the move being shown is lit, and a won land gets a
+## big mark. The words under the board say what that move did. Tapping a land
+## flies to it. The panel is as tall as the room it is given allows.
 
 signal close_pressed
-## A move's row was tapped: fly to the land it was played in.
+## A land on the board was tapped: fly there.
 signal land_pressed(land: int)
 
 const R = preload("res://core/rules.gd")
 const PAL = preload("res://game/ui/palette.gd")
-const WIDTH := 380.0
-const ROW_HEIGHT := 56.0
-const CARD_HEIGHT := 100.0
-## How solid the panel is at least, so words stay easy to read over the world.
-const SOLID := 0.9
+const WIDTH := 400.0
+## The board never shrinks below this.
+const MIN_BOARD := 200.0
+## How solid the panel is at least, so it stays easy to read over the world.
+const SOLID := 0.92
+## Seconds a move is shown while the game plays back.
+const STEP_SECONDS := 0.7
 
 var close_button: Button
-## Lands held by cross and by ring.
-var scores: Array[Label] = []
-var empty_label: Label
-var scroll: ScrollContainer
+var play_button: Button
+var board_view: _BigBoard
+var bar: _Bar
+var headline_label: Label
+var detail_label: Label
+## The move shown, counted from 1; 0 before the first.
+var step := 0
 ## The tallest the whole panel may be; set by the play view's layout.
-var max_height := 400.0:
+var max_height := 600.0:
 	set(v):
 		max_height = v
 		_fit()
-var _list: VBoxContainer
-## One row a move, in the order they were played.
-var _rows: Array[_Row] = []
 var _box: StyleBoxFlat
-var _head: Control
+var _col: VBoxContainer
+var _timer: Timer
 var _session: XoriaGameSession
+## The newest move when last looked, so a new one is followed.
+var _count := 0
 
 
 func _init() -> void:
 	name = "Moves"
-	_box = XoriaUI.glass(20, 12)
+	_box = XoriaUI.glass(24, 12)
 	add_theme_stylebox_override("panel", _box)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	add_child(col)
+	_col = VBoxContainer.new()
+	_col.add_theme_constant_override("separation", 8)
+	add_child(_col)
+
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	_head = head
-	col.add_child(head)
-	head.add_child(Control.new())
-	head.add_child(XoriaUI.title("Moves", 28))
-	var tally := HBoxContainer.new()
-	tally.add_theme_constant_override("separation", 6)
-	tally.alignment = BoxContainer.ALIGNMENT_CENTER
-	tally.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tally.tooltip_text = "Lands won"
-	head.add_child(tally)
-	for who in [R.CROSS, R.RING]:
-		var mark := XoriaIcon.new(XoriaIcon.CROSS if who == R.CROSS else XoriaIcon.RING)
-		mark.colour = PAL.colour_of(who)
-		mark.custom_minimum_size = Vector2(16, 16)
-		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tally.add_child(mark)
-		var n := XoriaUI.label("0", 17, PAL.CREAM, 700)
-		n.autowrap_mode = TextServer.AUTOWRAP_OFF
-		tally.add_child(n)
-		scores.append(n)
+	_col.add_child(head)
+	var pad := Control.new()
+	pad.custom_minimum_size.x = XoriaUI.MIN_TOUCH
+	head.add_child(pad)
+	var title := XoriaUI.title("The whole board", 26)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(title)
 	close_button = XoriaUI.icon_button(XoriaIcon.CLOSE, "Close moves")
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_button.pressed.connect(func() -> void: close_pressed.emit())
 	head.add_child(close_button)
-	empty_label = XoriaUI.label("No marks yet. Every move shows up here.", 15, PAL.MUTED)
-	empty_label.custom_minimum_size.y = MIN_EMPTY
-	empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(empty_label)
-	scroll = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# The rows touch, so the thread through their marks is unbroken.
-	_list.add_theme_constant_override("separation", 0)
-	_list.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
-	scroll.add_child(_list)
+
+	board_view = _BigBoard.new()
+	board_view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	board_view.land_tapped.connect(func(land: int) -> void: land_pressed.emit(land))
+	_col.add_child(board_view)
+
+	headline_label = XoriaUI.label("", 17, PAL.CREAM, 700)
+	headline_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_col.add_child(headline_label)
+	detail_label = XoriaUI.label("", 13, PAL.MUTED, 500)
+	detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_col.add_child(detail_label)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_col.add_child(row)
+	play_button = XoriaUI.icon_button(XoriaIcon.PLAY, "Play the game back")
+	play_button.pressed.connect(func() -> void: play(_timer.is_stopped()))
+	row.add_child(play_button)
+	bar = _Bar.new()
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.scrubbed.connect(func(n: int) -> void:
+		play(false)
+		show_step(n))
+	row.add_child(bar)
+
+	_timer = Timer.new()
+	_timer.wait_time = STEP_SECONDS
+	_timer.timeout.connect(advance)
+	add_child(_timer)
+	_col.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
 
 
-const MIN_EMPTY := 56.0
-
-
-## Opens or closes the panel.
+## Opens or closes the panel. It opens on the latest move.
 func open(on: bool) -> void:
 	if on == visible:
 		return
 	visible = on
+	play(false)
 	if on:
-		_sync()
-		scroll.scroll_vertical = 0
+		step = _move_count()
+		_count = step
+		_show()
 		XoriaUI.fade_in(self)
 
 
-## Shows this game's moves. Rows are only made while the panel is open.
+## Shows this game. Nothing is drawn while the panel is closed.
 func show_moves(session: XoriaGameSession) -> void:
 	_session = session
-	if visible:
-		_sync()
+	if not visible:
+		return
+	var n := _move_count()
+	# A new move or an undo jumps to the latest; other refreshes leave the
+	# move the player is looking at.
+	if n != _count:
+		play(false)
+		step = n
+		_count = n
+	_show()
 
 
-## What a move did, for its row: "Wisp", "Wisp won the land", "You won the
-## game". i counts from 0.
+func is_playing() -> bool:
+	return not _timer.is_stopped()
+
+
+## Starts or stops the replay. From the latest move it starts over.
+func play(on: bool) -> void:
+	var run := on and _move_count() > 1 and is_inside_tree()
+	if run:
+		if step >= _move_count():
+			show_step(1)
+		_timer.start()
+	else:
+		_timer.stop()
+	XoriaUI.set_icon_button(play_button, XoriaIcon.PAUSE if run else XoriaIcon.PLAY,
+		"Pause" if run else "Play the game back")
+
+
+## The replay's next move; it stops on the latest.
+func advance() -> void:
+	show_step(step + 1)
+	if step >= _move_count():
+		play(false)
+
+
+func show_step(n: int) -> void:
+	step = clampi(n, mini(1, _move_count()), _move_count())
+	_show()
+
+
+## What a move did: "Wisp", "Wisp won a land!", "You won the game!". i counts
+## from 0.
 static func headline(session: XoriaGameSession, i: int) -> String:
 	var b := session.board()
 	var who := R.CROSS if i % 2 == 0 else R.RING
 	var player := XoriaHud.seat_name(session, session.seat_of(who))
-	# A swap of sides, right after the first move, has a board of its own.
-	var at := i + (1 if b.swapped and i > 0 else 0)
-	var before := session.record.board_at(at)
-	var after := session.record.board_at(at + 1)
+	var before := session.record.board_at(_at(session, i))
+	var after := session.record.board_at(_at(session, i) + 1)
 	var land := R.land_of(b.moves[i])
 	if after.winner == who:
 		return player + " won the game!"
@@ -130,309 +173,220 @@ static func headline(session: XoriaGameSession, i: int) -> String:
 ## Where move i sends the other player: "Wisp goes to the top land", "You can
 ## play anywhere", or "" when the game ended.
 static func sends(session: XoriaGameSession, i: int) -> String:
-	var b := session.board()
-	var after := session.record.board_at(i + 1 + (1 if b.swapped and i > 0 else 0))
+	var after := session.record.board_at(_at(session, i) + 1)
 	if after.is_over():
 		return ""
 	var next := XoriaHud.seat_name(session, session.seat_of(after.to_move))
-	var you := next == "You"
 	if after.sent_to == R.ANY_LAND:
 		return "%s can play anywhere" % next
-	return "%s %s to the %s land" % [next, "go" if you else "goes", XoriaHud.PLACES[after.sent_to]]
+	return "%s %s to the %s land" % [next, "go" if next == "You" else "goes",
+		XoriaHud.PLACES[after.sent_to]]
 
 
-## The words on each row, in the order played, for tests and screen readers.
-func row_texts() -> Array[String]:
-	var out: Array[String] = []
-	for row in _rows:
-		out.append(row.accessibility_name)
-	return out
+## The record's board just before move i. A swap of sides, right after the
+## first move, has a board of its own.
+static func _at(session: XoriaGameSession, i: int) -> int:
+	return i + (1 if session.board().swapped and i > 0 else 0)
 
 
-func rows() -> Array[_Row]:
-	return _rows
+func _move_count() -> int:
+	return _session.board().moves.size() if _session else 0
 
 
-## Brings the rows in line with the game: only what changed is made again, so
-## a move adds one row and an undo takes one away.
-func _sync() -> void:
+func _show() -> void:
 	if _session == null:
 		return
 	_box.bg_color = Color(PAL.GLASS, maxf(PAL.GLASS.a, SOLID))
+	var n := _move_count()
+	step = mini(step, n)
 	var moves := _session.board().moves
-	var same := 0
-	var heads: Array[String] = []
-	for i in moves.size():
-		heads.append(headline(_session, i))
-	while same < mini(_rows.size(), moves.size()) \
-			and _rows[same].move == moves[same] and _rows[same].head == heads[same]:
-		same += 1
-	var grew := moves.size() > _rows.size()
-	while _rows.size() > same:
-		var gone: _Row = _rows.pop_back()
-		_list.remove_child(gone)
-		gone.queue_free()
-	var swapped := 1 if _session.board().swapped else 0
-	for i in range(same, moves.size()):
-		var who := R.CROSS if i % 2 == 0 else R.RING
-		var row := _Row.new(i, moves[i], who, heads[i],
-			_session.seat_of(who) == _session.computer_seat,
-			_session.record.board_at(i + 1 + (swapped if i > 0 else 0)))
-		row.pressed.connect(func() -> void: land_pressed.emit(R.land_of(row.move)))
-		_rows.append(row)
-		_list.add_child(row)
-		_list.move_child(row, 0)
-	for i in _rows.size():
-		var latest := i == _rows.size() - 1
-		_rows[i].show_as(latest, i == 0, sends(_session, i) if latest else "")
-	if grew and not _rows.is_empty():
-		_rows[-1].arrive.call_deferred()
-	var b := _session.board()
-	for k in 2:
-		var held := 0
-		for owner in b.land_owner:
-			held += 1 if owner == [R.CROSS, R.RING][k] else 0
-		scores[k].text = str(held)
-	empty_label.visible = moves.is_empty()
-	scroll.visible = not moves.is_empty()
-	if grew:
-		scroll.scroll_vertical = 0
+	var shown := _session.record.board_at(_at(_session, step - 1) + 1 if step > 0 else 0)
+	board_view.show_board(shown, moves.slice(0, step))
+	bar.show_moves(n, step)
+	play_button.disabled = n < 2
+	if step == 0:
+		headline_label.text = "No marks yet"
+		detail_label.text = "Every move shows up here."
+	else:
+		headline_label.text = "Move %d · %s" % [step, headline(_session, step - 1)]
+		var place := XoriaHud.describe(moves[step - 1])
+		detail_label.text = place.left(1).to_upper() + place.substr(1)
+		var next := sends(_session, step - 1)
+		if next != "":
+			detail_label.text += ". " + next + "."
+	var computer := step > 0 and _session.seat_of(R.CROSS if step % 2 == 1 else R.RING) \
+		== _session.computer_seat
+	headline_label.add_theme_color_override("font_color", PAL.COMPUTER if computer else PAL.CREAM)
+	board_view.accessibility_name = "Board. %s: %s" % [headline_label.text, detail_label.text]
 	_fit.call_deferred()
 
 
-## As tall as the rows, up to max_height; then the rows scroll.
+## The board takes the width, or less where the height runs out.
 func _fit() -> void:
-	if scroll == null:
+	if board_view == null:
 		return
-	var around := _box.get_minimum_size().y + _head.get_combined_minimum_size().y + 6.0
-	scroll.custom_minimum_size.y = minf(_list.get_combined_minimum_size().y,
-		maxf(CARD_HEIGHT, max_height - around))
+	var inside := maxf(custom_minimum_size.x, MIN_BOARD) - _box.get_minimum_size().x
+	var around := _box.get_minimum_size().y
+	var shown := 0
+	for c: Control in _col.get_children():
+		if c != board_view and c.visible:
+			around += c.get_combined_minimum_size().y
+		shown += 1 if c.visible else 0
+	around += _col.get_theme_constant("separation") * (shown - 1)
+	var side := floorf(clampf(max_height - around, MIN_BOARD, maxf(MIN_BOARD, inside)))
+	if not is_equal_approx(board_view.custom_minimum_size.x, side):
+		board_view.custom_minimum_size = Vector2(side, side)
 	reset_size()
 
 
-## One move: a mark on the thread and its words. The last one is a card with a
-## close-up of its land and where it sends the other player.
-class _Row:
-	extends Button
+## The nine lands as they stood after the shown move, each mark numbered.
+class _BigBoard:
+	extends Control
 
-	## Where the thread runs, from the row's left edge.
-	const THREAD_X := 30.0
+	signal land_tapped(land: int)
 
-	var move := 0
-	var head := ""
-	var who := 0
-	var computer := false
+	const GAP := 0.035
+
 	var board: XoriaBoard
-	var latest := false
-	var oldest := false
-	var _sends := ""
-	var _inner: MarginContainer
-	var _disc: _Disc
-	var _land: _Land
-	var _built := false
+	var moves := PackedInt32Array()
 
-	func _init(i: int, mv: int, player: int, headline_text: String, is_computer: bool,
-			after: XoriaBoard) -> void:
-		move = mv
-		who = player
-		head = headline_text
-		computer = is_computer
-		board = after
-		set_meta("number", i + 1)
-		focus_mode = Control.FOCUS_NONE
-		# Dragging a row scrolls the list.
-		mouse_filter = Control.MOUSE_FILTER_PASS
-		accessibility_name = "%d. %s: %s" % [i + 1, headline_text, XoriaHud.describe(mv)]
+	func _init() -> void:
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	## A move that won a land or the game.
-	func big() -> bool:
-		return head.ends_with("!")
-
-	func show_as(is_latest: bool, is_oldest: bool, sends_text: String) -> void:
-		oldest = is_oldest
+	func show_board(b: XoriaBoard, played: PackedInt32Array) -> void:
+		board = b
+		moves = played
 		queue_redraw()
-		if _built and latest == is_latest and _sends == sends_text:
-			return
-		_built = true
-		latest = is_latest
-		_sends = sends_text
-		if _inner:
-			remove_child(_inner)
-			_inner.queue_free()
-		_build()
-		_style()
 
-	func _build() -> void:
-		var col := XoriaPalette.colour_of(who)
-		_inner = MarginContainer.new()
-		_inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var disc_size := 44.0 if latest else 34.0
-		_inner.add_theme_constant_override("margin_left", roundi(THREAD_X - disc_size * 0.5))
-		_inner.add_theme_constant_override("margin_right", 10)
-		_inner.add_theme_constant_override("margin_top", 10 if latest else 6)
-		_inner.add_theme_constant_override("margin_bottom", 10 if latest else 6)
-		_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_inner)
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 12)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_inner.add_child(line)
-		_disc = _Disc.new(who, disc_size)
-		_disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(_disc)
-		var words := VBoxContainer.new()
-		words.add_theme_constant_override("separation", 1)
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(words)
-		var name_colour := XoriaPalette.COMPUTER if computer else XoriaPalette.CREAM
-		words.add_child(XoriaUI.label(head, 17 if latest else 15, name_colour, 700 if latest or big() else 600))
-		var place := XoriaHud.describe(move)
-		words.add_child(XoriaUI.label(place.left(1).to_upper() + place.substr(1), 13,
-			XoriaPalette.MUTED, 500))
-		if latest and _sends != "":
-			# In the colour of the player it sends.
-			words.add_child(XoriaUI.label(_sends, 13, XoriaPalette.colour_of(3 - who), 700))
-		_land = null
-		if latest:
-			_land = _Land.new(board, move, who)
-			_land.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			line.add_child(_land)
+	func land_rect(land: int) -> Rect2:
+		var gap := size.x * GAP
+		var side := (size.x - 2.0 * gap) / 3.0
+		return Rect2(Vector2(land % 3, land / 3) * (side + gap), Vector2(side, side))
+
+	func _gui_input(event: InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
+			return
+		for land in 9:
+			if land_rect(land).has_point(mb.position):
+				land_tapped.emit(land)
+				accept_event()
+
+	func _draw() -> void:
+		if board == null:
+			return
+		var last := moves[moves.size() - 1] if not moves.is_empty() else -1
+		var font := XoriaPalette.reading(700)
+		for land in 9:
+			var r := land_rect(land)
+			var holder := board.land_owner[land]
+			var won := holder == XoriaRules.CROSS or holder == XoriaRules.RING
+			var here := last >= 0 and XoriaRules.land_of(last) == land
+			var box := StyleBoxFlat.new()
+			box.bg_color = Color(XoriaPalette.colour_of(holder), 0.2) if won else XoriaPalette.ROW
+			box.border_color = XoriaPalette.colour_of(holder) if won \
+				else (XoriaPalette.BUTTON_EDGE if here else XoriaPalette.ROW_EDGE)
+			box.set_border_width_all(2 if won or here else 1)
+			box.set_corner_radius_all(roundi(r.size.x * 0.12))
+			draw_style_box(box, r)
+			var inner := r.grow(-r.size.x * 0.04)
+			var cell := inner.size.x / 3.0
+			for f in 9:
+				var at := inner.position + Vector2(f % 3, f / 3) * cell
+				var who := board.field_owner(land, f)
+				var mv := XoriaRules.move_of(land, f)
+				var tile := StyleBoxFlat.new()
+				tile.bg_color = Color(XoriaPalette.MAP_LAND, 0.45)
+				tile.set_corner_radius_all(roundi(cell * 0.2))
+				if mv == last:
+					var col := XoriaPalette.colour_of(who)
+					tile.bg_color = Color(col, 0.4)
+					tile.border_color = col
+					tile.set_border_width_all(2)
+					tile.shadow_color = Color(col, 0.55)
+					tile.shadow_size = roundi(cell * 0.22)
+				draw_style_box(tile, Rect2(at, Vector2(cell, cell)).grow(-1.5))
+				if who != XoriaRules.CROSS and who != XoriaRules.RING:
+					continue
+				XoriaIcon.draw_mark(self, at + Vector2(cell, cell) * 0.46, cell * 0.3,
+					who == XoriaRules.CROSS, XoriaPalette.colour_of(who), maxf(1.8, cell * 0.13))
+				var number := str(moves.find(mv) + 1)
+				var fs := maxi(8, roundi(cell * 0.3))
+				var w := font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				draw_string(font, at + Vector2(cell - w - 2.5, cell - 3.0), number,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, XoriaPalette.CREAM)
+			if won:
+				XoriaIcon.draw_mark(self, r.get_center(), r.size.x * 0.36,
+					holder == XoriaRules.CROSS, Color(XoriaPalette.colour_of(holder), 0.72),
+					r.size.x * 0.085)
+
+
+## The replay bar: a dot a move in its player's colour, the shown one large.
+## Press or drag along it, or use the arrow keys, to go to a move.
+class _Bar:
+	extends Control
+
+	signal scrubbed(step: int)
+
+	const INSET := 9.0
+
+	var count := 0
+	var step := 0
+	var _dragging := false
+
+	func _init() -> void:
+		custom_minimum_size.y = XoriaUI.MIN_TOUCH
+		focus_mode = Control.FOCUS_ALL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		accessibility_name = "Move shown"
+
+	func show_moves(n: int, shown: int) -> void:
+		count = n
+		step = shown
+		accessibility_name = "Move %d of %d" % [shown, n]
+		queue_redraw()
+
+	func _x(i: int) -> float:
+		if count < 2:
+			return size.x * 0.5
+		return INSET + (size.x - 2.0 * INSET) * i / (count - 1)
+
+	func step_at(x: float) -> int:
+		if count < 2:
+			return count
+		return clampi(roundi((x - INSET) / (size.x - 2.0 * INSET) * (count - 1)), 0, count - 1) + 1
+
+	func _gui_input(event: InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		var motion := event as InputEventMouseMotion
+		if mb and mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+			if mb.pressed:
+				scrubbed.emit(step_at(mb.position.x))
+		elif motion and _dragging:
+			scrubbed.emit(step_at(motion.position.x))
+		elif event.is_action_pressed("ui_left", true):
+			scrubbed.emit(step - 1)
+		elif event.is_action_pressed("ui_right", true):
+			scrubbed.emit(step + 1)
 		else:
-			var number := XoriaUI.label(str(get_meta("number")), 13, Color(col, 0.9), 700)
-			number.autowrap_mode = TextServer.AUTOWRAP_OFF
-			number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			line.add_child(number)
-		_inner.minimum_size_changed.connect(_grow)
-		_grow()
-
-	## The row is as tall as its words, which wrap at larger text sizes.
-	func _grow() -> void:
-		custom_minimum_size.y = maxf(CARD_HEIGHT if latest else ROW_HEIGHT,
-			_inner.get_combined_minimum_size().y)
-
-	## The last move is a glowing card; an earlier win keeps a wash of colour.
-	func _style() -> void:
-		var col := XoriaPalette.colour_of(who)
-		var normal: StyleBox = StyleBoxEmpty.new()
-		if latest or big():
-			var box := _row_box(Color(col, 0.22 if big() else 0.12), Color(col, 0.85 if latest else 0.4))
-			if latest:
-				box.shadow_color = Color(col, 0.35 if big() else 0.18)
-				box.shadow_size = 12 if big() else 7
-			normal = box
-		add_theme_stylebox_override("normal", normal)
-		var lit := _row_box(Color(col, 0.24), Color(col, 0.7))
-		for state in ["hover", "pressed", "hover_pressed"]:
-			add_theme_stylebox_override(state, lit)
-
-	## The new move's mark is drawn in as its card appears.
-	func arrive() -> void:
-		if not is_inside_tree():
 			return
-		XoriaUI.fade_in(self, 0.3)
-		for part in [_disc, _land]:
-			if part:
-				part.set_meta("pop", 0.0)
-				XoriaUI.ease_value(part, "pop", 1.0, part.set_pop, 0.45)
+		accept_event()
 
 	func _draw() -> void:
-		# The thread: half way to the newer move above and the older one below,
-		# each half fading towards the other player's colour.
-		var mine := XoriaPalette.colour_of(who)
-		var mid := mine.lerp(XoriaPalette.colour_of(3 - who), 0.5)
 		var y := size.y * 0.5
-		if not latest:
-			draw_polyline_colors(PackedVector2Array([Vector2(THREAD_X, 0), Vector2(THREAD_X, y)]),
-				PackedColorArray([mid, mine]), 3.0)
-		if not oldest:
-			draw_polyline_colors(PackedVector2Array([Vector2(THREAD_X, y), Vector2(THREAD_X, size.y)]),
-				PackedColorArray([mine, mid]), 3.0)
-
-	static func _row_box(fill: Color, edge: Color) -> StyleBoxFlat:
-		var box := XoriaUI.pill(fill, edge, 0)
-		box.set_corner_radius_all(16)
-		return box
-
-
-## A player's mark in a glowing disc, on the thread.
-class _Disc:
-	extends Control
-
-	var who := 0
-	var pop := 1.0
-
-	func _init(player: int, side: float) -> void:
-		who = player
-		custom_minimum_size = Vector2(side, side)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func set_pop(v: float) -> void:
-		pop = v
-		queue_redraw()
-
-	func _draw() -> void:
-		var col := XoriaPalette.colour_of(who)
-		var r := minf(size.x, size.y) * 0.5
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(XoriaPalette.GLASS, 1.0)
-		box.border_color = col
-		box.set_border_width_all(2)
-		box.set_corner_radius_all(roundi(r))
-		box.corner_detail = 12
-		box.shadow_color = Color(col, 0.45)
-		box.shadow_size = roundi(r * 0.4)
-		draw_style_box(box, Rect2(size * 0.5 - Vector2(r, r), Vector2(r, r) * 2.0))
-		XoriaIcon.draw_mark(self, size * 0.5, r * 0.55 * pop, who == XoriaRules.CROSS, col,
-			maxf(2.5, r * 0.2))
-
-
-## A close-up of the land a move was played in, as it stood after the move: the
-## new mark on a pale disc, and a big mark once the land is won.
-class _Land:
-	extends Control
-
-	var board: XoriaBoard
-	var move := 0
-	var who := 0
-	var pop := 1.0
-
-	func _init(after: XoriaBoard, mv: int, player: int) -> void:
-		board = after
-		move = mv
-		who = player
-		custom_minimum_size = Vector2(76, 76)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func set_pop(v: float) -> void:
-		pop = v
-		queue_redraw()
-
-	func _draw() -> void:
-		var side := minf(size.x, size.y)
-		var origin := (size - Vector2(side, side)) * 0.5
-		var cell := side / 3.0
-		var land := XoriaRules.land_of(move)
-		var holder := board.land_owner[land]
-		var won := holder == XoriaRules.CROSS or holder == XoriaRules.RING
-		for f in 9:
-			var at := origin + Vector2(f % 3, f / 3) * cell
-			var tile := StyleBoxFlat.new()
-			tile.bg_color = Color(XoriaPalette.MAP_LAND, 0.6)
-			tile.set_corner_radius_all(6)
-			if f == XoriaRules.field_of(move):
-				tile.bg_color = Color(XoriaPalette.colour_of(who), 0.38)
-				tile.border_color = XoriaPalette.colour_of(who)
-				tile.set_border_width_all(1)
-			draw_style_box(tile, Rect2(at, Vector2(cell, cell)).grow(-1.5))
-			var owner := board.field_owner(land, f)
-			if owner == XoriaRules.CROSS or owner == XoriaRules.RING:
-				var here := f == XoriaRules.field_of(move)
-				var col := XoriaPalette.colour_of(owner)
-				XoriaIcon.draw_mark(self, at + Vector2(cell, cell) * 0.5,
-					cell * 0.34 * (pop if here else 1.0), owner == XoriaRules.CROSS,
-					Color(col, 0.3) if won else col, maxf(1.8, cell * 0.14))
-		if won:
-			XoriaIcon.draw_mark(self, origin + Vector2(side, side) * 0.5, side * 0.38 * pop,
-				holder == XoriaRules.CROSS, XoriaPalette.colour_of(holder), side * 0.1)
+		var track := StyleBoxFlat.new()
+		track.bg_color = XoriaPalette.SWITCH_OFF
+		track.set_corner_radius_all(3)
+		draw_style_box(track, Rect2(INSET, y - 3.0, size.x - 2.0 * INSET, 6.0))
+		var room := (size.x - 2.0 * INSET) / maxi(1, count - 1)
+		var small := clampf(room * 0.3, 1.5, 5.0)
+		for i in count:
+			var col := XoriaPalette.colour_of(XoriaRules.CROSS if i % 2 == 0 else XoriaRules.RING)
+			if i != step - 1:
+				XoriaCrisp.circle(self, Vector2(_x(i), y), small, col)
+		if step > 0:
+			var col := XoriaPalette.colour_of(XoriaRules.CROSS if step % 2 == 1 else XoriaRules.RING)
+			XoriaCrisp.circle(self, Vector2(_x(step - 1), y), 9.0, col)
+		if has_focus():
+			draw_arc(Vector2(_x(maxi(0, step - 1)), y), 12.0, 0.0, TAU, 32, XoriaPalette.FOCUS, 2.0, true)

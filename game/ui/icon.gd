@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART, WALK, DRONE }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART, WALK, DRONE, PLAY, PAUSE }
 
 var kind := CROSS:
 	set(v):
@@ -64,6 +64,12 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				var dir := Vector2(cos(a), sin(a))
 				XoriaCrisp.line(self, c + dir * r * 0.75, c + dir * r * 1.12, col, w * 1.2)
 			XoriaCrisp.circle(self, c, r * 0.22, col)
+		PLAY:
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.55, -r * 0.85),
+				c + Vector2(r * 0.95, 0), c + Vector2(-r * 0.55, r * 0.85)]), col)
+		PAUSE:
+			for x in [-0.45, 0.45]:
+				_cap_line(c + Vector2(x * r, -r * 0.7), c + Vector2(x * r, r * 0.7), col, w * 1.5)
 		MENU:
 			for y in [-0.6, 0.0, 0.6]:
 				_cap_line(c + Vector2(-r, y * r), c + Vector2(r, y * r), col, w)

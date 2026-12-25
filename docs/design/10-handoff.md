@@ -181,7 +181,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 24 Dec | The snowy ridge rides on an iceberg, with a glacier high between its peaks. One river starts there and branches: east along the crag to the cliff falls' two rim falls, west through the pine wood, and south over the frozen fall, across the ridge, through the village green's canals and on through the jungle. The jungle falls has its own water, which joins the same river, and an arm of it feeds the blossom hills' koi pond |
 | 24 Dec | Explore's drone flies out past the island's rim and down beside the cliffs, so their detail and the falls can be seen up close. It never enters the rock; the limits stay soft stops with no message |
 | 24 Dec | Walk covers the whole island, not only the village green (it follows on from the prototype), and adds climbing: rope ladders, rock faces and mountains to their tops, and every tree up through its leaves. There is no stamina to run out of and no harm in a fall (Default, to confirm) |
-| 25 Dec | The Moves list is redrawn as the story of the game, newest first: a thread joins the two players' marks, the last move is a card with a close-up of its land and where it sends the other player, moves that won a land or the game glow, the header counts the lands each side holds, and tapping a move flies to its land |
+| 25 Dec | The Moves list becomes The whole board: all 81 fields with every mark numbered by its move, the shown move lit and won lands marked large, with a bar below to drag through the game or play it back. Tapping a land flies to it |
 
 ## Open questions
 
