@@ -54,6 +54,8 @@
   .shots { display: grid; grid-template-columns: minmax(0, 3.46fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; margin: 0 0 16px; }
   dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
+  .ratings { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; padding: 0; }
+  .ratings li { padding: .25rem .8rem; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-size: .9rem; font-weight: 600; }
   footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 72px; }
   footer a { color: inherit; }
   .studio { display: flex; align-items: center; gap: 12px; text-decoration: none; }
@@ -164,6 +166,13 @@
       <dt>Linux</dt><dd><a data-download="linux" href="https://github.com/omniship-labs/xoria/releases">Download for Linux</a></dd>
       <dt>iPhone, iPad</dt><dd><a href="https://testflight.apple.com/join/qhRXwVBY">Join the public beta</a> with Apple's TestFlight app, or play in the browser</dd>
     </dl>
+    <p id="ratings">Age ratings for the Google Play version, which cover what's in the game rather than who it's made for:</p>
+    <ul class="ratings" aria-labelledby="ratings">
+      <li>ESRB Everyone</li>
+      <li>PEGI 3</li>
+      <li>USK ab 0</li>
+      <li>IARC 3+</li>
+    </ul>
     <p>Found a problem or have an idea? <a href="https://github.com/omniship-labs/xoria/issues">Tell us on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
   </section>
 

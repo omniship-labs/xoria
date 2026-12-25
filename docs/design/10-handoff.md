@@ -184,6 +184,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 24 Dec | Walking about in Explore earns achievements too, the first of them for simply setting off. Seven in all, listed in Feature specs 13b, in Game Center as well. Their medals show the island's people, because that is who the player walks as; the others keep the X and O characters |
 | 25 Dec | The Moves list becomes The whole board: all 81 fields with every mark numbered by its move, the shown move lit and won lands marked large, with a bar below to drag through the game or play it back. Tapping a land flies to it |
 | 25 Dec | Nothing on the island can be looked through, from anywhere a walker or Explore's drone can be: no gap in the ground, no open side of a peak, no prop that shows the sky from behind. Open edges get banks with a floor of soil under the ground, and triangles seen from behind get a back (`island_seams.py`, `give_backs.py`); `tests/test_no_holes.gd` watches for it. It is paid for in triangles, raised budgets and all |
+| 25 Dec | The age ratings Google Play gave the game show in words in the Google Play build's About and on the website. No rating body's logo is used: they are trademarks, and PEGI's needs a licence. No other build shows them, since Apple rates the game itself and bars naming another store |
 
 ## Open questions
 

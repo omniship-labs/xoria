@@ -3,8 +3,9 @@ extends Control
 ## About (opens from Settings): one glass panel in the middle with a Close
 ## button at the top right. The app icon, the name, the version and the
 ## copyright; a line to the nightly builds and who made the game. Then the
-## source and its licence, the privacy policy and the asset record, thanks to the
-## testers (XoriaTesters), and the
+## source and its licence, the privacy policy and the asset record, the age
+## ratings in the Google Play build (XoriaAgeRatings), thanks to the testers
+## (XoriaTesters), and the
 ## OmniShip Labs footer. The name is the Xoria wordmark. It follows the About window of the studio's other
 ## apps (decision, 20 Dec). Every link opens in the browser, through
 ## link_pressed, so the screen never leaves the game by itself.
@@ -36,6 +37,8 @@ var wordmark: Wordmark
 var version_label: Label
 ## The testers thanked, on one line or more (XoriaTesters).
 var testers_label: Label
+## The age ratings, a pill each; null in a build they don't belong to.
+var ratings: HFlowContainer
 ## Each link button by the address it opens, in the order they show.
 var links := {}
 
@@ -45,7 +48,8 @@ var _portrait := false
 var _short := false
 
 
-func _init() -> void:
+## rated: show the age ratings (only the Google Play build has them).
+func _init(rated: bool = XoriaAgeRatings.shown()) -> void:
 	name = "About"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -71,7 +75,7 @@ func _init() -> void:
 
 	_build_hero()
 	_col.add_child(_divider())
-	_build_sections()
+	_build_sections(rated)
 	_col.add_child(_divider())
 	_build_footer()
 	_portrait = true
@@ -127,9 +131,9 @@ func _build_hero() -> void:
 	]))
 
 
-## Source and licence, Legal, then the testers: a small spaced
-## heading over a row.
-func _build_sections() -> void:
+## Source and licence, Legal, the age ratings where they belong, then the
+## testers: a small spaced heading over a row.
+func _build_sections(rated: bool) -> void:
 	_col.add_child(_heading("Source and licence"))
 	var source := HBoxContainer.new()
 	var free := _words("Open source · AGPL-3.0", 15, XoriaPalette.CREAM)
@@ -150,6 +154,16 @@ func _build_sections() -> void:
 	legal.add_child(gap)
 	legal.add_child(link("Assets and licences", CREDITS_URL, "Assets and licences: every asset, font and tool and its licence"))
 	_col.add_child(legal)
+
+	if rated:
+		_col.add_child(_heading("Age ratings"))
+		ratings = HFlowContainer.new()
+		ratings.name = "AgeRatings"
+		ratings.add_theme_constant_override("h_separation", 6)
+		ratings.add_theme_constant_override("v_separation", 6)
+		for rating in XoriaAgeRatings.RATINGS:
+			ratings.add_child(_tag(rating))
+		_col.add_child(ratings)
 
 	_col.add_child(_heading("Our first explorers"))
 	testers_label = XoriaUI.label(XoriaTesters.thanks(), 15, XoriaPalette.CREAM)
@@ -332,6 +346,20 @@ func _heading(text: String) -> Control:
 	pad.add_theme_constant_override("margin_top", 8)
 	pad.add_child(XoriaUI.section(text))
 	return pad
+
+
+## Words in a small quiet pill that can't be pressed.
+func _tag(text: String) -> PanelContainer:
+	var tag := PanelContainer.new()
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := XoriaUI.pill(XoriaPalette.TRACK, XoriaPalette.TRACK_EDGE, 10)
+	box.content_margin_top = 3
+	box.content_margin_bottom = 3
+	tag.add_theme_stylebox_override("panel", box)
+	var words := _words(text, 13, XoriaPalette.SOFT, 500)
+	words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tag.add_child(words)
+	return tag
 
 
 func _words(text: String, size: int, colour: Color, weight: int = 400) -> Label:

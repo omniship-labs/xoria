@@ -39,7 +39,7 @@ Answer these from what the game does today. If the game starts sending something
 | Ads | No ads |
 | App access | All of it works without signing in |
 | Target audience | The account holder's choice. Including children under 13 brings in Google's Families policy and its extra rules |
-| Content rating | IARC questionnaire: a strategy board game with no violence, no gambling, no purchases. Players can share the name they chose with a friend in online play |
+| Content rating | IARC questionnaire: a strategy board game with no violence, no gambling, no purchases. Players can share the name they chose with a friend in online play. Came back on 25 Dec 2026 as ESRB Everyone, PEGI 3, USK 0 and IARC 3+. After a new questionnaire, update `game/ui/age_ratings.gd` and the website's line |
 | Data safety | Online play sends the chosen name and the moves through the relay (a Cloudflare Worker), which holds them for a friend who is away and uses the IP address to limit new codes. Nearby play stays on the local network. The version with Google Play Games also sends, for players signed in there, their Play Games profile and achievement progress to Google, and Google's library sends its own usage and diagnostic data ([Google's list](https://developer.android.com/games/pgs/data-collection)). Xoria itself has no accounts, analytics or tracking. Data is encrypted in transit (HTTPS and WSS) |
 | Government apps, news, health | Not applicable |
 

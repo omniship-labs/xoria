@@ -46,3 +46,12 @@ test('the testers thanked are the ones the game thanks, in the same order', () =
   const section = page.match(/<section id="testers">([\s\S]*?)<\/section>/)[1];
   assert.equal(section.match(/<p class="names">([\s\S]*?)<\/p>/)[1], names.join(' · '));
 });
+
+test('the age ratings are the ones the game shows, in words and with no logos', () => {
+  const list = read('game/ui/age_ratings.gd').match(/RATINGS: Array\[String\] = \[([\s\S]*?)\]/)[1];
+  const ratings = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ratings.length > 0);
+  const shown = page.match(/<ul class="ratings"[^>]*>([\s\S]*?)<\/ul>/)[1];
+  assert.deepEqual([...shown.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]), ratings);
+  assert.doesNotMatch(shown, /<img|<svg/, "the rating bodies' logos are their trademarks");
+});

@@ -99,6 +99,33 @@ func test_many_testers_wrap_inside_the_panel() -> void:
 	assert_lte(about._panel.get_global_rect().end.x, SMALL.x + 1.0, "and never widen the panel")
 
 
+func test_age_ratings_show_only_in_the_google_play_build() -> void:
+	assert_false(XoriaAgeRatings.shown(), "the tests run without Google's library")
+	var plain := XoriaAboutScreen.new()
+	add_child_autofree(plain)
+	assert_null(plain.ratings, "no rating where the store rates the game itself")
+	assert_false(" | ".join(_texts(plain, [])).contains("AGE RATINGS"))
+	var rated := XoriaAboutScreen.new(true)
+	add_child_autofree(rated)
+	assert_eq(_texts(rated.ratings, []), XoriaAgeRatings.RATINGS, "every rating, in words")
+	assert_string_contains(" | ".join(_texts(rated, [])), "AGE RATINGS")
+
+
+func test_age_ratings_fit_across_a_small_phone() -> void:
+	var host := Control.new()
+	host.size = SMALL
+	host.theme = XoriaUI.theme()
+	add_child_autofree(host)
+	var about := XoriaAboutScreen.new(true)
+	host.add_child(about)
+	about.set_portrait(true)
+	await wait_process_frames(3)
+	var panel := about._panel.get_global_rect()
+	assert_lte(panel.end.x, SMALL.x + 1.0, "the panel is no wider")
+	for tag: Control in about.ratings.get_children():
+		assert_lte(tag.get_global_rect().end.x, panel.end.x, "inside the panel")
+
+
 func test_privacy_link_is_the_page_in_the_repo() -> void:
 	# The policy is site/privacy/index.html, served under /about/ by pages.yml.
 	assert_true(FileAccess.file_exists("res://site/privacy/index.html"))
