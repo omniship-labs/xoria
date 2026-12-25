@@ -39,7 +39,7 @@ Set up once, by the Apple Developer account holder:
 
 Once the team's `APPLE_APP_STORE_CERTIFICATE` secrets are set (see "Mac through TestFlight"), the iPhone build signs with that Apple Distribution certificate and an App Store profile that fastlane fetches or makes. Without them Xcode's automatic signing makes a new Apple Development certificate on every run, because the runner forgets its key each time, and Apple stops signing once the team holds too many. Old certificates made that way ("Created via API" under Certificates) can be revoked; nothing uses them after the run that made them.
 
-Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag, or `TEST_VERSION` in `build-xoria.yml` (0.2.0) until there is one.
+Every build shows the same version, such as `0.2.0 (515661)`: the website, the phones, the Mac app and the desktop downloads. The first part is the latest stable tag, or `TEST_VERSION` in `.github/actions/latest-stable-version` (0.2.0) until there is one. The number in brackets is the minute the commit reached main, counted from 1 January 2026, so two builds with the same number hold the same code. The exceptions are a commit older than the last nightly and stable releases: those take the minute of the build, because the stores only accept a higher number each time (`tools/ci/build_number.mjs`).
 
 ## Mac through TestFlight
 

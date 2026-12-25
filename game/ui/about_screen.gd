@@ -217,9 +217,9 @@ func _build_footer() -> void:
 
 ## The version this build was stamped with, as the stores show it: "Version
 ## 0.1.0 (506885)", the plain version and the phone build number, which CI
-## stamps into the project settings (tools/ci/stamp_version.py). A build with
-## no build number (web or desktop only) shows its whole version; run from
-## source, a plain word.
+## stamps into the project settings of every build, the website's too
+## (tools/ci/stamp_version.py). A build with no build number shows its whole
+## version; run from source, a plain word.
 static func version_text(stamped: Variant = null, build: Variant = null, short: Variant = null) -> String:
 	var v := _setting("version", stamped)
 	var code := _setting("build", build)

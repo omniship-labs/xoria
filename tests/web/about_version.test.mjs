@@ -51,18 +51,39 @@ test('the build stamps the phone build number into the game after the phone pres
 
 // Runs the build step's own version lines, as the workflow would.
 function shownVersion(version) {
-  const testVersion = workflow.match(/^  TEST_VERSION: "(.+)"$/m)[1];
   const start = workflow.indexOf('          SHORT=$(echo "$VERSION"');
   const end = workflow.indexOf('          sed -i', start);
   assert.ok(start !== -1 && end > start);
   const script = `${workflow.slice(start, end)}\necho "$SHORT"`;
-  const env = { ...process.env, VERSION: version, TEST_VERSION: testVersion };
+  const env = { ...process.env, VERSION: version };
   return execFileSync('bash', ['-e', '-c', script], { env, encoding: 'utf8' }).trim();
 }
 
-test('phone builds show the test version until there is a stable tag', () => {
-  assert.equal(shownVersion('0.0.0-nightly.202612230936'), '0.2.0');
-  assert.equal(shownVersion('0.0.0-dev.57.a3152f5'), '0.2.0');
+// Runs the action that finds the version, with git answering with these tags.
+function versions(tags) {
+  const action = readFileSync(new URL('.github/actions/latest-stable-version/action.yml', root), 'utf8');
+  const dir = mkdtempSync(join(tmpdir(), 'xoria-version-'));
+  const out = join(dir, 'out');
+  writeFileSync(out, '');
+  const refs = tags.map((tag) => `echo "abc refs/tags/${tag}"`).join('; ') || ':';
+  const script = `git() { ${refs}; }\n${action.slice(action.indexOf('      run: |\n') + 13)}`;
+  const TEST_VERSION = action.match(/TEST_VERSION: "(.+)"/)[1];
+  execFileSync('bash', ['-e', '-c', script], { env: { ...process.env, GITHUB_OUTPUT: out, EXCLUDE: '', TEST_VERSION } });
+  return Object.fromEntries(readFileSync(out, 'utf8').trim().split('\n').map((line) => line.split('=')));
+}
+
+test('every test build carries the test version until there is a stable tag', () => {
+  assert.deepEqual(versions([]), { version: '0.0.0', 'build-version': '0.2.0' });
+  assert.deepEqual(versions(['v0.9.0', 'v1.0.0', 'v1.1.0-rc1']), { version: '1.0.0', 'build-version': '1.0.0' });
+  for (const name of ['nightly.yml', 'build-xoria.yml']) {
+    const text = readFileSync(new URL(`.github/workflows/${name}`, root), 'utf8');
+    assert.ok(text.includes('BASE') && text.includes('steps.latest.outputs.build-version'), name);
+    assert.ok(!text.includes('steps.latest.outputs.version'), `${name} never falls back to 0.0.0`);
+  }
+});
+
+test('the stores get the plain version', () => {
+  assert.equal(shownVersion('0.2.0-nightly.515676'), '0.2.0');
+  assert.equal(shownVersion('0.2.0-dev.515676.a3152f5'), '0.2.0');
   assert.equal(shownVersion('1.0.0'), '1.0.0', 'a stable tag wins');
-  assert.equal(shownVersion('1.0.0-nightly.202612230936'), '1.0.0');
 });
