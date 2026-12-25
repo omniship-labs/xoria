@@ -4,7 +4,8 @@
 #
 # Run on the PR's merge commit (actions/checkout, fetch-depth 2), so HEAD^1 is
 # the base. Anything that is not a pull request (push to main, manual run)
-# runs everything, except that a push to main skips the iPhone check.
+# runs everything, except that a push to main skips the iPhone check and the
+# Play bundle.
 #
 #   docs_only   every changed file is documentation or the info site, so the
 #               Godot tests and the exports can't be affected.
@@ -17,6 +18,11 @@
 #               a pull request that doesn't touch these skips it.
 #               So does main: the pull request already ran it, and every
 #               nightly compiles the project anyway (testflight.yml).
+#   android_changed something the Google Play bundle depends on changed
+#               (export presets, project settings, plugins, the build
+#               workflows), so the slower Gradle export runs on the PR too.
+#               Main skips it too: the pull request already ran it, and every
+#               nightly builds the bundle anyway.
 set -euo pipefail
 
 out="${GITHUB_OUTPUT:-/dev/stdout}"
@@ -26,8 +32,10 @@ if [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ]; then
   echo "ai_changed=true" >> "$out"
   if [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
     echo "ios_changed=false" >> "$out"
+    echo "android_changed=false" >> "$out"
   else
     echo "ios_changed=true" >> "$out"
+    echo "android_changed=true" >> "$out"
   fi
   exit 0
 fi
@@ -38,6 +46,7 @@ echo "Changed files:"; echo "$files"
 docs_only=true
 ai_changed=false
 ios_changed=false
+android_changed=false
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
@@ -51,8 +60,13 @@ while IFS= read -r f; do
     export_presets.cfg|project.godot|addons/*|*.gdextension|ios/*|tools/ios/*|tools/ci/fetch_game_center.sh|tools/ci/ios_xcode.sh|assets/ui/logo/icon-ios*|\
     .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/testflight.yml|.github/actions/testflight-iphone/*|docs/phones.md) ios_changed=true ;;
   esac
+  case "$f" in
+    export_presets.cfg|project.godot|addons/*|*.gdextension|android/*|.github/actions/setup-godot/*|\
+    .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/google-play.yml) android_changed=true ;;
+  esac
 done <<< "$files"
 
 echo "docs_only=$docs_only" >> "$out"
 echo "ai_changed=$ai_changed" >> "$out"
 echo "ios_changed=$ios_changed" >> "$out"
+echo "android_changed=$android_changed" >> "$out"

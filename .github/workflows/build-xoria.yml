@@ -26,6 +26,13 @@
 # passes them. Without them a throwaway key is made for that one build, so a
 # phone has to uninstall the old build before it can install the next one.
 #
+# Google Play: with play-bundle, the "Android Play" preset also builds an
+# Android App Bundle (Gradle build, from Godot's Android build template) into
+# a second artifact, xoria-<channel>-play, kept off the Releases page. It is
+# signed with the same key, which Google Play treats as the upload key, and
+# the android-signing output says which key that was (google-play.yml uploads
+# only a bundle signed with the release key).
+#
 # Mac App Store: with mac-app-store, the "macOS App Store" preset also builds
 # a sandboxed copy of the Mac app, with the Game Center add-on, into a second
 # artifact, xoria-<channel>-macos-appstore, kept off the Releases page. It is
@@ -66,6 +73,11 @@ on:
         required: false
         type: string
         default: all
+      play-bundle:
+        description: Also build the Android App Bundle for Google Play (a Gradle build, a few minutes longer).
+        required: false
+        type: boolean
+        default: false
       mac-app-store:
         description: Also build the sandboxed Mac app for the Mac App Store (targets all only; testflight.yml signs and uploads it).
         required: false
@@ -101,6 +113,12 @@ on:
       uploaded:
         description: true once the export job has uploaded the artifact. Callers publish on this, not on the whole workflow's result, so a slow or failed iOS check (macOS runners) never holds back the other files.
         value: ${{ jobs.export.outputs.uploaded }}
+      play-uploaded:
+        description: true once the xoria-<channel>-play artifact with the Android App Bundle is uploaded.
+        value: ${{ jobs.export.outputs.play-uploaded }}
+      android-signing:
+        description: Which key signed the Android builds (release key or throwaway key; empty without Android).
+        value: ${{ jobs.export.outputs.android-signing }}
 
 permissions:
   contents: read
@@ -112,11 +130,14 @@ jobs:
     timeout-minutes: 30
     # The deployment environments hold the signing secrets (as in eyeread's
     # build-app.yml): nightly for nightly, release for stable. Test builds name
-    # none, so they get no secrets and sign Android with a throwaway key.
+    # none, and build.yml passes them no secrets, so they sign Android with a
+    # throwaway key.
     environment: ${{ inputs.channel == 'nightly' && 'nightly' || inputs.channel == 'stable' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       uploaded: ${{ steps.uploaded.outputs.uploaded }}
+      play-uploaded: ${{ steps.play-uploaded.outputs.uploaded }}
+      android-signing: ${{ steps.android.outputs.kind }}
     env:
       PROJECT_DIR: .
     steps:
@@ -168,12 +189,19 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PLAY_BUNDLE: ${{ inputs.play-bundle }}
         run: |
-          # The runner image ships JDK 17 and the Android SDK; add the exact
-          # SDK parts Godot 4.7 asks for (platform-tools, build-tools 35.0.1).
+          # The runner image ships JDK 17 and the Android SDK; add the SDK
+          # parts the APK export uses (platform-tools, build-tools 35.0.1).
+          # The Play bundle's Gradle build also needs Godot 4.8's compile SDK
+          # and build tools (36 and 36.1.0, from its Android build template).
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          PACKAGES=("platform-tools" "build-tools;35.0.1" "platforms;android-35")
+          if [ "$PLAY_BUNDLE" = "true" ]; then
+            PACKAGES+=("build-tools;36.1.0" "platforms;android-36")
+          fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
-            "platform-tools" "build-tools;35.0.1" "platforms;android-35" > /dev/null
+            "${PACKAGES[@]}" > /dev/null
           KEYSTORE="$RUNNER_TEMP/xoria-android.keystore"
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
@@ -193,6 +221,17 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEY_ALIAS"
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD"
           } >> "$GITHUB_ENV"
+
+      - name: Cache Gradle (Play bundle)
+        if: inputs.play-bundle && (inputs.targets == 'all' || inputs.targets == 'phones')
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          # Keyed on setup-godot, where the Godot version (and so its Android
+          # build template's Gradle setup) is set.
+          key: gradle-${{ hashFiles('.github/actions/setup-godot/action.yml') }}-android
 
       - name: Stamp phone build numbers
         env:
@@ -240,6 +279,7 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         env:
           TARGETS: ${{ inputs.targets }}
+          PLAY_BUNDLE: ${{ inputs.play-bundle }}
           MAC_APP_STORE: ${{ inputs.mac-app-store }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -265,6 +305,16 @@ jobs:
           fi
           if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "phones" ]; then
             export_one Android build/android/Xoria.apk
+            if [ "$PLAY_BUNDLE" = "true" ]; then
+              # Google Play takes only App Bundles, which need Godot's Gradle
+              # build: install the build template (android/, ignored by git)
+              # and export the "Android Play" preset in the same run.
+              echo "::group::Export Android Play"
+              godot --headless --path . --install-android-build-template \
+                --export-release "Android Play" build/android/Xoria.aab
+              echo "::endgroup::"
+              test -e build/android/Xoria.aab || { echo "::error::Export Android Play produced no build/android/Xoria.aab"; exit 1; }
+            fi
             # The Game Center add-on (pinned by tag and checksum, see
             # tools/ci/fetch_game_center.sh) goes in only for the two Apple
             # store builds, so it comes after every other export.
@@ -311,7 +361,7 @@ jobs:
         run: |
           echo "::notice::macOS is ad-hoc signed here (nightly and stable sign and notarize it afterwards when the Developer ID secrets are set) and Windows is unsigned. See the header of build-xoria.yml."
           if [ -n "${{ steps.android.outputs.kind }}" ]; then
-            echo "::notice::Android APK signed with a ${{ steps.android.outputs.kind }}."
+            echo "::notice::Android builds signed with a ${{ steps.android.outputs.kind }}."
           fi
 
       - name: Package
@@ -367,6 +417,32 @@ jobs:
 
       - name: Mark the artifact uploaded
         id: uploaded
+        run: echo "uploaded=true" >> "$GITHUB_OUTPUT"
+
+      # The Play bundle goes in its own artifact, so it never lands on the
+      # Releases page (phones can't install an .aab).
+      - name: Package the Play bundle
+        id: play
+        if: inputs.play-bundle && (inputs.targets == 'all' || inputs.targets == 'phones')
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p play
+          cp build/android/Xoria.aab "play/xoria-${VERSION}-android.aab"
+          echo "| $(basename play/*.aab) (artifact xoria-${{ inputs.channel }}-play) | $(du -h play/*.aab | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.play.outcome == 'success'
+        with:
+          name: xoria-${{ inputs.channel }}-play
+          path: play/*.aab
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days }}
+
+      - name: Mark the Play bundle uploaded
+        id: play-uploaded
+        if: steps.play.outcome == 'success'
         run: echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
   ios-check:

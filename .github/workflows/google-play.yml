@@ -1,0 +1,97 @@
+# Google Play: uploads the Android App Bundle from a build to a Play track
+# (internal testing by default), where the track's testers get it from the
+# Play Store.
+#
+# Only callable via workflow_call: nightly.yml (environment nightly) and
+# release.yml (environment release) call it after build-xoria.yml.
+#
+# Needs this secret in the caller's environment (docs/store/google-play.md says
+# where it comes from). Without it the job says so and does nothing:
+#   PLAY_SERVICE_ACCOUNT_JSON   the key file of a Google Cloud service account
+#                               invited to the app in Play Console
+#
+# Only a bundle signed with the release key goes up: Google Play remembers the
+# key of the first bundle as the upload key, and a throwaway key would lock the
+# app to a key nobody has. The first bundle of a new app goes in by hand in
+# Play Console (the API can't take it); after that this job does it.
+name: Google Play (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: The build-xoria.yml artifact holding xoria-<version>-android.aab (xoria-<channel>-play).
+        required: true
+        type: string
+      environment:
+        description: Where the Play secret lives (nightly or release).
+        required: true
+        type: string
+      signing:
+        description: build-xoria.yml's android-signing output (release key or throwaway key).
+        required: true
+        type: string
+      track:
+        description: Play track (internal, alpha, beta or production).
+        required: false
+        type: string
+        default: internal
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Internal testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check for the Play secret and the release key
+        id: ready
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          SIGNING: ${{ inputs.signing }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No PLAY_SERVICE_ACCOUNT_JSON secret in the ${{ inputs.environment }} environment, so nothing goes to Google Play. See docs/store/google-play.md."
+          elif [ "$SIGNING" != "release key" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The bundle was signed with a ${SIGNING:-unknown key}, not the release key, so it does not go to Google Play. Add the ANDROID_KEYSTORE_* secrets (docs/store/google-play.md)."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          sparse-checkout: tools/ci
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          name: ${{ inputs.artifact }}
+          path: play
+
+      - name: Check the bundle's signing key
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          # A second guard: never upload a bundle signed by CI's throwaway key.
+          OWNER=$("$JAVA_HOME_17_X64/bin/keytool" -printcert -jarfile play/*.aab | grep -m1 'Owner:' || true)
+          echo "Bundle signed by: ${OWNER:-nothing}"
+          case "$OWNER" in
+            ""|*"Xoria test build"*) echo "::error::The bundle is not signed with the release key"; exit 1 ;;
+          esac
+
+      - name: Upload to Google Play
+        if: steps.ready.outputs.ready == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_RELEASE_NOTES: Built from ${{ github.sha }}.
+          TRACK: ${{ inputs.track }}
+        run: |
+          set -o pipefail
+          BUNDLE=$(ls play/*.aab)
+          NAME=$(basename "$BUNDLE" -android.aab | sed 's/^xoria-//')
+          python3 tools/ci/play_upload.py "$BUNDLE" "$TRACK" "$NAME" | tee -a "$GITHUB_STEP_SUMMARY"

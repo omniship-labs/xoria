@@ -10,9 +10,11 @@
   builds use), else a real one in export_presets.cfg
   (application/app_store_team_id); the placeholder writes nothing.
 - .well-known/assetlinks.json: Android opens the same links in the app (app
-  links). Needs the release signing key's SHA-256 fingerprint in the
+  links). Needs the signing key's SHA-256 fingerprint in the
   ANDROID_CERT_SHA256 environment variable (a repository variable); none
-  writes nothing.
+  writes nothing. Several fingerprints, separated by commas, cover both the
+  release key (the APK on the Releases page) and Google Play's app signing key
+  (installs from Google Play, shown in Play Console under App integrity).
 
 Without these files the links open the web game, which joins by itself.
 """
@@ -48,11 +50,13 @@ def apple_file(team: str) -> dict:
     }]}, "appclips": {"apps": [f"{team}.{CLIP_ID}"]}}
 
 
-def android_file(fingerprint: str) -> list:
+def android_file(fingerprints) -> list:
+    if isinstance(fingerprints, str):
+        fingerprints = [fingerprints]
     return [{
         "relation": ["delegate_permission/common.handle_all_urls"],
         "target": {"namespace": "android_app", "package_name": APP_ID,
-                   "sha256_cert_fingerprints": [fingerprint]},
+                   "sha256_cert_fingerprints": list(fingerprints)},
     }]
 
 
@@ -63,12 +67,22 @@ def clean_fingerprint(raw: str) -> str:
     return ":".join(hexes[i:i + 2] for i in range(0, 64, 2))
 
 
+def clean_fingerprints(raw: str) -> list:
+    """Every valid fingerprint in a comma, semicolon or space separated list, once each."""
+    found = []
+    for part in re.split(r"[,;\s]+", raw or ""):
+        finger = clean_fingerprint(part)
+        if finger and finger not in found:
+            found.append(finger)
+    return found
+
+
 def main(site: str, presets_path: str = "export_presets.cfg") -> list:
     written = []
     out = os.path.join(site, ".well-known")
     with open(presets_path, encoding="utf-8") as f:
         team = team_id(f.read(), os.environ.get("APPLE_TEAM_ID", ""))
-    finger = clean_fingerprint(os.environ.get("ANDROID_CERT_SHA256", ""))
+    finger = clean_fingerprints(os.environ.get("ANDROID_CERT_SHA256", ""))
     if team or finger:
         os.makedirs(out, exist_ok=True)
     if team:

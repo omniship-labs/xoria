@@ -6,6 +6,8 @@
 #      that change the iPhone build, a macOS runner checks that the Xcode
 #      project compiles. Main also makes the web version on its own
 #      (artifact xoria-test), so the site doesn't wait for the phone builds.
+#      When the Android build could have changed, also the Play bundle
+#      (xoria-test-play).
 #   3. On main: pages.yml puts that build live at https://xoria.omniship.dev/.
 # Desktop test builds come from the nightly prerelease (nightly.yml).
 name: build
@@ -39,6 +41,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.changes.outputs.docs_only }}
       ios_changed: ${{ steps.changes.outputs.ios_changed }}
+      android_changed: ${{ steps.changes.outputs.android_changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,6 +94,9 @@ jobs:
       # project when something the iPhone build depends on changed, and main
       # leaves it to the nightly.
       ios-check: ${{ needs.changes.outputs.ios_changed == 'true' }}
+      # The Play bundle's Gradle export is slower, so a pull request builds it
+      # only when something it depends on changed (main skips it: nightly builds it).
+      play-bundle: ${{ needs.changes.outputs.android_changed == 'true' }}
 
   pages:
     needs: [test, web]

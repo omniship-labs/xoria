@@ -40,6 +40,19 @@ test('a signing key fingerprint writes the Android file', () => {
   assert.equal(links[0].target.sha256_cert_fingerprints[0], Array(32).fill('AB').join(':'));
 });
 
+test('the release key and Google Play\'s app signing key both go in the Android file', () => {
+  const play = Array(32).fill('CD').join(':');
+  const out = run('XORIATEAM0', `${'ab'.repeat(32)}, ${play.toLowerCase()} ,${'ab'.repeat(32)}`);
+  const links = JSON.parse(readFileSync(join(out, 'assetlinks.json'), 'utf8'));
+  assert.deepEqual(links[0].target.sha256_cert_fingerprints, [Array(32).fill('AB').join(':'), play]);
+});
+
+test('a malformed fingerprint in the list is skipped, not written', () => {
+  const out = run('XORIATEAM0', `abc, ${'ef'.repeat(32)}`);
+  const links = JSON.parse(readFileSync(join(out, 'assetlinks.json'), 'utf8'));
+  assert.deepEqual(links[0].target.sha256_cert_fingerprints, [Array(32).fill('EF').join(':')]);
+});
+
 test('the Team ID from CI wins over the placeholder in the presets', () => {
   const out = run('XORIATEAM0', '', ' fghij67890 ');
   const aasa = JSON.parse(readFileSync(join(out, 'apple-app-site-association'), 'utf8'));

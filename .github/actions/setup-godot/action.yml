@@ -2,7 +2,8 @@ name: Set up Godot
 description: >-
   Installs the Godot editor (as `godot` on PATH) and, when asked, the export
   templates the presets in export_presets.cfg use. Both are cached. Only the
-  templates the presets use (web, desktop, the two Android ones and iOS) are kept from the ~1.3 GB template archive, so the
+  templates the presets use (web, desktop, the two Android APKs, the Android
+  build template for Play bundles, and iOS) are kept from the ~1.3 GB template archive, so the
   cache stays small.
 
 inputs:
@@ -47,7 +48,7 @@ runs:
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: ~/.local/share/godot/export_templates/${{ inputs.version }}.stable
-        key: godot-templates-${{ inputs.version }}-web-macos-windows-linux-android-ios-v3
+        key: godot-templates-${{ inputs.version }}-web-macos-windows-linux-android-ios-v4
 
     - name: Download export templates
       if: inputs.templates == 'true' && steps.cache-templates.outputs.cache-hit != 'true'
@@ -67,6 +68,7 @@ runs:
           templates/linux_release.x86_64 \
           templates/android_release.apk \
           templates/android_debug.apk \
+          templates/android_source.zip \
           templates/ios.zip \
           -d "$DEST"
         rm /tmp/templates.tpz

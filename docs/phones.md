@@ -5,7 +5,7 @@ Phone builds come from CI. Android needs no account; iPhone builds go to TestFli
 | Where | Android | iPhone |
 | --- | --- | --- |
 | A pull request or main | The `xoria-test-phones` artifact of the `build` run (signed in to GitHub, from the run's Summary page) | Same artifact |
-| Nightly or stable | `xoria-<version>-android.apk` on the [Releases page](https://github.com/omniship-labs/xoria/releases) | TestFlight, or `xoria-<version>-ios-xcode.zip` on the same page |
+| Nightly or stable | Google Play internal testing, or `xoria-<version>-android.apk` on the [Releases page](https://github.com/omniship-labs/xoria/releases) | TestFlight, or `xoria-<version>-ios-xcode.zip` on the same page |
 
 ## Android
 
@@ -14,6 +14,12 @@ Phone builds come from CI. Android needs no account; iPhone builds go to TestFli
 3. Tap Install.
 
 Until a release key is added as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets, every build is signed with its own throwaway key. Android then refuses to install a new build over an old one: uninstall Xoria first.
+
+## Android through Google Play
+
+Every nightly and stable build also makes an Android App Bundle and uploads it to Google Play's internal testing track (`google-play.yml`), once the release key and the `PLAY_SERVICE_ACCOUNT_JSON` secret are set. Testers on the Play Console list get it from the Play Store, which updates it by itself. Setting up the account, the key and the first upload: [store/google-play.md](store/google-play.md).
+
+Google Play signs the apps it installs with its own app signing key, so a phone moving between the Play Store build and an APK from the Releases page has to uninstall Xoria first.
 
 ## iPhone through TestFlight
 
@@ -105,7 +111,7 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 
 ## What CI checks
 
-- The Android APK and the Xcode project are exported on Linux for every pull request.
+- The Android APK and the Xcode project are exported on Linux for every pull request, and the Play bundle when something the Android build depends on changed.
 - When a pull request changes the iPhone build, a macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added. Main doesn't repeat it: every nightly compiles the project for TestFlight.
 - How it feels on a real phone is only known once someone has played it there.
 
