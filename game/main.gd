@@ -107,9 +107,9 @@ func _ready() -> void:
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
 	screens.fold_changed.connect(func() -> void:
-		rig.fold_bottom_px = screens.fold_world_bottom
+		_clear_covered_edges()
 		rig.reframe())
-	rig.fold_bottom_px = screens.fold_world_bottom
+	_clear_covered_edges()
 	# System follows the device when it moves between light and dark.
 	DisplayServer.set_system_theme_change_callback(func() -> void:
 		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
@@ -224,6 +224,14 @@ var effects := {}
 ## Photo mode's depth of field while it is open, and where it focuses (metres).
 var _photo_dof: CameraAttributesPractical
 var _photo_focus := 0.0
+
+
+## Tells the camera which parts of the screen the world must keep out of: below
+## a half-open fold, and under the clock and the home bar.
+func _clear_covered_edges() -> void:
+	rig.fold_bottom_px = screens.fold_world_bottom
+	rig.safe_top_px = screens.safe_insets.y
+	rig.safe_bottom_px = screens.safe_insets.w
 
 
 ## The computer thinks a little every frame and moves once the flight and the
