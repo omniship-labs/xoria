@@ -78,6 +78,7 @@ final class XoriaNative: NSObject {
 		XoriaLinkHooks.install { url in
 			XoriaNative.shared.linkArrived(url)
 		}
+		XoriaWindowRoom.start()
 		push.start()
 		DispatchQueue.main.async {
 			self.listenOnLoopback()
@@ -339,6 +340,60 @@ final class XoriaNative: NSObject {
 			top = next
 		}
 		return top
+	}
+}
+
+// MARK: - iPad windows
+
+/// Keeps the game's buttons clear of the window controls iPadOS 26 draws in
+/// the top left corner of an app that isn't full screen. The safe area leaves
+/// them out, so the game (which reads the safe area) would draw under them:
+/// this adds the height they take to the safe area's top.
+///
+/// It is an empty view behind the game's own, in the window itself, whose safe
+/// area that addition doesn't change. iOS lays it out at every resize.
+final class XoriaWindowRoom: UIView {
+	/// The smallest window the menus are laid out for, in points.
+	static let smallest = CGSize(width: 375, height: 600)
+
+	private static var observer: NSObjectProtocol?
+
+	static func start() {
+		observer = NotificationCenter.default.addObserver(
+			forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main
+		) { note in
+			guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad,
+				let window = note.object as? UIWindow, window.rootViewController != nil,
+				!window.subviews.contains(where: { $0 is XoriaWindowRoom }) else {
+				return
+			}
+			window.windowScene?.sizeRestrictions?.minimumSize = smallest
+			let room = XoriaWindowRoom(frame: window.bounds)
+			room.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+			room.isUserInteractionEnabled = false
+			window.insertSubview(room, at: 0)
+		}
+	}
+
+	override func layoutSubviews() {
+		super.layoutSubviews()
+		update()
+	}
+
+	override func safeAreaInsetsDidChange() {
+		super.safeAreaInsetsDidChange()
+		setNeedsLayout()
+	}
+
+	private func update() {
+		guard #available(iOS 26.0, *), let root = window?.rootViewController else {
+			return
+		}
+		let clear = edgeInsets(for: .safeArea(cornerAdaptation: .vertical))
+		let more = max(clear.top - safeAreaInsets.top, 0)
+		if abs(root.additionalSafeAreaInsets.top - more) > 0.5 {
+			root.additionalSafeAreaInsets.top = more
+		}
 	}
 }
 

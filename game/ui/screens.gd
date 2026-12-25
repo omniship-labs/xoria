@@ -185,6 +185,8 @@ var _keyboard_px := -1
 var _has_virtual_keyboard := (
 	DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD)
 	and OS.has_feature("mobile"))
+## What the device says is covered at each edge, when last looked at.
+var _covered_px := Vector4.ZERO
 ## How much bigger the interface draws (Settings, Text size): 1, 1.15 or 1.3.
 var text_scale := 1.0:
 	set(v):
@@ -215,6 +217,11 @@ func _process(_delta: float) -> void:
 	# Desktop and web have no on-screen keyboard (asking logs an error).
 	if not _has_virtual_keyboard:
 		return
+	# The clock, home bar or an iPad window's buttons can move with no resize.
+	var covered := XoriaLayoutFit.device_safe_insets_px()
+	if covered != _covered_px:
+		_covered_px = covered
+		_fit_to_window()
 	var px := DisplayServer.virtual_keyboard_get_height()
 	if px != _keyboard_px:
 		set_keyboard_height_px(px)

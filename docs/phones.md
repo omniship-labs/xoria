@@ -97,6 +97,14 @@ With an `APPLE_TEAM_ID` secret (the 10-character ID Xcode shows for the team), C
 
 A Personal Team can't sign the Associated Domains capability, which lets invite links open the app. With one, remove Associated Domains under Signing & Capabilities before pressing Run: invite links then open the web game instead.
 
+## iPad windows
+
+The iPad app can share the screen and live in a window of any size, down to 375 by 600 points. Godot's Xcode template marks every app as full screen only (`UIRequiresFullScreen`), so the export step takes that out (`addons/xoria_native/xcode_project.gd`), and CI fails when it is there or an orientation is missing.
+
+From iPadOS 26 a window has its buttons in the top left corner, over the app, and the safe area leaves them out. `XoriaWindowRoom` in `ios/XoriaNative.swift` adds their height to the safe area, so the game's own top buttons move below them.
+
+To check on an iPad: open the app, turn on windowed apps in Settings, then make the window small, tall, wide and full screen again. The players' cards and Back should stay clear of the window's buttons, and nothing should be cut off.
+
 ## Widgets (iPhone and iPad)
 
 Widgets are an app extension (`addons/xoria_native/ios/XoriaWidgets`, SwiftUI and WidgetKit, iOS 17 and later; the game itself still runs on iOS 15). Godot can't make an extension, so right after the iPhone export CI runs `tools/ios/add_targets.rb`, which copies the folder into the Xcode project, adds the `XoriaWidgets` target with the bundle ID `dev.omniship.xoria.widgets`, and embeds it in the app. The extension takes the app's team, version and build number. The game and its widgets share the App Group `group.dev.omniship.xoria`, where the game leaves what the widgets show.

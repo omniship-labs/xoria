@@ -25,6 +25,33 @@ static func write_swift(export_path: String, src: String) -> bool:
 	return true
 
 
+## Lets the iPad app share the screen and live in a window of any size: takes
+## UIRequiresFullScreen, which Godot's template always sets, out of the app's
+## Info.plist. False when there is no Info.plist beside dummy.swift.
+static func allow_windows(export_path: String) -> bool:
+	var dir := find_dummy_swift(export_path).get_base_dir()
+	if dir.is_empty():
+		return false
+	for file in DirAccess.get_files_at(dir):
+		if not file.ends_with("Info.plist"):
+			continue
+		var path := dir.path_join(file)
+		var text := without_full_screen(FileAccess.get_file_as_string(path))
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		if f == null:
+			return false
+		f.store_string(text)
+		f.close()
+		return true
+	return false
+
+
+## An Info.plist's text without UIRequiresFullScreen.
+static func without_full_screen(plist: String) -> String:
+	return RegEx.create_from_string("\\s*<key>UIRequiresFullScreen</key>\\s*<(true|false)\\s*/>") \
+		.sub(plist, "", true)
+
+
 ## The dummy.swift of the Xcode project written for export_path (the .ipa
 ## path; the project's own folder is beside it). "" when there is none.
 static func find_dummy_swift(export_path: String) -> String:

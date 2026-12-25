@@ -93,7 +93,7 @@ Every screen, what it holds, how players move between them, and the states each 
   - Where the players' cards, the overview map and the buttons don't fit side by side, the map sits under the cards and the rare buttons above the row.
   - Settings shows its list of sections where two columns don't fit.
   - Game over gives the island at least half of a low screen: a smaller headline, and the two lesser buttons side by side.
-- **Small windows** (split screen, a window dragged small) under 600 dp get the phone layouts: the upright one up to a little wider than square, the sideways one beyond that.
+- **Small windows** (split screen, a window dragged small) under 600 dp get the phone layouts: the upright one up to a little wider than square, the sideways one beyond that. On iPad the game's top row sits below the window's own buttons.
 - Controls stay inside the safe areas around notches and rounded corners, and the land in play is framed between the controls, wherever those sit.
 - A line of help sits between the in-game buttons where the screen is wide enough for both, and above them where it is not.
 - Touch targets are at least 44 points (switches, sliders and segments included), and every field at the play zoom is bigger than that.
