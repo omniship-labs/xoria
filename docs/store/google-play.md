@@ -61,12 +61,14 @@ Answer these from what the game does today. If the game starts sending something
 
 **Graphics**
 
-| Asset | Size |
-| --- | --- |
-| App icon | 512 x 512 PNG, from `assets/ui/logo/` |
-| Feature graphic | 1024 x 500 PNG or JPEG, no text near the edges |
-| Phone screenshots | 2 to 8, 16:9 or 9:16, from an internal testing build |
-| Tablet screenshots | Optional, 7-inch and 10-inch |
+The files are in [`images/google-play/`](images/google-play/).
+
+| Asset | Size | File |
+| --- | --- | --- |
+| App icon | 512 x 512 PNG | `icon.png`, the logo from `assets/ui/logo/` on a full square |
+| Feature graphic | 1024 x 500 PNG or JPEG, no text near the edges | `feature-graphic.png` |
+| Phone screenshots | 2 to 8, 16:9 or 9:16 | `phone/`, five captioned views rendered from the game at 1440 x 2560 |
+| Tablet screenshots | Optional, 7-inch and 10-inch | None of their own |
 
 ## Later
 

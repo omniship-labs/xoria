@@ -85,3 +85,15 @@ Nothing is used for tracking, ads or analytics. Game Center data stays with Appl
 
 - Tell the story and the game, not small features (no "plays offline" or theme lists, no camera talk).
 - No cloud giants: they are not part of Xoria any more.
+
+## Images
+
+The files are in [`images/app-store/`](images/app-store/), rendered from the game with captions added (25 December 2026).
+
+| Asset | Size | File |
+| --- | --- | --- |
+| Product page header | 3840 x 1646 PNG | `header.png` |
+| Search results banner | 3840 x 2560 | `search.jpg` |
+| iPhone screenshots | 1320 x 2868 | `iphone/` |
+| iPad screenshots | 2064 x 2752 | `ipad/` |
+| Mac screenshots | 2880 x 1800 | `mac/` |
