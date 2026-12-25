@@ -21,7 +21,9 @@ const RATE_ROWS := [
 const SECRET := "secret"
 ## A tile title's size, and the room kept beside it inside the tile.
 const TILE_TITLE_SIZE := 13
-const TILE_TITLE_ROOM := 10.0
+## Kept clear either side of a tile's name, so it never touches the edge.
+const TILE_PAD := 5.0
+const TILE_TITLE_ROOM := 2.0 * TILE_PAD + 4.0
 ## The title's size on a phone, and the smallest it shrinks to so it clears
 ## the Back button with larger text (display type stays at 24 or above).
 ## Badge sizes: in the grid, and beside the description under it. The
@@ -179,6 +181,8 @@ func _tile(id: String, group: ButtonGroup) -> Button:
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 4)
+	col.offset_left = TILE_PAD
+	col.offset_right = -TILE_PAD
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
 	var badge := XoriaAchievementBadge.new(id)
@@ -211,8 +215,17 @@ func _tile(id: String, group: ButtonGroup) -> Button:
 ## tile (larger text on a phone), instead of breaking the word in two.
 func _fit_tile_title(b: Button) -> void:
 	var t: Label = b.get_meta("title")
-	var room := b.size.x - TILE_TITLE_ROOM
-	t.add_theme_font_size_override("font_size", XoriaUI.fit_words_size(t, room, TILE_TITLE_SIZE, 10))
+	var size := XoriaUI.fit_words_size(t, b.size.x - TILE_TITLE_ROOM, TILE_TITLE_SIZE, 10)
+	t.add_theme_font_size_override("font_size", size)
+	# A long word on a narrow tile takes some of the side room back.
+	var widest := 0.0
+	for word in t.text.split(" ", false):
+		widest = maxf(widest, t.get_theme_font("font").get_string_size(word,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	var pad := clampf(floorf((b.size.x - widest) / 2.0) - 1.0, 0.0, TILE_PAD)
+	var col: Control = b.get_meta("column")
+	col.offset_left = pad
+	col.offset_right = -pad
 
 
 ## A tile is as tall as its badge, name and count, and never under the

@@ -543,6 +543,20 @@ static func clip_only_to_scroll(scroll: ScrollContainer) -> void:
 	var fit := func() -> void: scroll.clip_contents = bar.max_value > bar.page + 0.5
 	bar.changed.connect(fit)
 	fit.call()
+	_let_drags_through(scroll)
+
+
+## A finger's drag only reaches the scroll through controls that pass it on,
+## so the panels, rows and buttons inside do, those added later too. A tap
+## still presses; a drag cancels it. Sliders and text fields keep their drags.
+static func _let_drags_through(node: Node) -> void:
+	if node is Control and not (node is ScrollContainer or node is Range or node is LineEdit):
+		if node.mouse_filter == Control.MOUSE_FILTER_STOP:
+			node.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not node.child_entered_tree.is_connected(_let_drags_through):
+		node.child_entered_tree.connect(_let_drags_through)
+	for child in node.get_children():
+		_let_drags_through(child)
 
 
 ## Lets what a full-screen container centres scroll where the screen is too
