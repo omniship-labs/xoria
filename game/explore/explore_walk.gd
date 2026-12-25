@@ -48,6 +48,12 @@ var reduced_motion := false:
 		if walker:
 			walker.calm = v
 
+## The water's own waves show where they swim (XoriaWaterWaves).
+var water_moves := false:
+	set(v):
+		water_moves = v
+		if splash:
+			splash.rings = not v
 var ground: XoriaWalkGround
 var walker: XoriaWalker
 var splash: XoriaWalkSplash
@@ -97,6 +103,7 @@ func start() -> bool:
 		world.board.add_child(walker)
 		splash = XoriaWalkSplash.new()
 		world.board.add_child(splash)
+		splash.rings = not water_moves
 		walker.splashed.connect(splash.splash)
 	walker.figure = villagers.figures[who]
 	walker.calm = reduced_motion

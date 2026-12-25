@@ -75,6 +75,8 @@ var still_world := XoriaStillWorld.new()
 var explore_controls := XoriaExploreControls.new()
 ## Explore's Walk: going about as one of the lands' people.
 var walk := XoriaExploreWalk.new()
+## The waves the drone, people and animals make in the water.
+var waves := XoriaWaterWaves.new()
 var walk_controls := XoriaWalkControls.new()
 ## Where photos go; empty means this device's usual place (tests set it).
 var photo_dir_override := ""
@@ -140,6 +142,7 @@ func _ready() -> void:
 	explore_controls.used.connect(screens.explore.drone_used)
 	screens.explore.photo_pressed.connect(open_photo_mode)
 	_setup_walk()
+	_setup_waves()
 	screens.photo.done_pressed.connect(close_photo_mode)
 	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
@@ -258,6 +261,8 @@ func apply_settings() -> void:
 	villagers.reduced_motion = settings.reduced_motion
 	animals.reduced_motion = settings.reduced_motion
 	walk.reduced_motion = settings.reduced_motion
+	waves.reduced_motion = settings.reduced_motion
+	walk.water_moves = not settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
 	screens.toast.reduced_motion = settings.reduced_motion
@@ -654,6 +659,15 @@ func _setup_walk() -> void:
 			explore_controls.active = true
 		else:
 			start_walking())
+
+
+func _setup_waves() -> void:
+	waves.world = world
+	waves.rig = rig
+	waves.animals = animals
+	waves.villagers = villagers
+	waves.walk = walk
+	add_child(waves)
 
 
 ## Explore's Walk: the drone's camera glides down behind one of the people, and
