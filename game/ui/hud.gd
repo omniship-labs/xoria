@@ -359,7 +359,8 @@ class _Chip:
 		circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var round := StyleBoxFlat.new()
 		round.bg_color = Color(0, 0, 0, 0.45)
-		round.set_corner_radius_all(20)
+		round.set_corner_radius_all(999)
+		round.corner_detail = 16
 		circle.add_theme_stylebox_override("panel", round)
 		icon = XoriaIcon.new()
 		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -378,6 +379,17 @@ class _Chip:
 		status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		words.add_child(name_label)
 		words.add_child(status_label)
+		# The disc fills the row's height and is made as wide as it is tall,
+		# so the gap round it is the same above, below and beside it, at any
+		# text size.
+		circle.resized.connect(func() -> void:
+			var side := circle.size.y
+			circle.custom_minimum_size.x = side
+			var inset := roundf(side * 0.225)
+			icon.offset_left = inset
+			icon.offset_top = inset
+			icon.offset_right = -inset
+			icon.offset_bottom = -inset)
 		portrait = TextureRect.new()
 		portrait.custom_minimum_size = Vector2(48, 48)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

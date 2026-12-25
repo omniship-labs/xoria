@@ -109,6 +109,12 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 - When a pull request changes the iPhone build, a macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added. Main doesn't repeat it: every nightly compiles the project for TestFlight.
 - How it feels on a real phone is only known once someone has played it there.
 
+## Finding out why an online game got stuck
+
+1. Tap the screen with three fingers, or press F3 (fn and F3 on a Mac). The frame meter shows, with a **Connection log** button under it. This works on any screen, in the apps and on the web.
+2. Press **Connection log**. The top says where each code and game stands now; under it are the last 300 things online play did, newest first.
+3. Press **Share** (it copies the text where there is no share sheet) and send it on. It holds no names or whole codes. The friend's log from the same time helps most.
+
 ## Finding what slows a phone down
 
 1. Start a game on this device and tap the screen with three fingers. The frame meter shows at the top left, with a **Performance check** button under it (F3 on a keyboard).
@@ -134,6 +140,7 @@ An iPhone allows only 60 Hz in Low Power Mode, and draws more slowly too. A perf
 
 These tools are part of the game, in every build. A change that adds something to the picture or to play keeps them telling the truth:
 
+- Something new that online play sends or does adds a line to the connection log (`net/net_log.gd`).
 - Something new that draws or runs all the time goes into one of the performance check's parts (`_parts` in `performance_check.gd`), or gets its own.
 - Something new that happens in play tells the pause log, with `note()` (`_setup_pause_log` in `main.gd`).
 - A performance fix says in its pull request what the tools showed before and after, or that they still have to be run on a phone.

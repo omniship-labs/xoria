@@ -81,11 +81,8 @@ func test_a_game_link_opens_that_game() -> void:
 	assert_false(main.in_game)
 	main._title_shown = true
 	main._on_native_link("xoria://game?id=" + game_id)
-	assert_eq(main.screens.current, main.screens.nearby, "Your games, asking the friend")
-	pump()
-	assert_true(sam.accept(game_id), "the friend is asked to carry on")
-	pump()
-	assert_true(main.in_game, "the widget's game opens")
+	assert_true(main.in_game, "the widget's game opens at once")
+	assert_eq(main.nearby_match.game_id, game_id)
 
 
 func test_an_unknown_game_opens_your_games() -> void:

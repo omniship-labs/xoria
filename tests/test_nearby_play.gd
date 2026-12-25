@@ -228,11 +228,7 @@ func test_saved_games_show_with_continue_when_the_friend_is_close() -> void:
 	var row: HBoxContainer = scr.games_rows.get_child(0).get_meta("row")
 	assert_eq(row.get_meta("game"), game_id)
 	(row.get_meta("continue") as Button).pressed.emit()
-	pump()
-	assert_true(sam.pending.has(game_id), "Sam is asked to pick it up")
-	assert_true(sam.accept(game_id))
-	pump()
-	assert_true(main.in_game)
+	assert_true(main.in_game, "the board opens at once")
 	assert_eq(main.nearby_match.game_id, game_id)
 
 

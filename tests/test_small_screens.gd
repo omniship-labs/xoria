@@ -309,3 +309,21 @@ func test_achievements_fit_a_small_phone_with_larger_text() -> void:
 		var words := t.text.split(" ", false).size()
 		assert_lte(t.get_line_count(), words, "%s keeps its words whole" % t.text)
 	XoriaUI.text_scale = 1.0
+
+
+func test_the_mark_in_a_player_chip_sits_on_a_circle() -> void:
+	var hud := XoriaHud.new()
+	_host(hud)
+	for chip in hud.chips:
+		chip.name_label.text = "Player"
+		chip.status_label.text = "Your move"
+		chip.reset_size()
+	await wait_process_frames(3)
+	for chip in hud.chips:
+		var disc: Control = chip.icon.get_parent()
+		assert_eq(disc.size.x, disc.size.y, "the dark disc is as wide as it is tall")
+		var pill: Rect2 = chip.get_global_rect()
+		var r := disc.get_global_rect()
+		var side_gap := r.position.x - pill.position.x if chip.seat == 0 else pill.end.x - r.end.x
+		assert_almost_eq(r.position.y - pill.position.y, side_gap, 0.5, "same gap above as beside")
+		assert_almost_eq(pill.end.y - r.end.y, side_gap, 0.5, "same gap below as beside")

@@ -33,6 +33,10 @@ func socket() -> Socket:
 
 
 ## The sockets connected for a player id.
+## Whether the relay answers a game's PING (an older relay does not).
+var answers_pings := true
+
+
 func online(id: String, code: String) -> Array:
 	var out := []
 	for s: Socket in sockets:
@@ -80,6 +84,11 @@ func _open(s: Socket) -> void:
 
 
 func _relay(s: Socket, text: String) -> void:
+	if text == "_ping":
+		# The real relay answers for free; a muted link answers nothing.
+		if answers_pings and not s.muted:
+			s.inbox.append("_pong")
+		return
 	var json := JSON.new()
 	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		return
@@ -174,6 +183,9 @@ class Socket:
 	var name := ""
 	var made := false
 	var inbox: Array = []
+	## A link that went quiet without closing (tests): nothing gets through
+	## and the game only finds out by the missing PONGs.
+	var muted := false
 	var _connecting := false
 
 	func _init(p_relay: XoriaFakeRelay) -> void:
@@ -194,6 +206,8 @@ class Socket:
 		return OK
 
 	func poll() -> void:
+		if muted:
+			inbox.clear()
 		if _connecting:
 			_connecting = false
 			relay._open(self)
@@ -204,6 +218,8 @@ class Socket:
 	func send_text(text: String) -> int:
 		if state != WebSocketPeer.STATE_OPEN:
 			return ERR_UNCONFIGURED
+		if muted:
+			return OK
 		relay._relay(self, text)
 		return OK
 

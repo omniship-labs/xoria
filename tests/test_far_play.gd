@@ -252,3 +252,60 @@ func test_game_over_offers_play_again_online_after_a_game_on_this_device() -> vo
 	assert_true(main.screens.game_over.play_far_button.visible)
 	main.screens.game_over.play_far_button.pressed.emit()
 	assert_eq(main.screens.current, main.screens.far_sent, "straight to the code to send")
+
+
+func _start_with_sam() -> String:
+	open_far()
+	main.screens.nearby.invite_button.pressed.emit()
+	var code: String = main.screens.far_sent.code_boxes.text
+	pump()
+	sam.join_far(code)
+	pump()
+	assert_true(main.in_game)
+	return code
+
+
+func test_typing_a_running_games_code_opens_its_board() -> void:
+	var code := _start_with_sam()
+	var game_id: String = main.nearby_match.game_id
+	main.show_title()
+	open_far()
+	main.screens.nearby.have_code_pressed.emit()
+	main.join_with_code(code)
+	assert_true(main.in_game, "no Joining… to wait on")
+	assert_null(main.screens.current)
+	assert_eq(main.nearby_match.game_id, game_id)
+
+
+func test_typing_your_own_code_says_so() -> void:
+	open_far()
+	main.screens.nearby.have_code_pressed.emit()
+	main.join_with_code(main.far_waiting)
+	assert_eq(main.screens.cant_find.note_label.text, main.OWN_CODE)
+
+
+func test_a_move_while_elsewhere_shows_a_banner_that_opens_the_game() -> void:
+	_start_with_sam()
+	if not main.session.is_friend_turn():
+		main.session.play(main.session.board().legal_moves()[0])
+		pump()
+	var game_id: String = main.nearby_match.game_id
+	main.show_title()
+	assert_true(sam.current.play(sam.current.board().legal_moves()[0]))
+	pump()
+	var banner: XoriaInviteBanner = main.screens.invite
+	assert_true(banner.visible)
+	assert_eq(banner.line_label.text, "Played. Your turn")
+	banner.play_button.pressed.emit()
+	assert_true(main.in_game)
+	assert_eq(main.nearby_match.game_id, game_id)
+	assert_false(main.session.is_friend_turn())
+
+
+func test_the_connection_log_opens_from_the_frame_meter() -> void:
+	_start_with_sam()
+	main.screens.frame_meter.connection_log_button.pressed.emit()
+	var panel: XoriaConnectionLogPanel = main.screens.connection_log
+	assert_true(panel.visible)
+	assert_string_contains(panel.words.text, "open now: game")
+	assert_false(panel.words.text.contains("Sam"), "no names in it")
