@@ -24,41 +24,41 @@ function job(text, name) {
 const shardCommand = 'python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6';
 const shardList = 'shard: [0, 1, 2, 3, 4, 5]';
 
-test('the reusable build shards the GUT suite like the pull request checks', () => {
-  const build = read('build.yml');
-  const reusable = read('build-xoria.yml');
-  for (const gut of [job(build, 'gut'), job(reusable, 'gut')]) {
-    assert.ok(gut.includes(shardCommand));
-    assert.ok(gut.includes(shardList));
-  }
-  const gut = job(reusable, 'gut');
-  assert.ok(!gut.includes('XORIA_SKIP_LADDER'), 'stable always runs the AI ladder');
-  assert.ok(!reusable.includes('-gconfig=res://.gutconfig.json'), 'no unsharded full-suite run');
-});
-
-test('pull requests and the reusable build run the same non-Godot checks', () => {
-  const prChecks = job(read('build.yml'), 'checks');
-  const checks = job(read('build-xoria.yml'), 'checks');
+test('pull requests, main and stable releases run the same tests, written once', () => {
+  const tests = read('tests.yml');
+  const gut = job(tests, 'gut');
+  assert.ok(gut.includes(shardCommand));
+  assert.ok(gut.includes(shardList));
   for (const step of ['export_theme.mjs --check', 'node --test tests/web/*.test.mjs', 'npm test']) {
-    assert.ok(prChecks.includes(step), `build.yml checks has ${step}`);
-    assert.ok(checks.includes(step), `build-xoria.yml checks has ${step}`);
+    assert.ok(job(tests, 'checks').includes(step), `checks has ${step}`);
+  }
+  assert.ok(job(tests, 'xoriakit').includes('swift test'));
+  for (const caller of ['build.yml', 'release.yml']) {
+    assert.ok(job(read(caller), 'tests').includes('uses: ./.github/workflows/tests.yml'), caller);
+  }
+  for (const other of ['build.yml', 'build-xoria.yml', 'release.yml', 'nightly.yml']) {
+    assert.ok(!read(other).includes('shard_tests.py'), `${other} has no copy of the tests`);
   }
 });
 
-test('the required test check only gathers results, after the shards, checks and XoriaKit', () => {
+test('the required test check only gathers results', () => {
   const required = job(read('build.yml'), 'test');
-  assert.ok(required.includes('needs: [gut, checks, xoriakit]'));
-  assert.ok(required.includes('test "$XORIAKIT_RESULT" = success'));
+  assert.ok(required.includes('needs: tests'));
+  assert.ok(required.includes('!cancelled()'), 'reports a failure instead of being skipped');
+  assert.ok(required.includes('test "$TESTS_RESULT" = success'));
   assert.ok(!required.includes('actions/checkout'), 'runs no tests itself');
 });
 
-test('exports run alongside the tests, and tested reports the result', () => {
-  const reusable = read('build-xoria.yml');
-  assert.ok(!/\n {4}needs:/.test(job(reusable, 'export')), 'export waits for nothing');
-  const gate = job(reusable, 'test');
-  assert.ok(gate.includes('needs: [gut, checks]'));
-  assert.ok(gate.includes('echo "passed=true"'));
-  assert.ok(reusable.includes('value: ${{ jobs.test.outputs.passed }}'));
+test('exports run alongside the tests', () => {
+  assert.ok(!/\n {4}needs:/.test(job(read('build-xoria.yml'), 'export')), 'export waits for nothing');
+  assert.ok(job(read('release.yml'), 'build').includes('needs: prepare\n'), 'a release exports while it tests');
+});
+
+test('the Godot version is set in one place', () => {
+  assert.match(read('../actions/setup-godot/action.yml'), /default: '\d+\.\d+(\.\d+)?'/);
+  for (const name of ['build.yml', 'build-xoria.yml', 'tests.yml', 'visual.yml']) {
+    assert.ok(!/GODOT_VERSION|version: ["']?4\./.test(read(name)), name);
+  }
 });
 
 for (const caller of ['nightly.yml', 'release.yml']) {
@@ -67,12 +67,12 @@ for (const caller of ['nightly.yml', 'release.yml']) {
     const text = read(caller);
     // testflight.yml compiles the Xcode project, so no second macOS job.
     assert.ok(job(text, 'build').includes('ios-check: false'));
-    assert.equal(job(text, 'build').includes('run-tests: false'), !tests);
+    assert.equal(text.includes('uses: ./.github/workflows/tests.yml'), tests);
     for (const name of ['publish', 'testflight']) {
       const body = job(text, name);
       assert.ok(body.includes("needs.build.outputs.uploaded == 'true'"), `${name} waits for the files`);
-      // `tested` stays empty without tests, so waiting for it would stop the nightly.
-      assert.equal(body.includes("needs.build.outputs.tested == 'true'"), tests, `${name} and the tests`);
+      assert.equal(body.includes("needs.tests.result == 'success'"), tests, `${name} and the tests`);
+      if (tests) assert.match(body, /needs: \[prepare, tests, build/);
     }
   });
 }
@@ -80,7 +80,10 @@ for (const caller of ['nightly.yml', 'release.yml']) {
 test('testflight compiles the Xcode project even without App Store Connect secrets', () => {
   const upload = readFileSync(new URL('../../.github/actions/testflight-iphone/action.yml', import.meta.url), 'utf8');
   assert.ok(upload.includes("if: steps.secrets.outputs.ready != 'true'"));
-  assert.ok(upload.includes('CODE_SIGNING_ALLOWED=NO build'));
+  assert.ok(upload.includes('ios_xcode.sh build-unsigned ios'));
+  const script = readFileSync(new URL('../../tools/ci/ios_xcode.sh', import.meta.url), 'utf8');
+  assert.ok(script.includes('CODE_SIGNING_ALLOWED=NO build'));
+  assert.ok(script.includes('set -euo pipefail'), 'a failed build is not hidden by tail');
 });
 
 test('the visual tests run one capture job per route', async () => {
@@ -99,7 +102,7 @@ test('the visual tests run one capture job per route', async () => {
 });
 
 test('the GUT shards start without waiting for another job', () => {
-  const prGut = job(read('build.yml'), 'gut');
+  const prGut = job(read('tests.yml'), 'gut');
   assert.ok(!/\n {4}needs:/.test(prGut), 'pull request shards wait for no other job');
   assert.ok(prGut.includes('bash tools/ci/changes.sh'));
   assert.ok(prGut.includes("XORIA_SKIP_LADDER: ${{ steps.changes.outputs.ai_changed != 'true' }}"));
@@ -136,7 +139,7 @@ test('closing a pull request cancels its checks and starts none', () => {
   // A merged PR's closed event has the base branch as its ref, so by number.
   assert.ok(build.includes('group: build-${{ github.event.pull_request.number || github.ref }}'));
   assert.ok(build.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"), 'main finishes its run');
-  for (const name of ['changes', 'gut', 'checks', 'xoriakit', 'test']) {
+  for (const name of ['changes', 'tests', 'test']) {
     assert.ok(job(build, name).includes("github.event.action != 'closed'"), name);
   }
   for (const name of ['web', 'phones']) assert.ok(job(build, name).includes('needs: changes'), name);

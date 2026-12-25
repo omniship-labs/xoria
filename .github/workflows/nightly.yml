@@ -76,9 +76,6 @@ jobs:
       channel: nightly
       version: ${{ needs.stamp.outputs.version }}
       targets: all
-      # build.yml already tests every pull request and main, so the nightly
-      # doesn't run the tests again. Stable releases still do (release.yml).
-      run-tests: false
       # testflight.yml compiles the Xcode project anyway (signed when the
       # App Store Connect secrets are set, unsigned when not), so the separate
       # iOS check would only queue for a second macOS runner and hold back
