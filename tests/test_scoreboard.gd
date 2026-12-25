@@ -66,6 +66,16 @@ func test_record_saves_and_load_brings_it_back() -> void:
 	assert_eq(again.games, 2)
 
 
+func test_saved_level_names_give_way_to_the_names_now() -> void:
+	var s := _board()
+	s.record(XoriaScoreboard.computer_key(L.CASUAL), "Casual", O.WIN)
+	s.record(XoriaScoreboard.computer_key(L.STRONG), "Strong", O.TIE)
+	var names := []
+	for e in _board().entries():
+		names.append(e.name)
+	assert_eq(names, ["Mist", "Nimbus"])
+
+
 func test_list_order_levels_then_this_device_then_recent_friends() -> void:
 	var s := _board()
 	s.record(XoriaScoreboard.friend_key("aaaa0000aaaa0000"), "Sunny Cloud", O.WIN)

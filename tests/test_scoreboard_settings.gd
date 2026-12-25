@@ -45,7 +45,7 @@ func _rows() -> Array:
 func test_one_row_per_opponent_with_the_score() -> void:
 	main.open_settings(main.screens.title)
 	assert_eq(_rows(), [
-		"Casual", "Computer · 0 draws · best run 2", "2 – 1",
+		"Mist", "Computer · 0 draws · best run 2", "2 – 1",
 		"Player 1 – Player 2", "On this device · 1 draw", "0 – 0",
 		"Misty Fern", "Friend nearby · 0 draws", "0 – 1",
 	])

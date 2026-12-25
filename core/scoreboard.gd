@@ -153,6 +153,11 @@ static func load_from(p: String = DEFAULT_PATH) -> XoriaScoreboard:
 	for k in list:
 		var t: Variant = _clean_tally(list[k])
 		if typeof(k) == TYPE_STRING and _key_ok(k) and t != null:
+			# A level is shown by its name today, whatever it was called when
+			# the game was counted.
+			if k.begins_with(COMPUTER_PREFIX):
+				var level := LEVEL_KEYS.find(k.trim_prefix(COMPUTER_PREFIX))
+				t.name = XoriaComputerLevels.character_name(level as XoriaComputerLevels.Level)
 			s.tallies[k] = t
 	var most := 0
 	for k in s.tallies:
