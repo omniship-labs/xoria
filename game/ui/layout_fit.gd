@@ -26,6 +26,32 @@ const PHONE_PORTRAIT := Vector2i(390, 700)
 const WIDE := Vector2i(1280, 720)
 
 
+## True for a phone's screen (also a foldable's outer one): the density is
+## known and the shortest side is under BIG_SCREEN_DP.
+static func is_phone_sized(win: Vector2, dp_per_px: float) -> bool:
+	return dp_per_px > 0.0 and minf(win.x, win.y) * dp_per_px < BIG_SCREEN_DP
+
+
+## The part of the window the UI's layout is picked for, in pixels: one of two
+## screens or one side of a book half open (fold, the insets from fold_layout).
+## On a phone it also leaves out what the clock, the camera and the home bar
+## cover (safe): a closed iPhone Duo gives up 84 points down its right side,
+## and every menu has to fit in what is left. A bigger screen has room to spare.
+static func free_pane(win: Vector2, dp_per_px: float, fold: Vector4, safe: Vector4) -> Vector2:
+	var pane := Vector2(win.x - fold.x - fold.z, win.y)
+	if not is_phone_sized(pane, dp_per_px):
+		return pane
+	return Vector2(win.x - maxf(fold.x, safe.x) - maxf(fold.z, safe.z), win.y - safe.y - safe.w)
+
+
+## A base picked for a pane, widened to the whole window at the same scale.
+static func widen(base: Vector2i, pane: Vector2, win: Vector2) -> Vector2i:
+	if pane == win:
+		return base
+	var scale := ui_scale(pane, base)
+	return Vector2i(roundi(win.x / scale), roundi(win.y / scale))
+
+
 ## Returns {"portrait": bool, "base": Vector2i}. win is the window in pixels;
 ## dp_per_px is 1 / (screen dpi / 160), or 0 when the density is not known
 ## (web and desktop).

@@ -43,6 +43,8 @@ Set up once, by the Apple Developer account holder:
 
 5. Run the nightly by hand (Actions, Release nightly, Run workflow) to try it.
 
+The iPhone app is built on GitHub's `xcode-27` machine with the newest finished Xcode there, 27.1 or later (`tools/ci/ios_xcode.sh`). That matters twice: only an app built with the iOS 27.1 SDK fills both screens of an iPhone Duo (an older build sits in a phone-sized box when the phone is opened), and App Store Connect stops taking builds made with an SDK older than iOS 27 in April 2027. Building by hand needs Xcode 27.1 or later for the same reason.
+
 Once the team's `APPLE_APP_STORE_CERTIFICATE` secrets are set (see "Mac through TestFlight"), the iPhone build signs with that Apple Distribution certificate and an App Store profile that fastlane fetches or makes. Without them Xcode's automatic signing makes a new Apple Development certificate on every run, because the runner forgets its key each time, and Apple stops signing once the team holds too many. Old certificates made that way ("Created via API" under Certificates) can be revoked; nothing uses them after the run that made them.
 
 Every build of main shows the same version, such as `0.2.0 (600333)`: the website, the phones, the Mac app and the desktop downloads. The first part is the latest stable tag, or `TEST_VERSION` in `.github/actions/latest-stable-version` (0.2.0) until there is one. The number in brackets is 600000 plus the commits on main (`tools/ci/build_number.mjs`), so it goes up by one with each merge, and the same number means the same code. The App Store takes each number once: the same commit sent again reads `600333.1`.

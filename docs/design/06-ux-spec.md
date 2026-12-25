@@ -87,7 +87,9 @@ Every screen, what it holds, how players move between them, and the states each 
   - How to play shows the picture beside the words and buttons.
   - Paused tightens its spacing.
   - Desktop windows and tablets keep the regular wide layout.
-- Controls stay inside the safe areas around notches and rounded corners.
+- **Foldables, closed** (iPhone Duo, Pixel and Galaxy folds) use the phone layouts, sized for the part of the screen that the clock, the camera and the home bar leave free. A closed iPhone Duo keeps its clock in an 84 point column down the right, and every menu still fits without scrolling. Opening or closing the phone keeps the game where it was and lays the screen out again.
+- Controls stay inside the safe areas around notches and rounded corners, and the land in play is framed between the controls, wherever those sit.
+- A line of help sits between the in-game buttons where the screen is wide enough for both, and above them where it is not.
 - Touch targets are at least 44 points (switches, sliders and segments included), and every field at the play zoom is bigger than that.
 
 ## Words on screen
