@@ -159,7 +159,7 @@ func _control(s: Socket, t: String, msg: Dictionary) -> void:
 		reason = "off"
 	else:
 		pings.append({"code": s.code, "to": to, "kind": "turn" if t == "_turn" else "remind",
-			"token": token})
+			"token": token, "game": str(msg.get("game", "")), "state": msg.get("state", {})})
 	if t == "_remind":
 		s.inbox.append(JSON.stringify({"t": "_reminded", "ok": reason == "sent", "reason": reason}))
 

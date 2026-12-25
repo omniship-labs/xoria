@@ -626,7 +626,12 @@ final class XoriaPush: NSObject {
 	/// A silent push: {"xoria":{"clear":"<code>"}} takes that code's reminder
 	/// off the lock screen.
 	func received(_ info: [AnyHashable: Any], done: @escaping () -> Void) {
-		guard let xoria = info["xoria"] as? [String: Any], let code = xoria["clear"] as? String else {
+		let xoria = info["xoria"] as? [String: Any]
+		// A turn ping brings the board along: the widgets show it at once.
+		if let board = xoria?["board"] as? [String: Any] {
+			XoriaWidgetStore.apply(board)
+		}
+		guard let code = xoria?["clear"] as? String else {
 			done()
 			return
 		}
@@ -1172,7 +1177,70 @@ enum XoriaWidgetStore {
 		folder() != nil
 	}
 
+	/// A friend's move, from the turn ping, put into the snapshot the game
+	/// last wrote. The game itself hasn't run.
+	static func apply(_ board: [String: Any]) {
+		guard var snapshot = stored(),
+			var games = snapshot["games"] as? [[String: Any]],
+			let id = board["game"] as? String,
+			let at = games.firstIndex(where: { $0["id"] as? String == id }),
+			let cells = board["cells"] as? String,
+			let lands = board["lands"] as? String,
+			let turn = board["turn"] as? String,
+			marks(cells) > marks(games[at]["cells"] as? String ?? "")
+		else {
+			return
+		}
+		if (board["winner"] as? String ?? "") != "" {
+			games.remove(at: at)
+		} else {
+			let mine = (games[at]["mark"] as? Int ?? 1) == 1 ? "x" : "o"
+			games[at]["cells"] = cells
+			games[at]["lands"] = lands
+			games[at]["my_turn"] = turn == mine
+			games[at]["last"] = board["last"] as? Int ?? -1
+			games[at]["sent_to"] = board["sent"] as? Int ?? -1
+			games[at]["updated"] = Int(Date().timeIntervalSince1970)
+		}
+		let mineFirst = games.filter { $0["my_turn"] as? Bool == true }
+		snapshot["games"] = mineFirst + games.filter { $0["my_turn"] as? Bool != true }
+		snapshot["waiting"] = mineFirst.count
+		snapshot["updated"] = Int(Date().timeIntervalSince1970)
+		save(snapshot)
+	}
+
+	private static func stored() -> [String: Any]? {
+		guard let dir = folder(),
+			let data = try? Data(contentsOf: dir.appendingPathComponent(fileName))
+		else {
+			return nil
+		}
+		return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+	}
+
+	private static func marks(_ cells: String) -> Int {
+		cells.filter { $0 != "." }.count
+	}
+
 	static func write(_ snapshot: [String: Any]) {
+		var snapshot = snapshot
+		// A game that has only just started again may not have heard of a move
+		// a turn ping already brought: the fuller board stays.
+		if let old = stored()?["games"] as? [[String: Any]],
+			var games = snapshot["games"] as? [[String: Any]] {
+			for (i, game) in games.enumerated() {
+				if let known = old.first(where: { $0["id"] as? String == game["id"] as? String }),
+					marks(known["cells"] as? String ?? "") > marks(game["cells"] as? String ?? "") {
+					games[i] = known
+				}
+			}
+			snapshot["games"] = games
+			snapshot["waiting"] = games.filter { $0["my_turn"] as? Bool == true }.count
+		}
+		save(snapshot)
+	}
+
+	private static func save(_ snapshot: [String: Any]) {
 		guard let dir = folder(),
 			JSONSerialization.isValidJSONObject(snapshot),
 			let data = try? JSONSerialization.data(withJSONObject: snapshot)

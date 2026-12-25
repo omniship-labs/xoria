@@ -853,6 +853,8 @@ func _enter_play() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT
 			and OS.has_feature("mobile")):
+		if widget_feed:
+			widget_feed.flush()
 		on_left_app()
 
 

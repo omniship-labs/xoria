@@ -64,8 +64,9 @@ func poll() -> void:
 		var game_id := waiting_on(friend_id)
 		if game_id.is_empty():
 			continue
-		var moves := games.record(game_id).move_count()
+		var record := games.record(game_id)
+		var moves := record.move_count()
 		if int(_pinged.get(game_id, -1)) == moves:
 			continue
-		if relay.ping_turn(friend_id):
+		if relay.ping_turn(friend_id, game_id, XoriaLiveFeed.state_of(record.board())):
 			_pinged[game_id] = moves
