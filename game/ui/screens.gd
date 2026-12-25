@@ -162,6 +162,11 @@ func all_screens() -> Array:
 ## Layout); tablets and opened foldables get a base that grows with the screen
 ## (XoriaLayoutFit). Each screen lays itself out for portrait or not.
 var portrait := false
+## A tablet or opened foldable held upright: portrait, but the screens keep
+## their wide layouts, which have the room there.
+var big := false
+## The in-game controls are stacked, as on a phone held upright (XoriaHud).
+var stacked_controls := false
 ## A phone held sideways: the wide layouts on a short base (XoriaLayoutFit),
 ## and screens that need it pull in to fit its height.
 var short := false
@@ -192,9 +197,10 @@ var text_scale := 1.0:
 		for s in all_screens():
 			if s.has_method("fit_text"):
 				s.fit_text()
-## The fold moved, opened or closed, or the clock and home bar take another
-## part of the screen: the camera reframes the world.
-signal fold_changed
+## The fold moved, opened or closed, the clock and home bar take another part
+## of the screen, or the in-game controls went from stacked to side by side or
+## back: the camera reframes the world.
+signal room_changed
 ## Another screen is about to show; dimmed when a wash covers the world.
 signal screen_changing(dimmed: bool)
 var _vignette: Control
@@ -253,20 +259,26 @@ func _fit_to_window() -> void:
 	base = XoriaLayoutFit.widen(base, pane, win)
 	var tall: bool = fit.portrait
 	var is_short: bool = fit.get("short", false)
+	var is_big: bool = fit.get("big", false)
 	root.content_scale_size = base
 	_fit_to_safe_area(win, base, folded)
-	if tall == portrait and is_short == short and is_node_ready():
-		return
-	set_portrait(tall, is_short)
+	if tall != portrait or is_short != short or is_big != big or not is_node_ready():
+		set_portrait(tall, is_short, is_big)
+	var shown := pane / XoriaLayoutFit.ui_scale(win, base)
+	var stacked := (portrait and not big) or XoriaHud.stacks(shown)
+	if stacked != stacked_controls:
+		stacked_controls = stacked
+		room_changed.emit()
 
 
-## Lays every screen out for phone portrait, a phone held sideways (short)
-## or neither.
-func set_portrait(tall: bool, is_short := false) -> void:
+## Lays every screen out for phone portrait, a phone held sideways (short),
+## a tablet held upright (big) or neither.
+func set_portrait(tall: bool, is_short := false, is_big := false) -> void:
 	portrait = tall
 	short = is_short and not tall
+	big = is_big and tall
 	for s in all_screens() + [hud, speech, invite, toast]:
-		s.set_portrait(tall)
+		s.set_portrait(tall and not big)
 		if s.has_method("set_short"):
 			s.set_short(short)
 
@@ -292,7 +304,7 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	var bottom: float = folded.world_bottom / scale
 	if not is_equal_approx(bottom, fold_world_bottom) or not insets_before.is_equal_approx(safe_insets):
 		fold_world_bottom = bottom
-		fold_changed.emit()
+		room_changed.emit()
 	offset_left = safe_insets.x
 	offset_top = safe_insets.y
 	offset_right = -safe_insets.z

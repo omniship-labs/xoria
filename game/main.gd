@@ -106,10 +106,10 @@ func _ready() -> void:
 	XoriaUI.apply_theme(XoriaThemeSwitch.is_dark(settings.theme, sky_now()))
 	screens = XoriaScreens.new()
 	ui.add_child(screens)
-	screens.fold_changed.connect(func() -> void:
-		_clear_covered_edges()
+	screens.room_changed.connect(func() -> void:
+		_set_camera_room()
 		rig.reframe())
-	_clear_covered_edges()
+	_set_camera_room()
 	# System follows the device when it moves between light and dark.
 	DisplayServer.set_system_theme_change_callback(func() -> void:
 		if settings.theme == XoriaSettings.ThemeChoice.SYSTEM:
@@ -228,8 +228,9 @@ var _photo_focus := 0.0
 
 ## Tells the camera which parts of the screen the world must keep out of: below
 ## a half-open fold, and under the clock and the home bar.
-func _clear_covered_edges() -> void:
+func _set_camera_room() -> void:
 	rig.fold_bottom_px = screens.fold_world_bottom
+	rig.stacked_controls = int(screens.stacked_controls)
 	rig.safe_top_px = screens.safe_insets.y
 	rig.safe_bottom_px = screens.safe_insets.w
 
@@ -254,7 +255,9 @@ func _process(delta: float) -> void:
 	lobby.poll()
 	_update_reconnect(delta)
 	_update_far_turn()
-	screens.speech.allowed = not screens.far_turn.visible and (screens.current == null
+	# The open move list has its replay where a line of help would sit.
+	screens.speech.allowed = not screens.far_turn.visible \
+		and (screens.speech.waits() or not screens.hud.moves_panel.visible) and (screens.current == null
 		or (first_game != null and first_game.is_opening() and screens.current == screens.title))
 	# Another screen opened over Explore (an invite, say): the drone lets go.
 	if (explore_controls.active or walk.active) and screens.current not in [screens.explore, screens.photo]:

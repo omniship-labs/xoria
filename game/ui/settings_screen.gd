@@ -151,6 +151,7 @@ func _init() -> void:
 	_build_section_list()
 	_portrait = true
 	set_portrait(false)
+	resized.connect(_fit_across)
 
 
 ## The phone's list: one glass card, a row per section with its line and an
@@ -703,22 +704,60 @@ func set_short(on: bool) -> void:
 	_lay_out()
 
 
-## The list of sections (each opening alone) on any phone; every card at once
-## on bigger screens.
+## The narrowest screen for the two columns of cards, and how wide the list
+## and its sections are on a narrower one that isn't a phone.
+const TWO_COLUMNS := 900.0
+const LIST_WIDTH := 560.0
+var _was_listed := false
+
+
+## The list of sections (each opening alone) on any phone and on a tablet held
+## upright; every card at once on wider screens.
 func _listed() -> bool:
-	return _portrait or _short
+	return _portrait or _short or (size.x > 0.0 and size.x < TWO_COLUMNS)
+
+
+## The section whose control has the focus, or "".
+func _section_in_use() -> String:
+	var at := get_viewport().gui_get_focus_owner() if is_visible_in_tree() else null
+	for heading: String in _cards:
+		if at != null and (_cards[heading] as Control).is_ancestor_of(at):
+			return heading
+	return ""
+
+
+## The two columns of cards sit 120 in from the sides where there is room, and
+## closer to them on a narrower screen. The list and the section it opens keep
+## to a panel in the middle on a tablet held upright.
+func _fit_across() -> void:
+	if _listed() != _was_listed:
+		# Larger text or a turned tablet goes from cards to the list: the
+		# section in use stays open.
+		var using := _section_in_use()
+		_lay_out()
+		if _listed() and not using.is_empty():
+			open_section = using
+			_show_sections()
+		return
+	var side := 12 if _portrait else 150 if _short else 120
+	var list_side := 12 if _portrait else 90
+	if not (_portrait or _short) and size.x > 0.0:
+		var wide := LIST_WIDTH if _listed() else 962.0
+		side = clampi(int((size.x - wide) / 2.0), 24, 120 if not _listed() else 400)
+		list_side = side
+	_margin.add_theme_constant_override("margin_left", side)
+	_margin.add_theme_constant_override("margin_right", side)
+	for edge in ["left", "right"]:
+		section_list.add_theme_constant_override("margin_" + edge, list_side)
 
 
 func _lay_out() -> void:
 	var on := _portrait
 	var short := _short and not on
+	_was_listed = _listed()
 	_grid.columns = 1 if _listed() else 2
-	var side := 12 if on else 150 if short else 120
-	_margin.add_theme_constant_override("margin_left", side)
-	_margin.add_theme_constant_override("margin_right", side)
+	_fit_across()
 	_margin.add_theme_constant_override("margin_bottom", 16 if short else 32)
-	for edge in ["left", "right"]:
-		section_list.add_theme_constant_override("margin_" + edge, 12 if on else 90)
 	section_list.add_theme_constant_override("margin_bottom", 16 if short else 24)
 	_list_grid.columns = 2 if short else 1
 	for line in _list_lines:

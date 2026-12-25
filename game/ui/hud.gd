@@ -144,6 +144,18 @@ func _notification(what: int) -> void:
 		_layout()
 
 
+## The narrowest screen where the map fits between the two chips and Swap
+## sides between the corner buttons. Under it (a tablet with larger text) they
+## stack as on a phone, if there is the height: a phone held sideways has none.
+const LEAST_ABREAST := 700.0
+const LEAST_STACK_HEIGHT := 545.0
+
+
+## Whether the map sits under the chips on a screen this size.
+static func stacks(screen: Vector2) -> bool:
+	return screen.x < LEAST_ABREAST and screen.y >= LEAST_STACK_HEIGHT
+
+
 ## Places the corner pieces 24 px in from the edges.
 func _layout() -> void:
 	if chips.size() < 2 or view_button == null:
@@ -154,7 +166,9 @@ func _layout() -> void:
 	chips[0].position = Vector2(m, m)
 	chips[1].position = Vector2(w - chips[1].size.x - m, m)
 	# In portrait the map sits under the chips; on wide screens between them.
-	var map_y := m + chips[0].size.y + 10.0 if _portrait else m
+	var stacked := _portrait or stacks(size)
+	var map_y := m + chips[0].size.y + 10.0 if stacked else m
+	_dock.add_theme_constant_override("margin_bottom", int(m) + 44 + 12 if stacked else 24)
 	map_box.position = Vector2((w - map_box.size.x) * 0.5, map_y)
 	left_row.position = Vector2(m, h - m - left_row.size.y)
 	view_button.position = Vector2(w - m - view_button.size.x, h - m - view_button.size.y)
@@ -180,7 +194,6 @@ func set_portrait(on: bool) -> void:
 	left_row.reset_size()
 	for side in ["left", "right"]:
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
-	_dock.add_theme_constant_override("margin_bottom", 12 + 44 + 12 if on else 24)
 	_layout.call_deferred()
 
 

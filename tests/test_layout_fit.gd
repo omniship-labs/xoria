@@ -42,12 +42,41 @@ func test_desktop_windows_never_go_short() -> void:
 	assert_false(F.pick(Vector2(2360, 1640), IPAD).get("short", false), "tablets keep the wide layout")
 
 
-func test_tablet_portrait_is_not_blown_up() -> void:
+func test_a_tablet_held_upright_keeps_the_wide_layouts() -> void:
 	var fit := F.pick(Vector2(1640, 2360), IPAD)
 	assert_true(fit.portrait)
+	assert_true(fit.get("big", false), "the screens show their wide layouts, not the phone's")
 	var dp_per_base: float = 1640.0 * IPAD / fit.base.x
-	assert_between(dp_per_base, 1.0, 1.4, "about 1.2 dp per base pixel, not phone size")
+	assert_between(dp_per_base, 1.0, 1.4, "not blown up to phone size")
 	assert_gt(fit.base.x, 390)
+
+
+func test_every_upright_tablet_draws_at_the_size_meant() -> void:
+	# Points or dp across and down: iPad mini, 11 and 13 inch, and Android
+	# tablets of 7, 10 and 14 inches.
+	for win: Vector2 in [Vector2(744, 1133), Vector2(834, 1210), Vector2(1032, 1376),
+			Vector2(600, 960), Vector2(800, 1280), Vector2(924, 1480),
+			Vector2(852, 883), Vector2(669, 869), Vector2(768, 1024)]: # and opened foldables
+		var fit := F.pick(win, 1.0)
+		var shown := win / F.ui_scale(win, fit.base)
+		assert_almost_eq(shown.x, float(fit.base.x), 1.0, "%s: the width decides the scale" % win)
+		assert_between(roundf(shown.x), 744.0, 960.0, "%s: room for the wide layouts" % win)
+		assert_gt(F.ui_scale(win, fit.base), 0.8, "%s: text keeps its size" % win)
+
+
+func test_small_windows_on_a_tablet() -> void:
+	# Split screen and resized windows, in points.
+	for win: Vector2 in [Vector2(375, 1032), Vector2(507, 1032), Vector2(590, 820), Vector2(590, 700), Vector2(560, 520)]:
+		var fit := F.pick(win, 1.0)
+		assert_true(fit.portrait, "%s: the upright phone layouts" % win)
+		assert_eq(fit.base, Vector2i(390, 700))
+	var stubby := F.pick(Vector2(680, 500), 1.0)
+	assert_true(stubby.get("short", false), "wider than tall: the sideways phone layouts")
+	assert_gte(stubby.base.x, 853, "never narrower than on the smallest phone")
+	assert_almost_eq(float(stubby.base.x) / stubby.base.y, 680.0 / 500.0, 0.01, "the window's own shape")
+	var square := F.pick(Vector2(700, 660), 1.0)
+	assert_false(square.portrait)
+	assert_gt(F.ui_scale(Vector2(700, 660), square.base), 0.85, "a square window isn't shrunk to fit 960 across")
 
 
 func test_tablet_landscape_is_wide() -> void:
@@ -59,7 +88,7 @@ func test_tablet_landscape_is_wide() -> void:
 func test_opened_foldable() -> void:
 	var wide := F.pick(Vector2(2208, 1768), FOLD)
 	assert_false(wide.portrait, "held wide")
-	assert_eq(wide.base.x, 960, "947 dp across, so the smallest wide base")
+	assert_eq(wide.base.x, 947, "one dp per pixel")
 	var tall := F.pick(Vector2(1768, 2208), FOLD)
 	assert_true(tall.portrait, "a big screen goes portrait as soon as it is taller than wide")
 	assert_gt(tall.base.x, 390)

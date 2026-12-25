@@ -41,6 +41,8 @@ var _top: MarginContainer
 var _dock: MarginContainer
 var _panel: PanelContainer
 var _col: VBoxContainer
+## Play again online and Menu: one above the other, side by side when low.
+var _more: BoxContainer
 
 
 func _init() -> void:
@@ -134,10 +136,15 @@ func _init() -> void:
 	play_far_button.accessibility_name = "Play again online"
 	play_far_button.visible = false
 	play_far_button.pressed.connect(func() -> void: play_far_pressed.emit())
-	col.add_child(play_far_button)
+	_more = BoxContainer.new()
+	_more.vertical = true
+	_more.add_theme_constant_override("separation", 8)
+	col.add_child(_more)
+	_more.add_child(play_far_button)
 	var menu := XoriaUI.button("Menu", true, false, 48)
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
-	col.add_child(menu)
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_more.add_child(menu)
 	resized.connect(_fit_width)
 
 
@@ -148,9 +155,6 @@ func set_portrait(on: bool) -> void:
 	for side in ["left", "right"]:
 		_top.add_theme_constant_override("margin_" + side, 16 if on else 0)
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
-	# The headline sits right under the clock, so the world gets the rest.
-	_top.add_theme_constant_override("margin_top", 12 if on else 44)
-	_dock.add_theme_constant_override("margin_bottom", 16 if on else 28)
 	_panel.size_flags_horizontal = Control.SIZE_FILL if on else Control.SIZE_SHRINK_CENTER
 	var box := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if box:
@@ -161,10 +165,11 @@ func set_portrait(on: bool) -> void:
 	_fit_width()
 
 
-## The headline's size, wide and on a phone, and the smallest it shrinks to on
+## The headline's size, wide, on a low wide screen and on a phone, and the smallest it shrinks to on
 ## one line. A longer name goes on a line of its own above "wins", no larger
 ## than that.
 const HEADLINE := 104
+const HEADLINE_LOW := 72
 const HEADLINE_PHONE := 54
 const HEADLINE_MIN := 28
 ## The line under it, wide and on a phone, and the smallest it shrinks to
@@ -180,6 +185,10 @@ const TALLY_MIN := 14
 const PANEL_ALPHA := 0.93
 ## Narrower than this, in UI pixels, a phone's panel shrinks its map.
 const NARROW := 350.0
+## A wide screen lower than this, in UI pixels (a tablet or an opened foldable
+## held sideways), has a smaller headline and a flatter panel, so the island
+## between them stays large.
+const LOW := 900.0
 
 ## The seats' names: Player 1 and 2, or You and the computer player's name
 ## (set by main).
@@ -206,9 +215,24 @@ func panel_px() -> float:
 	return _dock.get_combined_minimum_size().y
 
 
+func _is_low() -> bool:
+	return not _portrait and size.y > 0.0 and size.y < LOW
+
+
+## Leaves the world between the headline and the panel as much height as there
+## is: the headline sits right under the clock on a phone, and higher up on a
+## low screen, where the panel's two smaller buttons go side by side.
+func _fit_height() -> void:
+	var low := _is_low()
+	_top.add_theme_constant_override("margin_top", 12 if _portrait else 20 if low else 44)
+	_dock.add_theme_constant_override("margin_bottom", 16 if _portrait or low else 28)
+	_more.vertical = not low
+
+
 ## Fits everything to the screen's width. With larger text a phone has fewer
 ## UI pixels across, so the map gives room to the words beside it.
 func _fit_width() -> void:
+	_fit_height()
 	var narrow := _portrait and size.x > 0.0 and size.x < NARROW
 	map.custom_minimum_size = Vector2.ONE * (88.0 if narrow else 120.0 if _portrait else 150.0)
 	(map.get_parent() as HBoxContainer).add_theme_constant_override("separation",
@@ -225,7 +249,7 @@ func _fit_head() -> void:
 	if room <= 0.0:
 		return
 	var words := " ".join([_name_part, _rest_part].filter(func(s: String) -> bool: return s != ""))
-	var full := HEADLINE_PHONE if _portrait else HEADLINE
+	var full := HEADLINE_PHONE if _portrait else HEADLINE_LOW if _is_low() else HEADLINE
 	var px := _size_to_fit(PAL.DISPLAY_FONT_BOLD, words, room - HALO, full, 1)
 	var between := " "
 	var who := _name_part

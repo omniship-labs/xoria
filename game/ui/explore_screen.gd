@@ -98,6 +98,7 @@ func _init() -> void:
 	walk_pad = XoriaWalkPad.new()
 	_bottom.add_child(walk_pad)
 	set_touch(_touch)
+	resized.connect(_refit_hints)
 
 
 ## On phones the thumb sticks show, the camera button stands above the look
@@ -110,6 +111,7 @@ func set_touch(on: bool) -> void:
 	var under: Control = walk_pad if walking else sticks
 	_photo_box.add_theme_constant_override("margin_bottom",
 		int(under.custom_minimum_size.y + XoriaFlySticks.GAP) if on else 0)
+	_align_hints()
 	_place_hints()
 	_fill_hints()
 
@@ -129,7 +131,13 @@ var _photo_box: MarginContainer
 
 func _place_hints() -> void:
 	_hint_box.add_theme_constant_override("margin_bottom",
-		int(XoriaFlySticks.STICK + XoriaFlySticks.GAP) if _touch and _portrait else 0)
+		int(XoriaFlySticks.STICK + XoriaFlySticks.GAP) if _touch and _over_stick() else 0)
+
+
+## Whether the hints sit above the left stick: where there is no room for them
+## between the two.
+func _over_stick() -> bool:
+	return _portrait or XoriaHud.stacks(size)
 
 
 ## The controls for this device, as short pairs: the key in bold, then what
@@ -148,12 +156,34 @@ func hint_pairs() -> Array:
 		["Double-click", "to fly there"], ["WASD", "to fly"]]
 
 
+## The narrowest screen with room for the hints in one row beside the camera
+## button.
+const HINTS_ABREAST := 1000.0
+
+
+func _hints_stack() -> bool:
+	return _portrait or _touch or (size.x > 0.0 and size.x < HINTS_ABREAST and size.y >= XoriaHud.LEAST_STACK_HEIGHT)
+
+
+func _refit_hints() -> void:
+	_align_hints()
+	_place_hints()
+	if (_hint_row is VBoxContainer) != _hints_stack():
+		_fill_hints()
+
+
+func _align_hints() -> void:
+	hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _over_stick() or (_hints_stack() and not _touch) \
+		else Control.SIZE_SHRINK_CENTER
+	_hint_box.size_flags_horizontal = hints.size_flags_horizontal
+
+
 func _fill_hints() -> void:
 	if _hint_row:
 		hints.remove_child(_hint_row)
 		_hint_row.queue_free()
-	_hint_row = VBoxContainer.new() if _portrait or _touch else HBoxContainer.new()
-	_hint_row.add_theme_constant_override("separation", 6 if _portrait or _touch else 22)
+	_hint_row = VBoxContainer.new() if _hints_stack() else HBoxContainer.new()
+	_hint_row.add_theme_constant_override("separation", 6 if _hints_stack() else 22)
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hints.add_child(_hint_row)
 	for pair in hint_pairs():
@@ -181,8 +211,7 @@ func set_portrait(on: bool) -> void:
 		return
 	_portrait = on
 	_bottom.add_theme_constant_override("margin_bottom", 28 if on else 32)
-	hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if on else Control.SIZE_SHRINK_CENTER
-	_hint_box.size_flags_horizontal = hints.size_flags_horizontal
+	_align_hints()
 	_place_hints()
 	_fill_hints()
 

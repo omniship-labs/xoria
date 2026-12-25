@@ -4,6 +4,8 @@ extends GutTest
 ## narrowest is an iPhone SE sideways, 854 by 480.
 
 const SIDE := Vector2(854, 480)
+## A desktop window, for going back to the wide layout.
+const WIDE := Vector2(1280, 720)
 
 
 func _host(screen: Control) -> Control:
@@ -56,8 +58,9 @@ func test_new_game_fits_for_two_players_and_against_the_computer() -> void:
 
 func test_new_game_goes_back_to_the_wide_layout() -> void:
 	var ng := XoriaNewGameScreen.new()
-	_host(ng)
+	var host := _host(ng)
 	ng.set_short(true)
+	host.size = WIDE
 	ng.set_short(false)
 	assert_false(ng.rules_row.visible)
 	assert_true(ng._back_icon.visible)
@@ -79,6 +82,7 @@ func test_settings_is_a_list_of_sections_two_across() -> void:
 		_fits(scr, heading)
 	scr.go_back()
 	assert_eq(scr.open_section, "", "Back returns to the list")
+	(scr.get_parent() as Control).size = WIDE
 	scr.set_short(false)
 	assert_false(scr.section_list.visible, "wide screens show every card")
 

@@ -86,8 +86,14 @@ Every screen, what it holds, how players move between them, and the states each 
   - Settings is the phone's list of sections, two side by side; each section opens alone.
   - How to play shows the picture beside the words and buttons.
   - Paused tightens its spacing.
-  - Desktop windows and tablets keep the regular wide layout.
+  - Desktop windows keep the regular wide layout.
 - **Foldables, closed** (iPhone Duo, Pixel and Galaxy folds) use the phone layouts, sized for the part of the screen that the clock, the camera and the home bar leave free. A closed iPhone Duo keeps its clock in an 84 point column down the right, and every menu still fits without scrolling. Opening or closing the phone keeps the game where it was and lays the screen out again.
+- **Tablets and opened foldables** (iPad, Android tablets, any screen at least 600 dp on its short side) use the wide layouts both ways round, never the stretched phone ones:
+  - Held upright, the base is 744 to 960 points wide, so text and buttons stay near their designed size on every tablet. Sideways, the base narrows with the screen's shape in the same way.
+  - Where the players' cards, the overview map and the buttons don't fit side by side, the map sits under the cards and the rare buttons above the row.
+  - Settings shows its list of sections where two columns don't fit.
+  - Game over gives the island at least half of a low screen: a smaller headline, and the two lesser buttons side by side.
+- **Small windows** (split screen, a window dragged small) under 600 dp get the phone layouts: the upright one up to a little wider than square, the sideways one beyond that.
 - Controls stay inside the safe areas around notches and rounded corners, and the land in play is framed between the controls, wherever those sit.
 - A line of help sits between the in-game buttons where the screen is wide enough for both, and above them where it is not.
 - Touch targets are at least 44 points (switches, sliders and segments included), and every field at the play zoom is bigger than that.
