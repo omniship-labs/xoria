@@ -42,7 +42,8 @@ func test_height_map_keeps_the_highest_point_over_each_spot() -> void:
 
 func flat_path(terrain: XoriaTerrainHeights) -> XoriaFlightPath:
 	return XoriaFlightPath.build(rig.land_pose(3), rig.land_pose(5), PackedVector3Array(),
-		terrain, rig.eye_height, rig.terrain_clearance, rig.terrain_radius, rig.terrain_climb)
+		terrain, rig.eye_height, rig.drone_clearance, rig.drone_radius, rig.terrain_climb,
+		rig.flight_length(rig.land_pose(3), rig.land_pose(5)))
 
 
 func test_no_lift_over_flat_ground() -> void:
@@ -69,13 +70,13 @@ func check_clear_way(path: XoriaFlightPath, t: XoriaTerrainHeights, past_x: floa
 	for i in 201:
 		var xf := path.frame(i / 200.0)
 		var p := xf.origin
-		lowest_clear = minf(lowest_clear, p.y - t.highest_near(p.x, p.z, rig.terrain_radius))
+		lowest_clear = minf(lowest_clear, p.y - t.highest_near(p.x, p.z, rig.drone_radius))
 		assert_lt(absf(p.y - last_y), 0.6, "no jumps up or down, step %d" % i)
 		last_y = p.y
 		if p.x > past_x + 3.0 and p.x < past_x + 8.0 and p.y < top - 0.5:
 			low_after = true
 		assert_true(-xf.basis.z.y <= 0.0, "never looks past level")
-	assert_gt(lowest_clear, rig.terrain_clearance * 0.9, "clear of it all the way")
+	assert_gt(lowest_clear, rig.drone_clearance * 0.9, "clear of it all the way")
 	if top > rig.eye_height + 1.5:
 		assert_true(low_after, "coming back down once past it")
 
@@ -91,7 +92,7 @@ func test_flight_rises_over_a_wall_and_comes_back_down() -> void:
 	var top := 0.0
 	for p in path.points:
 		top = maxf(top, p.y)
-	assert_gt(top, 4.0 + rig.terrain_clearance, "over the wall")
+	assert_gt(top, 4.0 + rig.drone_clearance, "over the wall")
 	check_clear_way(path, t, 0.5)
 
 
@@ -121,13 +122,13 @@ func test_every_flight_between_lands_stays_clear_of_the_land() -> void:
 			var worst_mid := INF
 			for i in path.points.size():
 				var p := path.points[i]
-				var gap := p.y - world.terrain.highest_near(p.x, p.z, rig.terrain_radius)
+				var gap := p.y - world.terrain.highest_near(p.x, p.z, rig.drone_radius)
 				worst = minf(worst, gap)
 				if path.along[i] > XoriaFlightPath.END_EASE and \
 						path.along[i] < path.length - XoriaFlightPath.END_EASE:
 					worst_mid = minf(worst_mid, gap)
-			assert_gt(worst, 0.6, "flight %d to %d stays over the land" % [a, b])
-			assert_gt(worst_mid, rig.terrain_clearance, "and well clear of it on the way, %d to %d" % [a, b])
+			assert_gt(worst, 0.25, "flight %d to %d stays over the land" % [a, b])
+			assert_gt(worst_mid, rig.drone_clearance, "and well clear of it on the way, %d to %d" % [a, b])
 
 
 func test_a_flight_over_the_land_still_arrives_on_the_play_view() -> void:

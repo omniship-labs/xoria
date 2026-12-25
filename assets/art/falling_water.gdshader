@@ -25,6 +25,9 @@ uniform float time_scale = 1.0;
 // How far the game has faded the cliff it runs down out of the way of the
 // fields in play (0 solid, 1 gone), as in painted.gdshader.
 uniform float fade = 0.0;
+// Where the drone is, in world space, and 1 while it flies: it parts the water,
+// which stays parted for a little way below it.
+global uniform vec4 xoria_drone;
 
 varying vec3 world;
 varying float bright;  // how much of the light it takes: foam lies open to the sky
@@ -69,6 +72,10 @@ void fragment() {
 		float edge = UV2.x / min(UV2.y, 0.42);
 		float gone = mix(0.05, 0.3, COLOR.g) + (1.0 - smoothstep(0.0, 0.75, edge)) * mix(0.3, 0.6, COLOR.g);
 		gone += (1.0 - COLOR.a) * 0.75;
+		vec3 off = world - xoria_drone.xyz;
+		float below = max(-off.y, 0.0);
+		float parted = 1.0 - smoothstep(0.18, 0.42 + 0.1 * below, length(vec3(off.xz, max(off.y, 0.0))));
+		gone += parted * (1.0 - smoothstep(0.4, 1.6, below)) * 1.2 * xoria_drone.w;
 		float body = smoothstep(gone - 0.12, gone + 0.16, water);
 		float drops = smoothstep(0.72, 0.86, loose) * COLOR.g * smoothstep(0.0, 0.3, edge) * COLOR.a;
 

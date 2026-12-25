@@ -89,11 +89,11 @@ const LOOKS := {
 	# The garden's stone lanterns are lit, and fireflies hover over the stream.
 	"blossom_hills": {
 		"glows": [
-			[Vector3(2.0, 1.55, -2.0), LANTERN, 2.4, 0.09], [Vector3(2.0, 1.68, 2.0), LANTERN, 2.4, 0.09],
-			[Vector3(2.0, 0.85, -5.8), LANTERN, 2.4, 0.09], [Vector3(-5.8, 1.12, -2.0), LANTERN, 2.4, 0.09],
-			[Vector3(-5.8, 1.4, 2.0), LANTERN, 2.4, 0.09],
+			[Vector3(2.1, 0.57, -2.0), LANTERN, 2.4, 0.09], [Vector3(2.1, 0.49, 2.0), LANTERN, 2.4, 0.09],
+			[Vector3(2.1, 0.64, -5.6), LANTERN, 2.4, 0.09], [Vector3(-5.95, 0.67, -2.0), LANTERN, 2.4, 0.09],
+			[Vector3(-5.95, 0.59, 2.0), LANTERN, 2.4, 0.09],
 		],
-		"sparkles": [[Vector3(-2.6, 1.2, 0.5), Vector3(1.8, 0.5, 5.5), FIREFLY, 40, 0.11]],
+		"sparkles": [[Vector3(-2.3, 0.6, 0.5), Vector3(1.8, 0.5, 5.5), FIREFLY, 40, 0.11]],
 	},
 	# Glowing mushrooms dot the ruins, spores drift, and the river and pool
 	# under the hidden fall glow from below.

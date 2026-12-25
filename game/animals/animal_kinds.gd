@@ -118,13 +118,13 @@ const LANDS := {
 		{"kind": "octopus"}, {"kind": "pelican"}, {"kind": "gulls", "at": Vector3(21.8, 5.0, 0.4)},
 		{"kind": "gull"}, {"kind": "silver_fish"}],
 	"blossom_hills": [
-		{"kind": "hare"}, {"kind": "carp"}, {"kind": "brown_goat"}, {"kind": "bees"},
-		{"kind": "songbird"}, {"kind": "butterflies"}, {"kind": "heron"}],
+		{"kind": "hare"}, {"kind": "brown_goat"}, {"kind": "bees"}, {"kind": "songbird"},
+		{"kind": "butterflies"}, {"kind": "heron"}],
 	"jungle_falls": [
 		{"kind": "capybara"}, {"kind": "pink_dolphin"}, {"kind": "monkey"}, {"kind": "bright_fish"},
 		{"kind": "butterflies"}, {"kind": "frog"}, {"kind": "parrot"}, {"kind": "red_frog"}],
 	"standing_stones": [
-		{"kind": "sheep"}, {"kind": "otter"}, {"kind": "hare"}, {"kind": "owl", "at": Vector3(16.82, 2.08, 13.66)},
+		{"kind": "sheep"}, {"kind": "otter"}, {"kind": "hare"}, {"kind": "owl", "at": Vector3(16.82, 2.45, 13.66)},
 		{"kind": "fireflies"}, {"kind": "sheep", "friend": 0}],
 }
 

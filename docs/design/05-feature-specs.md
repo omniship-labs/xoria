@@ -22,7 +22,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 3. Drone flight between turns
 
 - **Player gets:** a bird's flight to the next land, low over the ground, about 3 to 5 seconds between neighbours and up to 6 corner to corner, that shows where the game is going and what the lands look like from the ground.
-- **Rules:** it swoops down while it turns to face the next land and lifts its gaze to the horizon, follows the land closely (about 1 m over the roofs, trees and hills in its way, sinking back after them), then climbs over the next land and turns back into the play view, north up. It faces the way it flies. Back down the board it looks far enough down that the lands, not the empty sky past the edge, fill the picture, and where a flight runs out over the south edge it turns less or keeps facing the lands and backs away. All of this can be tuned under Flight camera on the camera rig in the Inspector, also while the game runs. It swerves round a tall rock when that keeps the view clear. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
+- **Rules:** it swoops down while it turns to face the next land and lifts its gaze to the horizon, flies between things like a drone smaller than the people: 0.8 m over the ground, slower there than on its way down and up, along the low places between houses, trees and rocks, rising only over what is not worth going round and sinking back after it, then climbs over the next land and turns back into the play view, north up. It faces the way it flies. Back down the board it looks far enough down that the lands, not the empty sky past the edge, fill the picture, and where a flight runs out over the south edge it turns less or keeps facing the lands and backs away. All of this can be tuned under Flight camera on the camera rig in the Inspector, also while the game runs. It glides to rest on the play view with no snap. A tap or click eases it into its stop in about 0.3 seconds. A setting turns flights off and cuts straight there. The level route is straight for now; a land may later give its own route.
 - **Camera touch:** the drone touches the world on the way, as section 3 of the Game design tab describes; the Technical design tab's Camera section has the build.
 - **Edge cases:** the first move of the game, or a send to any land (the camera rises to show the whole world and the player picks a land); the next land is the same land; reduced motion is on (a fade instead of a flight, no dips).
 - **Depends on:** 2.
@@ -134,7 +134,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 14. Villagers
 
 - **Player gets:** small villagers who live in each land, gather round new marks and react to wins, with the work, goofing and quirks in section 5 of the Game design tab and each land's sheet.
-- **Rules:** they never stand on a field the player is choosing, and they never hide a mark from the play view.
+- **Rules:** they roam the whole island and its edges but are drawn to their own land; they never stand on a field the player is choosing, never set out over a bridge or jump that lands on one, and they never hide a mark from the play view.
 - **Done when:** a tester can always see every field and mark with villagers present.
 
 ## 15. Pirate cove rafts
@@ -148,7 +148,7 @@ One short brief per feature of the first release, in the shape studios use: what
 ## 16. Explore mode and photo mode
 
 - **Player gets:** free drone flight over all nine lands from the title, with no game, and a photo mode to frame and save a shot.
-- **Rules:** flies from just above the ground to high over the whole map; never lands, no walking; the camera touches the world as on flights. Controls as in the UX spec.
+- **Rules:** flies from just above the ground to high over the whole map; never lands; Walk (a prototype on one land) goes about on foot and swims, as one of the land's people; the camera touches the world as on flights. Controls as in the UX spec.
 - **Edge cases:** flying into a roof, rock or tree (the drone rises softly over it); the map edge or the ceiling (it slows and stops softly); drifting during the other side's turn in a game (clamped to the current land, eases back on your turn).
 - **Depends on:** 3 and every land's ground-level art.
 - **Done when:** a tester flies every land low and high without clipping, the frame rate holds the budget, and a photo saves on every platform.

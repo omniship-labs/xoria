@@ -3,7 +3,7 @@ extends Node3D
 ## What villagers leave behind round the marks (Game design, Villagers,
 ## Quirks): the baker's loaf at the foot of a new mark, the petals an orchard
 ## keeper shakes down over it, and the small reed boat a ferry-keeper lets drift
-## past it. Lives beside the villagers, in board space. Loaves and petals stay
+## past it; and the rope ladders the lands' people climb. Lives beside the villagers, in board space. Loaves and petals stay
 ## until a new game; a boat drifts by and goes.
 ##
 ## The maths (where a petal is as it falls, where a boat is on its way) is in
@@ -28,9 +28,17 @@ const LOAF_COLOUR := Color(0.78, 0.42, 0.16)
 const CRUST_COLOUR := Color(0.86, 0.64, 0.36)
 const PETAL_COLOURS := [Color(0.98, 0.74, 0.8), Color(1.0, 0.86, 0.9), Color(0.95, 0.64, 0.74)]
 const REED_COLOUR := Color(0.55, 0.4, 0.18)
+const ROPE_COLOUR := Color(0.5, 0.37, 0.2)
+## A rope ladder's width, how far apart its rungs are and how far in front of
+## whoever climbs it hangs, in metres.
+const LADDER_WIDE := 0.34
+const RUNG_APART := 0.2
+const LADDER_AHEAD := 0.16
 const SAIL_COLOUR := Color(0.93, 0.89, 0.76)
 
 var reduced_motion := false
+## The rope ladders, or null where there is no walk map.
+var ladders: MeshInstance3D
 ## Each loaf, with the land it lies in and the mark it was left for.
 var loaves: Array[MeshInstance3D] = []
 var _loaf_land := PackedInt32Array()
@@ -48,6 +56,62 @@ static var _petal_mesh: Mesh
 
 func _init() -> void:
 	name = "VillagerProps"
+
+
+# --- Rope ladders -------------------------------------------------------------------
+
+## A rope ladder at each climb of the walk map, all in one mesh.
+func hang_ladders(walk: XoriaWalkMap) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any := false
+	for i in walk.link_count():
+		if walk.link_kind(i) == XoriaWalkMap.Link.CLIMB:
+			_add_ladder(st, walk.link_end(i, 0), walk.link_end(i, 1))
+			any = true
+	if not any:
+		return
+	st.generate_normals()
+	var rope := StandardMaterial3D.new()
+	rope.albedo_color = ROPE_COLOUR
+	rope.roughness = 1.0
+	st.set_material(XoriaPaintedMaterial.painted(rope))
+	if ladders == null:
+		ladders = MeshInstance3D.new()
+		ladders.name = "Ladders"
+		ladders.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ladders)
+	ladders.mesh = st.commit()
+
+
+## Two ropes and the rungs between them, a hand's breadth in front of whoever
+## climbs, reaching a little past the top to hold on to.
+static func _add_ladder(st: SurfaceTool, foot: Vector3, top: Vector3) -> void:
+	var up := (top - foot).normalized()
+	var side := up.cross(Vector3.UP).normalized()
+	var off := side.cross(up).normalized() * LADDER_AHEAD
+	if off.dot(top - foot) < 0.0 and off.y > 0.0:
+		off = -off
+	foot += off
+	top += off + up * 0.3
+	for s: float in [-0.5, 0.5]:
+		_add_beam(st, foot + side * s * LADDER_WIDE, top + side * s * LADDER_WIDE, 0.022)
+	for k in range(1, floori(foot.distance_to(top) / RUNG_APART)):
+		var at := foot + up * k * RUNG_APART
+		_add_beam(st, at - side * LADDER_WIDE * 0.55, at + side * LADDER_WIDE * 0.55, 0.02)
+
+
+## A square beam between two points, half as thick as given.
+static func _add_beam(st: SurfaceTool, a: Vector3, b: Vector3, thick: float) -> void:
+	var along := (b - a).normalized()
+	var u := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized() * thick
+	var v := along.cross(u)
+	var ring := [u + v, v - u, -u - v, u - v]
+	for k in 4:
+		var p: Vector3 = ring[k]
+		var q: Vector3 = ring[(k + 1) % 4]
+		for corner: Vector3 in [a + p, b + q, b + p, a + p, a + q, b + q]:
+			st.add_vertex(corner)
 
 
 # --- Loaves -----------------------------------------------------------------------

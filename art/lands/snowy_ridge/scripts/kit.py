@@ -1,6 +1,7 @@
 """Small helpers the snowy ridge land and marks scripts share."""
 import math, random
-import bmesh, bpy
+import bpy
+import bmesh
 from mathutils import Matrix, Vector
 
 
@@ -50,15 +51,20 @@ class Shape:
     def mesh(self, name, soft=True):
         """The mesh. soft: faces that meet share their corners and shade smooth, with sharp
         edges kept where faces meet at more than 50 degrees (box corners, cut ends), so round
-        things look round instead of faceted. Colours and UVs stay per corner."""
+        things look round instead of faceted. Colours and UVs stay per corner. A second face on the
+        same corners, turned the other way (the back of a leaf or a sail), keeps corners of its own:
+        welded to the first, one of the two would be lost, and the leaf could be seen through."""
         verts, faces, mats, cols, uvs = self.verts, self.faces, self.mats, self.cols, self.uvs
         if soft:
-            verts, faces, mats, cols, uvs, seen = [], [], [], [], [], {}
+            verts, faces, mats, cols, uvs, seen, taken = [], [], [], [], [], {}, set()
             for f, m, c, uv in zip(self.faces, self.mats, self.cols, self.uvs):
                 out, keep, corner = [], [], []
                 per = c if isinstance(c, list) else [c] * len(f)
-                for i, u, cc in zip(f, uv, per):
-                    key = tuple(round(c_, 5) for c_ in self.verts[i])
+                spots = [tuple(round(c_, 5) for c_ in self.verts[i]) for i in f]
+                back = frozenset(spots) in taken
+                taken.add(frozenset(spots))
+                for i, u, cc, key in zip(f, uv, per, spots):
+                    key = (key, back)
                     if key not in seen:
                         seen[key] = len(verts)
                         verts.append(self.verts[i])

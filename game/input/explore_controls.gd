@@ -7,16 +7,18 @@ extends Node
 ## Decision (23 Dec): Explore moves like a maps app, so it needs no learning.
 ## - Phone: drag to move over the lands, pinch to go closer or further, twist
 ##   two fingers to turn, drag two fingers up or down to tilt, and double tap
-##   a spot to glide there. A fly pad at the bottom left flies forward, back
-##   and to the sides, with a pill beside it to rise and sink and one above
-##   it to turn left and right (XoriaDPad): a
-##   finger that starts on it steers and takes no part in the gestures.
+##   a spot to glide there. A quick drag let go keeps sliding and slows to
+##   a stop. Two thumb sticks work like a drone controller's (decision
+##   24 Dec, XoriaFlySticks): the left climbs, sinks and turns, the right
+##   flies forward, back and sideways, and a slider looks up and down. A
+##   finger that starts on them takes no part in the gestures.
 ## - Computer: drag to move, scroll to go closer or further (toward the
 ##   pointer), right-drag to turn and tilt, double-click a spot to glide
 ##   there. WASD or the arrow keys still fly,
 ##   with Space and Shift to rise and sink.
-## - Controller: left stick to fly, right stick to look, the triggers to rise
-##   and sink, the shoulder buttons for speed.
+## - Controller: the same as the thumb sticks: left stick to climb, sink and
+##   turn, right stick to fly, the triggers to look down (left) and up
+##   (right), the shoulder buttons for speed.
 ##
 ## Events come in through handle(), so tests can feed them; _unhandled_input
 ## calls it while the controls are on.
@@ -30,15 +32,15 @@ signal used
 @export var tilt_per_px := 0.006
 ## How much closer one scroll step goes (a share of the way to the ground).
 @export var scroll_zoom := 1.15
-## Radians per second of turn at full right stick.
-@export var stick_turn := 2.2
+## Radians per second of turn at full left stick.
+@export var stick_turn := 1.4
+## Radians per second of tilt at full look slider or trigger.
+@export var stick_tilt := 1.0
 const DEAD_ZONE := 0.18
 
 var rig: XoriaCameraRig
-## Explore's fly pad on phones, or null.
-var dpad: XoriaDPad
-## Fingers that started on the fly pad: index -> where it is now.
-var _pad_fingers := {}
+## Explore's thumb sticks on phones, or null.
+var sticks: XoriaFlySticks
 var active := false:
 	set(v):
 		active = v
@@ -53,16 +55,31 @@ var _touches := {}
 ## Each finger's last move up or down, to tell a tilt from a pinch.
 var _last_dy := {}
 var _look := Vector2.ZERO
+## A one-finger drag let go while moving keeps sliding and slows down, as in
+## a maps app: pixels per second, or zero.
+var _fling := Vector2.ZERO
+## The last one-finger drag's speed, pixels per second, and when it came.
+var _drag_velocity := Vector2.ZERO
+var _drag_usec := 0
+## Fling slows by this share each second (e^-FLING_SLOW per second).
+const FLING_SLOW := 4.0
+## A drag let go slower than this, or longer than FLING_HOLD after its last
+## move, just stops.
+const FLING_MIN := 150.0
+const FLING_HOLD_USEC := 120000
 
 
 func _reset() -> void:
 	_keys.clear()
 	_touches.clear()
-	_pad_fingers.clear()
+	if sticks:
+		sticks.clear()
 	_last_dy.clear()
 	_mouse_look = false
 	_mouse_pan = false
 	_look = Vector2.ZERO
+	_fling = Vector2.ZERO
+	_drag_velocity = Vector2.ZERO
 	if rig:
 		rig.free_move = Vector3.ZERO
 
@@ -154,23 +171,30 @@ func _add_look(px_turn: Vector2) -> void:
 
 
 func _touch(event: InputEventScreenTouch) -> void:
-	if event.pressed and dpad and dpad.contains(event.position):
-		_pad_fingers[event.index] = event.position
+	if event.pressed and sticks and sticks.press(event.index, event.position):
+		_fling = Vector2.ZERO
 		used.emit()
 		if rig:
 			rig.stop_glide()
 		return
-	if not event.pressed and _pad_fingers.has(event.index):
-		_pad_fingers.erase(event.index)
+	if not event.pressed and sticks and sticks.release(event.index):
 		return
 	if event.pressed:
 		_touches[event.index] = event.position
+		_fling = Vector2.ZERO
+		_drag_velocity = Vector2.ZERO
 		used.emit()
 		if rig:
 			rig.stop_glide()
 			if event.double_tap and _touches.size() == 1:
 				rig.free_glide_to(event.position)
 	else:
+		# The last finger off after a quick slide: the ground keeps going.
+		if _touches.size() == 1 and _touches.has(event.index) \
+				and _drag_velocity.length() > FLING_MIN \
+				and Time.get_ticks_usec() - _drag_usec < FLING_HOLD_USEC:
+			_fling = _drag_velocity
+		_drag_velocity = Vector2.ZERO
 		_touches.erase(event.index)
 		_last_dy.erase(event.index)
 
@@ -178,8 +202,8 @@ func _touch(event: InputEventScreenTouch) -> void:
 ## One finger slides the ground; two pinch to go closer or further, twist to
 ## turn round the middle of the screen, and drag up or down together to tilt.
 func _drag(event: InputEventScreenDrag) -> void:
-	if _pad_fingers.has(event.index):
-		_pad_fingers[event.index] = event.position
+	if sticks and sticks.owns(event.index):
+		sticks.move_finger(event.index, event.position)
 		return
 	var before: Vector2 = _touches.get(event.index, event.position - event.relative)
 	_touches[event.index] = event.position
@@ -187,7 +211,10 @@ func _drag(event: InputEventScreenDrag) -> void:
 	if _touches.size() == 1:
 		if rig:
 			rig.free_pan_pixels(event.relative)
+		_drag_velocity = event.velocity
+		_drag_usec = Time.get_ticks_usec()
 		return
+	_drag_velocity = Vector2.ZERO
 	if _touches.size() != 2:
 		return
 	var other: Vector2
@@ -223,26 +250,35 @@ func _held(a: int, b: int = -1) -> float:
 	return 1.0 if _keys.has(a) or (b >= 0 and _keys.has(b)) else 0.0
 
 
+## Slides the ground on by a fling's speed over delta seconds, slowing it.
+func step_fling(delta: float) -> void:
+	if _fling == Vector2.ZERO or rig == null:
+		return
+	rig.free_pan_pixels(_fling * delta)
+	_fling *= exp(-FLING_SLOW * delta)
+	if _fling.length() < 20.0:
+		_fling = Vector2.ZERO
+
+
+func is_flinging() -> bool:
+	return _fling != Vector2.ZERO
+
+
 ## The move asked for now: x right, y up, z forward, each -1 to 1.
 func move_vector() -> Vector3:
 	var m := Vector3(
 		_held(KEY_D, KEY_RIGHT) - _held(KEY_A, KEY_LEFT),
 		_held(KEY_SPACE, KEY_E) - _held(KEY_SHIFT, KEY_Q),
 		_held(KEY_W, KEY_UP) - _held(KEY_S, KEY_DOWN))
-	var pad := Vector3.ZERO
-	if dpad:
-		for i in _pad_fingers:
-			pad += dpad.move_at(_pad_fingers[i])
-		dpad.move = pad
-		dpad.turn = pad_turn()
-	m += pad
+	if sticks:
+		m += Vector3(sticks.right.x, sticks.left.y, sticks.right.y)
 	# A controller, if one is plugged in.
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var p: int = pads[0]
-		m.x += _axis(p, JOY_AXIS_LEFT_X)
-		m.z -= _axis(p, JOY_AXIS_LEFT_Y)
-		m.y += Input.get_joy_axis(p, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(p, JOY_AXIS_TRIGGER_LEFT)
+		m.x += _axis(p, JOY_AXIS_RIGHT_X)
+		m.z -= _axis(p, JOY_AXIS_RIGHT_Y)
+		m.y -= _axis(p, JOY_AXIS_LEFT_Y)
 	return Vector3(clampf(m.x, -1, 1), clampf(m.y, -1, 1), clampf(m.z, -1, 1))
 
 
@@ -251,25 +287,18 @@ func _axis(pad: int, axis: int) -> float:
 	return 0.0 if absf(v) < DEAD_ZONE else v
 
 
-## The turn the pad's turn pill asks for now: -1 left to 1 right.
-func pad_turn() -> float:
-	var t := 0.0
-	if dpad:
-		for i in _pad_fingers:
-			t += dpad.turn_at(_pad_fingers[i])
-	return clampf(t, -1.0, 1.0)
-
-
 ## The turn gathered since the last call, in radians (x right, y up),
-## including the right stick over delta seconds.
+## including the sticks and the look slider over delta seconds.
 func take_look(delta: float) -> Vector2:
 	var l := _look
 	_look = Vector2.ZERO
-	l.x += pad_turn() * stick_turn * 0.6 * delta
+	if sticks:
+		l += Vector2(sticks.left.x * stick_turn, sticks.tilt * stick_tilt) * delta
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var p: int = pads[0]
-		l += Vector2(_axis(p, JOY_AXIS_RIGHT_X), -_axis(p, JOY_AXIS_RIGHT_Y)) * stick_turn * delta
+		var look := _axis(p, JOY_AXIS_TRIGGER_RIGHT) - _axis(p, JOY_AXIS_TRIGGER_LEFT)
+		l += Vector2(_axis(p, JOY_AXIS_LEFT_X) * stick_turn, look * stick_tilt) * delta
 	return l
 
 
@@ -283,5 +312,9 @@ func _process(_delta: float) -> void:
 	_last_usec = now
 	if not active or rig == null:
 		return
-	rig.free_move = move_vector()
+	var m := move_vector()
+	if m != Vector3.ZERO:
+		_fling = Vector2.ZERO
+	step_fling(dt)
+	rig.free_move = m
 	rig.add_free_look(take_look(dt))

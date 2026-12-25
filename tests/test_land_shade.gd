@@ -100,9 +100,27 @@ func test_unlit_parts_of_a_land_are_kept_out_and_lit_ones_kept_in() -> void:
 	mat.shader = shader
 	mist.material_override = mat
 	node.add_child(mist)
+	var spray := GPUParticles3D.new()
+	var drop := QuadMesh.new()
+	drop.material = mat
+	spray.draw_pass_1 = drop
+	node.add_child(spray)
+	var dust := GPUParticles3D.new()
+	var speck := QuadMesh.new()
+	speck.material = StandardMaterial3D.new()
+	dust.draw_pass_1 = speck
+	node.add_child(dust)
 	S.keep_out(node)
 	assert_eq(lit.layers, 1)
 	assert_eq(mist.layers, S.KEEP_OUT_LAYER)
+	assert_eq(spray.layers, S.KEEP_OUT_LAYER, "unlit particles too")
+	assert_eq(dust.layers, 1, "lit ones keep the shade")
+
+
+func test_a_marks_glow_takes_no_shade() -> void:
+	var glow := XoriaMarks.build_glow(1, 0)
+	assert_eq(glow.layers, S.KEEP_OUT_LAYER)
+	glow.free()
 
 
 # --- Materials ---------------------------------------------------------------

@@ -28,8 +28,8 @@ FALL_FOOT = (4.88, 0.02)
 # The kapoks: east, north, height. East, clear of the title's view.
 KAPOKS = [(5.5, -2.55, 6.0), (5.6, -5.85, 5.2)]
 # Smaller broad-leaved trees: east, north, height, which of the shapes, turn.
-TREES = [(-5.75, 3.2, 2.4, 0, 0.3), (-5.6, -5.4, 2.1, 1, 1.7), (1.35, 5.6, 2.0, 2, 4.0), (-2.2, 5.6, 2.1, 3, 2.2),
-         (-5.75, 1.1, 2.3, 1, 5.1), (-5.7, 5.4, 2.6, 3, 0.9), (-5.75, -4.1, 2.2, 2, 3.0), (4.85, 5.5, 2.4, 0, 2.6),
+TREES = [(-5.75, 3.2, 2.4, 0, 0.3), (-5.6, -4.6, 2.1, 1, 1.7), (1.35, 5.6, 2.0, 2, 4.0), (-2.2, 5.6, 2.1, 3, 2.2),
+         (-5.75, 1.1, 2.3, 1, 5.1), (-5.7, 5.4, 2.6, 3, 0.9), (-5.75, -3.6, 2.2, 2, 3.0), (4.85, 5.5, 2.4, 0, 2.6),
          (-5.75, -2.4, 2.2, 2, 1.1)]
 RIVER_X, RHALF = 5.68, 0.32  # the village green's canal comes in here, at the north edge
 # Mossy islets in the water where the lanes cross.
@@ -41,6 +41,18 @@ def smoothstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+ARM = [(-4.5, -4.75), (-5.4, -5.25), (-6.4, -5.75)]
+
+
+def to_arm(x, y):
+    best = 9.0
+    for (x0, y0), (x1, y1) in zip(ARM, ARM[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        t = min(1.0, max(0.0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)))
+        best = min(best, math.hypot(x - x0 - dx * t, y - y0 - dy * t))
+    return best
+
+
 def bank(x, y):
     """How far a spot is out of the water: 0 in the river, 1 on the leafy bank round it."""
     w = 0.16 * math.sin(x * 1.9 + 0.7) + 0.1 * math.sin(y * 2.7 + x)
@@ -48,7 +60,13 @@ def bank(x, y):
             smoothstep(5.6, 5.9, -y + w * 0.5))
     if y > 0:  # the canal's way in
         k *= smoothstep(RHALF * 0.75, RHALF + 0.3, abs(x - RIVER_X)) if y > 3.2 else 1.0
+    if x < -4 and y < -4:  # an arm of the river leaves for the blossom hills' pond
+        k *= smoothstep(0.26, 0.62, to_arm(x, y))
     k *= smoothstep(0.35, 0.75, math.hypot(x - FALL_FOOT[0], y - FALL_FOOT[1]))
+    if y < -4.6:  # its two ways out, over the island's rim (art/island/scripts/rim.py)
+        for degrees, half in ((277.5, 0.95), (263.0, 0.38)):
+            off = abs(x - (y - 12) / math.tan(math.radians(degrees)))
+            k *= smoothstep(half, half + 0.4, off)
     for ix, iy, r in ISLETS:
         k = max(k, 0.9 * (1 - smoothstep(r * 0.55, r * 1.25, math.hypot(x - ix, y - iy))))
     return k

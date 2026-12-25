@@ -83,6 +83,7 @@ jobs:
           cp -r site/. _site/about/
           rm -f _site/about/.gdignore
           python3 tools/web/write_manifest.py _site
+          node tools/web/game_page.mjs _site
           node tools/web/install_links.mjs _site
           python3 tools/web/write_well_known.py _site
           touch _site/.nojekyll

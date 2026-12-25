@@ -19,13 +19,16 @@ const ICE := preload("res://assets/art/fall_ice.gdshader")
 const PATTERNS := preload("res://assets/art/water/water_patterns.png")
 const WIND_DIR := Vector3(0.928, 0.0, 0.371)  # the same as in wind.gdshaderinc
 
-## The pull on the water, in m/s². Less than the real 9.8: the lands are small
-## (a villager is 1 m tall), and slower water reads as a bigger fall.
-const PULL := 4.2
+## The pull on the water, in m/s²: the real 9.8 at the lands' scale, where a
+## person stands 1 m tall instead of 1.7. art/island/scripts/falling.py has the same.
+const PULL := 5.8
 ## How fast the water leaves the lip, and how fast it runs along the flat.
 const LIP_SPEED := 0.7
-## It never falls faster than this: the air holds it back.
-const TOP_SPEED := 5.0
+## The air holds falling water back harder the faster it goes: at this speed as
+## hard as it is pulled, so it never gets faster.
+const TOP_SPEED := 5.5
+## Landing on a ledge at least this hard, in m/s lost, throws up drops.
+const LANDS := 1.2
 ## Metres between the rows of a sheet, unless that makes more than MOST_ROWS.
 const ROW := 0.22
 const MOST_ROWS := 36
@@ -157,7 +160,7 @@ static func _flow(run: Ribbon) -> Array[Dictionary]:
 	var straight := 0.0
 	for i in n - 1:
 		straight += mids[i].distance_to(mids[i + 1])
-	var gap := maxf(ROW, straight / MOST_ROWS)
+	var gap := maxf(ROW, straight / maxf(MOST_ROWS, straight / 0.4))
 	# A smooth line through the ribbon's rows, and the half width along it.
 	var places := PackedVector3Array([mids[0]])
 	var halves := PackedVector3Array([(run.right[0] - run.left[0]) * 0.5])
@@ -175,12 +178,24 @@ static func _flow(run: Ribbon) -> Array[Dictionary]:
 	var time := 0.0
 	var white := 0.0
 	var last := places[0]
+	var heading := Vector3.DOWN
 	for r in places.size():
 		var here := places[r]
 		var half := halves[r]
 		var step := here.distance_to(last)
 		var drop := maxf(last.y - here.y, 0.0)
-		speed = minf(sqrt(speed * speed + 2.0 * PULL * drop), TOP_SPEED)
+		var hit := 0.0
+		if step > 0.0:
+			# What it meets head on it loses: only what goes along the new way is left.
+			var way := (here - last) / step
+			if r > 1 and way.y > heading.y:
+				hit = speed * (1.0 - clampf(heading.dot(way), 0.0, 1.0))
+				speed = maxf(speed - hit, LIP_SPEED * 0.6)
+				white = minf(white + hit * 0.2, 1.0)
+			heading = way
+			# Pulled down, held back by the air: v² closes in on its limit with every metre fallen.
+			var limit := TOP_SPEED * TOP_SPEED
+			speed = sqrt(limit + (speed * speed - limit) * exp(-2.0 * PULL * drop / limit))
 		along += step
 		if step > 0.0:
 			var flat := 1.0 - clampf(drop / step * 2.0, 0.0, 1.0)
@@ -188,7 +203,7 @@ static func _flow(run: Ribbon) -> Array[Dictionary]:
 			white = clampf(white + drop * 0.45, 0.0, 1.0) * exp(-step * flat * 0.7)
 			time += step / speed
 		out.append({"at": here, "half": half, "drop": out[-1].drop + drop if r > 0 else 0.0, "time": time,
-			"white": white, "left": length - along})
+			"white": white, "left": length - along, "speed": speed, "hit": hit})
 		last = here
 	return out
 
@@ -305,8 +320,8 @@ static func drop_foam(mesh: ArrayMesh) -> void:
 
 
 ## Soft spray rising where a run lands and drifting off downwind. Few, soft
-## puffs: every see-through layer costs phones.
-static func spray(name: String, at: Vector3, width: float, drop: float) -> GPUParticles3D:
+## puffs: every see-through layer costs phones. Water also throws up drops.
+static func spray(name: String, at: Vector3, width: float, drop: float, wet := true) -> GPUParticles3D:
 	var strength := clampf(drop / 4.0, 0.35, 1.0)
 	var blow := ParticleProcessMaterial.new()
 	blow.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -350,7 +365,60 @@ static func spray(name: String, at: Vector3, width: float, drop: float) -> GPUPa
 	puffs.draw_pass_1 = quad
 	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	puffs.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 4, 6))
+	if wet:
+		var limit := TOP_SPEED * TOP_SPEED
+		puffs.add_child(drops(Vector3.ZERO, width, sqrt(limit * (1.0 - exp(-2.0 * PULL * drop / limit)))))
 	return puffs
+
+
+## Where a run comes down on something hard on its way: the place, and the
+## metres a second it loses there. Hardest first.
+static func landings(run: Ribbon) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row in _flow(run):
+		if row.hit >= LANDS:
+			out.append({"at": row.at, "hit": row.hit})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.hit > b.hit)
+	return out
+
+
+## Drops thrown up where a fall lands at `hit` metres a second: each flies its
+## own arc under the same pull as the fall. Solid and tiny, so nearly free.
+static func drops(at: Vector3, width: float, hit: float) -> GPUParticles3D:
+	var fly := ParticleProcessMaterial.new()
+	fly.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	fly.emission_box_extents = Vector3(maxf(width * 0.45, 0.1), 0.02, maxf(width * 0.2, 0.1))
+	fly.direction = Vector3.UP
+	fly.spread = 55.0
+	fly.initial_velocity_min = hit * 0.2
+	fly.initial_velocity_max = hit * 0.55
+	fly.gravity = Vector3(0, -PULL, 0)
+	fly.particle_flag_align_y = true
+	fly.scale_min = 0.5
+	fly.scale_max = 1.3
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color(0.9, 0.96, 1.0)
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	look.roughness = 0.4
+	var drop := SphereMesh.new()
+	drop.radius = 0.014
+	drop.height = 0.05
+	drop.radial_segments = 4
+	drop.rings = 1
+	drop.material = look
+	var out := GPUParticles3D.new()
+	out.name = "drops"
+	out.position = at
+	out.amount = clampi(roundi(hit * width * 14.0), 10, 48)
+	# Up and back down again: twice the time the fastest takes to its top.
+	out.lifetime = maxf(2.0 * fly.initial_velocity_max / PULL, 0.4)
+	out.preprocess = out.lifetime
+	out.process_material = fly
+	out.draw_pass_1 = drop
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 3, 4))
+	out.visibility_range_end = 30.0
+	return out
 
 
 ## A fall frozen where it hung: fluted columns of ice down the run, spreading

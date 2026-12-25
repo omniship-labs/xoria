@@ -3,8 +3,10 @@ extends Control
 ## The title wordmark (canvas board "Title screen", logo as in the Art bible): XORIA
 ## with the X and O drawn as the game's cross and ring in the player colours, RIA in
 ## cream Almendra Bold, ULTIMATE TIC TAC TOE in Inter Bold spaced under it as on
-## the website, and a wide soft warm shadow. The art is art/brand/make_logo.py's title-wordmark.svg, drawn at the size it shows
-## so it stays sharp. `size_px` is the height of the letters, 140 on the mockup.
+## the website, and a wide soft warm shadow. The art is art/brand/make_logo.py's
+## title-wordmark.svg, drawn afresh at the screen's own pixels, so it stays sharp
+## where the interface is stretched (3x on most phones). `size_px` is the height
+## of the letters, 140 on the mockup.
 
 const ART := "res://assets/ui/logo/title-wordmark.svg"
 ## The mockup's letter height, which the SVG's units are drawn at.
@@ -23,6 +25,14 @@ const HALO_BLUR := 6.0
 const BAND := Rect2(62, 174, 417, 44)
 const BAND_TINT := Color(0.098, 0.047, 0.0, 0.45)
 const BAND_BLUR := 20.0
+## The most the wordmark is drawn over its own size: more than any phone needs.
+const MAX_SHARPNESS := 4.0
+
+## The wordmark's size over the art's, in UI pixels.
+var _scale := 1.0
+## Screen pixels per UI pixel the wordmark is drawn at now.
+var _sharpness := 1.0
+var _word: TextureRect
 
 
 func _init(size_px: int = 140) -> void:
@@ -32,6 +42,7 @@ func _init(size_px: int = 140) -> void:
 	# The wordmark sits on the world, not on glass: same colours in both looks.
 	set_meta(XoriaThemeSwitch.FIXED, true)
 	var scale := size_px / MOCKUP_SIZE
+	_scale = scale
 	var img := Image.new()
 	img.load_svg_from_string(FileAccess.get_file_as_string(ART), scale)
 	var box := Vector2(img.get_width(), img.get_height())
@@ -62,10 +73,43 @@ func _init(size_px: int = 140) -> void:
 	var word := TextureRect.new()
 	word.name = "Wordmark"
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	word.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	word.texture = ImageTexture.create_from_image(img)
 	word.size = box
 	word.tooltip_text = "Xoria, Ultimate Tic Tac Toe"
 	add_child(word)
+	_word = word
+	item_rect_changed.connect(_sharpen)
+
+
+func _enter_tree() -> void:
+	get_viewport().size_changed.connect(_sharpen_later)
+	_sharpen_later()
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_sharpen_later)
+
+
+## After the screens have set the interface's stretch for the new window.
+func _sharpen_later() -> void:
+	_sharpen.call_deferred()
+
+
+## Draws the wordmark at the screen's own pixels and sits it on whole ones: one
+## drawn at its UI size is stretched with the interface, and looks blurred.
+func _sharpen() -> void:
+	if not is_inside_tree():
+		return
+	var k := clampf(XoriaCrisp.scale_of(self), 1.0, MAX_SHARPNESS)
+	if not is_equal_approx(k, _sharpness):
+		_sharpness = k
+		var img := Image.new()
+		img.load_svg_from_string(FileAccess.get_file_as_string(ART), _scale * k)
+		_word.texture = ImageTexture.create_from_image(img)
+		_word.size = Vector2(img.get_width(), img.get_height()) / k
+	var to_screen := get_viewport().get_final_transform() * get_global_transform_with_canvas()
+	_word.position = to_screen.affine_inverse() * to_screen.origin.round()
 
 
 ## The wordmark's shape in the shadow colour, blurred about `radius` pixels: a

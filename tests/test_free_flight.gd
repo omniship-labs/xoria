@@ -92,6 +92,42 @@ func test_rises_in_time_even_at_top_speed() -> void:
 	assert_lt(biggest_jump, 0.6, "still a glide when fast")
 
 
+## Decision (24 Dec): the drone is smaller than the people (1 m tall): it flies
+## below their eyes, and between things rather than over them.
+func test_flies_low_through_a_gap_between_houses() -> void:
+	assert_lt(XoriaFreeFlight.FLOOR, 0.5, "under half a person's height")
+	var t := XoriaTerrainHeights.new()
+	# Two 3 m houses with a 2 m lane between them.
+	for side: float in [-1.0, 1.0]:
+		t.add_faces(box_faces(Vector3(side * 2.4, 1.5, -6), Vector3(1.3, 1.5, 1.5)), Transform3D.IDENTITY)
+	var f := XoriaFreeFlight.new()
+	f.terrain = t
+	f.position = Vector3(0, XoriaFreeFlight.FLOOR, 0)
+	var highest := 0.0
+	for i in 60 * 6:
+		f.step(1.0 / 60.0, Vector3(0, 0, 1))
+		highest = maxf(highest, f.position.y)
+	assert_lt(f.position.z, -9.0, "through to the other side")
+	assert_lt(highest, 0.6, "down the lane, not over the roofs")
+
+
+func test_hovering_beside_a_house_does_not_lift_it() -> void:
+	var t := XoriaTerrainHeights.new()
+	t.add_faces(box_faces(Vector3(0, 1.5, -2), Vector3(1.0, 1.5, 1.0)), Transform3D.IDENTITY)
+	var f := XoriaFreeFlight.new()
+	f.terrain = t
+	f.position = Vector3(0, XoriaFreeFlight.FLOOR, 0.3)
+	fly(f, 3.0, Vector3.ZERO)
+	assert_almost_eq(f.position.y, XoriaFreeFlight.FLOOR, 0.01)
+
+
+func test_slower_close_to_the_ground() -> void:
+	var f := XoriaFreeFlight.new()
+	f.position = Vector3(0, XoriaFreeFlight.FLOOR, 10)
+	fly(f, 2.0, Vector3(0, 0, 1))
+	assert_almost_eq(f.velocity.length(), f.speed() * XoriaFreeFlight.LOW_SPEED, 0.1)
+
+
 func test_slows_and_stops_softly_at_the_ceiling() -> void:
 	var f := XoriaFreeFlight.new()
 	f.ceiling = 40.0

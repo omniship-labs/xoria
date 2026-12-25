@@ -147,7 +147,7 @@ static func trim_shadows(land_root: Node3D) -> int:
 
 
 ## Frames a second with the battery saver on, on any device, and in a phone's
-## browser. The phone apps start from it and find what they can hold (pace.gd).
+## browser. The phone apps find what they can hold (pace.gd).
 const FPS_CAP := 30
 
 

@@ -8,15 +8,14 @@ extends RefCounted
 ##
 ## Built once when the flight starts, so each frame only looks up where the
 ## drone is. Calm by design:
-## - the ground track runs straight from one view's spot to the next, swerves
-##   round a tall rock, or runs smoothly through flight_route's waypoints, at
-##   one steady speed over the ground that eases in and out
-##   (XoriaCameraRig.ease_travel);
+## - the drone is smaller than the people (24 Dec): the ground track winds from
+##   one view's spot to the next between houses, trees and rocks
+##   (XoriaTerrainHeights.route), or runs smoothly through flight_route's
+##   waypoints, easing in and out and slower near the ground (travel);
 ## - the swoop and the climb are eased over the flight's time, not over the
 ##   ground, so a tall drop on a short hop (a phone's high play views, cliff
 ##   falls next to the pirate cove) is as soft as any other;
-## - on the low part it rises over houses, trees and hills and sinks back after
-##   them on well-rounded slopes, never stepping;
+## - what it cannot get round it rises over, and sinks back after it on well-rounded slopes, never stepping;
 ## - the gaze lifts and sinks together with the drone, so the lands fill the
 ##   picture while it is high. It never rolls.
 ##
@@ -52,7 +51,7 @@ const NORTHWARD := 60.0
 const STRAIGHT_BACK := 150.0
 const TURN_TRIES := 6
 ## Looking down for that never goes steeper than this (degrees).
-const STEEPEST := -60.0
+const STEEPEST := -50.0
 ## Where even that would leave more than this share of the picture empty,
 ## because the flight runs out over the south edge or along it, the view turns
 ## less that way, or not at all: it stays facing the lands and the drone backs
@@ -65,6 +64,8 @@ const EDGE := 18.0
 ## every few steps of the flight's time.
 const SKY_COLUMNS := 3
 const SKY_EVERY := 8
+## The land's top is looked for every so many metres ahead.
+const SKY_LOOK := 1.5
 ## How long the gaze takes to settle after it looks down, in steps.
 const SKY_ROUND := 14
 ## The furthest the view turns from north to face the way it flies (degrees).
@@ -77,33 +78,17 @@ const TURN_SHARE := 0.4
 ## A flight back south has turned to north again by this share of its time: its
 ## last part climbs past the board's south edge, with nothing ahead to see.
 const SOUTH_TURNED := 0.8
-## Swerves tried round tall things in the way: up to BOW_STEPS * BOW_STEP
-## metres to either side, each metre of swerve weighed like BOW_COST metres
-## of climbing.
-const BOW_STEPS := 5
-const BOW_STEP := 2.0
-const BOW_COST := 0.35
-## Climbing counts double: a bird goes round, not over.
-const LIFT_COST := 2.0
-## A swerve is also worth it to keep something tall from filling the picture:
-## for the share of the time a tall thing stands within these
-## distances ahead (metres), weighed like BLOCK_COST metres of climbing.
-const BLOCK_AHEAD: Array[float] = [2.5, 5.0, 7.5]
-const BLOCK_COST := 60.0
-## Tall is at least this high (metres; a rock spire, not a palm or a roof), with
-## its top less than BLOCK_SLOPE metres per metre ahead under the drone.
-const BLOCK_TALL := 9.0
-const BLOCK_SLOPE := 0.6
-## No swerve goes further than this from the middle of the board (metres,
-## either axis): past it lies only the rim.
-const BOW_LIMIT := 24.0
-## Within this many metres of either play view, what is in the way counts
-## less, down to nothing at the view itself; on a short track within this share
-## of it.
+## The way between things is rounded off over this many metres either side, in
+## ROUND_PASSES passes, so the drone curves past them and never zigzags.
+const WEAVE_ROUND := 0.9
+## Within this many metres of either play view the drone is still coming down or
+## already climbing (tests look at the part between).
 const END_EASE := 5.0
-const END_EASE_SHARE := 0.25
+## On the low part the drone flies at this share of its fastest speed: a small
+## drone near the ground slows down.
+const LOW_SPEED := 0.65
 ## How long the rise over an obstacle takes to round off, in seconds.
-const ROUND_SECONDS := 0.5
+const ROUND_SECONDS := 0.65
 const ROUND_PASSES := 3
 ## A little room on top of the clearance, against rounding errors (metres).
 const CLEAR_SPARE := 0.05
@@ -128,6 +113,7 @@ var _low := 0.0
 var _follow := PackedFloat32Array()
 ## At each point of the ground track: where it is, and the heading (radians
 ## about up, 0 = the play views' own).
+static var _travel := PackedFloat32Array()
 var _track_points := PackedVector2Array()
 var _yaw := PackedFloat32Array()
 ## The furthest the view turns toward the way ahead, and how it looks on the
@@ -144,6 +130,8 @@ var turn_sky := TURN_SKY
 ## By what share of its time this flight has turned back to north: a sideways one
 ## faces its way to the end, one straight back south turns by south_turned.
 var _turned := 1.0
+## The land, only while the path is worked out.
+var _terrain: XoriaTerrainHeights
 ## The gaze on the low part (radians) at each step of the flight's time.
 var _gaze := PackedFloat32Array()
 
@@ -154,8 +142,8 @@ var _gaze := PackedFloat32Array()
 ## over the ground. terrain may be null (flat). climb is how fast the drone rises
 ## over things in its way (metres a second) on a flight of `seconds`.
 static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
-		terrain: XoriaTerrainHeights = null, eye: float = 2.4, clearance: float = 1.2,
-		radius: float = 1.0, climb: float = 5.0, seconds: float = 3.0,
+		terrain: XoriaTerrainHeights = null, eye: float = 0.8, clearance: float = 0.35,
+		radius: float = 0.25, climb: float = 5.0, seconds: float = 3.0,
 		turn_limit: float = TURN_LIMIT,
 		look: float = LOOK_PITCH, low_share: float = LOW_SHARE,
 		sky: float = SKY, steepest: float = STEEPEST, south_turned: float = SOUTH_TURNED,
@@ -167,6 +155,7 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	path.steepest = minf(steepest, look)
 	path.south_turned = south_turned
 	path.turn_sky = turn_sky
+	path._terrain = terrain
 	var a := M.pose_position(from["target"], from["distance"], from["pitch"])
 	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
 	path._pitch_from = deg_to_rad(from["pitch"])
@@ -180,28 +169,9 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	ctrl.append(Vector2(b.x, b.z))
 	var line := _resample_2d(_track(ctrl), SPACING)
 	var track := line
-	var base := PackedFloat32Array()
-	for i in STEPS + 1:
-		base.append(path._height(float(i) / STEPS))
 	if terrain:
-		# Step round anything tall in the way rather than over it, when a
-		# small swerve to one side does it.
-		var best := INF
-		for i in 2 * BOW_STEPS + 1:
-			# The straight way first, then each wider swerve to either side.
-			var k := (i + 1) / 2 * (-1 if i % 2 == 1 else 1)
-			var bow := float(k) * BOW_STEP
-			if absf(bow) * BOW_COST >= best - 0.001:
-				break  # the swerve alone costs more than the best way so far
-			var tried := _bowed(line, bow) if k != 0 else line
-			var middle := tried[tried.size() / 2]
-			if k != 0 and maxf(absf(middle.x), absf(middle.y)) > BOW_LIMIT:
-				continue
-			var cost := _way_cost(tried, base, terrain, eye, clearance, radius) \
-				+ absf(bow) * BOW_COST
-			if cost < best - 0.001:
-				best = cost
-				track = tried
+		if route.is_empty():
+			track = _between_things(line, terrain)
 		path._follow = _follow_land(track, terrain, path._low, eye, clearance, radius, climb, seconds)
 	path._track_points = track
 	for i in STEPS + 1:
@@ -212,6 +182,7 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	var tan_v := tan(deg_to_rad(vfov) * 0.5)
 	path._keep_off_the_void(tan_v, aspect)
 	path._look_over_land(tan_v, aspect)
+	path._terrain = null
 	return path
 
 
@@ -229,62 +200,64 @@ func _height(t: float) -> float:
 
 ## Where on the ground track the drone is at time t (0 to 1).
 static func _ground_at(track: PackedVector2Array, t: float) -> Vector2:
-	var at := XoriaCameraRig.ease_travel(t) * (track.size() - 1)
+	var at := travel(t) * (track.size() - 1)
 	var i := clampi(floori(at), 0, track.size() - 2)
 	return track[i].lerp(track[i + 1], at - i)
 
 
-## How much what is in the way counts at time t: nothing right at a play view,
-## where the drone is where that view's camera already stands, all of it
-## END_EASE metres away (nearer on a short track).
-static func _end_weight(track: PackedVector2Array, t: float) -> float:
-	var total := float(track.size() - 1) * SPACING
-	var d := XoriaCameraRig.ease_travel(t) * total
-	var reach := minf(END_EASE, total * END_EASE_SHARE)
-	return _smoother(d / reach) * _smoother((total - d) / reach)
+## How far along the track (0 to 1) the drone is at time t (0 to 1): it eases in
+## and out like every camera move, and slows down on the low part.
+static func travel(t: float) -> float:
+	if _travel.is_empty():
+		var total := 0.0
+		_travel.append(0.0)
+		for i in STEPS:
+			var u := (i + 0.5) / STEPS
+			var ease_in := smoothstep(0.0, XoriaCameraRig.EASE_SHARE, u)
+			var ease_out := smoothstep(0.0, XoriaCameraRig.EASE_SHARE, 1.0 - u)
+			total += ease_in * ease_out * lerpf(1.0, LOW_SPEED, dip_at(u))
+			_travel.append(total)
+		for i in _travel.size():
+			_travel[i] /= total
+	var step := clampf(t, 0.0, 1.0) * STEPS
+	var i := mini(floori(step), STEPS - 1)
+	return lerpf(_travel[i], _travel[i + 1], step - i)
 
 
-## What a way costs: the most the heights would have to rise anywhere to clear
-## the land, and how long something tall blocks the view.
-static func _way_cost(track: PackedVector2Array, heights: PackedFloat32Array,
-		terrain: XoriaTerrainHeights, eye: float, clearance: float, radius: float) -> float:
-	var worst := 0.0
-	var blocked := 0
-	var looks := 0
-	# The view looks along the way.
-	var ahead := (track[track.size() - 1] - track[0]).normalized()
-	var side := ahead.orthogonal()
-	# Every few steps is enough: the look-round radius covers the gaps.
-	for i in range(0, STEPS + 1, 8):
-		var t := float(i) / STEPS
-		var g := _ground_at(track, t)
-		var need := maxf(terrain.highest_near(g.x, g.y, radius) + clearance,
-			terrain.height_at(g.x, g.y) + eye)
-		var lift := maxf((need - heights[i]) * _end_weight(track, t), 0.0)
-		worst = maxf(worst, lift)
-		looks += 1
-		for d in BLOCK_AHEAD:
-			var limit := maxf(heights[i] + lift - d * BLOCK_SLOPE, BLOCK_TALL)
-			var at := g + ahead * d
-			if terrain.height_at(at.x, at.y) > limit \
-					or terrain.height_at(at.x + side.x, at.y + side.y) > limit \
-					or terrain.height_at(at.x - side.x, at.y - side.y) > limit:
-				blocked += 1
-				break
-	return worst * LIFT_COST + BLOCK_COST * blocked / looks
-
-
-## The track swerved sideways by up to `bow` metres in the middle (to the left
-## of the way for positive bow), on a half sine, keeping both ends in place.
-static func _bowed(line: PackedVector2Array, bow: float) -> PackedVector2Array:
+## The straight track led between the things in its way (the terrain's route),
+## in soft curves that start and end on the straight track's own ends.
+static func _between_things(line: PackedVector2Array, terrain: XoriaTerrainHeights) \
+		-> PackedVector2Array:
 	var n := line.size()
-	var dir := (line[n - 1] - line[0]).normalized()
-	var side := Vector2(dir.y, -dir.x)
+	var way := _resample_2d(terrain.route(line[0], line[n - 1]), SPACING)
+	var m := way.size()
+	var a := line[0]
+	var b := line[n - 1]
+	var half := roundi(WEAVE_ROUND / SPACING)
+	var pad := half * ROUND_PASSES
+	# How far the way strays from the straight one, still at both ends.
+	var across := PackedFloat32Array()
+	var down := PackedFloat32Array()
+	across.resize(m + 2 * pad)
+	down.resize(m + 2 * pad)
+	for i in m:
+		var off := way[i] - a.lerp(b, float(i) / (m - 1))
+		across[i + pad] = off.x
+		down[i + pad] = off.y
+	# Past either end it goes on mirrored through that end, so the rounding leaves
+	# both ends where they are and the drone sets off the way the way does.
+	for i in range(1, pad + 1):
+		var near := mini(i, m - 1)
+		across[pad - i] = -across[pad + near]
+		down[pad - i] = -down[pad + near]
+		across[pad + m - 1 + i] = -across[pad + m - 1 - near]
+		down[pad + m - 1 + i] = -down[pad + m - 1 - near]
+	for pass_i in ROUND_PASSES:
+		across = _box_blur(across, half)
+		down = _box_blur(down, half)
 	var out := PackedVector2Array()
-	out.resize(n)
-	for i in n:
-		var u := float(i) / (n - 1)
-		out[i] = line[i] + side * bow * sin(PI * u)
+	for i in m:
+		out.append(a.lerp(b, float(i) / (m - 1)) + Vector2(across[i + pad], down[i + pad]))
 	return _resample_2d(out, SPACING)
 
 
@@ -308,7 +281,7 @@ func frame(t: float) -> Transform3D:
 
 ## How far round the view is turned at time t (0 to 1), in radians.
 func _yaw_at(t: float) -> float:
-	var at := XoriaCameraRig.ease_travel(t) * (_yaw.size() - 1)
+	var at := travel(t) * (_yaw.size() - 1)
 	var j := clampi(floori(at), 0, _yaw.size() - 2)
 	var yaw := lerpf(_yaw[j], _yaw[j + 1], at - j)
 	return yaw * _smoother(t / TURN_SHARE) * _smoother((_turned - t) / TURN_SHARE)
@@ -353,8 +326,8 @@ func _lands_in_view(tan_v: float, aspect: float) -> bool:
 		var south := _southness(yaw)
 		var g := _ground_at(_track_points, t)
 		var pitch := deg_to_rad(lerpf(look, steepest, south))
-		if _empty_share(Vector3(g.x, _height(t), g.y), yaw, pitch, tan_v, aspect) \
-				> lerpf(1.0, turn_sky, south):
+		var tops := _skyline(Vector3(g.x, _height(t), g.y), yaw, tan_v, aspect, _terrain)
+		if _empty_share(tops, pitch, tan_v) > lerpf(1.0, turn_sky, south):
 			return false
 	return true
 
@@ -375,10 +348,11 @@ func _look_over_land(tan_v: float, aspect: float) -> void:
 			var eye := Vector3(g.x, _height(t), g.y)
 			var lo := deg_to_rad(steepest)
 			var hi := level
-			if _empty_share(eye, yaw, hi, tan_v, aspect) > sky:
+			var tops := _skyline(eye, yaw, tan_v, aspect, _terrain)
+			if _empty_share(tops, hi, tan_v) > sky:
 				for pass_i in 6:
 					var mid := (lo + hi) * 0.5
-					if _empty_share(eye, yaw, mid, tan_v, aspect) > sky:
+					if _empty_share(tops, mid, tan_v) > sky:
 						hi = mid
 					else:
 						lo = mid
@@ -393,24 +367,46 @@ func _look_over_land(tan_v: float, aspect: float) -> void:
 		_gaze = _box_blur(_gaze, SKY_ROUND)
 
 
-## The share of the picture above the board's edge, looking from eye.
-static func _empty_share(eye: Vector3, yaw: float, pitch: float, tan_v: float,
-		aspect: float) -> float:
+## The top of the land at each of SKY_COLUMNS places across the picture, facing
+## yaw from eye: how far ahead it stands and how high over the eye. That is the
+## board's edge, or whatever on the way there or on the rim just past it stands
+## higher in the picture. Infinitely low where there is no land that way.
+static func _skyline(eye: Vector3, yaw: float, tan_v: float, aspect: float,
+		terrain: XoriaTerrainHeights) -> PackedVector2Array:
+	var tops := PackedVector2Array()
+	for k in SKY_COLUMNS:
+		var off := atan(tan_v * aspect * (2.0 * (k + 0.5) / SKY_COLUMNS - 1.0))
+		var to := yaw - off
+		var far := _to_edge(eye, to)
+		var best := Vector2(1.0, -INF)
+		if far > 0.0:
+			best = Vector2(far, -eye.y)
+		if terrain:
+			var dir := Vector2(-sin(to), -cos(to))
+			var d := SKY_LOOK
+			while d < far + terrain.MARGIN:
+				var h := terrain.height_at(eye.x + dir.x * d, eye.z + dir.y * d)
+				if h > 0.0 and (h - eye.y) * best.x > best.y * d:
+					best = Vector2(d, h - eye.y)
+				d += SKY_LOOK
+		tops.append(Vector2(best.x * cos(off), best.y))
+	return tops
+
+
+## The share of the picture above the land's top, looking up or down by pitch.
+static func _empty_share(tops: PackedVector2Array, pitch: float, tan_v: float) -> float:
 	var sum := 0.0
 	var c := cos(pitch)
 	var s := sin(pitch)
-	for k in SKY_COLUMNS:
-		var off := atan(tan_v * aspect * (2.0 * (k + 0.5) / SKY_COLUMNS - 1.0))
-		var far := _to_edge(eye, yaw - off)
-		if far <= 0.0:
+	for top in tops:
+		if is_inf(top.y):
 			sum += 1.0
 			continue
-		# The edge there in the camera's own axes: how far ahead, how high.
-		var ahead := far * cos(off)
-		var depth := ahead * c - eye.y * s
-		var up := -eye.y * c - ahead * s
+		# The top in the camera's own axes: how far ahead, how high.
+		var depth := top.x * c + top.y * s
+		var up := top.y * c - top.x * s
 		sum += clampf(0.5 - 0.5 * up / (maxf(depth, 0.001) * tan_v), 0.0, 1.0)
-	return sum / SKY_COLUMNS
+	return sum / tops.size()
 
 
 ## How far it is over the ground to the board's edge from eye, facing yaw: 0
@@ -487,6 +483,9 @@ func _headings(track: PackedVector2Array) -> void:
 	var limit := deg_to_rad(turn_limit)
 	var whole := heading_of(track[n - 1] - track[0])
 	_turned = lerpf(1.0, south_turned, _smoother((_southness(whole) - 0.5) * 3.0))
+	# So does one to the bottom row, whose play views stand past the south edge.
+	if track[n - 1].y > EDGE:
+		_turned = south_turned
 	_yaw = PackedFloat32Array()
 	_yaw.resize(n)
 	for i in n:

@@ -78,7 +78,7 @@ func test_flight_dips_down_and_flies_level_at_eye_height() -> void:
 	rig.advance_flight(rig._flight_len * 0.5)
 	var mid := rig.camera.global_position
 	var forward := -rig.camera.global_transform.basis.z
-	var ground := world.terrain.highest_near(mid.x, mid.z, rig.terrain_radius)
+	var ground := world.terrain.highest_near(mid.x, mid.z, rig.drone_radius)
 	assert_lt(mid.y - ground, rig.eye_height + 2.0, "low over the land mid-flight")
 	assert_lt(mid.y, start.y, "below the play height")
 	assert_true(mid.x > -12 and mid.x < 12, "and between the lands")
@@ -107,7 +107,7 @@ func test_level_flight_never_below_the_floor_looking_up_or_rolling() -> void:
 
 
 ## Decision (16 Dec): a calm flight. Over every flight between lands the drone
-## keeps one steady speed over the ground once under way, never jolts up, down or sideways,
+## slows down near the ground (24 Dec) and flies there at an even speed, never jolts up, down or sideways,
 ## and turns its view smoothly; it never doubles back on itself.
 func test_every_flight_is_calm() -> void:
 	var dt := 1.0 / 60.0
@@ -127,6 +127,7 @@ func test_every_flight_is_calm() -> void:
 			way.y = 0.0
 			var low_speed := INF
 			var high_speed := 0.0
+			var top_speed := 0.0
 			var worst_acc := 0.0
 			var worst_turn_acc := 0.0
 			var backwards := false
@@ -139,14 +140,16 @@ func test_every_flight_is_calm() -> void:
 				var r0 := xfs[i - 2].basis.get_rotation_quaternion().angle_to(
 					xfs[i - 1].basis.get_rotation_quaternion())
 				worst_turn_acc = maxf(worst_turn_acc, absf(r1 - r0) / (dt * dt))
-				if times[i] > 0.35 and times[i] < 0.65:
-					var over_ground := Vector2(v1.x, v1.z).length()
+				var over_ground := Vector2(v1.x, v1.z).length()
+				top_speed = maxf(top_speed, over_ground)
+				if times[i] > 0.4 and times[i] < 0.6:
 					low_speed = minf(low_speed, over_ground)
 					high_speed = maxf(high_speed, over_ground)
 				if Vector3(v1.x, 0.0, v1.z).dot(way) < -0.01:
 					backwards = true
 			var pair := "%d to %d" % [a, b]
-			assert_lt(high_speed / low_speed, 1.02, "one steady speed, %s" % pair)
+			assert_lt(high_speed / low_speed, 1.25, "an even speed, %s" % pair)
+			assert_lt(high_speed, top_speed, "slower near the ground, %s" % pair)
 			assert_lt(worst_acc, 80.0, "no jolts, %s" % pair)
 			assert_lt(worst_turn_acc, 20.0, "smooth turns, %s" % pair)
 			assert_false(backwards, "never doubles back, %s" % pair)
@@ -271,8 +274,8 @@ func test_a_phone_glide_comes_down_too() -> void:
 			last_v = v
 			last = p
 			low = minf(low, p.y)
-			assert_gt(p.y - world.terrain.highest_near(p.x, p.z, rig.terrain_radius),
-				rig.terrain_clearance, "clear of the land %s" % str(pair))
+			assert_gt(p.y - world.terrain.highest_near(p.x, p.z, rig.drone_radius),
+				rig.drone_clearance, "clear of the land %s" % str(pair))
 		assert_lt(low, from.y * 0.6, "well down on the way %s" % str(pair))
 		assert_lt(worst, 90.0, "no jolts %s" % str(pair))
 	get_tree().root.size = size
@@ -294,10 +297,10 @@ func test_the_glide_follows_the_land() -> void:
 	hill.size = Vector3(3.0, 3.0, 60.0)
 	t.add_faces(hill.get_faces(), Transform3D(Basis(), Vector3(0.0, 1.5, 0.0)))
 	var path := XoriaFlightPath.build(rig.land_pose(3), rig.land_pose(5), PackedVector3Array(), t,
-		rig.eye_height, rig.terrain_clearance, rig.terrain_radius, rig.terrain_climb, 5.0)
+		rig.eye_height, rig.drone_clearance, rig.drone_radius, rig.terrain_climb, 5.0)
 	var over := path.frame(0.5).origin
 	assert_almost_eq(over.x, 0.0, 1.5, "over the hill half way")
-	assert_between(over.y, 3.0 + rig.terrain_clearance - 0.01, 3.0 + rig.eye_height + 0.5, "just over it")
+	assert_between(over.y, 3.0 + rig.drone_clearance - 0.01, 3.0 + rig.eye_height + 0.5, "just over it")
 	var before := INF
 	var after := INF
 	for i in 101:
@@ -322,8 +325,9 @@ func test_the_turn_is_an_inspector_setting() -> void:
 func empty_share(path: XoriaFlightPath, t: float) -> float:
 	var xf := path.frame(t)
 	var turn := xf.basis.get_euler()
-	return XoriaFlightPath._empty_share(xf.origin, turn.y, turn.x,
-		tan(deg_to_rad(rig.vfov) * 0.5), rig.aspect())
+	var tan_v := tan(deg_to_rad(rig.vfov) * 0.5)
+	return XoriaFlightPath._empty_share(XoriaFlightPath._skyline(xf.origin, turn.y, tan_v,
+		rig.aspect(), world.terrain), turn.x, tan_v)
 
 
 ## Decision (24 Dec): a flight back down the board shows the lands, not the void
@@ -346,6 +350,26 @@ func test_flights_down_the_board_keep_the_lands_in_view() -> void:
 	get_tree().root.size = was
 
 
+## Decision (24 Dec): the drone is smaller than the people, so on a flight it
+## finds its way between houses, trees and rocks rather than over them.
+func test_the_drone_flies_between_things() -> void:
+	var over_way := 0.0
+	var over_straight := 0.0
+	for a in 9:
+		for b in 9:
+			if a == b:
+				continue
+			var path := rig.flight_path(rig.land_pose(a), rig.land_pose(b))
+			var from := path.points[0]
+			var to := path.points[path.points.size() - 1]
+			for i in range(30, 71):
+				var at := path.frame(i / 100.0).origin
+				var straight := from.lerp(to, XoriaFlightPath.travel(i / 100.0))
+				over_way += world.terrain.height_at(at.x, at.z)
+				over_straight += world.terrain.height_at(straight.x, straight.z)
+	assert_lt(over_way, over_straight * 0.75, "over lower ground than the straight way")
+
+
 ## The camera's look can be tuned on the rig in the Inspector.
 func test_the_look_down_is_an_inspector_setting() -> void:
 	var from := rig.land_pose(1)
@@ -361,9 +385,12 @@ func test_the_look_down_is_an_inspector_setting() -> void:
 func test_backing_away_from_the_edge_is_an_inspector_setting() -> void:
 	var from := rig.land_pose(4)
 	var to := rig.land_pose(7)
-	assert_lt(-rig.flight_path(from, to).frame(0.4).basis.z.z, 0.0, "faces the lands")
+	# With no trees on the rim there is only the void past the south edge.
+	rig.world = null
+	assert_lt(-rig.flight_path(from, to).frame(0.4).basis.z.z, 0.0, "keeps facing the lands")
 	rig.flight_turn_sky = 1.0
 	assert_gt(-rig.flight_path(from, to).frame(0.4).basis.z.z, 0.0, "always faces the way it flies")
+	rig.world = world
 
 
 func test_the_level_route_is_one_interface() -> void:

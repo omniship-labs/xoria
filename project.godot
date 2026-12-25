@@ -36,6 +36,10 @@ window/dpi/allow_hidpi=true
 
 enabled=PackedStringArray("res://addons/gut/plugin.cfg", "res://addons/xoria_native/plugin.cfg")
 
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
 [rendering]
 
 camera/depth_of_field/depth_of_field_bokeh_quality=2
@@ -49,6 +53,10 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+xoria_drone={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
 xoria_mark_push={
 "type": "vec4",
 "value": Vector4(0, -1000, 0, 0)
@@ -66,4 +74,8 @@ xoria_sky_drift={
 xoria_swell_time={
 "type": "float",
 "value": 0.0
+}
+xoria_waves_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }

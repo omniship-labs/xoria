@@ -40,6 +40,7 @@ func test_the_baked_map_matches_the_lands() -> void:
 				or (fresh.stretches[i] != 0 and absf(fresh.heights[i] - baked.heights[i]) > 0.01):
 			differ += 1
 	assert_lt(differ, 20, "baked walk map is out of date: run tools/world/bake_walk.gd")
+	assert_eq(baked.links.size(), fresh.links.size(), "baked links are out of date: run tools/world/bake_walk.gd")
 
 
 func test_every_land_has_room_for_its_people() -> void:
@@ -48,7 +49,8 @@ func test_every_land_has_room_for_its_people() -> void:
 	for l in 9:
 		var cells := 0
 		for i in baked.stretches.size():
-			if baked.stretches[i] != 0 and XoriaWalkMap.land_at(XoriaWalkMap.middle(i)) == l:
+			if baked.stretches[i] != 0 and XoriaWalkMap.on_the_board(XoriaWalkMap.middle(i)) \
+					and XoriaWalkMap.land_at(XoriaWalkMap.middle(i)) == l:
 				cells += 1
 		assert_gt(cells * XoriaWalkMap.CELL * XoriaWalkMap.CELL, 10.0, "square metres in land %d" % l)
 
@@ -59,11 +61,12 @@ func test_they_stand_on_the_ground_near_a_field() -> void:
 		v.advance(0.1)
 	for i in v.brains.size():
 		var b = v.brains[i]
-		assert_ne(v.walk.stretch_at(b.position), 0, "land %d" % b.land)
+		# On the ground, or on the way over a bridge, a jump or a ladder.
+		if not b.is_crossing() and not v.is_aboard(i):
+			assert_ne(v.walk.stretch_at(b.position), 0, "land %d" % b.land)
 		assert_true(v.figures[i].visible)
-	# Cliff falls' fields are metres up, and so are its people.
-	for i in v.brains.size():
-		if v.brains[i].land == 2:
+		# Cliff falls' fields are metres up, and so is whoever stands among them.
+		if not b.is_crossing() and v.whereabouts(i) == 2 and XoriaWalkMap.on_the_board(b.position):
 			assert_gt(v.figures[i].position.y, 1.0)
 
 

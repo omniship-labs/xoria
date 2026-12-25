@@ -5,12 +5,13 @@ extends "res://assets/art/land_post_import.gd"
 ## peaks and the snowy pines sway.
 
 const SNOW_GROUND := preload("res://assets/art/snow_ground.gdshader")
+const STILL := preload("res://assets/art/still_water.gdshader")
 const FALLS := preload("res://assets/art/waterfall.gd")
 const WHITE := Color(0.97, 0.98, 1.0)
 ## The frozen fall's run, brow to lake, and its width there, as snowy_ridge_land.py places it.
-const FROZEN := [Vector3(1.1, 3.5, -11.0), Vector3(1.2, 2.7, -10.35), Vector3(1.35, 1.5, -9.95),
+const FROZEN := [Vector3(0.95, 6.95, -11.75), Vector3(1.0, 5.25, -11.35), Vector3(1.1, 3.5, -11.0), Vector3(1.2, 2.7, -10.35), Vector3(1.35, 1.5, -9.95),
 	Vector3(1.5, 0.5, -9.75), Vector3(1.6, 0.0, -9.35)]
-const FROZEN_WIDTH := [0.56, 0.68, 0.84, 1.12, 1.8]
+const FROZEN_WIDTH := [0.7, 0.6, 0.56, 0.68, 0.84, 1.12, 1.8]
 ## The peak tips on the north rim, as snowy_ridge_land.py places them.
 const PEAKS := [Vector3(-5.4, 3.5, -10.6), Vector3(-2.8, 5.1, -11.2), Vector3(0.3, 3.3, -12.0),
 	Vector3(3.6, 5.7, -11.3), Vector3(5.9, 3.3, -10.4)]
@@ -33,6 +34,12 @@ func _post_import(scene: Node) -> Object:
 				drifting.shader = SNOW_GROUND
 				drifting.set_shader_parameter("albedo", from.albedo_texture)
 				mesh.surface_set_material(i, drifting)
+			elif from.resource_name.begins_with("water"):  # the river out of the lake
+				var rippling := ShaderMaterial.new()
+				rippling.resource_name = from.resource_name
+				rippling.shader = STILL
+				rippling.set_shader_parameter("ripples", 0.35)
+				mesh.surface_set_material(i, rippling)
 			elif from.resource_name.begins_with("needles"):
 				var swaying := _swaying(from)
 				swaying.set_shader_parameter("top", maxf(mesh.get_aabb().end.y, 0.2))

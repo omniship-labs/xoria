@@ -4,8 +4,11 @@ extends "res://assets/art/land_post_import.gd"
 ## sway like the pines, the moss on the hills ripples, and a gentle breeze
 ## carries sakura petals across the garden (decision, 15 Dec). No pine needles
 ## and no grass tufts here. The petals start upwind, drift low and settle before
-## the borders, so they stay inside the land.
+## the borders, so they stay inside the land. The stream and the pond ripple, and
+## koi swim in them (decision, 24 Dec).
 
+const STILL := preload("res://assets/art/still_water.gdshader")
+const KOI := preload("res://assets/art/blossom_hills_koi.gd")
 const REACTOR := preload("res://assets/art/blossom_hills_reactor.gd")
 const PETAL_PINKS := [Color(0.96, 0.78, 0.83), Color(0.98, 0.86, 0.89), Color(0.93, 0.7, 0.77)]
 
@@ -21,11 +24,20 @@ func _post_import(scene: Node) -> Object:
 			var flat := mesh.surface_get_material(i)
 			if flat and flat.resource_name == "ground":
 				mesh.surface_set_material(i, _rippling(flat))
+			elif flat and flat.resource_name.begins_with("water"):
+				var rippling := ShaderMaterial.new()
+				rippling.resource_name = flat.resource_name
+				rippling.shader = STILL
+				rippling.set_shader_parameter("ripples", 0.25)  # a quiet garden stream
+				mesh.surface_set_material(i, rippling)
 		if not _has(mesh, "tufts"):
 			continue
 		for i in mesh.get_surface_count():
 			if mesh.surface_get_material(i).resource_name.begins_with("tufts"):
 				mesh.surface_set_material(i, _swaying(mesh.surface_get_material(i)))
+	var koi := KOI.make()
+	scene.add_child(koi)
+	koi.owner = scene
 	# Petals scatter and the gravel is raked into rings when a mark lands (#203).
 	var reactor := Node3D.new()
 	reactor.name = "mark_reactor"

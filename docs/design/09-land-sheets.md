@@ -39,7 +39,7 @@ The grid, top row first: pine wood, snowy ridge, cliff falls; rust wastes, villa
 
 **Borders:**
 
-- North and west: the wood rolls on past the board into tall peaks on the north rim.
+- North and west: the wood rolls on past the board. Its pines grow taller toward the back and close the north side, with open sky behind them; the mountains start at the snowy ridge (decision, 24 Dec). The wood reaches the island's rim, and a brook of meltwater from the glacier runs through it and over the edge.
 - East, to the snowy ridge: the ground rises, the pines thin out and frost appears on the needles, then the first snow.
 - South, to the rust wastes: the pines grow sparse and dry, and the painters' world meets the tinkerers' at a felled-timber yard of stumps, stacked logs and an old rusty saw cart.
 
@@ -89,7 +89,7 @@ Thin blue smoke rises from the camp.
 **Borders:**
 
 - West, to the pine wood: the frosted pines thin out as the ground drops, frost turns to wet needles and the snow ends in patches.
-- North: the snowfield runs up into the tall peaks of the north rim, with a frozen waterfall coming down into the cut lake. The hall, the lake and the peaks stand beyond the board's north edge.
+- North: the snowfield runs up into the tall peaks of the north rim, with a frozen waterfall coming down into the cut lake. The hall, the lake and the peaks stand beyond the board's north edge. The peaks run out to the island's rim, with a glacier high between them that breaks off over the iceberg the land rides on; its meltwater runs across the ridge to the village green and out to both neighbours (decision, 24 Dec).
 - East, to cliff falls: the only border with tall peaks between two lands. A high pass crosses them on a rope bridge over a gorge, and the meltwater under it is where the cliff falls' water begins.
 - South, to the village green: low foothills where the snow melts into small streams, then snowdrops, then grass. The masons trade ice blocks down this road for the bakery's bread.
 
@@ -140,7 +140,7 @@ Thin blue smoke rises from the camp.
 **Borders:**
 
 - North: the slate cliff rises into the tall peaks of the north rim; the Bright Fall comes off its shoulder.
-- East: the outer edge of the board. Past it, mossy slate ground with ferns and boulders runs to a wall of tall crags that wraps round the north-east corner, and two thin falls come down the crags into the stream.
+- East: the outer edge of the board. Past it, mossy slate ground with ferns and boulders runs to a wall of tall crags that wraps round the north-east corner, and two thin falls come down the crags into the stream. The crag runs out to the island's rim; the glacier's meltwater flows along its back into two tarns and falls from them over the edge (decision, 24 Dec).
 - West, to the snowy ridge: the only border with tall peaks between two lands. A high pass crosses them on a long rope bridge over a misty gorge; the snowy ridge's meltwater runs under it and feeds the Bright Fall. Snow patches thin into wet slate and moss on the cliff falls side.
 - South, to the pirate cove: the pool's stream runs south along the east edge and pours over a slate ledge into the cove near its north-east corner (decision, 14 Dec). Pale sand and a few small palms drift up from the cove.
 - South-west, to the village green: the plateau falls away in grassy terraces with a rope bridge or two to the green's lanes.
@@ -236,7 +236,7 @@ Thin blue smoke rises from the camp.
 
 **Light:** soft cool morning light from the east, low and bright, with pale blue shadows and a glow through the petals. When a field is chosen, the breeze drops over it and the light warms for a moment. The paper lanterns are the land's small warm accents; they glow faintly by day and brightly on a win.
 
-**Fields:** nine squarish fields over the rolling hills, on gentle slopes, in soft hollows and on low crests (decision, 15 Dec: roughly square, need not be flat, as in the rust wastes). Most are beds of pale grey raked gravel combed into fine lines that follow the slope; a few are soft green grass and moss (decision, 15 Dec: a mix). Every field and path is littered with fallen sakura petals. Fields have no walls, only a thin band of moss at the edge. Paths of flat stepping stones set in moss run between them, thick with petals, and a low stone lantern stands at each path crossing, kept low so it never hides a field. A narrow clear stream with koi winds through the board between two columns of fields, from the hills at the back to a still pond at the front, with a small red arched wooden bridge where each path crosses it (decision, 15 Dec). Trees stand outside the board, never on a field.
+**Fields:** nine squarish beds with round corners, all lying calmly on one gentle slope (decision, 24 Dec; they used to sag between raised corners); the hills roll outside the board. Most are beds of grey raked gravel combed into fine lines round their edge; a few are soft green grass and moss (decision, 15 Dec: a mix). Every field and path is littered with fallen sakura petals. Fields have no walls, only a thin band of moss at the edge. Paths of flat stepping stones set in moss run between them, thick with petals, and a low stone lantern stands at each path crossing, kept low so it never hides a field. A clear stream winds through the board in a wider lane between two columns of fields, its water almost level, from a spring at the back to a still pond at the front, with a small arched bridge, vermilion rails and a pale wooden deck, where each path crosses it (decisions, 15 and 24 Dec). Koi in the colours they are bred in swim in the stream and the pond, and dart on when a mark lands beside the stream (decision, 24 Dec). Trees stand outside the board, never on a field.
 
 **Borders:**
 
@@ -256,7 +256,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** Ysolde on a ladder hanging lanterns; Bram tending the hives in a soft cloud of bees; Lumi folding paper lanterns at a table; two keepers pruning with long hooks; one raking petals off a field into a basket; one carrying a sapling to plant at the edge. The nearest keeper taps a branch toward the field just played.
 - **Goofing off:** Pip asleep in a tree; two keepers having a petal fight; a child on the swing under the Festival Tree; one trying to catch petals in a hat; one fallen asleep against a beehive.
-- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream. *In the game today:* a hare, a goat, a songbird, a heron by the stream, carp in it, bees and butterflies.
+- **Animals:** bees round the hives and the blossom; a goat eating fallen petals; a hare in the long grass; small songbirds hopping in the branches; a heron in the stream. *In the game today:* a hare, a goat, a songbird, a heron by the stream, koi in the stream and the pond, bees and butterflies.
 
 **Weather:** soft and breezy by default, with petals always drifting. Now and then a gust lifts a big swirl of petals off the orchard, or a light spring shower passes and the petals darken on the grass, then the sun comes out (Default, to confirm). The petals stay inside the land and settle before the borders.
 
@@ -436,13 +436,15 @@ Thin blue smoke rises from the camp.
 
 **Light:** decision (15 Dec): the land follows the game's own light, and its life follows day and night. By day (Light theme, or day in the Sky theme) the stones are dormant, plain grey with faint carved runes, and the stargazers sleep in turf huts or in the heather; only the sheep and hares are about. By night (Dark theme, or night in the Sky theme) the runes glow softly pink, with bloom on the runes only, the stargazers come out with lanterns and telescopes, fireflies rise and the tarn holds the moon. In the Sky theme the runes wake one stone after another as the sun sets. The land's script reads the world's night flag; no light of its own. When a field is chosen at night, the nearest stone's runes brighten for a moment. Decision (15 Dec): the change is animated both ways. At dusk the runes wake one stone after another round the ring, the hut doors light up, the stargazers wake, stretch and come out with lanterns, and the fireflies rise; at dawn it runs back and they go to sleep. Decision (15 Dec): the bushes come with the night. As it turns to night, clumps of heather and gorse grow up out of the heath round the slabs, along the paths and between the stones, and at dawn they sink back into the ground, so by day the heath is open and low. Decision (15 Dec): by day the night shows through in the stones' shadows: inside each long shadow the ground is deep blue and starry, with a few fireflies and faint pink runes on the shaded side of the stone, while everything in sunlight stays plain day.
 
+Decision (24 Dec): the land follows its day painting (`ss-c-day`) over this sheet where they differed: the ring's side and back stones are broad, flat-faced slabs, with the front ones kept slim so no stone hides a field; the huts are low beehive domes of mossy stone; the slabs are a mid grey. Decision (24 Dec): no heather by day, so the night's heather is the change, and the nights are witchier: pink sparks lift off each stone as its runes wake, a rune circle cut in the turf round the slabs lights last, once every stone is awake, will-o'-the-wisps drift between the stones and over the tarn, and a low violet mist pools inside the ring.
+
 **Fields:** decision (15 Dec): nine flat slabs of worn, pale grey natural limestone pavement, cracked into a few big pieces and patched with lichen and moss, each roughly square with rounded corners and clearly apart, in a loose 3 by 3 inside the ring, with tufts of heather in the cracks round their rims (as in the picture `ss-c-day`). The slabs sit at slightly different heights on the rolling heath, joined by trodden paths, with no walls. Decision (15 Dec): the day look follows `ss-c-day` and the night look follows the mood of `ss-b-night` (runes, lanterns, fireflies, moonlit tarn). The front stones stand further out and slimmer than in the pictures, so none covers a slab.
 
-**Water:** a small dark peat tarn in the south-east corner, and a burn from it running north up the east side into the pirate cove's bay, so the cove's south shore gets the inflow its sheet describes (draft, 15 Dec).
+**Water:** a small dark peat tarn in the south-east corner. Decision (24 Dec): no burn runs from it, as in the day painting.
 
 **Borders:**
 
-- North, to the pirate cove: the heath runs down through dune grass to a purplish beach, sand stained by the heather (decision, 15 Dec), then the cove's sand. The path off the cove's south bridge (near x 0.6) comes up onto the heath, and the burn runs out across the beach into the bay.
+- North, to the pirate cove: the heath runs down through dune grass to a purplish beach, sand stained by the heather (decision, 15 Dec), then the cove's sand. The path off the cove's south bridge (near x 0.6) comes up onto the heath.
 - West, to the jungle falls: the jungle's leafy bank and a tall kapok stand just past this land's west edge; here it thins to gorse, bracken and a few twisted trees, then heather. Decision (15 Dec): a low dry-stone wall runs along this border, and the jungle comes over it: creepers with leaves and jungle flowers drape across its top, and the vine weavers have woven an arch of vines over the one gap, a gate between the two lands.
 - East and south: the outer edge of the board, the floating island's cliff. Decision (15 Dec): the cliff is round columns of grey rock in narrowing drums, with turfed ledges. Heather and turf curl over a rocky lip; a few stones lean out over the drop. Decision (15 Dec): the edge follows day and night too. By day it is bare rock and short turf. At dusk the bushes grow up along the lip, the leaning stones' runes wake first, and a soft mist spills slowly over the edge like a quiet waterfall into the clouds; at dawn it thins away.
 
@@ -452,7 +454,7 @@ Thin blue smoke rises from the camp.
 
 - **At work:** stargazers reading the stones with lanterns and setting up telescopes; Wenna cutting and stacking peat; Tibb moving the sheep.
 - **Goofing off:** Ash asleep in the heather; two stargazers arguing over a star chart; one trying to balance a pebble on top of a stone.
-- **Animals:** sheep, hares, fireflies, an owl on a stone, moths round the lanterns. *In the game today:* two sheep, a hare, an owl on a stone, an otter floating in the burn and fireflies at night.
+- **Animals:** sheep, hares, fireflies, an owl on a stone, moths round the lanterns. *In the game today:* two sheep, a hare, an owl on a stone, an otter floating in the tarn and fireflies at night.
 
 **Weather:** a steady breeze in the heather by default. Now and then a low mist rolls in from the cliff edge and pools between the stones, then clears. The mist stays inside the land.
 
@@ -460,7 +462,7 @@ Thin blue smoke rises from the camp.
 
 **Marks:** natural colours only, no paint or glow of its own (the game adds a soft halo in the land's light on the ground); shape tells cross from ring. Decision (22 Dec): stone only, one look. The cross is two long flat-topped stones laid across each other, carved in old runes; the ring is a small circle of eight short standing stones. Marks touch the world: when a mark lands, fireflies lift from the heather round the field, the nearest stone's runes pulse, and sheep nearby look up and trot away (on the hook from #203).
 
-**Assets:** about a dozen standing stones in a few shapes (some carved, one or two fallen); fields; heather, gorse, bracken and tussock grass; the tarn and the burn; peat stacks; lanterns and a telescope on a tripod; sheep, hares, an owl, fireflies.
+**Assets:** about a dozen standing stones in a few shapes (some carved, one or two fallen); fields; heather, gorse, bracken and tussock grass; the tarn; peat stacks; lanterns and a telescope on a tripod; sheep, hares, an owl, fireflies.
 
 **For headsets and phones:** heather and grass are painted cards, rune glow is an emissive strip on a few stones, fireflies a few soft particles.
 

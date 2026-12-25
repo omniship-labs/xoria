@@ -20,7 +20,7 @@ Every screen, what it holds, how players move between them, and the states each 
 | Have a code? | Their code and Join; your code and its QR code, which a friend can read out or scan to play in the browser. Kept above the phone's keyboard | Phone: one code screen |
 | Invite sent | The 6-letter code to read out, Send again, Copy link, Wait here; the game starts by itself when the friend joins | Phone: invite sent, waiting |
 | Achievements | Each achievement as a badge, earned or still to earn (an earned one shows its drawing, the same medal as Game Center; one still to earn shows its glyph in a dashed ring; a hidden one shows as Secret until earned), the tapped one described under them, and win rates against friends and each computer level. Wide screens show both side by side; phones show them as two tabs, so neither scrolls | Achievements and win rates (desktop); Phone: achievements; Phone: win rates |
-| Explore | Free flight, Back, the photo button | Explore; Explore photo mode |
+| Explore | Free flight, Back, Walk, the photo button | Explore; Explore photo mode |
 | Settings | Your name, theme, camera flight, sound and music, vibration, reduced motion, text size and high contrast, How to play, rule toggles, Mirrow's games and Forget, the scoreboard and Reset, and About | Settings (Scoreboard card not drawn yet) |
 | About | One glass panel with Close: the app icon, the name, the version and the copyright; a link to the nightly builds and who made it; Source and licence (open source, AGPL-3.0, GitHub); Legal and credits (Privacy policy, Credits: LICENSING.md); the OmniShip Labs footer, a link to the studio. Opens from Settings (the About card's Show, or its row in the phone's list); Close and Escape go back to Settings. Every link opens in the browser. Modelled on the About window of the studio's other apps (decision, 20 Dec) | None: built in the menus' glass style |
 | Replay | Step through a finished game | Later |
@@ -35,11 +35,12 @@ Every screen, what it holds, how players move between them, and the states each 
 5. The menu button opens Menu from the Play view at any time; closing it resumes.
 6. Opening the app with a saved game shows Continue above Play on the Title.
 
-**Explore mode:** the Explore button on the Title opens free flight with only a Back button and a camera button for photo mode on screen.
+**Explore mode:** the Explore button on the Title opens free flight with only a Back button, a Walk button and a camera button for photo mode on screen.
 
-- **Desktop:** WASD or the arrow keys to fly, the mouse to look, Space and Shift to rise and sink, scroll to change speed.
-- **Phone:** one thumb drags to fly, the other to look, pinch to rise and sink.
-- **Controller:** left stick to fly, right stick to look, the triggers to rise and sink.
+- **Desktop:** drag to move, scroll to zoom, right-drag to turn and tilt, double-click a spot to fly there; WASD or the arrow keys to fly, Space and Shift to rise and sink.
+- **Phone:** two thumb sticks laid out like a drone controller's: the left climbs, sinks and turns, the right flies forward, back and sideways. A slider above the right stick looks up and down. Everywhere else on the screen, drag to move (a quick drag slides on and slows to a stop), pinch to zoom, twist to turn, double tap to fly there.
+- **Controller:** the same as the thumb sticks: left stick to climb, sink and turn, right stick to fly, the triggers to look down and up.
+- **Walk:** a Walk button beside Back glides the camera down behind one of the land's people, and the player goes about as them; the same button, now Fly, hands back to the drone. Computer: WASD or the arrow keys to walk, Shift to run, Space to jump, drag to look round, scroll for closer or further. Phone: a thumb stick at the left (all the way to run), a Jump button at the right, drag anywhere else to look round, pinch for closer or further. Controller: left stick, A to jump, right stick to look. In water they swim by themselves, and climb out by swimming at a bank or jumping. Photo mode keeps them in the picture. A prototype on the village green.
 - **Photo mode:** pauses the world, hides the buttons, and saves to the photo library or downloads on the web.
 - **Edges:** near the ground the drone glides at its lowest height and rises softly over rocks, roofs and trees, and it never lands. At the top or at the outer edge it slows and stops softly, with no wall or message.
 - **During a game:** dragging while the other side plays lets you drift around the current land; on your turn the camera eases back by itself.
