@@ -2,7 +2,8 @@
 # (the TestFlight uploads and the Mac download's signing). Only the jobs that
 # failed, and the jobs that wait for them, run again; the exported files are
 # reused. tools/ci/retry_nightly.mjs decides, and stops after
-# 20 attempts, about five hours.
+# 7 attempts. It waits before each one, 5 minutes at first and twice as long each
+# time, so together they cover about seven hours.
 name: Retry nightly
 
 on:
@@ -18,7 +19,8 @@ jobs:
     name: Try again if no Mac machine was free
     if: github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # The longest wait is 160 minutes.
+    timeout-minutes: 180
     permissions:
       contents: read
       actions: write
@@ -32,13 +34,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           API: repos/${{ github.repository }}/actions
           RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          gh api "$API/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
-          gh api "$API/runs/$RUN_ID/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/jobs.json"
-          gh api "$API/workflows/nightly.yml/runs?per_page=10" > "$RUNNER_TEMP/runs.json"
-          DECISION=$(node tools/ci/retry_nightly.mjs "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/runs.json")
-          jq -r '.reason' <<< "$DECISION" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$(jq -r '.retry' <<< "$DECISION")" = true ]; then
-            gh api -X POST "$API/runs/$RUN_ID/rerun-failed-jobs"
-            echo "Trying those jobs again." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          decide() {
+            gh api "$API/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+            gh api "$API/runs/$RUN_ID/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/jobs.json"
+            gh api "$API/workflows/nightly.yml/runs?per_page=10" > "$RUNNER_TEMP/runs.json"
+            DECISION=$(node tools/ci/retry_nightly.mjs "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/runs.json")
+            jq -r '.reason' <<< "$DECISION" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$(jq -r '.retry' <<< "$DECISION")" = true ]
+          }
+          decide || exit 0
+          WAIT=$(jq -r '.wait' <<< "$DECISION")
+          echo "Waiting $WAIT minutes before trying again." | tee -a "$GITHUB_STEP_SUMMARY"
+          sleep "${WAIT}m"
+          # A newer nightly, or a try by hand, may have started meanwhile.
+          decide || exit 0
+          gh api -X POST "$API/runs/$RUN_ID/rerun-failed-jobs"
+          echo "Trying those jobs again." >> "$GITHUB_STEP_SUMMARY"
