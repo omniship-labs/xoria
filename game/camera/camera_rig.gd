@@ -46,6 +46,10 @@ var extra_top_px := 0.0
 ## Room under a half-open fold (tabletop), UI pixels: the world sits above
 ## the fold, and the controls below it leave the top free.
 var fold_bottom_px := 0.0
+## What the clock, the camera hole and the home bar cover at the top and the
+## bottom (UI pixels): the controls sit in from them, so their bands do too.
+var safe_top_px := 0.0
+var safe_bottom_px := 0.0
 
 @onready var camera: Camera3D = $Camera3D
 @onready var fade_rect: ColorRect = $Fade/Rect
@@ -183,6 +187,8 @@ func bottom_share() -> float:
 		return clampf(fold_bottom_px / maxf(h, 1.0), 0.0, 0.6)
 	if extra_bottom_px > 0.0:
 		band = extra_bottom_px
+	else:
+		band += safe_bottom_px
 	return clampf(band / maxf(h, 1.0), 0.0, 0.5)
 
 
@@ -194,6 +200,8 @@ func top_share() -> float:
 		return 0.04
 	if extra_top_px > 0.0:
 		band = extra_top_px
+	else:
+		band += safe_top_px
 	return clampf(band / maxf(h, 1.0), 0.0, 0.4)
 
 

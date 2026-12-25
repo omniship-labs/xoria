@@ -64,7 +64,9 @@ func _init() -> void:
 	next_button.custom_minimum_size.x = 96
 	next_button.pressed.connect(func() -> void: next_pressed.emit())
 	_buttons.add_child(next_button)
-	resized.connect(_fit_width)
+	resized.connect(func() -> void:
+		_fit_width()
+		_place())
 	set_portrait(false)
 
 
@@ -136,10 +138,21 @@ func _fit_width() -> void:
 	text_label.custom_minimum_size.x = wide - 40.0
 
 
-## Clear of the in-game buttons: above them on a phone held upright, between
-## them on wide screens.
+## The narrowest screen with room for a line between the in-game buttons (UI
+## pixels): 480 for the line and about 260 on each side of it.
+const ROOM_BETWEEN := 1000.0
+
+
+## Clear of the in-game buttons: above them on a phone held upright and on a
+## screen too narrow for both side by side (an opened foldable, a phone held
+## sideways), between them on wider ones.
 func _place() -> void:
-	_dock.add_theme_constant_override("margin_bottom", 72 if _portrait else 24)
+	var bottom := 24
+	if _portrait:
+		bottom = 72
+	elif size.x > 0.0 and size.x < ROOM_BETWEEN:
+		bottom = 84
+	_dock.add_theme_constant_override("margin_bottom", bottom)
 	_settle.call_deferred()
 
 

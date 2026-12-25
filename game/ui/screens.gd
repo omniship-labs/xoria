@@ -192,7 +192,8 @@ var text_scale := 1.0:
 		for s in all_screens():
 			if s.has_method("fit_text"):
 				s.fit_text()
-## The fold moved, opened or closed: the camera reframes the world.
+## The fold moved, opened or closed, or the clock and home bar take another
+## part of the screen: the camera reframes the world.
 signal fold_changed
 ## Another screen is about to show; dimmed when a wash covers the world.
 signal screen_changing(dimmed: bool)
@@ -200,7 +201,6 @@ var _vignette: Control
 
 
 func _ready() -> void:
-	_dp_per_px = XoriaLayoutFit.device_dp_per_px()
 	get_tree().root.size_changed.connect(_fit_to_window)
 	_fit_to_window()
 
@@ -241,15 +241,16 @@ func _fit_to_window() -> void:
 	# The layout is picked for the part of the screen the UI gets: one of two
 	# screens, or one side of a book half open. Then the base is widened to
 	# the whole window at the same scale, and the fold insets keep it clear.
-	var pane := Vector2(win.x - f.x - f.z, win.y)
+	# On a phone the parts under the clock and the home bar don't count either.
+	# The density is read each time: a foldable's two screens can differ.
+	_dp_per_px = XoriaLayoutFit.device_dp_per_px()
+	var pane := XoriaLayoutFit.free_pane(win, _dp_per_px, f, XoriaLayoutFit.device_safe_insets_px())
 	var fit := XoriaLayoutFit.pick(pane, _dp_per_px)
 	var base: Vector2i = fit.base
 	# Larger text: a smaller base, so the whole interface draws bigger.
 	if text_scale > 1.0:
 		base = Vector2i(roundi(base.x / text_scale), roundi(base.y / text_scale))
-	if f.x > 0.0 or f.z > 0.0:
-		var pane_scale := XoriaLayoutFit.ui_scale(pane, base)
-		base = Vector2i(roundi(win.x / pane_scale), roundi(win.y / pane_scale))
+	base = XoriaLayoutFit.widen(base, pane, win)
 	var tall: bool = fit.portrait
 	var is_short: bool = fit.get("short", false)
 	root.content_scale_size = base
@@ -285,10 +286,11 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	var f: Vector4 = folded.insets
 	px = Vector4(maxf(px.x, f.x), maxf(px.y, f.y), maxf(px.z, f.z), maxf(px.w, f.w))
 	var scale := XoriaLayoutFit.ui_scale(win, base)
+	var insets_before := safe_insets
 	safe_insets = px / scale
 	_ui_scale = scale
 	var bottom: float = folded.world_bottom / scale
-	if not is_equal_approx(bottom, fold_world_bottom):
+	if not is_equal_approx(bottom, fold_world_bottom) or not insets_before.is_equal_approx(safe_insets):
 		fold_world_bottom = bottom
 		fold_changed.emit()
 	offset_left = safe_insets.x
