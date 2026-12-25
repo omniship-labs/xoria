@@ -5,7 +5,7 @@ Xoria has two parts with different terms: the code, which is open source, and th
 | Part | What it covers | Terms |
 | --- | --- | --- |
 | Code | GDScript, scenes, shaders, tests, tools, workflows, the info site's code | GNU Affero General Public License v3.0 (`LICENSE`) |
-| Game content | Pictures, textures, 3D models, animation, music, sound, voices, story and character text, store and key art, under `assets/`, `art/` and `site/` unless a file says otherwise | Copyright 2026 omniship-labs. All rights reserved (see Game content) |
+| Game content | Pictures, textures, 3D models, animation, music, sound, voices, story and character text, store and key art, under `assets/`, `art/`, `site/` and `docs/store/images/` unless a file says otherwise | Copyright 2026 omniship-labs. All rights reserved (see Game content) |
 | Fonts | `assets/ui/fonts/` | Each font's own open licence (see Fonts) |
 | Third-party code | See Third-party code | Its own licence |
 | Name and logo | "Xoria", the Xoria logo and the characters' names and looks | Not licensed (see Name and logo) |
@@ -61,6 +61,7 @@ Record every asset here when it is added, with enough to show its origin later (
 | Asset | Path | Made by or from | Licence or owner | Prompt, seed or link | Approved |
 | --- | --- | --- | --- | --- | --- |
 | Site and README screenshots (title, play, New game, Explore; title and play on a phone) | `site/screens/` | Captured from the live web build (main at `9c45f1e`) in Chromium at the visual tests' desktop and phone sizes, 22 Dec 2026 | omniship-labs | none, played by hand | Pending |
+| Store images (App Store and Google Play banners, screenshots and icon) | `docs/store/images/` | Rendered from the game (desktop renderer, main at `cf65404`), captions in Almendra Bold added, 25 Dec 2026 | omniship-labs | none | Approved by MJ, 25 Dec |
 | Link preview picture (title view, logo, no buttons) | `site/share/xoria.jpg` | Captured from the game (desktop renderer) at 1200 by 630, 24 Dec 2026 | omniship-labs | none | Pending |
 | Placeholder brand mark (board with X and O) | `site/mark.svg` | Drawn as SVG by Claude for omniship-labs, 12 Dec 2026 | omniship-labs | none, hand-written SVG | Pending |
 | Pine wood concepts and 3D piece pictures | `art/lands/pine_wood/paintings/concepts/`, `art/lands/pine_wood/paintings/pieces/` | Z-Image-Turbo (Apache 2.0, rev `f332072aa7`, Q4 GGUF) in ComfyUI on MJ's Mac, 12 and 13 Dec 2026 | omniship-labs or no one | `art/lands/pine_wood/prompts/pine_wood.batch.json`, seed in each file name | Concepts liked, pieces pending |
