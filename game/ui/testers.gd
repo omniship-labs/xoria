@@ -8,6 +8,7 @@ extends RefCounted
 const NAMES: Array[String] = ["Mittu", "Swag", "Mom", "Dad", "Maggi", "Sai", "Heman", "Viks", "MJ"]
 
 
-## The names as one line of text, which wraps where it needs to.
+## The names with a dot between them, as one line of text that wraps where it
+## needs to. The space before a dot never breaks, so no line starts with one.
 static func thanks(names: Array[String] = NAMES) -> String:
-	return ", ".join(names)
+	return "\u00a0· ".join(names)

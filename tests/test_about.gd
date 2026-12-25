@@ -65,7 +65,7 @@ func test_shows_what_the_other_apps_about_shows() -> void:
 	assert_eq(about.wordmark.accessibility_name, "Xoria", "the wordmark is read out as the name")
 	for want in [XoriaAboutScreen.version_text(), "© 2026 OmniShip Labs", "nightly builds", "Created with", "MJ",
 			"SOURCE AND LICENCE", "Open source · AGPL-3.0", "GitHub", "LEGAL", "Privacy policy",
-			"Assets and licences", "OUR FIRST EXPLORERS", "Alpha testers", XoriaTesters.thanks(), "An OmniShip Labs project",
+			"Assets and licences", "OUR FIRST EXPLORERS", XoriaTesters.thanks(), "An OmniShip Labs project",
 			"OPEN MEETS NEW IDEAS"]:
 		assert_string_contains(words, want)
 	for url in [XoriaAboutScreen.REPO_URL, XoriaAboutScreen.PRIVACY_URL, XoriaAboutScreen.RELEASES_URL,

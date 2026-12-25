@@ -152,7 +152,6 @@ func _build_sections() -> void:
 	_col.add_child(legal)
 
 	_col.add_child(_heading("Our first explorers"))
-	_col.add_child(XoriaUI.label("Alpha testers, first across the nine lands", 14, XoriaPalette.MUTED))
 	testers_label = XoriaUI.label(XoriaTesters.thanks(), 15, XoriaPalette.CREAM)
 	testers_label.name = "Testers"
 	_col.add_child(testers_label)

@@ -44,5 +44,5 @@ test('the testers thanked are the ones the game thanks, in the same order', () =
   const names = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(names.length > 0);
   const section = page.match(/<section id="testers">([\s\S]*?)<\/section>/)[1];
-  assert.equal(section.match(/<p class="names">([\s\S]*?)<\/p>/)[1], names.join(', '));
+  assert.equal(section.match(/<p class="names">([\s\S]*?)<\/p>/)[1], names.join(' · '));
 });
