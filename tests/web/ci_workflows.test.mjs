@@ -263,3 +263,15 @@ test('a push to main tests everything but leaves the iPhone compile and the Play
   assert.deepEqual(run('push'), ['docs_only=false', 'ai_changed=true', 'ios_changed=false', 'android_changed=false']);
   assert.deepEqual(run('workflow_dispatch'), ['docs_only=false', 'ai_changed=true', 'ios_changed=true', 'android_changed=true']);
 });
+
+test('the website can be deployed again when a run is tried again', () => {
+  const pages = read('pages.yml');
+  const assemble = job(pages, 'assemble');
+  // An earlier attempt's files stay with the run, and deploy-pages refuses two
+  // with one name.
+  assert.ok(assemble.includes('artifact=github-pages-$GITHUB_RUN_ATTEMPT'), 'each attempt names its own site');
+  assert.ok(assemble.includes('artifact: ${{ steps.name.outputs.artifact }}'));
+  assert.ok(assemble.includes('name: ${{ steps.name.outputs.artifact }}'));
+  // The deploy may run again without assemble, so it takes the name from there.
+  assert.ok(job(pages, 'deploy').includes('artifact_name: ${{ needs.assemble.outputs.artifact }}'));
+});
