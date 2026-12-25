@@ -1,6 +1,6 @@
 extends GutTest
-## Explore's Walk: going about the middle land as one of its people, on the
-## land's own solid ground, on foot and swimming.
+## Explore's Walk: going about the island as one of its people, on the lands' own
+## solid ground, on foot, climbing and swimming. Most of it on the middle land.
 
 const MAIN := preload("res://game/main.tscn")
 const PATH := "user://test_explore_walk.cfg"
@@ -28,7 +28,11 @@ func after_all() -> void:
 
 func before_each() -> void:
 	main.open_explore()
+	main.rig.free.position = Vector3(0, 3, 4)
+	main.rig.free.yaw = 0.0
+	main.rig.free.pitch = -0.6
 	main.screens.explore.walk_pressed.emit()
+	main.walk.ground.need(Vector3.ZERO)
 	# The tests step the walker themselves, inside a physics frame.
 	main.walk.set_process(false)
 	main.walk.walker.set_physics_process(false)
@@ -194,17 +198,150 @@ func test_there_is_a_way_out_of_the_water_everywhere() -> void:
 	assert_eq(stuck, [])
 
 
-func test_they_stay_on_their_land() -> void:
+## Lands join up: over the border and on, to the island's rim and no further.
+func test_they_walk_across_the_lands_to_the_rim() -> void:
+	var rim: XoriaRimShape = main.world.rim
 	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-		var w := _put(Vector3(0, 0.05, 0))
-		w.wish = way
+		var w := _put(way_start(way))
 		w.running = true
-		for i in 240:
-			if i % 40 == 0:
+		var been := {}
+		for i in 1500:
+			# Round what stands in the way, as a player would.
+			w.wish = way.rotated(0.9 * sin(i / 40.0))
+			if i % 50 == 0:
 				w.ask_jump()
 			w.step(STEP)
-		assert_eq(main.walk.ground.inside(w.position), w.position)
-		assert_gt(w.position.y, -1.5, "never through the ground")
+			been[XoriaWalkMap.land_at(Vector2(w.position.x, w.position.z))] = true
+			assert_gt(w.position.y, XoriaWalker.LOST - 0.5, "never through the ground")
+		assert_gt(been.size(), 1, "out of the land they began in, going %s" % way)
+		assert_lte(Vector2(w.position.x, w.position.z).length(), rim.edge_at(w.position.x, w.position.z))
+
+
+static func way_start(way: Vector2) -> Vector3:
+	return Vector3(way.x * 4.5, 0.4, way.y * 4.5)
+
+
+func test_there_is_ground_under_every_land() -> void:
+	var walk: XoriaWalkMap = main.villagers.walk
+	for land in 9:
+		var tried := 0
+		var sunk := []
+		for cell in range(land * 7, XoriaWalkMap.SIZE * XoriaWalkMap.SIZE, 151):
+			var p := XoriaWalkMap.middle(cell)
+			if XoriaWalkMap.land_at(p) != land or walk.stretch_at(p) == 0:
+				continue
+			tried += 1
+			var w := _put(Vector3(p.x, walk.height_at(p) + 0.2, p.y))
+			_steps(w, 0.5)
+			if absf(w.position.y - walk.height_at(p)) > 0.35:
+				sunk.append(p)
+		assert_gt(tried, 2, "land %d" % land)
+		assert_lte(float(sunk.size()), 1.0 + tried * 0.1, "land %d: %s" % [land, sunk])
+		await get_tree().physics_frame
+
+
+func test_the_rest_of_the_ground_is_made_a_little_at_a_time() -> void:
+	var g := XoriaWalkGround.new()
+	main.world.board.add_child(g)
+	g.prepare(main.world, main.villagers.walk)
+	assert_false(g.is_ready(8))
+	var rounds := 0
+	while g.build_some(Vector3.ZERO, 2.0):
+		rounds += 1
+	assert_gt(rounds, 5)
+	for land in 9:
+		assert_true(g.is_ready(land))
+	g.free()
+
+
+## Every kind of tree, up to its top, and off with a jump.
+func test_they_climb_trees() -> void:
+	var g: XoriaWalkGround = main.walk.ground
+	for land in 9:
+		g.need(XoriaWalkGround.G.land_center(land))
+	await get_tree().physics_frame
+	assert_gt(g.trees.size(), 40)
+	var climbed := 0
+	for tree: Dictionary in g.trees:
+		var foot: Vector3 = tree.line[0]
+		var top: Vector3 = tree.line[-1]
+		for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			var from: Vector2 = way * -(0.45 + tree.thick[0])
+			var w := _put(foot + Vector3(from.x, 0.3, from.y))
+			w.wish = way
+			for i in 420:
+				w.step(STEP)
+				if w.in_treetop() or (i > 60 and not w.climbing):
+					break
+			if w.in_treetop() and absf(w.position.y - top.y) < 0.05:
+				climbed += 1
+				break
+	assert_gt(climbed, int(g.trees.size() * 0.9), "%d of %d" % [climbed, g.trees.size()])
+	var w := _put(g.trees[0].line[0] + Vector3(0, 0.3, 0.5))
+	w.wish = Vector2(0, -1)
+	_steps(w, 1.2)
+	assert_true(w.climbing)
+	assert_eq(w.act(), Act.CLIMB)
+	w.wish = Vector2.ZERO
+	var held := w.position.y
+	_steps(w, 0.5)
+	assert_almost_eq(w.position.y, held, 0.01, "they hold on")
+	w.ask_jump()
+	_steps(w, 0.1)
+	assert_false(w.climbing, "a jump lets go")
+
+
+func test_they_climb_ladders_up_and_down() -> void:
+	var g: XoriaWalkGround = main.walk.ground
+	assert_gt(g.ladders.size(), 1)
+	for line in g.ladders:
+		var up := Vector2(line[1].x - line[0].x, line[1].z - line[0].z).normalized()
+		var w := _put(line[0] + Vector3.UP * 0.05)
+		w.wish = up
+		var top := 0.0
+		for i in 300:
+			w.step(STEP)
+			if not w.climbing and i > 30:
+				break
+		assert_almost_eq(w.position.y, line[1].y, 0.25, "at the top")
+		w = _put(line[1] + Vector3.UP * 0.05)
+		w.wish = -up
+		w.step(STEP)
+		assert_true(w.climbing, "and back down it")
+
+
+func test_they_climb_the_jungle_mountain_and_the_snowy_peaks() -> void:
+	var g: XoriaWalkGround = main.walk.ground
+	for hill: Array in [[7, "mountain", 4.5], [1, "crags__peaks", 6.0]]:
+		g.need(XoriaWalkGround.G.land_center(hill[0]))
+		await get_tree().physics_frame
+		var rock := main.world.lands.get_node("Land%d" % hill[0]).find_child(hill[1], true, false) as MeshInstance3D
+		var box := rock.global_transform * rock.get_aabb()
+		var c := box.get_center()
+		var highest := 0.0
+		for q in 40:
+			var from := Vector2(c.x, c.z) + Vector2.from_angle(q * 2.4) * box.size.x * (0.1 + q * 0.0125)
+			var walk: XoriaWalkMap = main.villagers.walk
+			if walk.stretch_at(from) == 0:
+				continue
+			var w := _put(Vector3(from.x, walk.height_at(from) + 0.1, from.y))
+			for i in 700:
+				w.wish = (Vector2(c.x, c.z) - Vector2(w.position.x, w.position.z)).limit_length(1.0)
+				w.step(STEP)
+				highest = maxf(highest, w.position.y)
+			if highest > hill[2]:
+				break
+		assert_gt(highest, hill[2], hill[1])
+
+
+func test_bumping_into_a_wall_is_not_climbing_it() -> void:
+	var g: XoriaWalkGround = main.walk.ground
+	var foot: Vector3 = g.trees[0].line[0]
+	var w := _put(foot + Vector3(0, 0.05, 0.5))
+	_steps(w, 0.3)
+	w.wish = Vector2(0, -1)
+	_steps(w, 0.15)
+	assert_false(w.climbing)
 
 
 func test_the_camera_stands_behind_them() -> void:
@@ -315,13 +452,14 @@ func test_someone_between_the_camera_and_the_player_fades() -> void:
 	assert_eq(v.figures[other].seen, 1.0, "back as soon as they are out of the way")
 
 
-func test_with_no_room_behind_the_camera_looks_down_from_above() -> void:
-	_put(Vector3(0, 0.05, 5.6))
-	main.walk.yaw = 0.0
+func test_leaves_between_the_camera_and_them_are_seen_through() -> void:
+	_put(Vector3(0, 0.05, 0))
 	main.walk.controls = null
-	for i in 90:
+	for i in 30:
 		main.walk.advance(STEP)
 	main.walk.controls = main.walk_controls
-	var cam: Vector3 = main.rig.free.position
-	assert_lt(cam.z, 6.0 + XoriaExploreWalk.OUT + 0.01, "it stays out of the next land's plants")
-	assert_lt(main.rig.free.pitch, main.walk.pitch - 0.1)
+	assert_gt(main.walk.seen_through_to, 1.0)
+	main.stop_walking()
+	assert_eq(main.walk.seen_through_to, 0.0, "the drone sees leaves as they are")
+	main.start_walking()
+	main.walk.set_process(false)

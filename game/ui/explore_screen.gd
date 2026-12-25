@@ -137,9 +137,10 @@ func _place_hints() -> void:
 func hint_pairs() -> Array:
 	if walking:
 		if _touch:
-			return [["Stick", "to walk or run"], ["Drag", "to look round"], ["Water", "to swim"]]
+			return [["Stick", "to walk or run"], ["Drag", "to look round"],
+				["Rocks, trees, ladders", "push to climb"]]
 		return [["WASD", "to walk"], ["Shift", "to run"], ["Space", "to jump"], ["Drag", "to look round"],
-			["Water", "to swim"]]
+			["Rocks, trees, ladders", "push to climb"]]
 	if _touch:
 		return [["Left stick", "up, down, turn"], ["Right stick", "to fly"],
 			["Eye slider", "to look up or down"], ["Drag", "to move"], ["Pinch", "to zoom"],

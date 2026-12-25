@@ -7,7 +7,9 @@ extends Node
 ## - Computer: WASD or the arrow keys walk, Shift runs, Space jumps, a drag looks
 ##   round and the scroll wheel moves the camera closer or further.
 ## - Controller: left stick to walk and run, A to jump, right stick to look.
-## Swimming needs nothing of its own: they swim wherever there is water.
+## Swimming and climbing need nothing of their own: they swim wherever there is
+## water, and climb whatever steep thing they are pushed at: ahead is up, back is
+## down, and Jump springs further up, or off it.
 ##
 ## Events come in through handle(), so tests can feed them.
 
