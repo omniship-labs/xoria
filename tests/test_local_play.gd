@@ -100,9 +100,49 @@ func test_move_list() -> void:
 	main.start_game(0)
 	main.session.play(R.move_of(4, 2))
 	main.session.play(R.move_of(2, 0))
-	assert_eq(hud.move_list.item_count, 2)
-	assert_eq(hud.move_list.get_item_text(0), "1.  Player 1 · middle land, top right")
-	assert_eq(hud.move_list.get_item_text(1), "2.  Player 2 · top right land, top left")
+	assert_eq(hud.moves_panel.rows().size(), 0, "no rows are made while the panel is closed")
+	hud.moves_button.button_pressed = true
+	assert_true(hud.moves_panel.visible)
+	assert_eq(hud.moves_panel.row_texts(), [
+		"1. Player 1: middle land, top right",
+		"2. Player 2: top right land, top left"] as Array[String])
+	var first: Button = hud.moves_panel.rows()[0]
+	var second: Button = hud.moves_panel.rows()[1]
+	assert_lt(second.get_index(), first.get_index(), "the newest move is on top")
+	main.play_view.release_hold()
+	main.undo()
+	assert_eq(hud.moves_panel.rows(), [first], "an undo only takes its own row away")
+	hud.moves_panel.close_button.pressed.emit()
+	assert_false(hud.moves_panel.visible)
+	assert_false(hud.moves_button.button_pressed)
+
+
+func test_move_list_says_what_a_move_won() -> void:
+	main.start_game(0)
+	# Cross takes the top left land with its top row.
+	for mv in [[0, 0], [0, 4], [4, 1], [1, 0], [0, 1], [1, 3], [3, 2], [2, 0], [0, 2]]:
+		assert_true(main.session.play(R.move_of(mv[0], mv[1])))
+	hud.moves_button.button_pressed = true
+	var texts := hud.moves_panel.row_texts()
+	assert_eq(texts[7], "8. Player 2: top right land, top left")
+	assert_eq(texts[8], "9. Player 1 won a land!: top left land, top right")
+	assert_eq(hud.moves_panel.scores[0].text, "1", "cross holds one land")
+	assert_eq(hud.moves_panel.scores[1].text, "0")
+	assert_eq(XoriaMovesPanel.sends(main.session, 8), "Player 2 goes to the top right land")
+
+
+func test_a_move_row_flies_to_its_land() -> void:
+	main.start_game(0)
+	main.session.play(R.move_of(4, 2))
+	main.play_view.release_hold()
+	hud.moves_button.button_pressed = true
+	hud.moves_panel.rows()[0].pressed.emit()
+	assert_true(main.play_view.away)
+	assert_eq(main.play_view.looking, 4)
+	assert_true(hud.moves_panel.visible, "it stays open on a wide screen")
+	hud.set_portrait(true)
+	hud.moves_panel.rows()[0].pressed.emit()
+	assert_false(hud.moves_panel.visible, "it makes room for the land on a phone")
 
 
 func test_full_game_from_title_to_rematch() -> void:

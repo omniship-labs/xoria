@@ -45,6 +45,8 @@ Every screen, what it holds, how players move between them, and the states each 
 - **Edges:** near the ground the drone glides at its lowest height and rises softly over rocks, roofs and trees, and it never lands. At the top or at the outer edge it slows and stops softly, with no wall or message.
 - **During a game:** dragging while the other side plays lets you drift around the current land; on your turn the camera eases back by itself.
 
+**The Moves list:** the list button in the play view opens it above the button (half the height at most on a phone). Newest first: a thread runs through each move's mark, the last move is a card with a close-up of its land and where it sends the other player, a move that won a land or the game glows, and the header counts the lands each side holds. Tapping a move flies to its land (and closes the list on a phone). Before the first move it says that every move shows up there.
+
 ## States every screen must handle
 
 - **Loading:** the world fades in; buttons wait until it can play.

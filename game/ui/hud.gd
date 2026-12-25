@@ -36,8 +36,8 @@ var _away := false
 ## move.
 var swap_button: Button
 var _can_swap := false
-var move_list: ItemList
-var _list_panel: PanelContainer
+## The moves so far, opened by moves_button.
+var moves_panel: XoriaMovesPanel
 var map_box: PanelContainer
 var _dock: MarginContainer
 var _portrait := false
@@ -101,7 +101,9 @@ func _init() -> void:
 	undo_button.pressed.connect(func() -> void: undo_pressed.emit())
 	moves_button = XoriaUI.icon_button(XoriaIcon.LIST, "Moves so far")
 	moves_button.toggle_mode = true
-	moves_button.toggled.connect(func(on: bool) -> void: _list_panel.visible = on)
+	moves_button.toggled.connect(func(on: bool) -> void:
+		moves_panel.open(on)
+		_layout())
 	for b in [menu_button, undo_button, moves_button]:
 		left_row.add_child(b)
 
@@ -116,26 +118,17 @@ func _init() -> void:
 			world_pressed.emit())
 	add_child(view_button)
 
-	# The move list: a panel on the right, under Player 2's chip.
-	_list_panel = XoriaUI.glass_panel(20, 16, 18)
-	_list_panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	_list_panel.offset_left = -360
-	_list_panel.offset_right = -24
-	_list_panel.offset_top = 104
-	_list_panel.offset_bottom = -260
-	_list_panel.visible = false
-	add_child(_list_panel)
-	var col := VBoxContainer.new()
-	_list_panel.add_child(col)
-	col.add_child(XoriaUI.title("Moves", 28))
-	move_list = ItemList.new()
-	move_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	move_list.focus_mode = Control.FOCUS_NONE
-	move_list.add_theme_font_override("font", PAL.reading(500))
-	move_list.add_theme_font_size_override("font_size", 15)
-	move_list.add_theme_color_override("font_color", PAL.CREAM)
-	move_list.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	col.add_child(move_list)
+	# The move list opens just above its button.
+	moves_panel = XoriaMovesPanel.new()
+	moves_panel.visible = false
+	moves_panel.resized.connect(_layout)
+	moves_panel.close_pressed.connect(func() -> void: moves_button.button_pressed = false)
+	moves_panel.land_pressed.connect(func(land: int) -> void:
+		# On a phone the panel would cover the land being flown to.
+		if _portrait:
+			moves_button.button_pressed = false
+		land_pressed.emit(land))
+	add_child(moves_panel)
 
 	announcer = Label.new()
 	announcer.accessibility_live = AccessibilityServer.LIVE_POLITE
@@ -165,8 +158,16 @@ func _layout() -> void:
 	map_box.position = Vector2((w - map_box.size.x) * 0.5, map_y)
 	left_row.position = Vector2(m, h - m - left_row.size.y)
 	view_button.position = Vector2(w - m - view_button.size.x, h - m - view_button.size.y)
+	# The move list sits on the bottom left row and grows upwards, up to the
+	# chip (on a phone to half the screen, so the lands stay in sight).
+	var floor_y := left_row.position.y - 12.0
+	var room := floor_y - (m + chips[0].size.y + 10.0)
 	if _portrait:
-		_list_panel.offset_top = map_y + map_box.size.y + 10.0
+		room = minf(room, h * 0.5)
+	moves_panel.custom_minimum_size.x = w - 2.0 * m if _portrait else minf(XoriaMovesPanel.WIDTH, w - 2.0 * m)
+	if not is_equal_approx(moves_panel.max_height, room):
+		moves_panel.max_height = room
+	moves_panel.position = Vector2(m, floor_y - moves_panel.size.y)
 
 
 ## Phone portrait (UX spec, Layout; canvas board PhoneTop): chips across the
@@ -182,17 +183,6 @@ func set_portrait(on: bool) -> void:
 	for side in ["left", "right"]:
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
 	_dock.add_theme_constant_override("margin_bottom", 12 + 44 + 12 if on else 24)
-	if on:
-		_list_panel.set_anchor(SIDE_LEFT, 0.0)
-		_list_panel.offset_left = 12
-		_list_panel.offset_right = -12
-		_list_panel.offset_bottom = -80
-	else:
-		_list_panel.set_anchor(SIDE_LEFT, 1.0)
-		_list_panel.offset_left = -360
-		_list_panel.offset_right = -24
-		_list_panel.offset_top = 104
-		_list_panel.offset_bottom = -260
 	_layout.call_deferred()
 
 
@@ -274,7 +264,7 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 	for c in [map_box, undo_button, moves_button, view_button]:
 		(c as Control).visible = not session.is_lesson()
 	if session.is_lesson():
-		_list_panel.visible = false
+		moves_button.button_pressed = false
 	var over := b.is_over()
 	for seat in 2:
 		var mark := session.seat_marks[seat]
@@ -314,15 +304,7 @@ func refresh(session: XoriaGameSession, locked: bool, thinking: bool = false) ->
 	undo_button.disabled = locked or not session.can_undo() or over
 	_can_swap = session.can_swap() and not locked and not thinking
 	swap_button.visible = _can_swap
-	move_list.clear()
-	for i in b.moves.size():
-		var mv := b.moves[i]
-		var who := R.CROSS if i % 2 == 0 else R.RING
-		var idx := move_list.add_item("%d.  %s · %s" % [i + 1, seat_name(session, session.seat_of(who)), describe(mv)])
-		move_list.set_item_custom_fg_color(idx, PAL.colour_of(who))
-	if move_list.item_count > 0:
-		move_list.ensure_current_is_visible()
-		move_list.select(move_list.item_count - 1)
+	moves_panel.show_moves(session)
 
 
 ## A player's chip: a glass pill with a dark circle holding their mark, their
