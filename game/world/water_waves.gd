@@ -30,7 +30,9 @@ const ROUND: Array[Vector2] = [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector
 ## Waves are left to run this long after the last push, in seconds.
 const DIES_IN := 5.0
 ## The longest step the waves stay steady over.
-const LONGEST := 1.0 / 30.0
+## Any longer and the finest waves grow instead of dying down, into a white
+## checkerboard. Below 25 frames a second the waves run a little slower instead.
+const LONGEST := 0.02
 
 var world: XoriaWorld
 var rig: XoriaCameraRig

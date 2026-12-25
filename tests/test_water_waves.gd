@@ -109,3 +109,19 @@ func test_every_water_shows_the_waves_and_reads_no_depth() -> void:
 	var river := (_waves.world.lands.get_node("Land4").find_child("water", true, false) as MeshInstance3D)
 	assert_not_null((river.get_active_material(0) as ShaderMaterial).get_shader_parameter("waves_picture"))
 	assert_gt(_waves._falls.size(), 1, "falls that land in water beat on it")
+
+
+## The finest wave, every other cell up and down, is the first to run away when
+## a step is too long. It must die down even on a device that can't keep up.
+func test_the_finest_waves_die_down_at_the_longest_step() -> void:
+	var look := load("res://game/world/water_waves.gdshader") as Shader
+	var pace := look.code.get_slice("uniform float pace = ", 1).to_float()
+	assert_gt(pace, 0.5)
+	var pull := 8.0 * pace * pace / (XoriaWaterWaves.CELL * XoriaWaterWaves.CELL)
+	var height := 0.01
+	var rising := 0.0
+	var dt := XoriaWaterWaves.LONGEST
+	for i in 400:
+		rising = (rising - pull * height * dt - 8.0 * 0.02 * rising) * exp(-0.7 * dt)
+		height += rising * dt
+	assert_lt(absf(height), 0.001)
