@@ -175,8 +175,30 @@ func invite_link() -> String:
 func send(peer_id: String, msg: Dictionary) -> bool:
 	var room := room_of(peer_id)
 	if room == null or not _is_open(room):
+		XoriaNetLog.add("could not send %s: %s" % [XoriaNetLog.brief(msg),
+			"no code with them" if room == null else "link down"])
 		return false
+	XoriaNetLog.add("sent %s" % XoriaNetLog.brief(msg))
 	return room.socket.send_text(JSON.stringify(msg)) == OK
+
+
+## One code's state in a few words, for the connection log.
+func describe(code: String) -> String:
+	var room: Room = rooms[code]
+	var link := "given up" if room.dead else "open" if _is_open(room) else "closed"
+	return "%s: link %s, friend %s" % [XoriaNetLog.short(code), link,
+		"nobody yet" if room.friend_id.is_empty()
+		else "%s %s" % [XoriaNetLog.short(room.friend_id), "here" if room.found else "away"]]
+
+
+func friend_in(code: String) -> String:
+	var room: Room = rooms.get(clean_code(code))
+	return room.friend_id if room else ""
+
+
+func wake_far(p_player_id: String, p_info: Dictionary) -> void:
+	if not rooms.is_empty() and player_id.is_empty():
+		advertise(p_player_id, p_info)
 
 
 func peers() -> PackedStringArray:
@@ -335,6 +357,7 @@ func _connect(room: Room) -> void:
 
 
 func _on_closed(room: Room, code: int) -> void:
+	XoriaNetLog.add("link %s closed (%d)" % [XoriaNetLog.short(room.code), code])
 	room.socket = null
 	var was_found := room.found
 	room.found = false
@@ -392,6 +415,14 @@ func _on_packet(room: Room, bytes: PackedByteArray) -> void:
 			_hello(room)
 			if not push_token.is_empty():
 				_send_push(room)
+			var there := false
+			if typeof(list) == TYPE_ARRAY:
+				for p: Variant in list:
+					there = there or (typeof(p) == TYPE_DICTIONARY and p.get("online") == true)
+			XoriaNetLog.add("link %s open, friend %s" % [XoriaNetLog.short(room.code),
+				"nobody yet" if room.friend_id.is_empty() else "here" if there else "away"])
+			if not room.friend_id.is_empty():
+				linked.emit(room.friend_id, there)
 			return
 		"_reminded":
 			if not room.friend_id.is_empty():
@@ -421,6 +452,7 @@ func _on_packet(room: Room, bytes: PackedByteArray) -> void:
 		peer_found.emit(room.friend_id, found)
 		return
 	if not room.friend_id.is_empty():
+		XoriaNetLog.add("got %s" % XoriaNetLog.brief(msg))
 		message_received.emit(room.friend_id, msg)
 
 

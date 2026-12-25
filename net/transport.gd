@@ -16,6 +16,9 @@ signal peer_lost(peer_id: String)
 ## A message arrived. Only messages that pass XoriaNetMessages.validate() are
 ## passed on.
 signal message_received(peer_id: String, msg: Dictionary)
+## The way to a friend changed or opened again, whether or not they are there
+## (online): what was sent just before may be lost, so the game checks.
+signal linked(peer_id: String, online: bool)
 
 
 ## Starts telling players close by who we are (player id and name). This base
@@ -65,6 +68,17 @@ func far_code() -> String:
 ## The invite link for a far code: opens the game (or the app) and joins it.
 static func link_for_code(code: String) -> String:
 	return XoriaInviteLink.make(code)
+
+
+## Connects to the codes this device already shares with friends, without
+## telling anyone close by. Links with no codes do nothing.
+func wake_far(_player_id: String, _info: Dictionary) -> void:
+	pass
+
+
+## The friend met through this far code before, or "".
+func friend_in(_code: String) -> String:
+	return ""
 
 
 ## Joins a far link's code a friend made. Returns false when it can't be used.
