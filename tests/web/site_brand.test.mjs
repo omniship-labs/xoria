@@ -38,3 +38,11 @@ test('both pages sign off once with the OmniShip Labs card', () => {
     assert.ok(footer.includes(`src="${up}omniship-mark.svg"`), file);
   }
 });
+
+test('the testers thanked are the ones the game thanks, in the same order', () => {
+  const list = read('game/ui/testers.gd').match(/NAMES: Array\[String\] = \[([\s\S]*?)\]/)[1];
+  const names = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(names.length > 0);
+  const section = page.match(/<section id="testers">([\s\S]*?)<\/section>/)[1];
+  assert.equal(section.match(/<p class="names">([\s\S]*?)<\/p>/)[1], names.join(', '));
+});
