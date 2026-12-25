@@ -63,8 +63,44 @@ func keep(game_id: String, friend_id: String, friend_name: String, my_mark: int,
 		remove(game_id)
 		return
 	_games[game_id] = {"friend": friend_id, "name": friend_name, "mark": my_mark,
-		"record": record.to_dict(), "updated": Time.get_unix_time_from_system()}
+		"record": record.to_dict(), "updated": Time.get_unix_time_from_system(),
+		"heard": mini(_number(game_id, "heard"), record.move_count())}
 	save()
+
+
+func _number(game_id: String, key: String) -> int:
+	var v: Variant = _games.get(game_id, {}).get(key, 0)
+	return int(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else 0
+
+
+## The friend is known to have this many of the game's moves.
+func heard(game_id: String, moves: int) -> void:
+	if has(game_id) and moves > _number(game_id, "heard"):
+		_games[game_id]["heard"] = moves
+		save()
+
+
+## True while the friend may have missed this side's last move: it was sent
+## but nothing says it arrived.
+func may_have_missed(game_id: String) -> bool:
+	if not has(game_id) or is_my_turn(game_id):
+		return false
+	return _number(game_id, "heard") < record(game_id).move_count()
+
+
+## The friend ended the game while its board was closed here: their last
+## message waits, so the player sees the end when they open it.
+func keep_ending(game_id: String, msg: Dictionary) -> void:
+	if has(game_id):
+		_games[game_id]["ending"] = msg.duplicate(true)
+		_games[game_id]["updated"] = Time.get_unix_time_from_system()
+		save()
+
+
+## The message that ended the game, or {} while it goes on.
+func ending(game_id: String) -> Dictionary:
+	var e: Variant = _games.get(game_id, {}).get("ending", {})
+	return e if XoriaNetMessages.validate(e) else {}
 
 
 ## Keeps a match as it stands.

@@ -94,8 +94,8 @@ func test_a_game_waits_while_the_friend_is_away_and_goes_on_when_they_return() -
 	watch_signals(alex)
 	(b.room_of("aaaa0001").socket as XoriaFakeRelay.Socket)._drop()
 	_pump(2)
-	assert_true(alex.away, "Alex sees Sam leave")
-	assert_signal_emitted(alex, "friend_away")
+	assert_false(alex.away, "moves can wait for Sam, so the board stays open")
+	assert_signal_not_emitted(alex, "friend_away")
 	assert_true(alex.games.has(alex.games.ids()[0]), "the game stays saved")
 	now += 5000
 	_pump(10)
@@ -112,5 +112,124 @@ func test_a_saved_game_can_be_continued_with_a_friend_who_is_away() -> void:
 	(b.room_of("aaaa0001").socket as XoriaFakeRelay.Socket)._drop()
 	_pump(2)
 	assert_false(alex.is_near("bbbb0002"))
-	assert_true(alex.continue_game(game_id), "the invite goes out and waits at the relay")
-	assert_not_null(alex.outgoing)
+	assert_true(alex.open_game(game_id))
+	assert_eq(alex.current.game_id, game_id, "open at once")
+
+
+func _drop_sam() -> void:
+	(b.room_of("aaaa0001").socket as XoriaFakeRelay.Socket)._drop()
+	b.room_of("aaaa0001").retry_at = 1000000
+	_pump(2)
+
+
+func _bring_sam_back() -> void:
+	b.room_of("aaaa0001").retry_at = 0
+	_pump(10)
+
+
+func _side_to_move() -> XoriaNearbyLobby:
+	return alex if alex.current.is_my_turn() else sam
+
+
+func test_typing_the_code_of_a_running_game_goes_back_into_it() -> void:
+	_start_game()
+	_play_first_move()
+	_pump()
+	var game_id: String = sam.current.game_id
+	var code := b.room_of("aaaa0001").code
+	sam.leave_current()
+	assert_true(sam.join_far(code))
+	assert_not_null(sam.current, "no waiting on Alex")
+	assert_eq(sam.current.game_id, game_id)
+	_pump()
+	assert_true(alex.pending.is_empty(), "Alex isn't asked about a new game")
+	assert_eq(alex.current.record.moves(), sam.current.record.moves())
+
+
+func test_the_same_works_after_a_restart_with_the_friend_away() -> void:
+	_start_game()
+	_play_first_move()
+	_pump()
+	var game_id: String = sam.current.game_id
+	var code := b.room_of("aaaa0001").code
+	(a.room_of("bbbb0002").socket as XoriaFakeRelay.Socket)._drop()
+	b.close()
+	b = _make("bbbb0002", "Sam", SAVES[1])
+	sam = XoriaNearbyLobby.new(b, XoriaNearbyGames.load_from(SAVES[3]), "bbbb0002", "Sam")
+	assert_true(sam.join_far(code))
+	assert_eq(sam.current.game_id, game_id)
+
+
+func test_moves_reach_a_friend_whose_board_is_closed() -> void:
+	_start_game()
+	if _side_to_move() == sam:
+		_play_first_move()
+		_pump()
+	var game_id: String = sam.current.game_id
+	sam.leave_current()
+	watch_signals(sam)
+	_play_first_move()
+	_pump()
+	assert_eq(sam.games.record(game_id).moves(), alex.current.record.moves())
+	assert_true(sam.games.is_my_turn(game_id))
+	assert_signal_emitted_with_parameters(sam, "turn_came", [game_id, "Alex"])
+	assert_false(alex.games.may_have_missed(game_id), "Sam's device said it arrived")
+
+
+func test_moves_wait_for_a_friend_who_is_away() -> void:
+	_start_game()
+	if _side_to_move() == sam:
+		_play_first_move()
+		_pump()
+	_drop_sam()
+	_play_first_move()
+	assert_eq(sam.current.record.move_count(), alex.current.record.move_count() - 1)
+	_bring_sam_back()
+	assert_eq(sam.current.record.moves(), alex.current.record.moves())
+
+
+func test_a_move_lost_on_a_dead_link_is_sent_again() -> void:
+	_start_game()
+	var mover := _side_to_move()
+	var other: XoriaNearbyLobby = sam if mover == alex else alex
+	var link: XoriaRelayTransport = a if mover == alex else b
+	(link.room_of(other.player_id).socket as XoriaFakeRelay.Socket).muted = true
+	_play_first_move()
+	_pump()
+	var game_id := mover.current.game_id
+	assert_true(mover.games.may_have_missed(game_id))
+	assert_ne(other.current.record.move_count(), mover.current.record.move_count())
+	(link.room_of(other.player_id).socket as XoriaFakeRelay.Socket)._drop()
+	_pump(2)
+	now += 5000
+	_pump(12)
+	assert_eq(other.current.record.moves(), mover.current.record.moves())
+	assert_false(mover.games.may_have_missed(game_id))
+
+
+func test_a_friend_who_gives_up_while_the_board_is_closed() -> void:
+	_start_game()
+	var game_id: String = sam.current.game_id
+	sam.leave_current()
+	alex.resign_current()
+	_pump()
+	assert_true(sam.games.has(game_id), "kept so Sam sees how it ended")
+	assert_false(sam.games.ending(game_id).is_empty())
+	watch_signals(sam)
+	assert_true(sam.open_game(game_id))
+	assert_signal_emitted(sam, "match_started")
+	assert_eq(sam.current.winner, sam.current.my_mark)
+	assert_false(sam.games.has(game_id), "and then it is done")
+
+
+func test_a_new_code_whose_maker_is_away_asks_them_later() -> void:
+	var code := alex.my_code()
+	_pump()
+	(a.rooms[code].socket as XoriaFakeRelay.Socket)._drop()
+	a.rooms[code].retry_at = 1000000
+	assert_true(sam.join_far(code))
+	_pump()
+	assert_not_null(sam.outgoing, "Sam is not left waiting on Joining")
+	a.rooms[code].retry_at = 0
+	_pump(10)
+	assert_eq(alex.pending.size(), 1)

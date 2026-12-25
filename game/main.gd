@@ -165,6 +165,10 @@ func _ready() -> void:
 	screens.frame_meter.can_test = can_check_performance
 	screens.frame_meter.performance_check_pressed.connect(start_performance_check)
 	screens.performance_check.closed.connect(close_menu)
+	screens.connection_log.status = _connection_status
+	screens.connection_log.share_pressed.connect(func(text: String) -> void:
+		if share.send_words(text) == XoriaShare.Way.COPIED:
+			screens.connection_log.share_button.text = "Copied")
 	_setup_pause_log()
 	play_view.undo_requested.connect(undo)
 	play_view.game_over_ready.connect(show_game_over)
@@ -888,6 +892,24 @@ func start_performance_check() -> void:
 	screens.performance_check.run(world, rig, [villagers, animals] as Array[Node])
 
 
+## Where online play stands now, for the top of the connection log.
+func _connection_status() -> String:
+	var out := PackedStringArray()
+	out.append("Xoria %s on %s" % [ProjectSettings.get_setting("application/config/version", "?"), OS.get_name()])
+	var relay := far_transport as XoriaRelayTransport
+	if relay:
+		for code: String in relay.rooms:
+			out.append("code " + relay.describe(code))
+	for id in lobby.games.ids():
+		out.append("game %s with friend %s: %d moves, %s%s" % [XoriaNetLog.short(id),
+			XoriaNetLog.short(lobby.games.friend_of(id)), lobby.games.record(id).move_count(),
+			"your turn" if lobby.games.is_my_turn(id) else "their turn",
+			", last move not confirmed" if lobby.games.may_have_missed(id) else ""])
+	if lobby.current:
+		out.append("open now: game %s" % XoriaNetLog.short(lobby.current.game_id))
+	return "\n".join(out)
+
+
 ## Watches real play for pauses while the frame meter shows (pause_log.gd).
 func _setup_pause_log() -> void:
 	var log := screens.pause_log
@@ -1018,7 +1040,7 @@ func count_game(winner: int) -> String:
 func is_far_game() -> bool:
 	if not session.is_nearby() or nearby_match == null or lobby == null:
 		return false
-	return not lobby.is_near(nearby_match.friend_id)
+	return is_far(nearby_match.friend_id)
 
 
 ## Which scoreboard tally the game on the board counts towards.
@@ -1165,12 +1187,7 @@ func _setup_nearby() -> void:
 		lobby.games.remove(game_id)
 		_refresh_nearby())
 	scr.continue_pressed.connect(func(game_id: String) -> void:
-		if lobby.continue_game(game_id):
-			var friend_id := lobby.games.friend_of(game_id)
-			scr.asking = friend_id
-			# A friend not in Ready to play has no row to say Asking on.
-			scr.show_note("" if lobby.is_near(friend_id) \
-				else "Asking %s…" % lobby.games.friend_name(game_id))
+		lobby.open_game(game_id)
 		_refresh_nearby())
 	screens.cant_find.back_pressed.connect(open_nearby)
 	screens.cant_find.play_pressed.connect(join_with_code)
@@ -1184,6 +1201,10 @@ func _setup_nearby() -> void:
 	lobby.invited.connect(func(game_id: String, friend_name: String) -> void:
 		var from: String = lobby.pending.get(game_id, [""])[0]
 		screens.invite.show_invite(game_id, friend_name, lobby.games.has(game_id), is_far(from)))
+	lobby.turn_came.connect(func(game_id: String, friend_name: String) -> void:
+		# Play online shows it on the game's row already.
+		if screens.current != screens.nearby:
+			screens.invite.show_turn(game_id, friend_name, not lobby.games.ending(game_id).is_empty()))
 	lobby.invite_withdrawn.connect(func(game_id: String) -> void:
 		if screens.invite.game_id == game_id:
 			screens.invite.hide_invite())
@@ -1204,12 +1225,16 @@ func _setup_nearby() -> void:
 	screens.invite.play_pressed.connect(func(game_id: String) -> void:
 		if game_id.begins_with(LINK_INVITE):
 			_join_from_link(game_id.trim_prefix(LINK_INVITE))
+		elif lobby.games.has(game_id) and not lobby.pending.has(game_id):
+			lobby.open_game(game_id)
 		else:
 			lobby.accept(game_id))
 	screens.invite.later_pressed.connect(func(game_id: String) -> void:
 		if not game_id.begins_with(LINK_INVITE):
 			lobby.later(game_id))
 	_setup_far()
+	if not settings.needs_name():
+		lobby.wake() # so a friend's move shows from the start
 	screens.friend_away.play_else_pressed.connect(show_title)
 	screens.friend_away.wait_pressed.connect(func() -> void: screens.hide_all())
 
@@ -1388,6 +1413,8 @@ func _send_nearby_move(mv: int, player: int, _b: XoriaBoard) -> void:
 	if session.is_nearby() and nearby_match and player == nearby_match.my_mark \
 			and nearby_match.record.move_count() < session.record.move_count():
 		nearby_match.play(mv)
+		if turn_pings and not session.board().is_over():
+			turn_pings.moved(nearby_match.friend_id)
 
 
 ## Leaving the board: a nearby game stays saved for later.
@@ -1576,6 +1603,8 @@ func _copy_invite() -> void:
 
 ## The line under their code when it reaches nobody.
 const BAD_CODE := "That code didn't work. Check the letters with your friend."
+## The player typed the code they were given to share.
+const OWN_CODE := "That's your own code. Your friend types it on their device."
 
 
 ## Have a code?: this player's code to read out or scan, and a box for theirs.
@@ -1614,8 +1643,17 @@ func join_with_code(code: String) -> void:
 ## A game code: opens the friend's game and asks them to play.
 func join_far(code: String) -> void:
 	lobby.toggles = settings.rule_toggles()
-	if far_transport != null and lobby.join_far(code):
-		screens.cant_find.show_note("Joining…")
+	if XoriaRelayTransport.clean_code(code) == far_waiting and not far_waiting.is_empty():
+		screens.cant_find.show_note(OWN_CODE)
+	elif far_transport != null and lobby.join_far(code):
+		if screens.current == screens.cant_find:
+			if lobby.outgoing:
+				# Asked again through a code used before.
+				open_nearby()
+				screens.nearby.asking = lobby.outgoing.friend_id
+				_refresh_nearby()
+			else:
+				screens.cant_find.show_note("Joining…")
 	else:
 		screens.cant_find.show_note(BAD_CODE)
 

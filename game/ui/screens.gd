@@ -40,6 +40,7 @@ var far_turn: Control
 var speech: XoriaSpeech
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
+var connection_log: XoriaConnectionLogPanel
 ## What each part of the picture costs on this device, from the frame meter.
 var performance_check: XoriaPerformanceCheck
 var pause_log: XoriaPauseLog
@@ -102,6 +103,9 @@ func _init() -> void:
 	add_child(far_turn)
 	frame_meter = XoriaFrameMeter.new()
 	add_child(frame_meter)
+	connection_log = XoriaConnectionLogPanel.new()
+	add_child(connection_log)
+	frame_meter.connection_log_pressed.connect(connection_log.open)
 	rules.back_pressed.connect(_close_rules)
 	settings.back_pressed.connect(func() -> void: show_screen(_settings_return))
 	settings.about_pressed.connect(func() -> void: show_screen(about))

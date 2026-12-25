@@ -29,6 +29,10 @@ interface DurableObjectState {
   acceptWebSocket(ws: WebSocket, tags?: string[]): void;
   getWebSockets(tag?: string): WebSocket[];
   getTags(ws: WebSocket): string[];
+  // Answers a fixed text with a fixed reply without waking the room, and says
+  // when a socket last got that reply.
+  setWebSocketAutoResponse(pair: unknown): void;
+  getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null;
 }
 
 interface DurableObjectStub {
@@ -49,6 +53,20 @@ interface Env {
 }
 
 declare const WebSocketPair: { new (): { 0: WebSocket; 1: WebSocket } };
+declare const WebSocketRequestResponsePair: { new (request: string, response: string): unknown };
+
+// A game keeps its link alive by sending PING every so often and takes
+// silence as a dead link. The relay answers PONG for free (the room stays
+// asleep). A socket that used to ping and has gone quiet this long is dead
+// (a closed laptop, a lost connection that never said goodbye): messages for
+// it are held for the player's next connection instead of being lost.
+export const PING = "_ping";
+export const PONG = "_pong";
+export const STALE_MS = 75_000;
+
+export function isStale(lastPong: Date | null, now: number): boolean {
+  return lastPong !== null && now - lastPong.getTime() > STALE_MS;
+}
 
 
 // Opens the socket only to close it with a reason, since a browser can't read
@@ -101,6 +119,13 @@ export class RoomObject {
       deleteAll: () => s.deleteAll(),
     };
     this.room = new Room(store, () => Date.now());
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+  }
+
+  // Whether a player has a socket that is not known to be dead.
+  private online(id: string): boolean {
+    const now = Date.now();
+    return this.state.getWebSockets(id).some((s) => !isStale(this.state.getWebSocketAutoResponseTimestamp(s), now));
   }
 
   private deps(): RemindDeps {
@@ -109,7 +134,7 @@ export class RoomObject {
       signer: this.signer,
       fetch: (u, init) => fetch(u, init),
       now: () => Date.now(),
-      online: (id) => this.state.getWebSockets(id).length > 0,
+      online: (id) => this.online(id),
     };
   }
 
@@ -139,7 +164,7 @@ export class RoomObject {
     this.state.acceptWebSocket(server, [me.id]);
     const others = joined.others.map((p) => ({
       ...p,
-      online: this.state.getWebSockets(p.id).length > 0,
+      online: this.online(p.id),
     }));
     server.send(JSON.stringify({ t: "_room", peers: others }));
     for (const text of joined.pending) server.send(text);
@@ -180,8 +205,11 @@ export class RoomObject {
     }
     const out = await this.room.relay(from, message);
     if (!out) return;
+    const now = Date.now();
     const sockets = this.state.getWebSockets(out.to);
-    if (sockets.length) for (const s of sockets) s.send(out.text);
+    const live = sockets.filter((s) => !isStale(this.state.getWebSocketAutoResponseTimestamp(s), now));
+    for (const s of sockets) if (!live.includes(s)) s.close(4001, "stale");
+    if (live.length) for (const s of live) s.send(out.text);
     else await this.room.hold(out.to, out.text);
     await this.state.storage.setAlarm(await this.room.nextAlarm());
   }
