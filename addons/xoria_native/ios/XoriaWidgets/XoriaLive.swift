@@ -84,6 +84,7 @@ struct XoriaLiveWidget: Widget {
 					VStack(alignment: .leading, spacing: 3) {
 						XoriaLiveHeadline(attributes: a, state: s)
 						Text("vs \(a.friend)").font(.headline).foregroundStyle(XoriaColors.cream)
+							.lineLimit(1).minimumScaleFactor(0.7)
 						Text(XoriaLive.whereTo(game, s)).font(.subheadline).foregroundStyle(XoriaColors.muted)
 						if game.myTurn {
 							Text("Open game")
@@ -131,6 +132,10 @@ enum XoriaLive {
 	static func whereTo(_ game: XoriaGame, _ state: XoriaGameAttributes.ContentState) -> String {
 		if !state.winner.isEmpty {
 			return "Game over"
+		}
+		if !game.myTurn {
+			// The headline already says whose move it is: say where they play.
+			return game.sentTo >= 0 ? "They play the \(XoriaLands.place(game.sentTo))" : "They play anywhere"
 		}
 		return XoriaLands.whereTo(game)
 	}
