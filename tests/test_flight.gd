@@ -467,6 +467,20 @@ func test_same_land_needs_no_flight() -> void:
 	assert_false(rig.is_flying())
 
 
+func test_a_fade_ends_on_the_view_asked_for() -> void:
+	# The first fade after launch, with no flight before it: the flight's own
+	# steps must not move the camera while it fades.
+	rig.reduced_motion = true
+	rig.view_land(1)
+	for i in 4:
+		rig.advance_flight(0.1)
+	await wait_seconds(rig.fade_seconds * 2.0 + 0.3)
+	assert_false(rig.is_flying())
+	var seen: Vector3 = rig.camera.global_position
+	rig.view_land(1, true)
+	assert_almost_eq(seen, rig.camera.global_position, Vector3.ONE * 0.01)
+
+
 func test_reduced_motion_fades_and_skip_ends_it() -> void:
 	rig.reduced_motion = true
 	rig.view_land(0, true)
