@@ -199,7 +199,7 @@ export class RoomObject {
       return;
     }
     if (control?.t === "_turn") {
-      await remind(this.room, await this.room.code(), from, this.deps(), "turn");
+      await remind(this.room, await this.room.code(), from, this.deps(), "turn", control.board);
       await this.state.storage.setAlarm(await this.room.nextAlarm());
       return;
     }

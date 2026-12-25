@@ -15,6 +15,7 @@ import {
   signToken,
   tokenExpired,
   type ApnsConfig,
+  type Board,
   type FetchLike,
   type LiveState,
   type PingKind,
@@ -90,14 +91,14 @@ export interface RemindDeps {
 // A player pressed Remind on their friend in this code, or (kind "turn")
 // moved while the friend was away.
 export async function remind(room: Room, code: string, from: string, deps: RemindDeps,
-  kind: PingKind = "remind"): Promise<RemindReason> {
+  kind: PingKind = "remind", board?: Board): Promise<RemindReason> {
   const check = await room.checkRemind(from, kind);
   if (!check.ok) return check.reason;
   if (deps.online(check.to.id)) return "online";
   if (!deps.cfg || !deps.signer) return "off";
   const r = await send(deps.cfg, deps.signer, {
     address: check.address,
-    payload: remindPayload(check.from.name, code, kind),
+    payload: remindPayload(check.from.name, code, kind, board),
     kind: "alert",
     expires: deps.now() / 1000 + REMIND_TTL_S,
     collapse: collapseId(code),

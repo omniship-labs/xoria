@@ -247,7 +247,9 @@ struct XoriaWorldBoard: View {
 	private func fields(_ land: Int, r: CGFloat) -> some View {
 		// The fields sit on the land's ground, a little below its middle.
 		let w = r * 0.88 / 3, h = r * 0.72 / 3
-		let d = min(w, h) * 0.62
+		// On a small board (small and medium widgets) the marks take nearly the whole
+		// field, or they can't be seen.
+		let d = min(w, h) * (r < 50 ? 0.96 : 0.62)
 		return ZStack(alignment: .topLeading) {
 			ForEach(0..<9, id: \.self) { field in
 				let i = land * 9 + field
@@ -352,7 +354,7 @@ struct XoriaTurnView: View {
 		case .systemSmall:
 			if let game = game {
 				VStack(spacing: 6) {
-					XoriaWorldBoard(game: game, fieldMarks: false)
+					XoriaWorldBoard(game: game, fieldMarks: true)
 					Text("vs \(game.friend)").font(.caption.weight(.semibold)).foregroundStyle(XoriaColors.cream).lineLimit(1)
 				}
 			} else {
