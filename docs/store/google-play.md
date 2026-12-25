@@ -68,6 +68,7 @@ The files are in [`images/google-play/`](images/google-play/).
 | App icon | 512 x 512 PNG | `icon.png`, the logo from `assets/ui/logo/` on a full square |
 | Feature graphic | 1024 x 500 PNG or JPEG, no text near the edges | `feature-graphic.png` |
 | Phone screenshots | 2 to 8, 16:9 or 9:16 | `phone/`, five captioned views rendered from the game at 1440 x 2560 |
+| Foldable screenshots | 3 to 8, up to 8 MB each: at least one 1:1 and one 4:3 (unfolded) and one 10:16 (outer screen). Google requires them for new games and listing changes from April 2027 | `foldable/`, in the order of the file names: five 1:1 at 2160 x 2160, two 4:3 at 2676 x 2007, one 10:16 at 1440 x 2304 |
 | Tablet screenshots | Optional, 7-inch and 10-inch | None of their own |
 
 ## Later
