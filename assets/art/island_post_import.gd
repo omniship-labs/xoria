@@ -84,6 +84,13 @@ func _spill(node: MeshInstance3D, mesh: ArrayMesh, kind: String) -> void:
 	FALLS.pour(mesh, surface, runs)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if kind == "water":
+		for run in runs:
+			for landing in FALLS.landings(run).slice(0, 1):
+				var spray := FALLS.spray("water_puffs", landing.at, run.width() * 0.7, 2.0)
+				spray.visibility_range_end = SMALL_RANGE
+				node.add_child(spray)
+				spray.owner = node.owner
+				spray.get_child(0).owner = node.owner
 		return
 	var is_like: Dictionary = DUSTS[kind]
 	var look := ShaderMaterial.new()
@@ -107,7 +114,7 @@ func _spill(node: MeshInstance3D, mesh: ArrayMesh, kind: String) -> void:
 		var rows := run.left.size()
 		var r := int(rows * 0.72)
 		var at := (run.left[r] + run.right[r]) * 0.5
-		var puffs := FALLS.spray("%s_puffs" % kind, at, run.width(), 4.0)
+		var puffs := FALLS.spray("%s_puffs" % kind, at, run.width(), 4.0, false)
 		var soft := (puffs.draw_pass_1 as QuadMesh).material as ShaderMaterial
 		soft.set_shader_parameter("colour", is_like.light)
 		soft.set_shader_parameter("strength", 0.2)

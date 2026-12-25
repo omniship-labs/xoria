@@ -23,7 +23,7 @@ PEAKS = [(-5.4, 11.0, 6.8, 2.9, 2.0), (-3.2, 11.9, 8.8, 3.0, 2.3),
 # The glacier, from its icefield to the rim: y, its middle's x, half its width, and how high it lies.
 GLACIER = [(11.4, 0.3, 2.4, 7.0), (12.2, 0.3, 2.6, 7.2), (13.0, 0.3, 2.3, 6.5), (13.8, 0.1, 2.0, 5.5), (14.6, -0.35, 2.1, 4.8),
            (15.4, -0.75, 2.4, 3.5), (16.3, -0.8, 2.8, 2.6), (17.6, -0.7, 3.1, 1.2)]
-MELT = next(s["path"] for s in SPILLS if s["at"] == 60.0)  # east, to the crag's pool
+MELT = next(s["path"] for s in SPILLS if s["land"] == "cliff_falls" and s["at"] > 45)  # east, to the crag's pool
 OVER_ICE = next(s["path"] for s in SPILLS if s.get("source") == "ice")
 # Where the frozen fall comes down the front (its ribbon in snowy_ridge_land.py): y and height, top first.
 FALL_X = 1.3
@@ -49,6 +49,8 @@ def height(x, y):
     # Nearly as far as the ground goes; the drifts on the cliffs' lip (island_cliffs.py) cover its foot.
     out = RADIUS - 0.12 + np.interp(x, REACH_X, REACH)
     rim = np.sqrt(np.maximum(out ** 2 - x ** 2, 1.0)) - CENTRE_Y
+    # Toward the crag its face draws back into the rock, so that they meet in a ragged line.
+    rim = rim - 1.1 * smooth(5.6, 7.7, x + 0.35 * noise(p, 0.6, 71))
     best = np.full(len(x), -9.0)
     for n, (px, py, high, wide, front) in enumerate(PEAKS):
         dx, dy = x - px, y - py

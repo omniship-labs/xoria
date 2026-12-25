@@ -114,3 +114,41 @@ func test_the_snowy_ridges_fall_stays_frozen() -> void:
 	var mesh := _mesh("snowy_ridge", "frozen_fall")
 	assert_eq((mesh.surface_get_material(0) as ShaderMaterial).shader, ICE)
 	assert_gt(mesh.get_aabb().size.y, 3.0)
+
+
+## A ledge on the way stops the fall for a moment: it lands, throws up drops
+## and starts again slower.
+func test_a_ledge_breaks_a_fall_and_open_air_does_not() -> void:
+	assert_eq(FALLS.landings(_straight(4.0)).size(), 0)
+	var points: Array[Vector3] = [Vector3(0, 6, 0), Vector3(0, 4.5, 0.1), Vector3(0, 3, 0.2), Vector3(0, 2.95, 1.0),
+			Vector3(0, 1.5, 1.2), Vector3(0, 0, 1.3)]
+	var run := FALLS.ribbon(points, Vector3.RIGHT, 0.6, 0.8)
+	var hits := FALLS.landings(run)
+	assert_gt(hits.size(), 0)
+	assert_almost_eq((hits[0].at as Vector3).y, 3.0, 0.3)
+	var rows := FALLS._flow(run)
+	var before := 0.0
+	var after := INF
+	for row in rows:
+		if row.at.y > 3.1:
+			before = maxf(before, row.speed)
+		elif row.at.y > 2.9:
+			after = minf(after, row.speed)
+	assert_lt(after, before * 0.5, "most of its speed is spent on the ledge")
+
+
+## A fall down the cliff falls' crag and the one off the rim below it are one
+## run of water: nothing is missing between them, and nothing runs sideways.
+func test_the_crags_falls_run_on_over_the_rim() -> void:
+	var island := (load("res://assets/art/island/island.glb") as PackedScene).instantiate()
+	var mesh := (island.find_child("spill_water_cliff_falls") as MeshInstance3D).mesh
+	var at: PackedVector3Array = mesh.surface_get_arrays(FALLS.surface_of(mesh))[Mesh.ARRAY_VERTEX]
+	for angle: float in [33.98, 58.28]:
+		var out := Vector3(cos(deg_to_rad(angle)), 0, -sin(deg_to_rad(angle)))
+		var side := out.cross(Vector3.UP)
+		for step in 24:
+			var high := 3.0 - 0.25 * step
+			var near := Array(at).filter(func(p: Vector3) -> bool:
+				return absf(p.y - high) < 0.45 and absf(p.dot(side)) < 0.25 and p.dot(out) > 20.0)
+			assert_gt(near.size(), 0, "water at %.2f m, %.0f degrees round" % [high, angle])
+	island.free()
