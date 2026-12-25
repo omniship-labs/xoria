@@ -15,6 +15,7 @@ func before_all() -> void:
 	main.ask_name = false
 	main.ask_rules = false
 	main.settings_path = PATH
+	main.achievements_path = "user://test_explore_walk_achievements.json"
 	add_child(main)
 	await wait_frames(2)
 	main.finish_opening()
@@ -24,6 +25,7 @@ func before_all() -> void:
 func after_all() -> void:
 	main.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_explore_walk_achievements.json"))
 
 
 func before_each() -> void:

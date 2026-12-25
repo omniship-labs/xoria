@@ -277,7 +277,7 @@ func test_long_level_names_fit_with_larger_text() -> void:
 
 
 ## Achievements on a small phone with the largest text: the title clears the
-## Back button, the two tabs fit across, and no tile breaks a long name such
+## Back button, the three tabs fit across, and no tile breaks a long name such
 ## as Stormbreaker in the middle of the word.
 func test_achievements_fit_a_small_phone_with_larger_text() -> void:
 	XoriaUI.text_scale = 1.3
@@ -294,10 +294,16 @@ func test_achievements_fit_a_small_phone_with_larger_text() -> void:
 	assert_gt(title_left, screen.back_button.get_global_rect().end.x, "the title clears Back")
 	assert_gte(title.get_theme_font_size("font_size"), 24, "display type stays 24 or above")
 	assert_lte(_widest(screen), host.size.x + 1.0, "nothing pokes out at the side")
-	for id in screen.tiles:
-		var t: Label = screen.tiles[id].get_meta("title")
-		var words := t.text.split(" ", false).size()
-		assert_lte(t.get_line_count(), words, "%s keeps its words whole" % t.text)
+	for tab in 2:
+		screen.show_tab(tab)
+		await wait_process_frames(2)
+		assert_lte(_widest(screen), host.size.x + 1.0, "nothing pokes out at the side")
+		for id in screen.tiles:
+			if not screen.tiles[id].visible:
+				continue
+			var t: Label = screen.tiles[id].get_meta("title")
+			var words := t.text.split(" ", false).size()
+			assert_lte(t.get_line_count(), words, "%s keeps its words whole" % t.text)
 	XoriaUI.text_scale = 1.0
 
 

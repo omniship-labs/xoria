@@ -482,6 +482,11 @@ func in_treetop() -> bool:
 	return _tree >= 0 and position.y > ground.trees[_tree].line[-1].y - 0.03
 
 
+## The tree they stand on top of (XoriaWalkGround.trees), or -1.
+func treetop() -> int:
+	return _tree if in_treetop() else -1
+
+
 ## Up or down a rope ladder, along its line; off it at either end, or with a jump.
 func _climb_ladder(delta: float) -> void:
 	var line := ground.ladders[_ladder]

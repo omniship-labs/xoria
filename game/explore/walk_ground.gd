@@ -58,7 +58,7 @@ var world: XoriaWorld
 ## The rope ladders: the foot and the top of each.
 var ladders: Array[PackedVector3Array] = []
 ## The trees: a line up the middle of each, from the foot to the top, and how thick
-## the trunk is at each point of it.
+## the trunk is at each point of it, with what the art calls it and its land.
 var trees: Array[Dictionary] = []
 ## The water's surface, three points a triangle, and which of them lie over
 ## each square.
@@ -362,12 +362,15 @@ func _sink_beds(points: PackedVector3Array) -> void:
 
 # --- The rim --------------------------------------------------------------------------
 
+## How far from the island's middle its rim is, that way.
+func rim_at(p: Vector3) -> float:
+	return minf(XoriaRoundIsland.RADIUS, world.rim.edge_at(p.x, p.z) if world.rim else INF)
+
+
 ## A spot moved in from the island's rim.
 func inside(p: Vector3, room: float = EDGE) -> Vector3:
 	var flat := Vector2(p.x, p.z)
-	var most := XoriaRoundIsland.RADIUS
-	if world.rim:
-		most = minf(most, world.rim.edge_at(p.x, p.z))
+	var most := rim_at(p)
 	if flat.length() <= most - room:
 		return p
 	flat = flat.normalized() * (most - room)
@@ -445,7 +448,8 @@ func _find_trunk(tree: MeshInstance3D, place: Transform3D) -> void:
 		thick.remove_at(thick.size() - 1)
 	line.append(top)
 	thick.append(0.03)
-	trees.append({"line": line, "thick": thick})
+	trees.append({"line": line, "thick": thick, "called": String(tree.name),
+		"land": XoriaWalkMap.land_at(Vector2(line[0].x, line[0].z))})
 
 
 ## The tree whose trunk somebody at a spot is pushing at, or -1.

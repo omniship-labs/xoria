@@ -169,6 +169,12 @@ func _fill_hints() -> void:
 		_hint_row.add_child(one)
 
 
+## Room kept above an achievement's toast, in UI pixels: beside the buttons at
+## the top where the screen is wide, under them on an upright phone.
+func toast_px() -> float:
+	return 84.0 if _portrait else 20.0
+
+
 ## Phone portrait: the hints stack, and sit clear of the camera button.
 func set_portrait(on: bool) -> void:
 	if on == _portrait:

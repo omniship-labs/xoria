@@ -2,8 +2,8 @@ class_name XoriaAchievements
 extends RefCounted
 ## Achievements and stats (issue #330): what this device's player has earned,
 ## and their win rates by kind of opponent. Plain data with no nodes, fed one
-## finished game at a time by the game. Saved in the user folder (browser
-## storage on the web) after every game and never sent anywhere; store
+## finished game at a time by the game, and by walks in Explore (add_walk). Saved in the user folder (browser
+## storage on the web) after every change and never sent anywhere; store
 ## reporters in game/ pass unlocks and scores on to Game Center or Google Play
 ## Games when the player is signed in there.
 ##
@@ -44,9 +44,20 @@ const RATE_MIN_GAMES := 10
 ## Different friends for "Ten friends".
 const FRIENDS_GOAL := 10
 
+## What walking about in Explore is remembered by (add_walk): each is a set of
+## numbers, with how many there are. Lands walked in; lands swum in; kinds of
+## tree climbed to the top (XoriaWalkDeeds.TREES); stretches of the island's
+## edge walked, RIM_PART of them to each part that "Round the rim" counts.
+const WALK_SETS := {"lands": 9, "swum": 9, "trees": 7, "rim": 40}
+const RIM_PART := 5
+## The lands with water deep enough to swim in: all but the pine wood and the
+## rust wastes.
+const SWIM_LANDS: Array[int] = [1, 2, 4, 5, 6, 7, 8]
+
 ## The achievements, in the order the Achievements screen lists them. Each has
 ## an id (also the store id's suffix), a title, what earns it, whether it stays
-## hidden until earned, and a goal when it shows progress (n of goal).
+## hidden until earned, and a goal when it shows progress (n of goal). Those
+## earned on walks in Explore rather than in games are marked walk.
 const LIST: Array[Dictionary] = [
 	{"id": "first_win", "title": "First win", "text": "Win a game.", "hidden": false, "goal": 0},
 	{"id": "win_online", "title": "Far and away", "text": "Win a game against a friend online.",
@@ -73,6 +84,19 @@ const LIST: Array[Dictionary] = [
 	{"id": "full_tie", "title": "Nobody's land", "text": "End a game in a tie.", "hidden": false, "goal": 0},
 	{"id": "tie_expert", "title": "Weathering the storm", "text": "End a game in a tie with Thunderhead, the Impossible computer.",
 		"hidden": false, "goal": 0},
+	{"id": "first_steps", "title": "First steps", "text": "Go for a walk in Explore.",
+		"walk": true, "hidden": false, "goal": 0},
+	{"id": "wanderer", "title": "Wanderer", "text": "Walk in all nine lands.", "walk": true, "hidden": false, "goal": 9},
+	{"id": "top_of_world", "title": "Top of the world", "text": "Stand on the highest snowy peak.",
+		"walk": true, "hidden": false, "goal": 0},
+	{"id": "old_pine", "title": "Treetop view", "text": "Climb to the top of the Old Pine.",
+		"walk": true, "hidden": false, "goal": 0},
+	{"id": "every_tree", "title": "Up a tree in every wood", "text": "Climb to the top of every kind of tree.",
+		"walk": true, "hidden": false, "goal": 7},
+	{"id": "swim_lands", "title": "In at the deep end", "text": "Swim in every land that has water.",
+		"walk": true, "hidden": false, "goal": 7},
+	{"id": "round_rim", "title": "Round the rim", "text": "Walk all the way round the island's edge.",
+		"walk": true, "hidden": false, "goal": 8},
 	{"id": "humble_pie", "title": "Humble pie", "text": "Lose to Wisp, the Beginner computer.",
 		"hidden": true, "goal": 0},
 ]
@@ -87,6 +111,9 @@ var lands_won := 0
 var friends := {}
 ## Fewest moves in a game won, by computer level key ("expert": 31).
 var fewest_moves := {}
+## What has been done on walks in Explore: a bit for each of a set's numbers,
+## by the set's name (WALK_SETS).
+var walks := {}
 ## Wins this week for the weekly boards: {week, online_wins, wins_expert}.
 var week_wins := {}
 ## Tests set this to pretend it is another time (Unix seconds); -1 is now.
@@ -215,6 +242,38 @@ func record_game(key: String, board: XoriaBoard, my_mark: int, online: bool = fa
 	return new
 
 
+## Remembers one of the things done on walks in Explore: set is one of
+## WALK_SETS, which its number. Saves and tells only when it is new, so it can
+## be called on every frame.
+func add_walk(walk_set: String, which: int) -> void:
+	if which < 0 or which >= int(WALK_SETS.get(walk_set, 0)):
+		return
+	var before: int = walks.get(walk_set, 0)
+	if before & (1 << which):
+		return
+	walks[walk_set] = before | (1 << which)
+	var new := PackedStringArray()
+	for id: String in ["wanderer", "every_tree", "swim_lands", "round_rim"]:
+		if not earned.has(id) and progress(id) >= int(info(id).goal):
+			new.append(id)
+	_earn(new)
+
+
+## Earns an achievement that needs nothing counted. Does nothing the next time.
+func earn(id: String) -> void:
+	if not earned.has(id) and not info(id).is_empty():
+		_earn([id])
+
+
+func _earn(new: PackedStringArray) -> void:
+	for id in new:
+		earned[id] = int(Time.get_unix_time_from_system())
+	save()
+	changed.emit()
+	for id in new:
+		unlocked.emit(id)
+
+
 func is_earned(id: String) -> bool:
 	return earned.has(id)
 
@@ -230,7 +289,25 @@ func progress(id: String) -> int:
 			return n
 		"ten_friends":
 			return mini(friends.size(), FRIENDS_GOAL)
+		"wanderer":
+			return _done("lands", range(9))
+		"every_tree":
+			return _done("trees", range(WALK_SETS.trees))
+		"swim_lands":
+			return _done("swum", SWIM_LANDS)
+		"round_rim":
+			var parts := 0
+			for part in int(WALK_SETS.rim) / RIM_PART:
+				if _done("rim", range(part * RIM_PART, (part + 1) * RIM_PART)) == RIM_PART:
+					parts += 1
+			return parts
 	return 0
+
+
+## How many of these numbers of a walk set have been done.
+func _done(walk_set: String, numbers: Array) -> int:
+	var bits: int = walks.get(walk_set, 0)
+	return numbers.filter(func(i: int) -> bool: return bits & (1 << i) != 0).size()
 
 
 ## Wins, losses and ties against a kind of opponent (FRIENDS adds close by and
@@ -286,7 +363,7 @@ func to_dict() -> Dictionary:
 		"format": FORMAT, "version": VERSION, "earned": earned.duplicate(),
 		"stats": stats.duplicate(true), "lands_won": lands_won, "friends": friends.keys(),
 		"fewest_moves": fewest_moves.duplicate(),
-		"week_wins": week_wins.duplicate(),
+		"week_wins": week_wins.duplicate(), "walks": walks.duplicate(),
 	}
 
 
@@ -336,6 +413,11 @@ static func load_from(p: String = DEFAULT_PATH) -> XoriaAchievements:
 		for id in fr:
 			if typeof(id) == TYPE_STRING and not id.is_empty():
 				a.friends[id] = true
+	var wk: Variant = data.get("walks", {})
+	if typeof(wk) == TYPE_DICTIONARY:
+		for k: String in WALK_SETS:
+			if _is_number(wk.get(k)):
+				a.walks[k] = int(wk[k]) & ((1 << int(WALK_SETS[k])) - 1)
 	var ww: Variant = data.get("week_wins", {})
 	if typeof(ww) == TYPE_DICTIONARY and _is_number(ww.get("week")):
 		a.week_wins = {"week": int(ww["week"])}

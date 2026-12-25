@@ -645,6 +645,7 @@ func _setup_walk() -> void:
 	walk.rig = rig
 	walk.villagers = villagers
 	walk.controls = walk_controls
+	walk.deeds = XoriaWalkDeeds.new(achievements)
 	walk_controls.name = "WalkControls"
 	walk_controls.pad = screens.explore.walk_pad
 	walk_controls.used.connect(screens.explore.drone_used)
@@ -683,6 +684,8 @@ func start_walking() -> void:
 		explore_controls.active = false
 		walk_controls.active = true
 		screens.explore.set_walking(true)
+		screens.toast.top_px = screens.explore.toast_px()
+		achievements.earn("first_steps")
 
 
 func stop_walking() -> void:

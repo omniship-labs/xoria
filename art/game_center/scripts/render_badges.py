@@ -8,7 +8,8 @@ CREAM = (255, 231, 194)   # PRIMARY, dark theme
 INK = (42, 26, 12)        # INK, dark theme
 TAU, PI = math.tau, math.pi
 IDS = ["first_win","win_online","every_land","beat_beginner","beat_casual","beat_strong","beat_expert",
-       "beat_mirrow","clean_sweep","all_lands","no_land","ten_friends","full_tie","tie_expert","humble_pie"]
+       "beat_mirrow","clean_sweep","all_lands","no_land","ten_friends","full_tie","tie_expert","humble_pie",
+       "first_steps","wanderer","top_of_world","old_pine","every_tree","swim_lands","round_rim"]
 
 def render(id_):
     img = Image.new("RGB", (S, S), CREAM)
@@ -72,6 +73,22 @@ def render(id_):
     elif id_ == "humble_pie":
         poly([(-0.9,0.15),(0.9,0.15),(0.7,0.7),(-0.7,0.7)]); arc(V(0,0.15), r*0.85, PI, TAU)
         line(V(-0.2,-0.35), V(-0.05,-0.15)); line(V(0.25,-0.45), V(0.4,-0.25))
+    elif id_ == "first_steps":
+        poly([(-0.55,-0.8),(0.05,-0.8),(0.1,0.05),(0.75,0.35),(0.75,0.8),(-0.55,0.8)]); line(V(-0.55,0.45), V(0.75,0.45), w*0.8)
+    elif id_ == "wanderer":
+        arc(c, r*0.9, 0, TAU); poly([(0.42,-0.42),(0.16,0.16),(-0.42,0.42),(-0.16,-0.16)])
+    elif id_ == "top_of_world":
+        poly([(-0.95,0.8),(0,-0.15),(0.95,0.8)], False); line(V(0,-0.15), V(0,-0.95)); poly([(0,-0.95),(0.55,-0.72),(0,-0.5)])
+    elif id_ == "old_pine":
+        poly([(0,-0.95),(0.45,-0.3),(0.22,-0.3),(0.7,0.4),(-0.7,0.4),(-0.22,-0.3),(-0.45,-0.3)]); line(V(0,0.4), V(0,0.9))
+    elif id_ == "every_tree":
+        arc(V(-0.42,-0.35), r*0.45, 0, TAU); line(V(-0.42,0.1), V(-0.42,0.85))
+        poly([(0.5,-0.45),(0.9,0.4),(0.1,0.4)]); line(V(0.5,0.4), V(0.5,0.85))
+    elif id_ == "swim_lands":
+        for y in (-0.5, 0.05, 0.6):
+            poly([(-0.9,y),(-0.6,y-0.2),(-0.3,y),(0,y+0.2),(0.3,y),(0.6,y-0.2),(0.9,y)], False)
+    elif id_ == "round_rim":
+        arc(c, r*0.8, -PI*0.3, PI*1.4); poly([(-0.62,-0.95),(-0.18,-0.77),(-0.4,-0.35)], False)
     return img.resize((1024, 1024), Image.LANCZOS)
 
 for i in IDS:
