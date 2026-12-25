@@ -38,13 +38,14 @@ var copy: Callable = func(text: String) -> void: DisplayServer.clipboard_set(tex
 var last_text := ""
 
 
-## The words that go with the link: who it's from, and the code to read out.
+## The words that go with the link: who it's from, then what to do, with the
+## code in two halves so it is easy to read out and type.
 static func invite_text(from_name: String, code: String) -> String:
 	var who := from_name.strip_edges()
-	var spaced := " ".join(code.split(""))
-	if who.is_empty():
-		return "Play a game of Xoria with me. Code: %s" % spaced
-	return "%s invites you to a game of Xoria. Code: %s" % [who, spaced]
+	var hello := "Let's play Xoria!" if who.is_empty() else "%s wants to play Xoria with you!" % who
+	var half := ceili(code.length() / 2.0)
+	var spaced := ("%s %s" % [code.left(half), code.substr(half)]).strip_edges()
+	return "%s\n\nTap the link to join, or enter this code in the game: %s" % [hello, spaced]
 
 
 ## Sends the link with its words. Returns how it went out, so the screen can

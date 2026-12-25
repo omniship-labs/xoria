@@ -1,6 +1,6 @@
 # Test pipeline: on every pull request and push to main.
-#   1. GUT tests, in six parallel shards, and the quick non-Godot checks
-#      alongside them (job `test` gathers both).
+#   1. Every test (tests.yml): GUT in six parallel shards, the quick
+#      non-Godot checks and XoriaKit. Job `test` gathers them.
 #   2. One build of the web version, the Android APK and the iOS Xcode project
 #      (artifact xoria-test-phones) to try the change. On pull requests
 #      that change the iPhone build, a macOS runner checks that the Xcode
@@ -30,9 +30,6 @@ concurrency:
   group: build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  GODOT_VERSION: "4.8"
-
 jobs:
   # What does this PR need? Documentation-only PRs skip the exports, and the
   # iPhone check runs only when the iPhone build could have changed. The GUT
@@ -52,100 +49,26 @@ jobs:
       - id: changes
         run: bash tools/ci/changes.sh
 
-  # The GUT suite runs as parallel shards (tools/ci/shard_tests.py balances
-  # them by measured seconds), so the slowest test script, not the sum of all
-  # of them, sets how long this takes. Each shard runs tools/ci/changes.sh
-  # itself rather than waiting for the changes job: a docs-only PR stops
-  # after the checkout, and the AI ladder runs only when it is needed.
-  gut:
-    name: gut (shard ${{ matrix.shard }})
+  tests:
     if: github.event.action != 'closed'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-
-      - id: changes
-        run: bash tools/ci/changes.sh
-
-      - uses: ./.github/actions/setup-godot
-        if: steps.changes.outputs.docs_only != 'true'
-        with:
-          version: ${{ env.GODOT_VERSION }}
-
-      - name: Import project
-        if: steps.changes.outputs.docs_only != 'true'
-        run: godot --headless --import --path . || true
-
-      - name: Run tests
-        if: steps.changes.outputs.docs_only != 'true'
-        env:
-          XORIA_SKIP_LADDER: ${{ steps.changes.outputs.ai_changed != 'true' }}
-        run: |
-          scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6)
-          godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest="$scripts" -gexit
-
-  # The quick non-Godot checks, in parallel with the GUT shards (they run for
-  # docs-only PRs too, as before).
-  checks:
-    if: github.event.action != 'closed'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Theme tokens match design-beacon
-        run: node tools/theme/export_theme.mjs --check
-
-      - name: Website tests (install banner)
-        run: node --test tests/web/*.test.mjs
-
-      - name: Relay tests (online play)
-        working-directory: server/relay
-        run: |
-          npm ci --ignore-scripts
-          npm run check
-          npm test
-
-  # XoriaKit, the rules in Swift for the native surfaces (native/XoriaKit):
-  # its tests replay the shared rules cases the GUT suite checks against the
-  # GDScript rules (tests/test_rules_cases.gd), so the two can't drift.
-  xoriakit:
-    if: github.event.action != 'closed'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    container: swift:6.1-jammy@sha256:e5c743bd011ff5a374ce97373ce212acf11703e25f2840879e2619a15500b3d3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: XoriaKit tests
-        working-directory: native/XoriaKit
-        run: swift test
+    uses: ./.github/workflows/tests.yml
 
   # The one required check ("test" in the branch rules): passes only when the
   # quick checks and every GUT shard passed. It runs no tests itself, so it
   # adds only a few seconds after the slowest shard.
   test:
-    needs: [gut, checks, xoriakit]
+    needs: tests
     if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every check passed
         env:
-          GUT_RESULT: ${{ needs.gut.result }}
-          CHECKS_RESULT: ${{ needs.checks.result }}
-          XORIAKIT_RESULT: ${{ needs.xoriakit.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
         run: |
           # A docs-only PR's shards pass without running Godot.
-          echo "GUT shards: $GUT_RESULT, other checks: $CHECKS_RESULT, XoriaKit: $XORIAKIT_RESULT"
-          test "$GUT_RESULT" = success && test "$CHECKS_RESULT" = success && test "$XORIAKIT_RESULT" = success
+          echo "Tests: $TESTS_RESULT"
+          test "$TESTS_RESULT" = success
 
   # Not on pull requests: phones builds the web version too, since the apps
   # carry it. On main the site takes this one, so it goes live without waiting
@@ -157,7 +80,6 @@ jobs:
     with:
       channel: test
       targets: web
-      run-tests: false
       retention-days: 7
 
   phones:
@@ -167,7 +89,6 @@ jobs:
     with:
       channel: test
       targets: phones
-      run-tests: false
       retention-days: 7
       # macOS runners are scarce: a pull request only compiles the iPhone
       # project when something the iPhone build depends on changed, and main

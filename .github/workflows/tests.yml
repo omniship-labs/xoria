@@ -1,0 +1,85 @@
+# Every test, for build.yml (pull requests and main) and release.yml (stable
+# releases), so both always run the same ones. It passes only when every job
+# here passed.
+#
+# Jobs decide for themselves what a pull request can skip
+# (tools/ci/changes.sh). On main and for a release nothing is skipped.
+name: Tests (reusable)
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # The GUT suite runs as parallel shards (tools/ci/shard_tests.py balances
+  # them by measured seconds), so the slowest test script, not the sum of all
+  # of them, sets how long this takes. Each shard runs tools/ci/changes.sh
+  # itself rather than waiting for the changes job: a docs-only PR stops
+  # after the checkout, and the AI ladder runs only when it is needed.
+  gut:
+    name: gut (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - id: changes
+        run: bash tools/ci/changes.sh
+
+      - uses: ./.github/actions/setup-godot
+        if: steps.changes.outputs.docs_only != 'true'
+
+      - name: Import project
+        if: steps.changes.outputs.docs_only != 'true'
+        run: godot --headless --import --path . || true
+
+      - name: Run tests
+        if: steps.changes.outputs.docs_only != 'true'
+        env:
+          XORIA_SKIP_LADDER: ${{ steps.changes.outputs.ai_changed != 'true' }}
+        run: |
+          scripts=$(python3 tools/ci/shard_tests.py ${{ matrix.shard }} 6)
+          godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig= -gtest="$scripts" -gexit
+
+  # The quick non-Godot checks, in parallel with the GUT shards (they run for
+  # docs-only PRs too, as before).
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Theme tokens match design-beacon
+        run: node tools/theme/export_theme.mjs --check
+
+      - name: Website tests (install banner)
+        run: node --test tests/web/*.test.mjs
+
+      - name: Relay tests (online play)
+        working-directory: server/relay
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm test
+
+  # XoriaKit, the rules in Swift for the native surfaces (native/XoriaKit):
+  # its tests replay the shared rules cases the GUT suite checks against the
+  # GDScript rules (tests/test_rules_cases.gd), so the two can't drift.
+  xoriakit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: swift:6.1-jammy@sha256:e5c743bd011ff5a374ce97373ce212acf11703e25f2840879e2619a15500b3d3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: XoriaKit tests
+        working-directory: native/XoriaKit
+        run: swift test

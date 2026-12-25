@@ -66,10 +66,12 @@ func test_no_link_sends_nothing() -> void:
 	assert_eq(copied, "")
 
 
-func test_the_words_name_the_sender_and_spell_the_code() -> void:
+func test_the_words_name_the_sender_and_give_the_code() -> void:
 	assert_eq(XoriaShare.invite_text("Sunny Cloud", "KQ7RMP"),
-		"Sunny Cloud invites you to a game of Xoria. Code: K Q 7 R M P")
-	assert_eq(XoriaShare.invite_text("  ", "AB"), "Play a game of Xoria with me. Code: A B")
+		"Sunny Cloud wants to play Xoria with you!\n\nTap the link to join, or enter this code in the game: KQ7 RMP")
+	assert_eq(XoriaRelayTransport.clean_code("KQ7 RMP"), "KQ7RMP", "typed as it is written")
+	assert_eq(XoriaShare.invite_text("  ", "KQ7RMP"),
+		"Let's play Xoria!\n\nTap the link to join, or enter this code in the game: KQ7 RMP")
 
 
 func test_send_again_and_the_main_flow_copy_the_link_on_a_desktop() -> void:

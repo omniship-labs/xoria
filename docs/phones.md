@@ -25,6 +25,8 @@ Google Play signs the apps it installs with its own app signing key, so a phone 
 
 Every nightly and stable build is signed and uploaded to App Store Connect (`testflight.yml`), once the secrets below are set. Install Apple's TestFlight app on the iPhone; new builds show there about half an hour after the nightly, and TestFlight can update them by itself. Testers in the App Store Connect team get builds straight away; testers outside it need Apple's beta review first.
 
+GitHub sometimes has no free Mac machine and cancels an upload after about 15 minutes. `nightly-retry.yml` then runs the jobs that missed out again, up to five attempts in all, unless a newer nightly has started.
+
 Set up once, by the Apple Developer account holder:
 
 1. In [App Store Connect](https://appstoreconnect.apple.com), Apps, add a new iOS app with the bundle ID `dev.omniship.xoria` (register the ID under Certificates, Identifiers & Profiles first if it is not offered) and SKU `xoria`.
@@ -47,7 +49,7 @@ Build numbers come from the build time, so each upload is newer than the last. T
 
 ## Mac through TestFlight
 
-The same nightly and stable runs also send the Mac app to TestFlight (`testflight.yml`, job `mac`), once the iPhone secrets above and the two below are set. Testers install Apple's TestFlight app on their Mac (macOS 13 or later on Apple silicon, 11 or later on Intel) and see Xoria there beside the iPhone build.
+The same nightly and stable runs also send the Mac app to TestFlight (`testflight.yml`, on the same Mac machine), once the iPhone secrets above and the two below are set. Testers install Apple's TestFlight app on their Mac (macOS 13 or later on Apple silicon, 11 or later on Intel) and see Xoria there beside the iPhone build.
 
 The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may use the network as a client and a server (online play, nearby play, and serving the web build to a friend) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Godot names the Pictures access `com.apple.security.files.pictures.*`, which App Store Connect refuses, so the signing step swaps it for Apple's `com.apple.security.assets.pictures.*` (and the same for Music and Movies). Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
 
@@ -117,7 +119,7 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 
 1. Start a game on this device and tap the screen with three fingers. The frame meter shows at the top left, with a **Performance check** button under it (F3 on a keyboard).
 2. Play for a while, best to the end of a game. While the meter shows, every frame is watched for pauses.
-3. Press **Performance check** and leave the phone alone for about five minutes. It draws flat out for a few seconds to bring the phone up to speed, then times each of the nine lands twice, there and back, and keeps the faster time. It flies from land to land and places a mark on each, and keeps the longest frame of both (**Flying**, **Placing**: far above the land's own time means a stutter). Then, over every land and over the whole board, it takes one part of the picture away at a time (shadows, plants, villagers and animals, mist and so on) and times the frames with and without it. Stopped early, it shows the views it finished.
+3. Press **Performance check** and leave the phone alone for about six minutes. It draws flat out for a few seconds to bring the phone up to speed, then times each of the nine lands twice, there and back, and keeps the faster time. It flies from land to land and places a mark on each, and keeps the longest frame of both (**Flying**, **Placing**: far above the land's own time means a stutter). Then, over every land and over the whole board, it takes one part of the picture away at a time (shadows, plants, villagers and animals, mist, the lands' baked shade and so on) and times the frames with and without it. All of that is by day. Then it turns the world to night, lamps lit, times every land again (**Night**, drawn as large as by day so the two compare) and takes the slowest apart, its night lights included. The light then goes back to how it was. Stopped early, it shows the views it finished.
 4. Press **Share** to send the whole report as text through the phone's share sheet; where there is none it is copied. Nothing leaves the device otherwise. **Done** starts the watching afresh.
 
 Each part's cost is in milliseconds a frame; a phone has 33 for 30 frames a second. A cost with a + is at least that much: without the part, the frames ran into the screen's own limit. **Tested at ×1.5** means the picture was drawn 1.5 times larger each way so the costs would show, so compare the parts with each other, not with **Frame as played**.
@@ -130,7 +132,7 @@ The test can't run in a game with a friend on another device. The code is in `ga
 
 ### How many frames a second
 
-The phone apps find the rate they can hold (`game/pace.gd`). They start at 30 and step up through the rates the screen divides into: 40, 60 and 120 on a 120 Hz screen, 60 on a 60 Hz one. A rate that comes out short is left at once and tried again later. The world and the menus each have their own. **Settings > Battery saver** holds everything to 30.
+The phone apps find the rate they can hold (`game/pace.gd`). They start at 60 and step up or down through the rates the screen divides into: 30, 40, 60 and 120 on a 120 Hz screen, 30 and 60 on a 60 Hz one. A rate that comes out short is left at once and tried again later. The world and the menus each have their own. **Settings > Battery saver** holds everything to 30.
 
 An iPhone allows only 60 Hz in Low Power Mode, and draws more slowly too. A performance check that says **at 60 Hz** on an iPhone Pro was made in that mode, or with the frame rate limited in the iPhone's Accessibility settings.
 

@@ -120,6 +120,7 @@ static func build_glow(player: int, land: int) -> MeshInstance3D:
 	glow.mesh = _glow_quad
 	glow.position.y = GLOW_HEIGHT
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.layers = XoriaLandShade.KEEP_OUT_LAYER  # light takes no shade
 	glow.material_override = glow_material(player, land)
 	return glow
 

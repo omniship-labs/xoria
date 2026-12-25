@@ -65,6 +65,8 @@ func _post_import(scene: Node) -> Object:
 	var spray := _pour(scene)
 	scene.add_child(spray)
 	spray.owner = scene
+	for part in spray.get_children():
+		part.owner = scene
 	return scene
 
 

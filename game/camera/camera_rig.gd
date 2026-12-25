@@ -56,12 +56,17 @@ var fold_bottom_px := 0.0
 @export var reduced_motion := false
 ## How long a flight between neighbouring lands takes, in seconds. Corner to
 ## corner takes about a third longer. The one setting to tune the flights by.
-@export var flight_seconds := 3.0
-## How high the drone flies over the ground on the level part, in metres:
-## about the eye height of the people living there.
-@export var eye_height := 2.4
-## How far above the land the drone keeps when it has to rise over a hill, a
-## pillar or a tree crown, and how far round it looks for them, in metres.
+@export var flight_seconds := 3.4
+## How high the drone flies over the ground on the level part, in metres. It is
+## smaller than the people living there, who stand 1 m tall, so it looks at the
+## lands from below their eyes.
+@export var eye_height := 0.8
+## How close the drone passes over and beside things on a flight between lands,
+## in metres: only what is in its own path lifts it, so it fits between houses.
+@export var drone_clearance := 0.35
+@export var drone_radius := 0.25
+## How far above the land the camera keeps on every other move (the title, to
+## and from the whole world), and how far round it looks, in metres.
 @export var terrain_clearance := 1.2
 @export var terrain_radius := 1.0
 ## How fast the drone climbs to get over them, in metres a second, so it
@@ -158,7 +163,7 @@ func _ready() -> void:
 			_free_pending = false
 			start_free())
 	camera.fov = vfov
-	camera.near = 0.3
+	camera.near = NEAR
 	camera.far = 800.0
 	get_viewport().size_changed.connect(_on_resize)
 	view_world(true)
@@ -658,7 +663,7 @@ func advance_flight(delta: float) -> void:
 		if world:
 			var board_xf := world.board.global_transform
 			var p := board_xf.affine_inverse() * origin
-			p.y = maxf(p.y, world.terrain.highest_near(p.x, p.z, terrain_radius) + terrain_clearance * 0.5)
+			p.y = maxf(p.y, world.terrain.highest_near(p.x, p.z, drone_radius) + drone_clearance)
 			origin = board_xf * p
 		camera.global_transform = Transform3D(
 			Basis(_skip_from.basis.get_rotation_quaternion().slerp(
@@ -845,6 +850,39 @@ func start_free() -> void:
 	_apply_free()
 
 
+## True while Explore walks as one of the lands' people (XoriaExploreWalk):
+## the drone waits, and the camera goes where the walk puts it.
+var walking := false
+
+
+## Glides from the drone's view to a pose behind whoever the player walks as.
+func enter_walk(pose: Dictionary) -> void:
+	stop_glide()
+	free_move = Vector3.ZERO
+	walking = true
+	_go(pose, false)
+
+
+## Puts the camera at a spot in board space, looking along yaw and pitch
+## (radians). The drone goes along, so it flies on from there afterwards.
+func follow_walk(at: Vector3, look_yaw: float, look_pitch: float) -> void:
+	free.position = at
+	free.yaw = look_yaw
+	free.pitch = look_pitch
+	free.velocity = Vector3.ZERO
+	_free_look = Vector2.ZERO
+	_apply_free()
+
+
+## Hands the camera back to the drone, where it is.
+func leave_walk() -> void:
+	if not walking:
+		return
+	walking = false
+	if view == View.FREE:
+		start_free()
+
+
 func is_free() -> bool:
 	return view == View.FREE
 
@@ -863,7 +901,7 @@ func add_free_look(look: Vector2) -> void:
 
 
 func advance_free(delta: float) -> void:
-	if view != View.FREE:
+	if view != View.FREE or walking:
 		return
 	free.turn(_free_look)
 	_free_look = Vector2.ZERO
@@ -883,7 +921,7 @@ func advance_free(delta: float) -> void:
 # two-finger drag up or down tilts it.
 
 ## The nearest the drone glides to the ground point it zooms toward, metres.
-const FREE_ZOOM_NEAREST := 2.0
+const FREE_ZOOM_NEAREST := 1.0
 ## How far a ground point is taken to be when the view looks at the sky.
 const FREE_SKY_DISTANCE := 40.0
 
@@ -1019,6 +1057,9 @@ func _apply_free() -> void:
 	var basis := free.basis()
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
 		board_xf * free.position)
+	# Close to the ground the small drone gets close to walls too: draw them
+	# from nearer, so none is cut open. Higher up, the usual depth precision.
+	camera.near = clampf(free.position.y * 0.1, 0.1, 0.3) * board_xf.basis.get_scale().x
 	# Keep the pose in step, so a flight from here starts where the drone is.
 	_pose_land = -1
 	target = free.position - basis.z * 10.0
@@ -1043,8 +1084,7 @@ func _end_flight_state() -> void:
 ## The drone's flight between two play views (decision 12 Dec, made calm on
 ## 16 Dec, a bird's flight since 23 Dec): it swoops down from above the land
 ## just played, faces the way it flies, follows the land closely, and climbs and
-## turns back into the next play view, north up, at one steady speed over the
-## ground that eases in and out (XoriaFlightPath). To or from the whole world it
+## turns back into the next play view, north up (XoriaFlightPath). To or from the whole world it
 ## pulls back or closes in (_pull_frame), easing the same way.
 func _apply_flight(t: float) -> void:
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
@@ -1062,8 +1102,18 @@ func _apply_flight(t: float) -> void:
 				xf.origin.y = floor_y
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * xf.basis,
 		board_xf * xf.origin)
+	# Low between things, near walls must not be cut open.
+	if _level and _path:
+		var up := world.terrain.height_at(xf.origin.x, xf.origin.z) if world else 0.0
+		camera.near = lerpf(NEAR_LOW, NEAR, smoothstep(1.0, 5.0, xf.origin.y - up)) \
+			* board_xf.basis.get_scale().x
 	target = xf.origin - xf.basis.z * 10.0
 	distance = 10.0
+
+
+## How near the camera draws from, in metres, and when it flies low.
+const NEAR := 0.3
+const NEAR_LOW := 0.1
 
 
 ## A flight to or from the whole world (such as Game over) at k (0 to 1 along
@@ -1088,7 +1138,7 @@ static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform
 ## clear of the painted lands.
 func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
-		world.terrain if world else null, eye_height, terrain_clearance, terrain_radius,
+		world.terrain if world else null, eye_height, drone_clearance, drone_radius,
 		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share,
 		flight_sky, flight_steepest, flight_turned_back, flight_turn_sky, vfov, aspect())
 
@@ -1157,7 +1207,7 @@ func _apply() -> void:
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * M.pose_basis(pitch, yaw),
 		board_xf * pos)
 	# Keep near/far sensible if a headset build scales the board.
-	camera.near = 0.3 * s
+	camera.near = NEAR * s
 	camera.far = 800.0 * s
 
 

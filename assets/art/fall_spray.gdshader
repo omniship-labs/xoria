@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform sampler2D patterns : filter_linear_mipmap, repeat_enable;
 uniform float strength = 0.34;
+uniform vec3 colour : source_color = vec3(0.97, 0.985, 1.0);
 
 varying flat vec2 lump;
 
@@ -24,6 +25,6 @@ void vertex() {
 void fragment() {
 	float far = length(UV - 0.5) * 2.0;
 	float cloud = texture(patterns, UV * 0.22 + lump).g;
-	ALBEDO = vec3(0.93, 0.97, 1.0);
+	ALBEDO = colour;
 	ALPHA = smoothstep(1.0, 0.1, far + (0.5 - cloud) * 0.7) * smoothstep(1.0, 0.8, far) * COLOR.a * strength;
 }

@@ -5,7 +5,7 @@
 // Run: node --test tests/web/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -168,8 +168,8 @@ test('with --game-center the check requires the Game Center library; without, an
 });
 
 test('the Mac job checks for Game Center, since this app carries the add-on', () => {
-  const mac = job(read('.github/workflows/testflight.yml'), 'mac');
-  assert.ok(mac.includes('GAME_CENTER: "true"'));
+  const mac = read('.github/actions/testflight-mac/action.yml');
+  assert.ok(read('.github/workflows/testflight.yml').includes('GAME_CENTER: "true"'));
   assert.ok(mac.includes('tools/ci/macos_app_store.sh check mac "$BUNDLE_ID" --game-center'));
 });
 
@@ -282,16 +282,15 @@ for (const [caller, channel] of [['nightly.yml', 'nightly'], ['release.yml', 'st
 }
 
 test('the Mac upload runs only with every signing secret, and always cleans up', () => {
-  const mac = job(read('.github/workflows/testflight.yml'), 'mac');
+  const mac = read('.github/actions/testflight-mac/action.yml');
   for (const secret of ['APPLE_TEAM_ID', 'APPSTORE_API_KEY_ID', 'APPSTORE_API_ISSUER_ID', 'APPSTORE_API_KEY_P8',
     'APPLE_APP_STORE_CERTIFICATE', 'APPLE_APP_STORE_CERTIFICATE_PASSWORD']) {
-    assert.ok(mac.includes(`secrets.${secret}`), secret);
+    assert.ok(mac.includes(`inputs.${secret}`), secret);
   }
-  assert.ok(!/secrets\.[A-Z_]*PROFILE/.test(mac), 'the profile comes from the API, not a secret');
-  assert.ok(mac.includes('fastlane run get_provisioning_profile'), 'fastlane fetches the profile');
-  assert.ok(mac.includes('platform:macos'));
-  const steps = mac.split('\n      - ');
-  const gated = steps.filter((s) => /signing_keychain\.sh setup|get_provisioning_profile|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
+  assert.ok(!/inputs\.[A-Z_]*PROFILE/.test(mac), 'the profile comes from the API, not a secret');
+  assert.ok(mac.includes('app_store_profile.sh "$BUNDLE_ID" macos app'), 'fastlane fetches the profile');
+  const steps = mac.split('\n    - ');
+  const gated = steps.filter((s) => /signing_keychain\.sh setup|app_store_profile\.sh|macos_app_store\.sh sign|altool --upload-app|private_keys\/AuthKey/.test(s) && !s.includes('if: always()'));
   assert.equal(gated.length, 5);
   for (const step of gated) {
     assert.ok(step.includes("if: steps.secrets.outputs.ready == 'true'"), `gated: ${step.split('\n')[0]}`);
@@ -305,20 +304,21 @@ test('the Mac upload runs only with every signing secret, and always cleans up',
 // Seen in the 20 Dec nightly: fastlane refuses any other file name, even for
 // a Mac profile ("The output name must end with .mobileprovision").
 test('fastlane is asked for a profile file name it accepts', () => {
-  const text = read('.github/workflows/testflight.yml');
-  const names = [...text.matchAll(/filename:(\S+)/g)].map((m) => m[1]);
-  assert.equal(names.length, 5, 'one for the iPhone app, its widgets, its iMessage game, its App Clip, and the Mac');
-  for (const name of names) assert.ok(name.endsWith('.mobileprovision'), name);
+  const calls = ['iphone', 'mac'].flatMap((part) => read(`.github/actions/testflight-${part}/action.yml`)
+    .match(/app_store_profile\.sh "\$\w+" \w+ \w+/g));
+  assert.equal(calls.length, 5, 'one for the iPhone app, its widgets, its iMessage game, its App Clip, and the Mac');
+  assert.equal(new Set(calls.map((c) => c.split(' ').at(-1))).size, 5, 'each in a file of its own');
+  assert.ok(read('tools/ci/app_store_profile.sh').includes('filename:"$name.mobileprovision"'));
 });
 
 // Seen in the 20 Dec nightly: Xcode's automatic signing made a new
 // development certificate on every run until Apple refused.
 test('the iPhone upload signs with the team certificate when it is there', () => {
-  const upload = job(read('.github/workflows/testflight.yml'), 'upload');
-  assert.ok(upload.includes('secrets.APPLE_APP_STORE_CERTIFICATE'));
+  const upload = read('.github/actions/testflight-iphone/action.yml');
+  assert.ok(upload.includes('inputs.APPLE_APP_STORE_CERTIFICATE'));
   assert.ok(upload.includes('echo "manual=true"'));
-  const steps = upload.split('\n      - ');
-  for (const marker of ['signing_keychain.sh setup', 'platform:ios']) {
+  const steps = upload.split('\n    - ');
+  for (const marker of ['signing_keychain.sh setup', 'app_store_profile.sh']) {
     const step = steps.find((s) => s.includes(marker));
     assert.ok(step, marker);
     assert.ok(step.includes("if: steps.secrets.outputs.manual == 'true'"), `only with the certificate: ${marker}`);
@@ -342,28 +342,49 @@ test('the iPhone upload signs with the team certificate when it is there', () =>
   assert.ok(cleanup.includes('signing_keychain.sh cleanup'));
 });
 
-test('the Mac job names the app only in its env, so another app can reuse it', () => {
-  const mac = job(read('.github/workflows/testflight.yml'), 'mac');
-  const [head, ...rest] = mac.split('\n    steps:\n');
-  assert.ok(head.includes('BUNDLE_ID: dev.omniship.xoria') && head.includes('APP_NAME: Xoria'));
-  const steps = rest.join('');
+test('the Mac part names the app only in the job\'s env, so another app can reuse it', () => {
+  const mac = read('.github/actions/testflight-mac/action.yml');
+  const env = read('.github/workflows/testflight.yml');
+  assert.ok(env.includes('BUNDLE_ID: dev.omniship.xoria') && env.includes('APP_NAME: Xoria'));
+  const steps = mac.split('\n  steps:\n')[1];
   assert.ok(!steps.includes('dev.omniship.xoria'), 'no bundle ID in the steps');
   assert.ok(!/\bXoria\b/.test(steps), 'no app name in the steps');
   const script = read('tools/ci/macos_app_store.sh').split('\n').filter((l) => !l.startsWith('#')).join('\n');
   assert.ok(!script.includes('xoria') && !script.includes('Xoria'), 'the signing script names no app');
 });
 
-test('the TestFlight jobs say which device they are for', () => {
+test('everything that needs a Mac runs on one machine, and one failed part never stops the others', () => {
   const text = read('.github/workflows/testflight.yml');
-  assert.ok(job(text, 'upload').includes('\n    name: iPhone and iPad\n'));
-  assert.ok(job(text, 'mac').includes('\n    name: Mac\n'));
+  assert.equal((text.match(/runs-on: macos/g) || []).length, 1);
+  const body = job(text, 'apple');
+  const steps = body.split('\n      - ');
+  const parts = ['testflight-iphone', 'testflight-mac', 'mac-notarize'];
+  for (const part of parts) {
+    const step = steps.find((s) => s.includes(`uses: ./.github/actions/${part}`));
+    assert.ok(step, part);
+    assert.ok(step.includes('continue-on-error: true'), `${part} lets the next part run`);
+    assert.ok(step.includes('steps.earlier.outputs.'), `${part} is skipped once it worked`);
+  }
+  const last = steps.at(-1);
+  for (const id of ['iphone', 'mac', 'download']) assert.ok(last.includes(`steps.${id}.outcome`), id);
+  assert.ok(last.includes('exit "$FAILED"'), 'a failed part still fails the job');
   for (const caller of ['nightly.yml', 'release.yml']) {
-    assert.ok(job(read(`.github/workflows/${caller}`), 'testflight').includes('\n    name: TestFlight\n'), caller);
+    assert.ok(!read(`.github/workflows/${caller}`).includes('runs-on: macos'), caller);
+  }
+});
+
+// App Store Connect refuses a build number it already has.
+test('a second attempt finds what the first one uploaded', () => {
+  const text = read('.github/workflows/testflight.yml');
+  for (const [part, name] of [['testflight-iphone', 'iphone-uploaded'], ['testflight-mac', 'mac-uploaded'], ['mac-notarize', '${{ inputs.artifact }}-macos-signed']]) {
+    const action = read(`.github/actions/${part}/action.yml`);
+    assert.ok(text.includes(`found ${name}`) || text.includes(`found "${name.replace('${{ inputs.artifact }}', '$ARTIFACT')}"`), name);
+    assert.ok(action.includes(`name: ${name}\n`), name);
   }
 });
 
 test('every build and release job has a name of its own on the run page', () => {
-  for (const file of ['nightly.yml', 'release.yml', 'build-xoria.yml', 'mac-notarize.yml', 'testflight.yml']) {
+  for (const file of ['nightly.yml', 'release.yml', 'build-xoria.yml', 'testflight.yml']) {
     const body = read(`.github/workflows/${file}`).split('\njobs:\n')[1];
     const jobs = [...body.matchAll(/^ {2}([a-z][\w-]*):\n(.*)$/gm)];
     assert.ok(jobs.length > 0, file);
@@ -376,13 +397,33 @@ test('every build and release job has a name of its own on the run page', () => 
 // Seen in the 20 Dec rerun: fastlane 2.243 refused a key file that pointed at
 // the .p8 ("missing field(s): key"); it wants the key's text in "key".
 test("fastlane's API key file carries the key's text", () => {
-  const text = read('.github/workflows/testflight.yml');
-  const writes = text.split('\n').filter((l) => l.includes('asc_api_key.json') && l.includes("'{key_id"));
-  assert.equal(writes.length, 2, 'one for the iPhone, one for the Mac');
-  for (const line of writes) {
-    assert.ok(line.includes('key: $key') && !line.includes('key_filepath'), line.trim());
-  }
-  assert.equal((text.match(/--rawfile key "\$KEY_PATH"/g) || []).length, 2);
+  const script = read('tools/ci/app_store_profile.sh');
+  assert.ok(script.includes('--rawfile key "$KEY_PATH"'));
+  assert.ok(script.includes('key: $key') && !script.includes('key_filepath'));
+});
+
+// Runs the script with stand-ins for the Mac tools.
+test('the profile script hands back only the profile\'s name, and stops when fastlane fails', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'profile-'));
+  const tool = (name, body) => writeFileSync(join(dir, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+  tool('fastlane', 'echo "fastlane log"; echo "$@" > "$RUNNER_TEMP/args"; exit "${FASTLANE_EXIT:-0}"');
+  tool('security', 'echo "<plist/>"');
+  tool('PlistBuddy', 'echo "Xoria App Store"');
+  writeFileSync(join(dir, 'key.p8'), 'KEY TEXT');
+  const script = join(dir, 'script.sh');
+  writeFileSync(script, read('tools/ci/app_store_profile.sh').replaceAll('/usr/libexec/PlistBuddy', 'PlistBuddy'));
+  const run = (extra = {}) => spawnSync('bash', [script, 'some.app', 'ios', 'widgets'], {
+    encoding: 'utf8',
+    env: { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, KEY_ID: 'K', ISSUER_ID: 'I', KEY_PATH: join(dir, 'key.p8'), ...extra },
+  });
+  const ok = run();
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, 'Xoria App Store\n');
+  assert.match(readFileSync(join(dir, 'args'), 'utf8'), /app_identifier:some\.app platform:ios .*filename:widgets\.mobileprovision/);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'asc_api_key.json'), 'utf8')).key, 'KEY TEXT');
+  const failed = run({ FASTLANE_EXIT: '1' });
+  assert.notEqual(failed.status, 0);
+  assert.equal(failed.stdout, '');
 });
 
 test('folder access entitlements use the keys App Store Connect accepts', () => {

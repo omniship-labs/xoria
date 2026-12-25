@@ -5,17 +5,20 @@ extends RefCounted
 ## picks rates the screen divides into, each shown for the same time: 120, 60,
 ## 40 or 30 on a 120 Hz screen, 60 or 30 on a 60 Hz one.
 ##
-## It starts at 30 and tries the next rate up. One that comes out short is left
+## It starts at 60, or the nearest below, and tries the next rate up. One that comes out short is left
 ## at once, and tried again later, less and less often: the picture may have
 ## become lighter, or the phone cooler.
 
 ## The least it goes down to, whether the phone holds it or not.
 const LEAST := 30
+## Where it starts: most phones hold it at once, and one that doesn't is down
+## again in a moment.
+const START := 60
 const RATES: Array[int] = [30, 40, 45, 60, 90, 120]
 ## Seconds a rate is watched for before it is judged.
 const LOOK := 0.6
 ## Seconds a rate has to hold before the next one up is tried.
-const SETTLED := 2.0
+const SETTLED := 1.2
 ## A frame may take this much longer than its share, on average.
 const SLACK := 1.06
 ## A frame this many times its share is a one-off hitch and says nothing.
@@ -27,7 +30,7 @@ const AGAIN_MOST := 240.0
 ## The rates this screen allows, slowest first.
 var rates: Array[int] = []
 ## The rate now.
-var rate := LEAST
+var rate := START
 
 var _screen := 60
 var _spent := 0.0
@@ -54,7 +57,7 @@ func set_screen(refresh: float) -> void:
 	if found == rates:
 		return
 	rates = found
-	rate = LEAST
+	rate = found.filter(func(r: int) -> bool: return r <= START)[-1]
 	_wait.clear()
 	_waited.clear()
 	_look_afresh()

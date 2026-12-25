@@ -249,6 +249,8 @@ func _ready() -> void:
 	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
 		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
 	_build_placeholder_lands()
+	# Now rather than at the first flight, where it would hold up a frame.
+	terrain.find_ways()
 	XoriaBootLog.mark("lands built")
 	_build_island()
 	atmosphere = XoriaAtmosphere.new()
@@ -544,6 +546,7 @@ func _build_island() -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		XoriaPaintedMaterial.apply(island)
 		add_child(island)
+		add_child(XoriaIslandSides.on(island))
 		return
 	var rock := MeshInstance3D.new()
 	rock.name = "Island"
@@ -870,7 +873,12 @@ static func push_strength(k: float) -> float:
 	return sin(k * PI * 3.0 + PI * 0.5) * exp(-4.0 * k) * smoothstep(0.0, 0.04, k)
 
 
+## Something landed on the board here, hard enough to shake what is near.
+signal pushed(at: Vector3)
+
+
 func _push_at(at: Vector3) -> void:
+	pushed.emit(at)
 	if _push_tween and _push_tween.is_valid():
 		_push_tween.kill()
 	if _reduced_motion or not is_inside_tree():

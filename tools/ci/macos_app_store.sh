@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Signs a sandboxed Mac app (exported by a Godot "macOS App Store" preset)
 # for the Mac App Store and wraps it in a signed installer package
-# (testflight.yml, job mac). Runs on a Mac. Nothing in it is specific to
+# (.github/actions/testflight-mac). Runs on a Mac. Nothing in it is specific to
 # Xoria: the app comes in as arguments.
 #
 #   macos_app_store.sh check <folder> <bundle id> [--game-center]

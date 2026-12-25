@@ -10,3 +10,5 @@ extends Resource
 ## The same for open water: its surface at rest, and its stretches.
 @export var water_heights := PackedFloat32Array()
 @export var waters := PackedInt32Array()
+## The links between stretches (XoriaWalkMap.LINK numbers each).
+@export var links := PackedFloat32Array()

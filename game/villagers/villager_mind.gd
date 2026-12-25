@@ -5,7 +5,10 @@ extends RefCounted
 ## Simple rules on the device, not an AI model. The legs are XoriaVillagerBrain.
 ##
 ## Needs (work, rest, company, curiosity) grow with time and are met by doing
-## something about them; the strongest one wins. Mood rises when the player
+## something about them; the strongest one wins. Now and then they long to see
+## somewhere else and go visiting another land, and once there they miss home more
+## and more until they go back: home is always where they spend most of their time.
+## Mood rises when the player
 ## they lean towards does well in their land and sinks when the other does,
 ## then settles back to how the last few games left them. Someone let down
 ## three games running changes sides. When the game is close (both players a
@@ -16,13 +19,16 @@ const R = preload("res://core/rules.gd")
 const Act = XoriaVillagerFigure.Act
 const Quirk = XoriaVillagerLives.Quirk
 
-enum Plan { STROLL, WORK, REST, CHAT, LOOK, PLAY, GAZE }
+enum Plan { STROLL, WORK, REST, CHAT, LOOK, PLAY, GAZE, VISIT, HOME }
 
 ## Seconds for each need to grow from nothing to pressing.
 const WORK_GROWS := 26.0
 const REST_GROWS := 75.0
 const COMPANY_GROWS := 45.0
 const CURIOSITY_GROWS := 90.0
+const WANDERLUST_GROWS := 600.0
+## Away from home, how long before they miss it as much as anything.
+const HOMESICK_GROWS := 26.0
 ## How long a mood takes to settle, in seconds.
 const MOOD_SETTLES := 60.0
 ## How many games they remember, and how many let-downs in a row turn them.
@@ -47,6 +53,12 @@ var work := 0.0
 var rest := 0.0
 var company := 0.0
 var curiosity := 0.0
+var wanderlust := 0.0
+var homesick := 0.0
+## Whether they are in another land than their own, and whether they could leave it
+## at all (they can't where there is no walk map).
+var away := false
+var can_roam := false
 var plan := Plan.STROLL
 ## What they do for their land besides (XoriaVillagerLives.Chore).
 var chores: Array = []
@@ -72,6 +84,7 @@ func _init(land: String = "", who: String = "", rng: RandomNumberGenerator = nul
 		rest = rng.randf() * 0.7
 		company = rng.randf()
 		curiosity = rng.randf() * 0.4
+		wanderlust = rng.randf()
 
 
 func has(quirk: Quirk) -> bool:
@@ -89,8 +102,22 @@ func live(delta: float) -> void:
 	rest = minf(rest + delta / REST_GROWS * (1.8 if has(Quirk.NAPPER) else 1.0), 1.5)
 	company = minf(company + delta / COMPANY_GROWS * (2.0 if has(Quirk.CHATTER) else 1.0), 1.5)
 	curiosity = minf(curiosity + delta / CURIOSITY_GROWS, 1.5)
+	wanderlust = minf(wanderlust + delta / WANDERLUST_GROWS * _footloose(), 1.5)
+	homesick = minf(homesick + delta / HOMESICK_GROWS, 2.0) if away else 0.0
 	_shy_for = maxf(_shy_for - delta, 0.0)
 	mood = lerpf(mood, usual_mood(), 1.0 - exp(-delta / MOOD_SETTLES))
+
+
+## How readily they leave home, by their quirks.
+func _footloose() -> float:
+	var much := 1.0
+	for quirk: Quirk in quirks:
+		match quirk:
+			Quirk.RACER, Quirk.CHATTER, Quirk.GREETER, Quirk.COLLECTOR:
+				much *= 1.4
+			Quirk.ELDER, Quirk.SHY, Quirk.DILIGENT:
+				much *= 0.75
+	return much
 
 
 ## Decides what to do next, and starts on it. night and marks (how many marks
@@ -112,6 +139,7 @@ func decide(night: bool, marks: int, rng: RandomNumberGenerator) -> Plan:
 		Plan.LOOK: curiosity = 0.0
 		Plan.PLAY: company *= 0.5
 		Plan.STROLL: work += 0.15
+		Plan.VISIT: wanderlust = 0.0
 	return best
 
 
@@ -122,7 +150,8 @@ func pulls(night: bool, marks: int) -> Dictionary:
 	var calm := 1.0 - restless
 	return {
 		Plan.STROLL: 0.42 + 0.6 * restless,
-		Plan.WORK: work * (0.5 if night else 1.0) * (1.0 - 0.5 * restless),
+		# Their work is at home.
+		Plan.WORK: 0.0 if away else work * (0.5 if night else 1.0) * (1.0 - 0.5 * restless),
 		Plan.REST: rest * (1.6 if night else 0.9) * (1.0 - 0.7 * restless),
 		Plan.CHAT: company * (1.2 if night else 0.8),
 		# Only when there is a mark to see, and the shy only once it is quiet.
@@ -131,6 +160,10 @@ func pulls(night: bool, marks: int) -> Dictionary:
 		Plan.PLAY: (0.12 + 0.06 * marks + 0.4 * glad + (0.25 if has(Quirk.SHOW_OFF) else 0.0)) \
 			* (0.4 + 0.6 * calm),
 		Plan.GAZE: 1.1 if night and has(Quirk.STARGAZER) else 0.0,
+		# Few go visiting at night, or when the game hangs on the next land.
+		Plan.VISIT: wanderlust * (0.45 if night else 1.0) * (1.0 - 0.6 * restless) \
+			if can_roam and not away else 0.0,
+		Plan.HOME: homesick * (1.5 if night else 1.1) if away else 0.0,
 	}
 
 
@@ -171,7 +204,7 @@ func _spell(rng: RandomNumberGenerator) -> float:
 			return rng.randf_range(6.0, 12.0)
 		Plan.REST, Plan.GAZE:
 			return rng.randf_range(8.0, 16.0)
-		Plan.CHAT:
+		Plan.CHAT, Plan.VISIT:
 			return rng.randf_range(6.0, 10.0)
 		Plan.LOOK, Plan.PLAY:
 			return rng.randf_range(4.0, 7.0)
@@ -181,8 +214,10 @@ func _spell(rng: RandomNumberGenerator) -> float:
 ## A chat with a friend: warm when they lean the same way, an argument when
 ## they don't and either of them is out of sorts. The second one to speak is
 ## a beat behind.
-func chat(other: XoriaVillagerMind, first: bool) -> Array:
-	var talk := [Act.STAND, Act.WAVE, Act.STAND, Act.CLAP]
+func chat(other: XoriaVillagerMind, first: bool, from_afar := false) -> Array:
+	# Someone from another land is greeted, shown about and waved at again.
+	var talk := [Act.WAVE, Act.POINT, Act.STAND, Act.WAVE] if from_afar \
+		else [Act.STAND, Act.WAVE, Act.STAND, Act.CLAP]
 	if likes != other.likes and minf(mood, other.mood) < -0.1:
 		talk = [Act.POINT, Act.SULK, Act.POINT, Act.STAND]
 	if not first:

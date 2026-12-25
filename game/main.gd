@@ -73,6 +73,11 @@ var voices := XoriaVoices.new()
 var still_world := XoriaStillWorld.new()
 ## Explore's drone controls (play mode 3).
 var explore_controls := XoriaExploreControls.new()
+## Explore's Walk: going about as one of the lands' people.
+var walk := XoriaExploreWalk.new()
+## The waves the drone, people and animals make in the water.
+var waves := XoriaWaterWaves.new()
+var walk_controls := XoriaWalkControls.new()
 ## Where photos go; empty means this device's usual place (tests set it).
 var photo_dir_override := ""
 
@@ -132,10 +137,12 @@ func _ready() -> void:
 	screens.explore.back_pressed.connect(show_title)
 	explore_controls.name = "ExploreControls"
 	explore_controls.rig = rig
-	explore_controls.dpad = screens.explore.dpad
+	explore_controls.sticks = screens.explore.sticks
 	add_child(explore_controls)
 	explore_controls.used.connect(screens.explore.drone_used)
 	screens.explore.photo_pressed.connect(open_photo_mode)
+	_setup_walk()
+	_setup_waves()
 	screens.photo.done_pressed.connect(close_photo_mode)
 	screens.photo.shutter_pressed.connect(take_photo)
 	screens.new_game.back_pressed.connect(show_title)
@@ -217,7 +224,7 @@ func _process(delta: float) -> void:
 	_keep_pace()
 	if settings.theme == XoriaSettings.ThemeChoice.SKY:
 		_sky_wait -= delta
-		if _sky_wait <= 0.0:
+		if _sky_wait <= 0.0 and not screens.performance_check.running:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
@@ -234,8 +241,9 @@ func _process(delta: float) -> void:
 	screens.speech.allowed = not screens.far_turn.visible and (screens.current == null
 		or (first_game != null and first_game.is_opening() and screens.current == screens.title))
 	# Another screen opened over Explore (an invite, say): the drone lets go.
-	if explore_controls.active and screens.current not in [screens.explore, screens.photo]:
+	if (explore_controls.active or walk.active) and screens.current not in [screens.explore, screens.photo]:
 		explore_controls.active = false
+		stop_walking()
 		Engine.time_scale = 1.0
 	_update_photo_focus()
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or session.is_friend_turn()
@@ -252,6 +260,9 @@ func apply_settings() -> void:
 	XoriaUI.reduced_motion = settings.reduced_motion
 	villagers.reduced_motion = settings.reduced_motion
 	animals.reduced_motion = settings.reduced_motion
+	walk.reduced_motion = settings.reduced_motion
+	waves.reduced_motion = settings.reduced_motion
+	walk.water_moves = not settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
 	screens.toast.reduced_motion = settings.reduced_motion
@@ -514,6 +525,7 @@ func show_title() -> void:
 		settings.set_value("rules_seen", true)
 	# Back from Explore or a game the camera glides to the title shot.
 	var glide_back := rig.is_free() or is_exploring() or is_photo_mode() or in_game
+	stop_walking()
 	explore_controls.active = false
 	Engine.time_scale = 1.0
 	computer.cancel()
@@ -624,6 +636,59 @@ func open_explore() -> void:
 	rig.enter_free()
 
 
+func _setup_walk() -> void:
+	walk.world = world
+	walk.rig = rig
+	walk.villagers = villagers
+	walk.controls = walk_controls
+	walk_controls.name = "WalkControls"
+	walk_controls.pad = screens.explore.walk_pad
+	walk_controls.used.connect(screens.explore.drone_used)
+	walk_controls.zoomed.connect(walk.zoom)
+	walk_controls.jump_pressed.connect(func() -> void:
+		if walk.active and not walk.is_arriving():
+			walk.walker.ask_jump())
+	walk_controls.jump_released.connect(func() -> void:
+		if walk.active:
+			walk.walker.let_go_jump())
+	add_child(walk_controls)
+	add_child(walk)
+	screens.explore.walk_pressed.connect(func() -> void:
+		if walk.active:
+			stop_walking()
+			explore_controls.active = true
+		else:
+			start_walking())
+
+
+func _setup_waves() -> void:
+	waves.world = world
+	waves.rig = rig
+	waves.animals = animals
+	waves.villagers = villagers
+	waves.walk = walk
+	add_child(waves)
+
+
+## Explore's Walk: the drone's camera glides down behind one of the people, and
+## the player goes about as them.
+func start_walking() -> void:
+	if not is_exploring() or not rig.is_free():
+		return
+	if walk.start():
+		explore_controls.active = false
+		walk_controls.active = true
+		screens.explore.set_walking(true)
+
+
+func stop_walking() -> void:
+	if not walk.active:
+		return
+	walk_controls.active = false
+	walk.stop()
+	screens.explore.set_walking(false)
+
+
 func is_exploring() -> bool:
 	return screens.current == screens.explore
 
@@ -635,11 +700,19 @@ func open_photo_mode() -> void:
 	if not is_exploring() or not rig.is_free():
 		return
 	Engine.time_scale = 0.0
+	if walk.active:
+		walk.pause()
+		walk_controls.active = false
+		explore_controls.active = true
 	screens.show_screen(screens.photo)
 
 
 func close_photo_mode() -> void:
 	Engine.time_scale = 1.0
+	if walk.active:
+		walk.resume()
+		explore_controls.active = false
+		walk_controls.active = true
 	screens.show_screen(screens.explore)
 
 
@@ -811,6 +884,7 @@ func start_performance_check() -> void:
 	screens.performance_check.held = ("Held in play: %d frames a second, in menus: %d" % [world_pace.rate, menu_pace.rate]
 		if paced and not settings.battery_saver else "Held to %d frames a second" % XoriaPhoneTier.FPS_CAP
 		if Engine.max_fps > 0 else "")
+	screens.performance_check.relight = apply_theme
 	screens.performance_check.run(world, rig, [villagers, animals] as Array[Node])
 
 
@@ -844,7 +918,7 @@ func _doing() -> String:
 	if screens.current == screens.title:
 		return "Title"
 	if screens.current == screens.explore or screens.current == screens.photo:
-		return "Exploring"
+		return "Walking" if walk.active else "Exploring"
 	if screens.current != null:
 		return "Menus"
 	if play_view.is_holding():

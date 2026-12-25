@@ -5,8 +5,9 @@ extends Control
 ## times the frames with and without it, and shows what each part costs, all
 ## on one panel to share. It times every land first, then
 ## flies from land to land placing a mark on each to catch the pauses, then
-## takes the picture apart over every land and over the whole board. About five
-## minutes in all; stopped early, it shows the views it finished. The report ends
+## takes the picture apart over every land and over the whole board, all by day.
+## Then night falls: every land is timed once more, and the slowest taken apart.
+## About six minutes in all; stopped early, it shows the views it finished. The report ends
 ## with the pauses in the play before it (pause_log.gd).
 ##
 ## It is for measuring, not for players: its button only shows beside the
@@ -26,8 +27,9 @@ signal share_pressed(text: String)
 const R = preload("res://core/rules.gd")
 ## Stands for the whole board where a land's number goes.
 const BOARD := -1
-## How many views are taken apart: every land and the whole board.
-const VIEWS := 10
+## How many views are taken apart: every land and the whole board by day, and
+## one land at night.
+const VIEWS := 11
 ## Views side by side in one table.
 const ABREAST := 2
 ## A frame should take this long, in milliseconds, for a saving to show.
@@ -52,6 +54,9 @@ var placing := 1.2
 ## runs slowly while there is little to do and takes a moment to speed up, which
 ## can make the lands timed first look dearer than they are.
 var warm_up := 3.0
+## Seconds the lands take from their day to their night look and back (the
+## slowest are the standing stones, standing_stones_night.gd).
+var dusk := 9.5
 var running := false
 ## How long a frame takes with nothing drawn, in milliseconds. Longer than the
 ## screen's own when the device holds everything back, as a browser does on a
@@ -64,12 +69,14 @@ var held := ""
 ## draws, triangles, costs: { part: { ms, capped } } }.
 var results: Array[Dictionary] = []
 ## One entry per land, the slowest first: { land, name, plain_ms, load, base_ms,
-## flying_ms, placing_ms, draws, triangles }.
+## flying_ms, placing_ms, draws, triangles, night_ms }.
 var land_results: Array[Dictionary] = []
 
 var stop_button: Button
 var done_button: Button
 var share_button: Button
+## Puts the light back as the game had it (main.gd's theme or real sky).
+var relight := Callable()
 ## The pauses in the play before the test, for the report.
 var play: XoriaPauseLog
 var progress: Label
@@ -141,6 +148,7 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 	var before := {
 		"max_fps": Engine.max_fps,
 		"view": rig.view,
+		"night": world.night,
 		"land": rig.land,
 	}
 	Engine.max_fps = 0
@@ -149,6 +157,7 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 	vp.size_changed.connect(stop)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
 	idle_ms = await _time_idle()
+	await _turn_night(false)
 	await _measure_lands(vp)
 	var views := land_results.map(func(l: Dictionary) -> int: return l.land)
 	if not views.is_empty():
@@ -156,12 +165,21 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 	for view: int in views:
 		if not _cancelled:
 			await _measure_view(view, vp)
+	if not _cancelled:
+		await _turn_night(true)
+		var slowest := await _measure_nights(vp)
+		if not _cancelled:
+			await _measure_view(slowest, vp)
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), false)
 	vp.size_changed.disconnect(stop)
 	RenderingServer.frame_pre_draw.disconnect(_code_ends)
 	get_tree().process_frame.disconnect(_code_starts)
 	XoriaPhoneTier.apply(vp)  # in case the phone was turned meanwhile
 	Engine.max_fps = before.max_fps
+	if relight.is_valid():
+		relight.call()
+	else:
+		world.set_night(before.night)
 	if before.view == XoriaCameraRig.View.PLAY and before.land >= 0:
 		rig.view_land(before.land, true)
 	else:
@@ -208,7 +226,7 @@ func _measure_view(land: int, vp: Viewport) -> void:
 	var base := await _load_up(vp, plain)
 	var load := vp.scaling_3d_scale / scale
 	var view := {
-		"name": "Whole board" if land == BOARD else land_name(land), "plain_ms": plain.ms, "load": load, "base_ms": base.ms,
+		"name": view_name(land, _world.night), "plain_ms": plain.ms, "load": load, "base_ms": base.ms,
 		"gpu_ms": plain.gpu, "script_ms": plain.script, "draws": plain.draws,
 		"triangles": plain.triangles, "costs": {},
 	}
@@ -299,6 +317,46 @@ func _measure_lands(vp: Viewport) -> void:
 	land_results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.base_ms > b.base_ms)
 
 
+## Brings the day or the night, and waits until every land has its look for it.
+func _turn_night(on: bool) -> void:
+	_say("Night falls" if on else "Daylight")
+	var turns := _world.night != on
+	_world.set_night(on)
+	if not turns:
+		return
+	for land: int in XoriaLandArt.LANDS:
+		var lights := _world.night_lights(land)
+		if on and lights:
+			for lamp in lights.lamp_count():
+				lights.light_lamp(lamp)  # nobody walks round to light them
+	await _wait(dusk)
+
+
+## Times every land at night, drawn as large as by day, there and back again.
+## Returns the slowest.
+func _measure_nights(vp: Viewport) -> int:
+	var scale := vp.scaling_3d_scale
+	var mode := vp.scaling_3d_mode
+	var order := land_results.duplicate()
+	var back := order.duplicate()
+	back.reverse()
+	for land: Dictionary in order + back:
+		if _cancelled:
+			break
+		_rig.view_land(land.land, true)
+		_say(land.name + ", at night")
+		if land.load > 1.0:
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+			vp.scaling_3d_scale = scale * land.load
+		var timed := await _time(vp)
+		if not _cancelled:
+			land.night_ms = minf(land.get("night_ms", INF), timed.ms)
+	vp.scaling_3d_scale = scale
+	vp.scaling_3d_mode = mode
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.get("night_ms", 0.0) > b.get("night_ms", 0.0))
+	return order[0].land
+
+
 ## The longest frame on the flight to a land, in milliseconds; 0 when flights
 ## are off.
 func _time_flying(land: int) -> float:
@@ -347,6 +405,11 @@ static func faster(first: Dictionary, second: Dictionary) -> Dictionary:
 	for what: String in ["plain_ms", "base_ms"]:
 		out[what] = minf(first[what], second[what])
 	return out
+
+
+## "Whole board", "Jungle falls" or "Jungle falls, at night".
+static func view_name(land: int, at_night: bool) -> String:
+	return ("Whole board" if land == BOARD else land_name(land)) + (", at night" if at_night else "")
 
 
 ## "Jungle falls".
@@ -428,14 +491,14 @@ func _wait(seconds: float) -> void:
 
 func _say(what: String) -> void:
 	_step += 1
-	var steps := VIEWS * (PART_NAMES.size() + 1) + 4 * XoriaLandArt.LANDS.size() + 2
+	var steps := VIEWS * (PART_NAMES.size() + 1) + 6 * XoriaLandArt.LANDS.size() + 4
 	progress.text = "Test %d of %d: %s" % [_step, steps, what.to_lower()]
 
 
 # --- The parts ------------------------------------------------------------------
 
 const PART_NAMES: Array[String] = ["Shadows", "Leaf shadows", "Plants", "Lands", "Villagers",
-	"Moving effects", "Mist and light", "Glow", "Half the pixels", "Everything 3D"]
+	"Moving effects", "Mist and light", "Baked shade", "Night lights", "Glow", "Half the pixels", "Everything 3D"]
 
 
 ## Each part: its name, and how to take it away and put it back.
@@ -453,6 +516,10 @@ func _parts(vp: Viewport) -> Array[Dictionary]:
 			if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 				leaves.append(g)
 	var misty: Array[Node] = [_world.atmosphere]
+	var lamps: Array[Node] = []
+	for land: int in XoriaLandArt.LANDS:
+		if _world.night and _world.night_lights(land):
+			lamps.append(_world.night_lights(land))
 	var scale := vp.scaling_3d_scale
 	var shadows := sun != null and sun.shadow_enabled
 	var glow := env != null and env.glow_enabled
@@ -466,11 +533,13 @@ func _parts(vp: Viewport) -> Array[Dictionary]:
 		_hiding(PART_NAMES[4], _living, true),
 		_hiding(PART_NAMES[5], moving),
 		_hiding(PART_NAMES[6], misty),
-		{"name": PART_NAMES[7], "off": func() -> void: _set_glow(env, false),
+		_hiding(PART_NAMES[7], _world.lands.find_children("*", "Decal", true, false)),
+		_hiding(PART_NAMES[8], lamps),
+		{"name": PART_NAMES[9], "off": func() -> void: _set_glow(env, false),
 			"on": func() -> void: _set_glow(env, glow)},
-		{"name": PART_NAMES[8], "off": func() -> void: vp.scaling_3d_scale = scale * sqrt(0.5),
+		{"name": PART_NAMES[10], "off": func() -> void: vp.scaling_3d_scale = scale * sqrt(0.5),
 			"on": func() -> void: vp.scaling_3d_scale = scale},
-		{"name": PART_NAMES[9], "off": func() -> void: vp.disable_3d = true,
+		{"name": PART_NAMES[11], "off": func() -> void: vp.disable_3d = true,
 			"on": func() -> void: vp.disable_3d = false},
 	]
 
@@ -620,18 +689,19 @@ static func table(cells: Array[Array]) -> GridContainer:
 	return grid
 
 
-## Every land, the slowest first: a frame as played, and drawn larger, and the
-## longest frame on the flight there and while a mark is placed.
+## Every land, the slowest first: a frame as played, and drawn larger, by day
+## and at night, and the longest frame on the flight there and while a mark is placed.
 static func land_rows(lands: Array[Dictionary]) -> Array[Array]:
 	var load: float = lands[0].load
-	var out: Array[Array] = [["Each land", "As played", "At ×%.1f" % load, "Flying", "Placing"]]
+	var out: Array[Array] = [["Each land, ms", "Played", "×%.1f" % load, "Night", "Flying", "Placing"]]
 	for land in lands:
-		out.append([land.name, "%.1f ms" % land.plain_ms, "%.1f ms" % land.base_ms, longest_text(land.flying_ms), longest_text(land.placing_ms)])
+		out.append([land.name, "%.1f" % land.plain_ms, "%.1f" % land.base_ms,
+			"%.1f" % land.night_ms if land.has("night_ms") else "–", longest_text(land.flying_ms), longest_text(land.placing_ms)])
 	return out
 
 
 static func longest_text(ms: float) -> String:
-	return "%.0f ms" % ms if ms > 0.0 else "–"
+	return "%.0f" % ms if ms > 0.0 else "–"
 
 
 ## The table, one row at a time: how the game runs as it is, then what each

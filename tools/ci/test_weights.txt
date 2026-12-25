@@ -91,6 +91,7 @@
 14 tests/test_theme.gd
 1 tests/test_theme_tokens.gd
 15 tests/test_title_view.gd
+9 tests/test_villager_ways.gd
 2 tests/test_villagers.gd
 12 tests/test_vs_computer.gd
 1 tests/test_world_haze.gd

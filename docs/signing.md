@@ -2,7 +2,7 @@
 
 The Mac zip on the [Releases page](https://github.com/omniship-labs/xoria/releases) is signed with a Developer ID certificate and notarized by Apple, so it opens like any other app downloaded from the web. Without it, macOS refuses the first open and people have to right-click Xoria and choose Open.
 
-Every nightly and stable run does this (`mac-notarize.yml`, called from `nightly.yml` and `release.yml`) once the secrets below are set. Without them the job says so, does nothing, and the Releases page keeps the ad-hoc signed zip. If Apple refuses or times out, the job fails and the run still publishes the unsigned zip; the release notes say which one went out.
+Every nightly and stable run does this (`.github/actions/mac-notarize`, called from `testflight.yml` on the same Mac machine as the TestFlight uploads) once the secrets below are set. Without them it says so, does nothing, and the Releases page keeps the ad-hoc signed zip. If Apple refuses or times out, that part fails and the run still publishes the unsigned zip; the release notes say which one went out.
 
 The Mac App Store build on TestFlight is a different, sandboxed app with its own certificate (docs/phones.md, "Mac through TestFlight"). Apple checks App Store uploads itself, so that build is never notarized.
 
@@ -13,7 +13,7 @@ The Mac App Store build on TestFlight is a different, sandboxed app with its own
 3. It sends the app to Apple's notary service with the App Store Connect API key, waits, prints Apple's log if it is refused, and staples the ticket to the app so it opens offline too (`macos_developer_id.sh notarize`).
 4. It zips the app under the same file name, and `publish` puts that zip on the Releases page in place of the unsigned one.
 
-Neither script names Xoria or a team, so another omniship-labs project with a Mac app can copy `mac-notarize.yml` (changing the zip name it looks for) and both scripts as they are.
+Neither script names Xoria or a team, so another omniship-labs project with a Mac app can copy the `mac-notarize` action (changing the zip name it looks for) and both scripts as they are.
 
 ## Secrets
 

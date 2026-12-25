@@ -1,10 +1,11 @@
 # Stable release: push a vX.Y.Z tag on main (git tag v0.1.0 && git push origin v0.1.0).
 #
 #   prepare  checks the tag is a valid version, newer than the last one
-#   build    tests (sharded, as on pull requests) alongside the web, macOS,
-#            Windows, Linux, Android and iOS exports (build-xoria.yml)
-#   notarize signs and notarizes the Mac zip when the Developer ID secrets
-#            are set (mac-notarize.yml)
+#   tests    every test, the same ones as on pull requests (tests.yml)
+#   build    the web, macOS, Windows, Linux, Android and iOS exports, at the
+#            same time (build-xoria.yml)
+#   testflight  uploads the iPhone and Mac apps, and signs and notarizes the
+#            Mac zip, when their secrets are set (testflight.yml)
 #   publish  opens a DRAFT GitHub Release with every build and notes
 #            generated from merged pull requests
 #   testflight, google-play  send the iPhone build to TestFlight and the
@@ -67,8 +68,14 @@ jobs:
             echo "::error::v$VERSION is not newer than v$CURRENT." && exit 1
           fi
 
+  tests:
+    name: Tests
+    needs: prepare
+    uses: ./.github/workflows/tests.yml
+
+  # Alongside the tests. Nothing goes out unless they pass.
   build:
-    name: Build and test
+    name: Build
     needs: prepare
     uses: ./.github/workflows/build-xoria.yml
     with:
@@ -87,27 +94,16 @@ jobs:
       mac-app-store: true
     secrets: inherit
 
-  notarize:
-    name: Mac download
-    needs: [prepare, build]
-    # Signs the Mac zip for the Releases page with Developer ID and has Apple
-    # notarize it (mac-notarize.yml). Without its secrets it does nothing and
-    # publish keeps the unsigned zip; a failed notarization never holds back
-    # publish either.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
-    uses: ./.github/workflows/mac-notarize.yml
-    with:
-      artifact: xoria-stable
-      environment: release
-    secrets: inherit
-
   testflight:
-    name: TestFlight
-    needs: [prepare, build]
+    name: TestFlight and Mac download
+    needs: [prepare, tests, build]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
     # Android still go out.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.tests.result == 'success' }}
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/testflight.yml
     with:
       artifact: xoria-stable
@@ -117,10 +113,10 @@ jobs:
 
   google-play:
     name: Google Play
-    needs: [prepare, build]
+    needs: [prepare, tests, build]
     # Like testflight: once the bundle is built and every test passed. It
     # uploads only a bundle signed with the release key.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.play-uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.play-uploaded == 'true' && needs.tests.result == 'success' }}
     uses: ./.github/workflows/google-play.yml
     with:
       artifact: xoria-stable-play
@@ -131,12 +127,13 @@ jobs:
 
   publish:
     name: Draft the GitHub release
-    needs: [prepare, build, notarize]
+    needs: [prepare, tests, build, testflight]
     # Runs once the files are built and every test passed, even when the iOS
     # check in build failed or never got a macOS runner, so desktop and
-    # Android still go out. It waits for notarize but not for it to succeed:
+    # Android still go out. It waits for the Mac machine's work
+    # (testflight.yml) but not for it to succeed:
     # without a signed zip the unsigned one goes out.
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.build.outputs.tested == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.build.outputs.uploaded == 'true' && needs.tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
@@ -149,13 +146,13 @@ jobs:
           path: dist
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: needs.notarize.outputs.signed == 'true'
+        if: needs.testflight.outputs.signed == 'true'
         with:
           name: xoria-stable-macos-signed
           path: signed
 
       - name: Use the signed Mac zip
-        if: needs.notarize.outputs.signed == 'true'
+        if: needs.testflight.outputs.signed == 'true'
         run: |
           # Same file name, so the website's install links still find it.
           cp signed/xoria-*-macos.zip dist/
@@ -172,7 +169,7 @@ jobs:
           body: |
             Web build: xoria-*-web.zip below. The latest build of main is playable at https://xoria.omniship.dev/
 
-            ${{ needs.notarize.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
+            ${{ needs.testflight.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
             Windows: unsigned, so choose More info, then Run anyway.
             Android: install xoria-*-android.apk on the phone (allow installs from this source when asked).
             iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode.

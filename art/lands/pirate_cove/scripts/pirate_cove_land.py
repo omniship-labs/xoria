@@ -20,7 +20,7 @@ of the rock island the board floats on.
 """
 import math, os, random, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Matrix, Vector
 
 here = Path(__file__).resolve()
@@ -412,6 +412,13 @@ def ship(name, at, heading, length, masts=1, sails="furled", heel=0.0, beached=F
     def keel(t):
         return -D * (0.62 - 0.45 * (abs(t) / 0.5) ** 3)
 
+    def outer(shape, points, away, mat, col, uvs=None):
+        """A face turned the way `away` points, whichever way its corners run."""
+        n = sum(((q - points[0]).cross(r_ - points[0]) for q, r_ in zip(points[1:], points[2:])), Vector())
+        if n.dot(away) < 0:
+            points, uvs = points[::-1], uvs[::-1] if uvs else None
+        shape.face(points, mat, col, uvs)
+
     n_st, n_rd = 13, 9
     ts = [-0.5 + k / (n_st - 1) for k in range(n_st)]
     ribs = []
@@ -435,13 +442,14 @@ def ship(name, at, heading, length, masts=1, sails="furled", heel=0.0, beached=F
             else:
                 col = WHITE
             mat = HULL if col is WHITE else PLAIN
-            s.face(quad if j < (n_rd - 1) // 2 else quad, mat, col,
+            mid_ = sum(quad, Vector()) / 4
+            outer(s, quad, mid_ - P((ts[k] + ts[k + 1]) / 2 * L, 0, sheer(ts[k])), mat, col,
                    [(k / 4, j / 8), ((k + 1) / 4, j / 8), ((k + 1) / 4, (j + 1) / 8), (k / 4, (j + 1) / 8)])
-    s.face(list(reversed(ribs[0])), HULL, (0.75, 0.75, 0.75))  # the transom
+    outer(s, ribs[0], rot @ Vector((-1, 0, 0)), HULL, (0.75, 0.75, 0.75))  # the transom
     for wy in (-0.22, 0.0, 0.22):  # stern windows
         c = P(-0.5 * L - 0.01, wy * B, sheer(-0.5) - D * 0.3)
         d = rot @ Vector((0, 0.07, 0)); e = rot @ Vector((0, 0, 0.07))
-        s.face([c - d - e, c - d + e, c + d + e, c + d - e], PLAIN, linear((40, 52, 58)))
+        outer(s, [c - d - e, c - d + e, c + d + e, c + d - e], rot @ Vector((-1, 0, 0)), PLAIN, linear((40, 52, 58)))
     # the deck, a little below the rail, and the bulwarks' inner faces
     deck_drop = D * 0.16
     for k in range(n_st - 1):
@@ -449,10 +457,13 @@ def ship(name, at, heading, length, masts=1, sails="furled", heel=0.0, beached=F
         l0, r0 = ribs[k][0], ribs[k][-1]
         l1, r1 = ribs[k + 1][0], ribs[k + 1][-1]
         dn = rot @ Vector((0, 0, -deck_drop))
-        s.face([l0 + dn, l1 + dn, r1 + dn, r0 + dn][::-1], WOOD_PALE, WHITE,
+        outer(s, [l0 + dn, l1 + dn, r1 + dn, r0 + dn], rot @ Vector((0, 0, 1)), WOOD_PALE, WHITE,
                [(k / 3, 0), ((k + 1) / 3, 0), ((k + 1) / 3, 0.5), (k / 3, 0.5)])
         for p0, p1 in ((l0, l1), (r1, r0)):
-            s.face([p0, p1, p1 + dn, p0 + dn], PLAIN, BARK)
+            outer(s, [p0, p1, p1 + dn, p0 + dn], (l0 + r0) / 2 - p0 + (l1 + r1) / 2 - p1, PLAIN, BARK)
+    aft = [ribs[0][0], ribs[0][-1]]  # and the inside of the transom
+    outer(s, [aft[0], aft[1], aft[1] + rot @ Vector((0, 0, -deck_drop)), aft[0] + rot @ Vector((0, 0, -deck_drop))],
+          rot @ Vector((1, 0, 0)), PLAIN, BARK)
     for side in (0, -1):  # rail caps
         for k in range(n_st - 1):
             tube(s, ribs[k][side], ribs[k + 1][side], 0.03, 0.03, 4, PLAIN, BARK_DARK)
@@ -536,13 +547,7 @@ def ship(name, at, heading, length, masts=1, sails="furled", heel=0.0, beached=F
     pen = rot @ Vector((-0.5, 0, -0.05))
     rig.face([pole, pole + pen, pole + Vector((0, 0, -0.14))], PLAIN, FLAG)
     rig.face([pole + Vector((0, 0, -0.14)), pole + pen, pole], PLAIN, FLAG)
-    hull = s.mesh(name)
-    bm = bmesh.new()  # the hull is built rib by rib: turn every face outward, so none is culled
-    bm.from_mesh(hull)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(hull)
-    bm.free()
-    place(name, hull)
+    place(name, s.mesh(name))
     place(name + "_rig", rig.mesh(name + "_rig"))
     return s
 
@@ -618,18 +623,8 @@ place("lookout_post", look.mesh("lookout_post"))
 # --- The north-east headland: slate cliffs over the ocean with their own waterfall. ------------
 cliff = Shape()
 HX0, HX1, HY0, HY1 = 6.7, 12.5, 2.8, 6.0
-for k in range(14):  # stacked slate columns, taller toward the north and east
-    x = HX0 + 0.3 + (k % 7) * (HX1 - HX0 - 0.6) / 6
-    y = HY0 + 0.7 + (k // 7) * 1.5 + rng.uniform(-0.2, 0.2)
-    top = 2.2 + 1.6 * (x - HX0) / (HX1 - HX0) + 0.9 * (y - HY0) / (HY1 - HY0) + rng.uniform(-0.3, 0.3)
-    for z0 in range(int(top / 0.55) + 1):
-        zz = min(top, (z0 + 1) * 0.55)
-        box(cliff, (x + rng.uniform(-0.1, 0.1), y, (z0 * 0.55 + zz) / 2 - 0.6), (0.95, 1.5, zz - z0 * 0.55 + 0.02), PLAIN,
-            rng.choice([SLATE, SLATE_DARK, SLATE]), turn=Matrix.Rotation(rng.uniform(-0.12, 0.12), 3, "Z"), jitter=0.06, rng=rng)
-for k in range(10):  # moss and ferns along the cliff top
-    x, y = rng.uniform(HX0 + 0.3, HX1 - 0.3), rng.uniform(HY0 + 1.2, HY1 - 0.2)
-    top = 2.2 + 1.6 * (x - HX0) / (HX1 - HX0) + 0.9 * (y - HY0) / (HY1 - HY0)
-    blob(cliff, (x, y, top - 0.62), rng.uniform(0.25, 0.4), PLAIN, rng.choice(GREENS), 0.4, seed=700 + k, rough=0.3)
+# The rock itself is art/island/scripts/crags.py, which the island's fill carries, so it can be flown
+# round (decision, 24 Dec). What stands here is at its foot.
 for k in range(10):  # boulders at its foot in the surf
     blob(cliff, (rng.uniform(HX0, HX1), HY0 - rng.uniform(0.0, 0.6), WATER_Z - 0.25), rng.uniform(0.3, 0.6), PLAIN,
          rng.choice([SLATE_DARK, SLATE_WET]), 0.6, seed=720 + k, rough=0.25)
@@ -637,18 +632,32 @@ place("headland", cliff.mesh("headland"))
 
 falls = Shape()
 FX = 9.4  # the headland's waterfall: off the cliff top, straight down into the sea
-ftop = 2.2 + 1.6 * (FX - HX0) / (HX1 - HX0) + 0.3
-pts = [Vector((FX, HY0 + 0.75, ftop - 0.6)), Vector((FX, HY0 + 0.25, ftop - 0.9)), Vector((FX, HY0 - 0.05, 1.2)),
-       Vector((FX, HY0 - 0.25, 0.4)), Vector((FX, HY0 - 0.35, WATER_Z))]
+sys.path.insert(0, os.path.join(repo, "art/island/scripts"))
+import crags  # noqa: E402
+rock, _faces, _n, _uv, _picture = crags.headland()
+front = lambda z: float(min(y for x, y, h in rock if abs(x - FX) < 0.35 and abs(h - z) < 0.2))  # how far out its face lies
+POOL_Z = 2.62
+disc(falls, (FX, 4.45, POOL_Z + 0.03), 0.75, 0.8, WATER, SEA_SHALLOW, 18, 0.1, 9)  # the pool it runs from
+for k in range(13):
+    a = 2 * math.pi * k / 13
+    if math.sin(a) > -0.75:
+        blob(falls, (FX + 0.78 * math.cos(a), 4.45 + 0.84 * math.sin(a), POOL_Z - 0.03), rng.uniform(0.14, 0.24), PLAIN,
+             rng.choice([SLATE, SLATE_WET]), 0.6, seed=760 + k, rough=0.25)
+pts, far = [Vector((FX, 3.75, POOL_Z + 0.05)), Vector((FX, front(2.3) + 0.12, POOL_Z + 0.02))], 9.0
+for z in (2.2, 1.7, 1.2, 0.7, 0.3):  # over its lip and down, clear of the rock
+    far = min(far, front(z) - 0.07)
+    pts.append(Vector((FX, far, z)))
+pts.append(Vector((FX, far - 0.05, WATER_Z)))
+foot_y = far
 for r_, (p, q) in enumerate(zip(pts, pts[1:])):
-    w0, w1 = 0.28 + 0.06 * r_, 0.34 + 0.06 * r_
+    w0, w1 = 0.28 + 0.035 * r_, 0.315 + 0.035 * r_
     falls.face([p + Vector((-w0, 0, 0)), q + Vector((-w1, 0, 0)), q + Vector((w1, 0, 0)), p + Vector((w0, 0, 0))], FALL, WHITE,
-               [(0.1, 1 - r_ * 0.25), (0.1, 0.75 - r_ * 0.25), (0.9, 0.75 - r_ * 0.25), (0.9, 1 - r_ * 0.25)])
+               [(0.1, 1 - r_ * 0.14), (0.1, 0.86 - r_ * 0.14), (0.9, 0.86 - r_ * 0.14), (0.9, 1 - r_ * 0.14)])
 for k in range(8):  # foam where it lands
-    blob(falls, (FX + rng.uniform(-0.6, 0.6), HY0 - 0.4 + rng.uniform(-0.3, 0.2), WATER_Z - 0.05), rng.uniform(0.14, 0.24),
+    blob(falls, (FX + rng.uniform(-0.6, 0.6), foot_y - 0.05 + rng.uniform(-0.3, 0.2), WATER_Z - 0.05), rng.uniform(0.14, 0.24),
          PLAIN, FOAM, 0.4, seed=740 + k, rough=0.15)
 place("headland_fall", falls.mesh("headland_fall"))
-print("FALL_FOOT_GODOT", (FX, round(WATER_Z + 0.1, 2), -(HY0 - 0.4)))
+print("FALL_FOOT_GODOT", (FX, round(WATER_Z + 0.1, 2), round(-(foot_y - 0.05), 2)))
 
 # The sea pours over the island's east edge: a wide curtain curling over the lip, thinning as it
 # falls into the cloud sea, with foam along the lip.
@@ -707,7 +716,7 @@ def palm(name, x, y, tall, lean, heading, seed):
                 fronds.face(quad if sgn > 0 else quad[::-1], FROND, col)
                 fronds.face(quad[::-1] if sgn > 0 else quad, FROND, tuple(c * 0.8 for c in col))
     for k in range(3):  # coconuts
-        blob(trunk, top + Vector((r.uniform(-0.12, 0.12), r.uniform(-0.12, 0.12), -0.18)), 0.07, PLAIN, BARK_DARK, 1.0, seed=seed * 7 + k, rough=0.05)
+        blob(trunk, top + Vector((r.uniform(-0.08, 0.08), r.uniform(-0.08, 0.08), -0.16)), 0.07, PLAIN, BARK_DARK, 1.0, seed=seed * 7 + k, rough=0.05)
     o = place(name, trunk.mesh(name))
     place(name + "_fronds", fronds.mesh(name + "_fronds"))
     return o
@@ -761,6 +770,9 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(art, "models/pirate_cove.blend
 bpy.ops.export_scene.gltf(filepath=os.path.join(repo, "assets/art/pirate_cove/pirate_cove.glb"), export_format="GLB",
                           export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
                           export_lights=False, export_extras=True)
+
+if "--no-previews" in sys.argv:
+    sys.exit()
 
 # Previews: the play view's slant, the view from straight above, and a low painting view.
 nav_object.hide_render = True

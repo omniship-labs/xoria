@@ -9,7 +9,7 @@ A heath on the island's corner (decision, 15 Dec; the day look is ss-c-day_s103,
 ss-b-night_s103). The fields are nine slabs of worn limestone pavement in a loose 3 by 3, each at
 its own height with a slight tilt (#185). A great ring of standing stones stands round them, never
 on one; two more lean out over the cliff at the south lip. A dark tarn lies in the south-east
-corner and a burn runs from it north up the east strip to the pirate cove. The jungle falls'
+corner, as in the painting (decision, 24 Dec: no burn runs from it). The jungle falls'
 mountain stands just past the west edge, and its mossy mound reaches in.
 
 The land follows the game's day and night (standing_stones_night.gd): by day the stones are
@@ -18,17 +18,19 @@ gorse grow up round the slabs and along the lip, the huts' doors light and a tel
 its tripod. So the runes, the bushes, the doors and the telescope are their own objects and
 materials here, for the game to wake. Everything that must show stays above -0.05.
 """
-import math, os, random, sys
+import math, os, random, shutil, sys
 from pathlib import Path
-import bmesh, bpy
+import bpy, bmesh
 from mathutils import Euler, Matrix, Vector
 
 here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parents[2] / "snowy_ridge/scripts"))
 sys.path.insert(0, str(here.parent))
-from kit import Shape, blob, box, disc, linear, tube  # noqa: E402
-from standing_stones_land_layout import (BHALF, CORNER, COVE_PATH_X, EDGE_STONES, FALLEN, HALF, LANES_X,  # noqa: E402
-                                         LANES_Y, MBASE, MX, MY, SLABS, STONES, TR, TX, TY, WATER_Z, burn_x,
+sys.path.insert(0, str(here.parents[3] / "tools"))
+from kit import Shape, blob, box, disc, tube  # noqa: E402
+import palette  # noqa: E402
+from standing_stones_land_layout import (CORNER, COVE_PATH_X, EDGE_STONES, FALLEN, HALF, LANES_X,  # noqa: E402
+                                         LANES_Y, MBASE, MX, MY, SLABS, STONES, TR, TX, TY, WATER_Z,
                                          mound, smoothstep)
 
 repo = str(next(p for p in here.parents if (p / "project.godot").exists()))
@@ -37,6 +39,39 @@ tex = os.path.join(art, "textures")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 rng = random.Random(89)
+LAND = "standing_stones"
+
+
+def linear(rgb):
+    """Every colour picked in this script, pulled onto the shared palette (art/tools/palette.py)."""
+    return palette.linear(palette.grade(rgb, LAND))
+
+
+# The heath's and the slabs' pictures, graded onto the palette; the .glb carries the graded copies.
+# The stone picture stays as it is: the marks share it (share_textures.py), and the stones take
+# their tone from their vertex colours.
+GRADED = ("ground", "limestone")
+os.makedirs(os.path.join(tex, "graded"), exist_ok=True)
+for _name in GRADED:
+    palette.grade_image(os.path.join(tex, f"{_name}.png"), os.path.join(tex, f"graded/{_name}.png"), LAND)
+
+
+def calm_ground(path):
+    """The painting's heath is short, mossy grass, not the busy straw and heather of the ground
+    picture (the heather grows up at night, for effect: decision, 24 Dec): soften it and pull the open heath toward
+    moss green, leaving the dark paths and the tarn's shore as they are."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    im = Image.open(path).convert("RGB").filter(ImageFilter.GaussianBlur(2.2))
+    a = np.asarray(im).astype(np.float32)
+    lum = (a * np.array([0.299, 0.587, 0.114], np.float32)).sum(-1, keepdims=True)
+    k = 0.55 * np.clip((lum - 70) / 30, 0, 1)
+    moss = np.array(palette.grade((104, 120, 70), LAND), np.float32)
+    a = a * (1 - k) + (moss * (0.8 + 0.4 * lum / 160)) * k
+    Image.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8), "RGB").save(path)
+
+
+calm_ground(os.path.join(tex, "graded/ground.png"))
 
 
 def material(name, picture=None, vcol=True, cutout=False, culling=True):
@@ -75,9 +110,9 @@ def material(name, picture=None, vcol=True, cutout=False, culling=True):
     return m
 
 
-HEATH = material("ground", "ground.png", vcol=False)       # the 12 m land: heath, paths, the burn's bed
-SLAB = material("slab", "limestone.png", vcol=False)       # the slabs' tops, where the marks stand
-SLAB_SIDE = material("slab-side-vcol", "limestone.png")
+HEATH = material("ground", "graded/ground.png", vcol=False)  # the 12 m land: heath, paths, the tarn's shore
+SLAB = material("slab-vcol", "graded/limestone.png")         # the slabs' tops, where the marks stand
+SLAB_SIDE = material("slab-side-vcol", "graded/limestone.png")
 STONE = material("stone-vcol", "stone.png")                # the standing stones
 RUNES = material("runes", "runes.png", vcol=False, cutout=True)  # carved on the stones: the game wakes them
 HEATHER = material("bush-heather-vcol", "heather.png", cutout=True, culling=False)  # grow up at night
@@ -87,12 +122,15 @@ PLAIN = material("plain-vcol")
 WATER = material("water-vcol")
 DOOR = material("door-vcol")                               # the huts' doors: warm at night
 
-GREY, GREY_DARK = linear((150, 148, 142)), linear((112, 110, 106))
-TURF = [linear((96, 120, 62)), linear((112, 132, 70)), linear((84, 106, 56))]
+# Colours from the day painting (ss-c-day_s103): muted moss greens, grey-green stone with lichen,
+# heather a dusty purple.
+GREY, GREY_DARK = linear((140, 140, 132)), linear((102, 104, 102))
+TURF = [linear((102, 118, 66)), linear((114, 128, 72)), linear((88, 104, 60))]
+MOSS, LICHEN = linear((96, 114, 62)), linear((156, 160, 98))
 PEAT, PEAT_DARK = linear((92, 70, 52)), linear((64, 48, 38))
 HEATHERS = [linear((176, 120, 196)), linear((160, 104, 182)), linear((190, 140, 206))]
 GOLD = [linear((236, 200, 90)), linear((222, 186, 70))]
-TUSSOCK = linear((196, 176, 118))
+TUSSOCK = linear((172, 162, 110))
 WOOL, WOOL_DARK, FACE = linear((232, 228, 216)), linear((208, 202, 190)), linear((52, 46, 42))
 WOOD, BRASS = linear((120, 88, 60)), linear((196, 156, 78))
 TARN, TARN_DEEP = linear((52, 66, 80)), linear((34, 44, 58))
@@ -144,15 +182,6 @@ def heath(x, y):
     return max(h, 0.0) + mound(x, y)
 
 
-def cut(h, x, y, along, half, depth):
-    w = min(math.hypot(x - ax, y - ay) for ax, ay in along)
-    k = 1 - smoothstep(half * 0.6, half + 0.2, w)
-    return h * (1 - k) + depth * k
-
-
-BURN = [(burn_x(y), y) for y in [6.2 - k * 0.2 for k in range(int((6.2 - TY) / 0.2) + 1)]]
-
-
 def height(x, y):
     h = heath(x, y)
     for i in range(9):
@@ -160,8 +189,7 @@ def height(x, y):
         d = r.transposed() @ (Vector((x, y, 0)) - Vector((c.x, c.y, 0)))
         out = max(abs(d.x) - HALF, abs(d.y) - HALF, 0.0)
         k = 1 - smoothstep(0.0, 0.6, out)
-        h = h * (1 - k) + (c.z - 0.18) * k   # the turf rises to just under the slab's top
-    h = cut(h, x, y, [(bx, by) for bx, by in BURN if by > TY], BHALF, WATER_Z - 0.06)
+        h = h * (1 - k) + (c.z - 0.26) * k   # the turf rises to under the slab's top: a thick slab stands proud
     k = 1 - smoothstep(0.8, 1.2, math.hypot(x - TX, (y - TY) * 1.15) / TR)
     return h * (1 - k) + (WATER_Z - 0.12) * k
 
@@ -195,25 +223,97 @@ for i in range(9):
 
 place("ground", ground_mesh("heath", -6, 6, -6.15, 6, 0.2, HEATH, lambda p: ((p.x + 6) / 12, (p.y + 6) / 12)))
 
-# --- The slabs: worn limestone, rounded at the corners, their tops open for the marks. ----------
+# --- The slabs: worn limestone pavement, as in the painting cracked into a few big pieces with dark,
+# mossy cracks between them, rounded at the corners, their tops open for the marks. ----------------
+def clip(poly, n, d):
+    """The part of a convex (u, v) outline where n . p <= d."""
+    out = []
+    for k in range(len(poly)):
+        p, q = poly[k], poly[(k + 1) % len(poly)]
+        fp, fq = n[0] * p[0] + n[1] * p[1] - d, n[0] * q[0] + n[1] * q[1] - d
+        if fp <= 0:
+            out.append(p)
+        if (fp < 0) != (fq < 0) and abs(fp - fq) > 1e-9:
+            t = fp / (fp - fq)
+            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out
+
+
+def pieces(i, gap=0.035):
+    """A slab's rounded square cut into big pieces round a few jittered seeds, `gap` apart."""
+    r = random.Random(500 + i)
+    cols, rows = r.choice(((2, 2), (2, 3), (3, 2)))
+    seeds = [(HALF * (2 * (cx + 0.5) / cols - 1) + r.uniform(-0.28, 0.28),
+              HALF * (2 * (cy + 0.5) / rows - 1) + r.uniform(-0.28, 0.28)) for cx in range(cols) for cy in range(rows)]
+    out = []
+    for a, sa in enumerate(seeds):
+        poly = list(RIM)
+        for b, sb in enumerate(seeds):
+            if a == b:
+                continue
+            n = (sb[0] - sa[0], sb[1] - sa[1])
+            ln = math.hypot(*n)
+            n = (n[0] / ln, n[1] / ln)
+            m = ((sa[0] + sb[0]) / 2, (sa[1] + sb[1]) / 2)
+            poly = clip(poly, n, n[0] * m[0] + n[1] * m[1] - gap / 2)
+            if len(poly) < 3:
+                break
+        if len(poly) >= 3:
+            out.append(poly)
+    return out
+
+
+def slab_uv(u, v):
+    return ((u + HALF) / (2 * HALF), (v + HALF) / (2 * HALF))
+
+
+def on_slab(i, u, v, dz=0.0):
+    c, r = pose(i)
+    return c + r @ Vector((u, v, dz))
+
+
 slabs = Shape()
 RIM = outline()
+CRACK = linear((58, 64, 46))   # moss and peat down in the cracks
 for i in range(9):
-    c, r = pose(i)
+    r = random.Random(700 + i)
     centre = top_point(i, 0, 0)
-    for k in range(len(RIM)):
+    for k in range(len(RIM)):  # the floor under the cracks, a little below the pieces
         (ua, va), (ub, vb) = RIM[k], RIM[(k + 1) % len(RIM)]
-        pts = [centre, top_point(i, ua, va), top_point(i, ub, vb)]
-        slabs.face(pts, SLAB, (1, 1, 1), [(0.5, 0.5), ((ua + HALF) / (2 * HALF), (va + HALF) / (2 * HALF)),
-                                           ((ub + HALF) / (2 * HALF), (vb + HALF) / (2 * HALF))])
+        slabs.face([on_slab(i, 0, 0, -0.07), on_slab(i, ua, va, -0.07), on_slab(i, ub, vb, -0.07)], SLAB, CRACK,
+                   [(0.5, 0.5), slab_uv(ua, va), slab_uv(ub, vb)])
+    for poly in pieces(i):
+        mu, mv = sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
+        # the pieces sit at their own heights, a step of a few centimetres, the one under the
+        # field's middle (where a mark stands) level with it
+        middle = all((q[0] - p[0]) * (0 - p[1]) - (q[1] - p[1]) * (0 - p[0]) >= 0
+                     for p, q in zip(poly, poly[1:] + poly[:1]))
+        lift = 0.0 if middle else -r.uniform(0.01, 0.035)
+        for k in range(len(poly)):  # the piece's own edge, down into the crack
+            (ua, va), (ub, vb) = poly[k], poly[(k + 1) % len(poly)]
+            slabs.face([on_slab(i, ua, va, -0.07), on_slab(i, ub, vb, -0.07), on_slab(i, ub, vb, lift), on_slab(i, ua, va, lift)],
+                       SLAB_SIDE, (0.5, 0.5, 0.48), [(0, 0), (0.3, 0), (0.3, 0.03), (0, 0.03)])
+        tone = r.uniform(0.66, 0.84)
+        clean = (tone, tone, tone * 0.98)
+        for k in range(len(poly)):
+            (ua, va), (ub, vb) = poly[k], poly[(k + 1) % len(poly)]
+            cols = [clean]
+            for u, v in ((ua, va), (ub, vb)):  # moss and lichen creep in from the cracks and the rim
+                w = r.random()
+                edge = tuple(c * (1 - 0.45 * w) + m * 0.45 * w for c, m in zip(clean, MOSS if w > 0.5 else LICHEN))
+                cols.append(edge)
+            slabs.face([on_slab(i, mu, mv, lift), on_slab(i, ua, va, lift), on_slab(i, ub, vb, lift)], SLAB, cols,
+                       [slab_uv(mu, mv), slab_uv(ua, va), slab_uv(ub, vb)])
+    for k in range(len(RIM)):
         # the side: a rough edge down into the turf, darker below
+        (ua, va), (ub, vb) = RIM[k], RIM[(k + 1) % len(RIM)]
         p0, p1 = top_point(i, ua, va), top_point(i, ub, vb)
         out0 = (p0 - centre).normalized() * 0.04
         out1 = (p1 - centre).normalized() * 0.04
         q0 = Vector((p0.x, p0.y, height(p0.x, p0.y) - 0.12)) + out0
         q1 = Vector((p1.x, p1.y, height(p1.x, p1.y) - 0.12)) + out1
-        slabs.face([q0, q1, p1, p0], SLAB_SIDE, (0.74, 0.73, 0.7), [(k / 6, 0), ((k + 1) / 6, 0), ((k + 1) / 6, 0.08), (k / 6, 0.08)])
-place("slabs", slabs.mesh("slabs"))
+        slabs.face([q0, q1, p1, p0], SLAB_SIDE, (0.6, 0.6, 0.57), [(k / 6, 0), ((k + 1) / 6, 0), ((k + 1) / 6, 0.08), (k / 6, 0.08)])
+place("slabs", slabs.mesh("slabs", soft=False))
 
 # Turf and small tussocks round each slab's rim, low enough to stay by day; the night's heather
 # grows out of them (below).
@@ -234,42 +334,67 @@ place("slab_turf", rims.mesh("slab_turf"))
 WORDS = len(STONES) + len(EDGE_STONES) + len(FALLEN)  # columns in runes.png
 
 
-def stone_shape(s, tall, seed, lean, lean_dir, turn, wide=0.68, deep=0.38, word=0):
+def stone_shape(s, tall, seed, lean, lean_dir, turn, wide=0.92, deep=0.42, word=0):
+    """As in the painting: a broad slab with flat faces and rounded edges, a sloped, rounded top,
+    grey-green with lichen."""
     r = random.Random(seed)
     tilt = Matrix.Rotation(math.radians(turn), 3, "Z")
     lean_m = Matrix.Rotation(math.radians(lean), 3, Vector((-math.sin(math.radians(lean_dir)),
                                                            math.cos(math.radians(lean_dir)), 0)))
-    n, rings = 8, 7
-    pts = []
+    n, rings = 12, 9
+    slope = r.uniform(-0.22, 0.22)       # one shoulder higher than the other
+    bulge = [r.uniform(0.95, 1.05) for _ in range(n)]
+    spots = [(r.uniform(-0.5, 0.5), r.uniform(0.1, 0.9), r.uniform(0.12, 0.24)) for _ in range(4)]  # lichen patches
+
+    def section(a):  # a rounded rectangle: flat faces front and back, round at the sides
+        c, sn = math.cos(a), math.sin(a)
+        return (math.copysign(abs(c) ** 0.55, c), math.copysign(abs(sn) ** 0.55, sn))
+
+    def tone(x, t):
+        g = 0.62 + 0.18 * t + 0.04 * math.sin(x * 9 + seed) * math.cos(t * 11 + seed)
+        col = (g * 0.96, g * 0.97, g)
+        for sx, st, sr in spots:
+            d = math.hypot(x / max(wide, 0.01) - sx, (t - st) * tall / max(wide, 0.01))
+            if d < sr:
+                k = 0.4 * (1 - d / sr)
+                lc = LICHEN if (sx > 0) == (seed % 2 == 0) else MOSS
+                col = tuple(c * (1 - k) + l * k * 1.2 for c, l in zip(col, lc))
+        return col
+
+    pts, cols = [], []
     for k in range(rings + 1):
         t = k / rings
         z = -0.25 + (tall + 0.25) * t
-        taper = 1 - 0.32 * t ** 1.4 - 0.4 * smoothstep(0.82, 1.0, t)
-        ring = []
+        taper = 1 - 0.16 * t
+        if t > 0.7:  # the rounded top
+            taper *= math.sqrt(max(0.0, 1 - ((t - 0.7) / 0.32) ** 2))
+        ring, crow = [], []
         for j in range(n):
             a = 2 * math.pi * (j + 0.5) / n
-            p = Vector((math.cos(a) * wide * 0.5 * taper * r.uniform(0.88, 1.1),
-                        math.sin(a) * deep * 0.5 * taper * r.uniform(0.88, 1.1), z + r.uniform(-0.03, 0.03)))
+            sx, sy = section(a)
+            x = sx * wide * 0.5 * taper * bulge[j]
+            p = Vector((x, sy * deep * 0.5 * taper * bulge[j], z + slope * x * smoothstep(0.55, 1.0, t)))
             ring.append(lean_m @ (tilt @ p))
+            crow.append(tone(x, t))
         pts.append(ring)
+        cols.append(crow)
     for k in range(rings):
         for j in range(n):
-            q = [pts[k][j], pts[k][(j + 1) % n], pts[k + 1][(j + 1) % n], pts[k + 1][j]]
-            shade = r.uniform(0.66, 0.8) * (0.84 + 0.16 * k / rings)
-            s.face(q, STONE, (shade,) * 3, [(j / n * 1.5, k / rings * tall / 1.2), ((j + 1) / n * 1.5, k / rings * tall / 1.2),
-                                           ((j + 1) / n * 1.5, (k + 1) / rings * tall / 1.2), (j / n * 1.5, (k + 1) / rings * tall / 1.2)])
-    top = lean_m @ Vector((0, 0, tall + 0.04))
+            jj = (j + 1) % n
+            q = [pts[k][j], pts[k][jj], pts[k + 1][jj], pts[k + 1][j]]
+            s.face(q, STONE, [cols[k][j], cols[k][jj], cols[k + 1][jj], cols[k + 1][j]],
+                   [(j / n * 1.5, k / rings * tall / 1.2), ((j + 1) / n * 1.5, k / rings * tall / 1.2),
+                    ((j + 1) / n * 1.5, (k + 1) / rings * tall / 1.2), (j / n * 1.5, (k + 1) / rings * tall / 1.2)])
+    top = sum(pts[-1], Vector()) / n + lean_m @ Vector((0, 0, 0.02))
     for j in range(n):
-        s.face([pts[-1][j], pts[-1][(j + 1) % n], top], STONE, (0.8, 0.8, 0.78), [(0, 0), (1, 0), (0.5, 0.3)])
+        s.face([pts[-1][j], pts[-1][(j + 1) % n], top], STONE, [cols[-1][j], cols[-1][(j + 1) % n], cols[-1][j]],
+               [(0, 0), (1, 0), (0.5, 0.3)])
     # the runes: a strip of carved signs up the face that looks most to the south
-    best = max(range(n), key=lambda j: -((pts[2][j] + pts[2][(j + 1) % n]) / 2).normalized().y)
-    for k0, k1 in ((1, 3), (3, 5)):
+    best = max(range(n), key=lambda j: -((pts[2][j] + pts[2][(j + 1) % n]) / 2 - lean_m @ Vector((0, 0, pts[2][j].z))).normalized().y)
+    for k0, k1 in ((1, 4), (4, 7)):
         a, b = pts[k0][best], pts[k0][(best + 1) % n]
         c, d = pts[k1][(best + 1) % n], pts[k1][best]
         mid = (a + b + c + d) / 4
-        face_out = (a - mid).cross(b - mid).normalized()
-        if face_out.dot(mid - Vector((0, 0, mid.z))) < 0:
-            face_out = -face_out
         lift = Vector((mid.x, mid.y, 0)).normalized() * 0.012
         shrink = [mid + (p - mid) * 0.96 + lift for p in (a, b, c, d)]
         v0 = 0.0 if k0 == 1 else 0.5
@@ -279,20 +404,25 @@ def stone_shape(s, tall, seed, lean, lean_dir, turn, wide=0.68, deep=0.38, word=
 
 
 for k, (x, y, tall, turn, lean, lean_dir) in enumerate(STONES):
-    s = stone_shape(Shape(), tall, 900 + k, lean, lean_dir, turn, word=k)
-    place(f"stone_{k}", s.mesh(f"stone_{k}"), (x, y, height(x, y)))
+    front = y < -4.5   # between the play view and the slabs: slim and as tall as before, so none hides a field
+    if front:
+        s = stone_shape(Shape(), tall, 900 + k, lean, lean_dir, turn, wide=0.66, word=k)
+    else:  # as in the painting, the rest of the ring are great broad slabs
+        s = stone_shape(Shape(), min(tall * 1.35, 2.25), 900 + k, lean, lean_dir, turn, wide=1.18, deep=0.5, word=k)  # under 2.6 m (test_land_scale)
+    o = place(f"stone_{k}", s.mesh(f"stone_{k}"), (x, y, height(x, y)))
+    print("STONE_TOP", k, round(x, 2), round(y, 2), round(height(x, y) + max(v.co.z for v in o.data.vertices), 3))
 for k, (x, y, tall, turn, lean, lean_dir) in enumerate(EDGE_STONES):
-    s = stone_shape(Shape(), tall, 950 + k, lean, lean_dir, turn, wide=0.6, deep=0.34, word=len(STONES) + k)
+    s = stone_shape(Shape(), tall, 950 + k, lean, lean_dir, turn, wide=0.58, deep=0.34, word=len(STONES) + k)
     place(f"edge_stone_{k}", s.mesh(f"edge_stone_{k}"), (x, y, height(x, y) - 0.05))
 for k, (x, y, turn) in enumerate(FALLEN):  # lying on its side in the heather, half sunk
     s = stone_shape(Shape(), 1.6, 980 + k, 86, turn + 180, turn, word=len(STONES) + len(EDGE_STONES) + k)  # its top toward the west, clear of the slabs
     place(f"fallen_stone_{k}", s.mesh(f"fallen_stone_{k}"), (x, y, height(x, y) + 0.08))
 
-# Small boulders about the heath, never on a slab or in the water.
+# Small boulders about the heath, never on a slab or in the tarn.
 rocks = Shape()
 for k in range(26):
     x, y = rng.uniform(-5.8, 5.8), rng.uniform(-5.8, 5.8)
-    if in_slab(x, y, 0.25) is not None or abs(x - burn_x(y)) < BHALF + 0.2 or math.hypot(x - TX, y - TY) < TR + 0.2:
+    if in_slab(x, y, 0.25) is not None or math.hypot(x - TX, y - TY) < TR + 0.2:
         continue
     if any(abs(x - lx) < 0.3 for lx in LANES_X) or any(abs(y - ly) < 0.3 for ly in LANES_Y):
         continue
@@ -320,13 +450,8 @@ for p in PATHS:
     lane(p)
 nav_object = place("paths-navmesh", nav.mesh("paths-navmesh"))
 
-# --- The tarn and the burn. -----------------------------------------------------------------
+# --- The tarn. ------------------------------------------------------------------------------
 water = Shape()
-for (ax, ay), (bx, by) in zip(BURN, BURN[1:]):
-    if by < TY + TR * 0.6:
-        break
-    za, zb = (WATER_Z * smoothstep(-0.05, 0.3, 6 - yy) for yy in (ay, by))  # down to the cove's beach at the edge
-    water.face([(ax - BHALF, ay, za), (bx - BHALF, by, zb), (bx + BHALF, by, zb), (ax + BHALF, ay, za)], WATER, TARN)
 ring = [(TX + TR * 1.08 * math.cos(t) * (1 + 0.07 * math.sin(3 * t + 1)), TY + TR * 0.94 * math.sin(t), WATER_Z)
         for t in (2 * math.pi * k / 26 for k in range(26))]
 for k in range(26):
@@ -334,22 +459,11 @@ for k in range(26):
 place("water", water.mesh("water"))
 
 banks = Shape()
-for k in range(14):  # peaty banks and stones round the tarn, a gap where the burn leaves
+for k in range(14):  # peaty banks and stones round the tarn
     t = 2 * math.pi * k / 14 + rng.uniform(-0.1, 0.1)
-    if abs(t - math.pi / 2) < 0.4:
-        continue
     x, y = TX + TR * 1.2 * math.cos(t), TY + TR * 1.1 * math.sin(t)
     blob(banks, (x, y, height(x, y) - 0.05), rng.uniform(0.09, 0.16), PLAIN, rng.choice((GREY, GREY_DARK, PEAT_DARK)), 0.55,
          seed=300 + k, rough=0.28)
-for k, (x, y) in enumerate(BURN[1:-6:3]):
-    for side in (-1, 1):
-        if rng.random() < 0.5:
-            continue
-        xx = x + side * (BHALF + 0.06)
-        if xx > 5.95:
-            continue
-        blob(banks, (xx, y + rng.uniform(-0.1, 0.1), height(xx, y) - 0.04), rng.uniform(0.06, 0.1), PLAIN,
-             rng.choice((GREY, GREY_DARK)), 0.55, seed=400 + k * 2 + side, rough=0.25)
 place("banks", banks.mesh("banks"))
 
 # --- Peat stacks by the tarn, Wenna's work, and two turf huts on the west strip. ---------------
@@ -366,44 +480,52 @@ place("peat_stacks", peat.mesh("peat_stacks"))
 
 HUTS = [(-5.25, -0.1, 0.0), (-4.35, 5.3, -0.6)]
 for k, (x, y, turn) in enumerate(HUTS):
-    # As in the concept: a round hut of dry stone under a turf roof, its back dug into a grassy bank,
-    # an arched door with stone jambs and a lintel, facing the slabs.
+    # As in the painting: a low beehive of dry stone, its courses stepping in to a mossy crown, its
+    # back dug into a grassy bank, an arched door in a short stone porch, facing the slabs.
     s = Shape()
-    rad, wall_h, tall = 0.8, 1.1, 2.0  # a villager (1 m) walks in under the lintel (#202)
+    rad, wall_h, tall = 0.88, 0.85, 1.84  # a villager (1 m) walks in under the lintel (#202); a house is 1.8 m or more
     base = Vector((x, y, height(x, y) - 0.06))
     face = Matrix.Rotation(turn, 3, "Z")
     out = face @ Vector((1, 0, 0))
-    n, rows = 18, 4
-    for row in range(rows):  # the wall, stone by stone, every other row offset by half a stone
-        z0, z1 = wall_h * row / rows, wall_h * (row + 1) / rows
+    n = 18
+
+    # the courses: upright to wall_h, then stepping in on a round dome to the crown
+    rings = [(rad, wall_h * r_ / 3) for r_ in range(4)]
+    rings += [(rad * math.cos(math.radians(phi)), wall_h + (tall - wall_h) * math.sin(math.radians(phi)))
+              for phi in (16, 32, 47, 61, 73, 84)]
+    rows = len(rings) - 1
+    for row in range(rows):  # stone by stone, every other course offset by half a stone
+        (r0, z0), (r1, z1) = rings[row], rings[row + 1]
         shift = 0.5 * (row % 2)
         for j in range(n):
             a0, a1 = 2 * math.pi * (j + shift) / n, 2 * math.pi * (j + shift + 1) / n
-            r0 = rad * rng.uniform(0.99, 1.02)
-            pts = [base + Vector((math.cos(a) * r0, math.sin(a) * r0, z)) for a, z in ((a0, z0), (a1, z0), (a1, z1), (a0, z1))]
-            g = rng.uniform(0.78, 1.05)
-            s.face(pts, STONE, (g, g, g * 0.97), [(j / 4, z0 * 2), ((j + 1) / 4, z0 * 2), ((j + 1) / 4, z1 * 2), (j / 4, z1 * 2)])
-
-    def roof(a, t):
-        r = (rad + 0.08) * math.cos(t * math.pi / 2)
-        return base + Vector((math.cos(a) * r, math.sin(a) * r, wall_h - 0.04 + math.sin(t * math.pi / 2) * (tall - wall_h)))
-
-    ring_n = 5
-    for j in range(n):  # the turf roof, a low dome with a lip over the wall
-        a0, a1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
-        for rk in range(ring_n):
-            t0, t1 = rk / ring_n, (rk + 1) / ring_n
-            s.face([roof(a0, t0), roof(a1, t0), roof(a1, t1), roof(a0, t1)], PLAIN, rng.choice(TURF))
-    for j in range(7):  # heather and grass tufts on the roof
-        p = roof(rng.uniform(0, 2 * math.pi), rng.uniform(0.2, 0.8))
-        disc(s, p + Vector((0, 0, 0.01)), 0.1, 0.08, PLAIN, rng.choice(HEATHERS + [TUSSOCK]), 6)
+            w = rng.uniform(0.99, 1.03)
+            pts = [base + Vector((math.cos(a) * rr * w, math.sin(a) * rr * w, z))
+                   for a, rr, z in ((a0, r0, z0), (a1, r0, z0), (a1, r1, z1), (a0, r1, z1))]
+            mossy = z0 > 0.95 and rng.random() < 0.35 + 0.5 * (z0 - 0.95) / (tall - 0.95)
+            if mossy:
+                s.face(pts, PLAIN, rng.choice(TURF + [MOSS, MOSS]))
+            else:
+                g = rng.uniform(0.7, 0.98)
+                s.face(pts, STONE, (g * 0.96, g * 0.98, g), [(j / 4, z0 * 2), ((j + 1) / 4, z0 * 2), ((j + 1) / 4, z1 * 2), (j / 4, z1 * 2)])
+    crown = base + Vector((0, 0, tall + 0.02))
+    rt, zt = rings[-1]
+    ring_top = [base + Vector((math.cos(2 * math.pi * (j + 0.5 * (rows % 2)) / n) * rt, math.sin(2 * math.pi * (j + 0.5 * (rows % 2)) / n) * rt, zt))
+                for j in range(n)]
+    for j in range(n):
+        s.face([ring_top[j], ring_top[(j + 1) % n], crown], PLAIN, MOSS)
+    for j in range(5):  # tufts of heather and grass in the crown's moss
+        a, phi = rng.uniform(0, 2 * math.pi), math.radians(rng.uniform(40, 80))
+        p = base + Vector((math.cos(a) * rad * math.cos(phi), math.sin(a) * rad * math.cos(phi), wall_h + (tall - wall_h) * math.sin(phi)))
+        disc(s, p + Vector((0, 0, 0.01)), 0.09, 0.07, PLAIN, rng.choice(TURF + [TUSSOCK]), 6)
     back = base - out * 0.7  # the bank it is dug into, behind and round its sides
     blob(s, (back.x, back.y, base.z - 0.12), 0.9, PLAIN, TURF[2], 0.8, seed=880 + k, rough=0.18)
     side = face @ Vector((0, 1, 0))
-    for sign in (1, -1):  # the door's jambs and lintel, standing proud of the wall
-        box(s, base + out * (rad + 0.02) + side * sign * 0.32 + Vector((0, 0, 0.55)), (0.14, 0.14, 1.1), STONE,
-            (0.9, 0.9, 0.88), face, 0.01, rng)
-    box(s, base + out * (rad + 0.02) + Vector((0, 0, 1.15)), (0.16, 0.8, 0.14), STONE, (0.86, 0.86, 0.84), face, 0.01, rng)
+    for sign in (1, -1):  # the porch: short side walls and a lintel, standing out from the dome
+        box(s, base + out * (rad + 0.1) + side * sign * 0.33 + Vector((0, 0, 0.58)), (0.42, 0.16, 1.16), STONE,
+            (0.82, 0.84, 0.84), face, 0.01, rng)
+    box(s, base + out * (rad + 0.1) + Vector((0, 0, 1.2)), (0.46, 0.84, 0.16), STONE, (0.8, 0.82, 0.82), face, 0.01, rng)
+    disc(s, base + out * (rad + 0.1) + Vector((0, 0, 1.285)), 0.24, 0.24, PLAIN, MOSS, 8)  # moss on the lintel
     place(f"hut_{k}", s.mesh(f"hut_{k}"))
     door = Shape()  # an arched wooden door between the jambs: lit from inside at night
     arch = [(-0.25, 0.0), (0.25, 0.0)] + [(0.25 * math.cos(math.pi * i / 6), 0.82 + 0.25 * math.sin(math.pi * i / 6))
@@ -413,6 +535,69 @@ for k, (x, y, turn) in enumerate(HUTS):
         pts = pts[::-1]
     door.face(pts, DOOR, linear((110, 78, 52)))
     place(f"hut_door_{k}", door.mesh(f"hut_door_{k}"))
+
+# --- The rune circle: a ring of signs cut into the turf round the slabs, joining the stones' feet.
+# Dark cuts by day like the stones' runes; at night it lights last, once every stone is awake
+# (standing_stones_night.gd). A rounded square just outside the slabs, broken where a hut, the tarn
+# or a stone stands on its line.
+ring_cut = Shape()
+R_HALF, R_CORNER, R_WIDTH = 5.0, 0.45, 0.28
+SOLID = (304 / 1792, 1 - 32 / 384)  # a point inside a stroke of runes.png: the circle's edge lines glow whole
+
+
+def ring_point(t):
+    """A point round the rounded square, t from 0 to 1, anticlockwise from the east side's middle."""
+    straight = 2 * (R_HALF - R_CORNER)
+    arc = math.pi / 2 * R_CORNER
+    side = straight + arc
+    d = (t % 1.0) * 4 * side
+    k, d = int(d // side), d % side
+    c = R_HALF - R_CORNER
+    # each quarter: half a side, the corner, half the next side; turned by k * 90 degrees
+    if d < straight / 2:
+        p, out = Vector((R_HALF, d, 0)), Vector((1, 0, 0))
+    elif d < straight / 2 + arc:
+        a = (d - straight / 2) / R_CORNER
+        p, out = Vector((c + R_CORNER * math.cos(a), c + R_CORNER * math.sin(a), 0)), Vector((math.cos(a), math.sin(a), 0))
+    else:
+        p, out = Vector((c - (d - straight / 2 - arc), R_HALF, 0)), Vector((0, 1, 0))
+    turn = Matrix.Rotation(k * math.pi / 2, 3, "Z")
+    return turn @ p, turn @ out
+
+
+def on_ring_line(p):
+    if any(math.hypot(p.x - hx, p.y - hy) < 1.15 for hx, hy, _ in HUTS):
+        return False
+    if math.hypot(p.x - TX, p.y - TY) < TR * 1.35:
+        return False
+    if any(math.hypot(p.x - sx, p.y - sy) < 0.55 for sx, sy, *_ in STONES + EDGE_STONES):
+        return False
+    return in_slab(p.x, p.y, 0.05) is None
+
+
+STEPS = 160
+for k in range(STEPS):
+    (a, oa), (b, ob) = ring_point(k / STEPS), ring_point((k + 1) / STEPS)
+    if not (on_ring_line(a) and on_ring_line(b)):
+        continue
+    pts = []
+    for p, o in ((a, oa), (b, ob)):
+        for side in (-1, 1):
+            q = p + o * side * R_WIDTH / 2
+            pts.append(Vector((q.x, q.y, height(q.x, q.y) + 0.015)))
+    word = k // 4 % WORDS  # a sign every 4 steps along, each from a stone's column of runes.png
+    u0, u1 = word / WORDS, (word + 1) / WORDS
+    v0, v1 = (k % 4) / 8, (k % 4 + 1) / 8
+    ring_cut.face([pts[0], pts[1], pts[3], pts[2]], RUNES, (1, 1, 1), [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    for edge in (-1, 1):  # a thin line along each side of the circle
+        line = []
+        for p, o in ((a, oa), (b, ob)):
+            for off in (0.0, 0.035):
+                q = p + o * edge * (R_WIDTH / 2 + 0.02 + off)
+                line.append(Vector((q.x, q.y, height(q.x, q.y) + 0.016)))
+        quad = [line[0], line[1], line[3], line[2]] if edge > 0 else [line[1], line[0], line[2], line[3]]
+        ring_cut.face(quad, RUNES, (1, 1, 1), [SOLID] * 4)
+place("rune_ring", ring_cut.mesh("rune_ring", soft=False))
 
 # --- The telescope on its tripod by the middle crossing: out at night only. --------------------
 scope = Shape()
@@ -484,7 +669,7 @@ class Bushes:
 def clear_for_bush(x, y, pad):
     if in_slab(x, y, pad) is not None:
         return False
-    if abs(x - burn_x(y)) < BHALF + 0.15 and y > TY or math.hypot(x - TX, y - TY) < TR + 0.2:
+    if math.hypot(x - TX, y - TY) < TR + 0.2:
         return False
     if any(math.hypot(x - sx, y - sy) < 0.45 for sx, sy, *_ in STONES + EDGE_STONES):
         return False
@@ -528,6 +713,7 @@ for k in range(160):
         tufts.face([base - side, base + side, tip + side * 0.2, tip - side * 0.2], TUFT, TUSSOCK,
                    [(0.35, 0), (0.65, 0), (0.6, 1), (0.4, 1)])
 place("tussocks", tufts.mesh("tussocks"))
+
 
 # --- Sheep grazing by day between the slabs, and a hare. -------------------------------------
 flock = Shape()
@@ -589,19 +775,22 @@ def cliff_run(start, end, outward, seed):
     length = (end - start).length
     t = 0.0
     while t <= length:
-        rad = r.uniform(0.22, 0.36)
+        rad = r.uniform(0.24, 0.36) if r.random() < 0.55 else r.uniform(0.42, 0.62)  # mixed, a few broad
         c = start + along * t + outward * (rad * r.uniform(0.35, 0.75))
         top = height(*(start + along * t - outward * 0.1).xy) - 0.03
-        bottom = -r.uniform(2.6, 4.4)
-        zs = [top] + sorted((r.uniform(bottom * 0.85, -0.45) for _ in range(2)), reverse=True) + [bottom]
+        if r.random() < 0.35:  # some stand lower, a turfed ledge just under the lip
+            top -= r.uniform(0.25, 0.7)
+        bottom = -r.uniform(1.8, 4.6) * (0.7 + rad)
+        top_lip = height(*(start + along * t - outward * 0.1).xy) - 0.03
+        zs = [top] + sorted((r.uniform(bottom * 0.85, min(-0.45, top - 0.3)) for _ in range(2)), reverse=True) + [bottom]
         for b in range(3):
             shade = r.uniform(0.44, 0.6) * (1.0 - 0.12 * b)
             col = (shade * 1.02, shade, shade * 0.98) if b == 0 else (shade * 0.95, shade, shade * 1.08)
             r_hi = rad * (1.0 - 0.14 * b)
             r_lo = r_hi * r.uniform(0.82, 0.95)
-            green = b > 0 and r.random() < 0.5
+            green = (b > 0 and r.random() < 0.5) or (b == 0 and zs[0] < top_lip - 0.2)
             drum(face_, c, r_hi, r_lo, zs[b], zs[b + 1], col, 9, r.randrange(9999),
-                 (PLAIN if green else STONE) if b > 0 else None, r.choice(TURF) if green else col)
+                 (PLAIN if green else STONE) if (b > 0 or green) else None, r.choice(TURF) if green else col)
         t += rad * r.uniform(1.25, 1.55)
     k = 0
     while k * 0.3 < length:  # turf curling over the lip
@@ -712,6 +901,10 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(art, "models/standing_stones.b
 bpy.ops.export_scene.gltf(filepath=os.path.join(repo, "assets/art/standing_stones/standing_stones.glb"), export_format="GLB",
                           export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
                           export_lights=False, export_extras=True)
+for _name in GRADED:  # the game's copies of the graded pictures, beside the model
+    shutil.copyfile(os.path.join(tex, f"graded/{_name}.png"), os.path.join(repo, f"assets/art/standing_stones/standing_stones_{_name}.png"))
+if "--no-previews" in sys.argv:
+    sys.exit(0)
 
 # Previews: from straight above, the play view's slant from the south, and a painting view from the north.
 nav_object.hide_render = True

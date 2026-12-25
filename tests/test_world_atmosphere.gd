@@ -133,6 +133,17 @@ func test_a_low_sun_still_throws_steep_shafts() -> void:
 	assert_almost_eq(A.shaft_axis(Vector3.DOWN), Vector3.UP, Vector3.ONE * 0.001)
 
 
+func test_the_air_takes_no_baked_shade() -> void:
+	for phone: bool in [false, true]:
+		var air := A.new()
+		air.phone = phone
+		add_child_autofree(air)
+		var parts: Array[Node] = air.find_children("*", "GeometryInstance3D", true, false)
+		assert_gt(parts.size(), A.SHAFTS.size())
+		for part: GeometryInstance3D in parts:
+			assert_eq(part.layers, XoriaLandShade.KEEP_OUT_LAYER, part.name)
+
+
 func test_the_world_builds_its_atmosphere() -> void:
 	var world := (load("res://game/world/world.tscn") as PackedScene).instantiate() as XoriaWorld
 	add_child_autofree(world)
