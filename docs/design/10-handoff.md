@@ -180,6 +180,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 24 Dec | The land goes on to the rim with no empty strip: the crag behind the cliff falls, the snowy peaks and the pine wood all run out to it |
 | 24 Dec | The snowy ridge rides on an iceberg, with a glacier high between its peaks. One river starts there and branches: east along the crag to the cliff falls' two rim falls, west through the pine wood, and south over the frozen fall, across the ridge, through the village green's canals and on through the jungle. The jungle falls has its own water, which joins the same river, and an arm of it feeds the blossom hills' koi pond |
 | 24 Dec | Explore's drone flies out past the island's rim and down beside the cliffs, so their detail and the falls can be seen up close. It never enters the rock; the limits stay soft stops with no message |
+| 24 Dec | Walk covers the whole island, not only the village green (it follows on from the prototype), and adds climbing: rope ladders, rock faces and mountains to their tops, and every tree up through its leaves. There is no stamina to run out of and no harm in a fall (Default, to confirm) |
 
 ## Open questions
 
