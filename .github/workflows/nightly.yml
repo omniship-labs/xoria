@@ -225,6 +225,8 @@ jobs:
   pages:
     name: Update the website
     needs: publish
+    # Also when TestFlight failed: the release is out, so the links should be.
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     permissions:
       contents: read
       actions: read
