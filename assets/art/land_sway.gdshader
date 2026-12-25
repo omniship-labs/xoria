@@ -25,6 +25,7 @@ uniform float fade = 0.0;
 global uniform vec4 xoria_mark_push;
 
 #include "res://assets/art/painted_light.gdshaderinc"
+#include "res://assets/art/see_through.gdshaderinc"
 
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
@@ -42,14 +43,18 @@ void vertex() {
 }
 
 void fragment() {
-	if (fade > 0.0 && !IN_SHADOW_PASS) {
+	float gone = fade;
+	if (xoria_see_through > 0.0) {
+		gone = max(gone, seen_through(VERTEX));
+	}
+	if (gone > 0.0 && !IN_SHADOW_PASS) {
 		// A 4 by 4 ordered dither: fade of the pixels drop out. The shadow
 		// stays whole, so the ground under it doesn't flicker.
 		ivec2 cell = ivec2(FRAGCOORD.xy) % 4;
 		int i = cell.x + cell.y * 4;
 		float bayer[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
 			3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-		if ((bayer[i] + 0.5) / 16.0 < fade) {
+		if ((bayer[i] + 0.5) / 16.0 < gone) {
 			discard;
 		}
 	}

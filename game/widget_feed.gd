@@ -74,6 +74,13 @@ func poll() -> void:
 		_sent = key
 
 
+## Looks right now: the player is leaving the game, and a move made in the
+## last few seconds must still reach the widgets.
+func flush() -> void:
+	_next = 0
+	poll()
+
+
 ## Forgets what was sent, so the next poll sends again (the native side
 ## reconnected, or a test wants a fresh start).
 func resend() -> void:

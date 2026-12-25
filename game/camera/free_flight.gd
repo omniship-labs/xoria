@@ -7,9 +7,14 @@ extends RefCounted
 ## The drone flies level in the way it faces (moving forward never dives),
 ## rises and sinks on its own controls, and looks around freely. It glides
 ## from a floor just above the ground, grass and water up to a ceiling high
-## enough to see all nine lands, and out to the edge of the outer ring. Near
-## a roof, rock or tree it rises softly over it, and it never lands. At the
-## ceiling or the outer edge it slows and stops softly, with no wall.
+## enough to see all nine lands. Near a roof, rock or tree it rises softly
+## over it, and it never lands. At the ceiling or the outer edge it slows and
+## stops softly, with no wall.
+##
+## In Explore it also flies out past the island's rim and down beside the
+## cliffs (rim, XoriaRimShape): there the rock beside it takes the ground's
+## place. It eases to a stop in front of the rock, is led round an overhang
+## as it rises, and lifts over the edge when it flies at it from just below.
 
 ## The lowest the drone flies over the ground or anything standing on it, in
 ## metres: about waist high to the lands' people, who stand 1 m tall. Decision
@@ -44,6 +49,15 @@ const LOW_SPEED := 0.45
 const LOW_BAND := 4.0
 ## Rising and sinking run at this share of the flying speed.
 const CLIMB_SHARE := 0.7
+## Beside the cliffs the drone keeps this far from the rock, in metres: near
+## enough for its moss and cracks, not so near that its paint blurs.
+const ROCK_GAP := 1.2
+## Over this last stretch before the rock (metres) it slows to a stop.
+const ROCK_BAND := 1.5
+## Flying at the rim from no further below it than this (metres), it lifts
+## over the edge instead of stopping.
+const LIFT_FROM := 2.0
+
 ## How far the drone may look up and down, in degrees (0 is level).
 const LOOK_UP := 60.0
 const LOOK_DOWN := -89.0
@@ -64,6 +78,8 @@ var edge := 30.0
 var centre := Vector2.ZERO
 ## What stands on the board (XoriaTerrainHeights), or null for flat ground.
 var terrain: XoriaTerrainHeights
+## The island's outer shape, or null to stay over the board (drifting).
+var rim: XoriaRimShape
 
 
 func speed() -> float:
@@ -101,9 +117,46 @@ func basis() -> Basis:
 ## stands there.
 func floor_at(x: float, z: float, radius: float = 0.0) -> float:
 	var ground := 0.0
-	if terrain:
+	if rim and maxf(absf(x), absf(z)) + radius >= XoriaTerrainHeights.EDGE:
+		if past_rim(x, z, radius):
+			return XoriaRimShape.LOWEST
+		ground = rim.highest_near(x, z, radius)
+	elif terrain:
 		ground = terrain.highest_near(x, z, radius) if radius > 0.0 else terrain.height_at(x, z)
 	return maxf(ground, 0.0) + FLOOR
+
+
+## True where a drone this wide has only air under it, all the way down.
+func past_rim(x: float, z: float, radius: float = BODY) -> bool:
+	return rim != null and Vector2(x, z).length() > rim.edge_at(x, z) + radius
+
+
+## True while the drone is off the island: past its rim, or below the ground's
+## level beside the cliffs (which can be further in, under an overhang).
+func off_island() -> bool:
+	return rim != null and (position.y < 0.0 or past_rim(position.x, position.z))
+
+
+## How far the drone is from the rock beside it, in metres (none over land).
+func rock_gap(p: Vector3) -> float:
+	var stands := rim.rock_at(p.x, p.z, p.y) if p.y < 0.0 else rim.edge_at(p.x, p.z)
+	return Vector2(p.x, p.z).length() - stands - ROCK_GAP
+
+
+## How far along a ray from the drone the island is, or furthest if the ray
+## misses it. For views from past the rim, where no ground lies below.
+func distance_to_island(ray: Vector3, furthest: float) -> float:
+	var d := 0.0
+	while d < furthest:
+		var p := position + ray * d
+		if p.y < 0.0:
+			if p.y > XoriaRimShape.LOWEST \
+					and Vector2(p.x, p.z).length() < rim.rock_at(p.x, p.z, p.y):
+				return d
+		elif not past_rim(p.x, p.z, 0.0) and p.y < floor_at(p.x, p.z) - FLOOR:
+			return d
+		d += XoriaRimShape.CELL * 0.5
+	return furthest
 
 
 ## The lowest the drone may be along the way it is moving: over whatever its
@@ -127,6 +180,8 @@ func floor_ahead(p: Vector3) -> float:
 ## the roof under it.
 func speed_share() -> float:
 	var above := position.y - floor_at(position.x, position.z)
+	if off_island():
+		above = maxf(rock_gap(position), position.y)
 	return lerpf(LOW_SPEED, 1.0, clampf(above / LOW_BAND, 0.0, 1.0))
 
 
@@ -142,9 +197,42 @@ func step(delta: float, move: Vector3) -> void:
 	_soften_at_limits()
 	# The outer edge and the ceiling: never past them.
 	var p := _clamp_to_area(position + velocity * delta)
+	if _beside_cliffs(p):
+		position = _keep_out(p, (velocity.length() + MIN_CLIMB) * delta)
+		return
 	# The floor: glide up to clear what lies just ahead, and never below what
 	# is right underneath. The faster it flies, the further ahead it looks.
+	var rise := (MIN_CLIMB + Vector2(velocity.x, velocity.z).length()) * delta
+	if floor_at(p.x, p.z) > maxf(p.y, position.y) + rise * 2.0:
+		# Something tall right in front of it (setting off beside a house or a
+		# crag): climb it first, rather than jump to its top.
+		position.y += rise
+		return
 	position = _settle(p, floor_ahead(p), delta)
+
+
+## True if a move to p ends below the ground's level past the rim, or comes
+## up from there: the rock beside the drone is in its way, not the ground.
+func _beside_cliffs(p: Vector3) -> bool:
+	if rim == null:
+		return false
+	return position.y < 0.0 or (p.y < 0.0 and past_rim(p.x, p.z))
+
+
+## Keeps a point beside the cliffs out of the rock. Where that would push the
+## drone out by more than slide metres at once (an overhang), it waits at the
+## height it had and slides out first.
+func _keep_out(p: Vector3, slide: float) -> Vector3:
+	p.y = maxf(p.y, XoriaRimShape.LOWEST)
+	var push := -rock_gap(p)
+	if push <= 0.0:
+		return p
+	if push > slide:
+		p.y = position.y
+		push = maxf(-rock_gap(p), slide)
+	var flat := Vector2(p.x, p.z)
+	flat += flat.normalized() * push
+	return Vector3(flat.x, p.y, flat.y)
 
 
 ## Keeps a point inside the edge and under the ceiling.
@@ -175,9 +263,24 @@ func _settle(p: Vector3, ahead: float, delta: float) -> Vector3:
 ## Moves the drone straight to a point (a drag that holds the world, not a
 ## stick), within the edge, the ceiling and the floor.
 func move_to(p: Vector3) -> void:
-	p = _clamp_to_area(p)
-	position = _settle(p, floor_at(p.x, p.z, BODY), 1.0)
 	velocity = Vector3.ZERO
+	if rim and minf(p.y, position.y) < 0.0:
+		# Down beside the cliffs it goes there in small steps, so it can't
+		# pass through the rock on the way.
+		var way := p - position
+		var steps := ceili(way.length() / BODY)
+		for i in steps:
+			_move_straight(position + way / steps)
+		return
+	_move_straight(p)
+
+
+func _move_straight(p: Vector3) -> void:
+	p = _clamp_to_area(p)
+	if _beside_cliffs(p):
+		position = _keep_out(p, BODY * 2.0)
+	else:
+		position = _settle(p, floor_at(p.x, p.z, BODY), 1.0)
 
 
 ## Slows any part of the velocity that heads into the ceiling or the edge,
@@ -191,6 +294,27 @@ func _soften_at_limits() -> void:
 		var p: float = position[axis] - (centre.x if axis == 0 else centre.y)
 		if v * p > 0.0:
 			velocity[axis] = v * clampf((edge - absf(p)) / soft, 0.0, 1.0)
+	if off_island():
+		_soften_at_rock()
+
+
+## The same in front of the cliffs and at the lowest it flies beside them.
+func _soften_at_rock() -> void:
+	if velocity.y < 0.0:
+		velocity.y *= clampf((position.y - XoriaRimShape.LOWEST) / SOFT_BAND, 0.0, 1.0)
+	if position.y >= 0.0:
+		return
+	var out := Vector2(position.x, position.z).normalized()
+	var flat := Vector2(velocity.x, velocity.z)
+	var inward := -flat.dot(out)
+	var gap := rock_gap(position)
+	if inward <= 0.0 or gap > ROCK_BAND:
+		return
+	if position.y > -LIFT_FROM and inward > 0.2 and velocity.y > -0.2:
+		velocity.y = maxf(velocity.y, MIN_CLIMB)
+	flat += out * inward * (1.0 - clampf(gap / ROCK_BAND, 0.0, 1.0))
+	velocity.x = flat.x
+	velocity.z = flat.y
 
 
 ## Starts the drone at a camera transform given in board space: where it is

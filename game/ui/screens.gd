@@ -40,6 +40,7 @@ var far_turn: Control
 var speech: XoriaSpeech
 ## Frames a second, for measuring on a phone (three-finger tap or F3).
 var frame_meter: XoriaFrameMeter
+var connection_log: XoriaConnectionLogPanel
 ## What each part of the picture costs on this device, from the frame meter.
 var performance_check: XoriaPerformanceCheck
 var pause_log: XoriaPauseLog
@@ -89,6 +90,7 @@ func _init() -> void:
 	speech = XoriaSpeech.new()
 	add_child(speech)
 	invite = XoriaInviteBanner.new()
+	title.bar_resized.connect(_place_invite)
 	add_child(invite)
 	toast = XoriaAchievementToast.new()
 	add_child(toast)
@@ -102,6 +104,9 @@ func _init() -> void:
 	add_child(far_turn)
 	frame_meter = XoriaFrameMeter.new()
 	add_child(frame_meter)
+	connection_log = XoriaConnectionLogPanel.new()
+	add_child(connection_log)
+	frame_meter.connection_log_pressed.connect(connection_log.open)
 	rules.back_pressed.connect(_close_rules)
 	settings.back_pressed.connect(func() -> void: show_screen(_settings_return))
 	settings.about_pressed.connect(func() -> void: show_screen(about))
@@ -121,12 +126,28 @@ func _quiet_banner(text: String) -> Control:
 	var words := XoriaUI.label(text, 14, XoriaPalette.MUTED, 500)
 	pill.add_child(words)
 	dock.set_meta("label", words)
+	dock.resized.connect(func() -> void: _fit_banner(dock))
+	_fit_banner(dock)
 	return dock
+
+
+## A wrapping label in a pill that hugs its words has no width of its own and
+## would break after every letter: it gets its words' width, or what the
+## screen leaves where they are longer.
+func _fit_banner(dock: Control) -> void:
+	var words: Label = dock.get_meta("label")
+	var font := words.get_theme_font("font")
+	var wide := ceilf(font.get_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		words.get_theme_font_size("font_size")).x) + 1.0
+	if dock.size.x > 0.0:
+		wide = minf(wide, dock.size.x - 60.0)
+	words.custom_minimum_size.x = wide
 
 
 ## Shows the quiet far-away turn line with this text, or hides it ("").
 func show_far_turn(text: String) -> void:
 	(far_turn.get_meta("label") as Label).text = text
+	_fit_banner(far_turn)
 	far_turn.visible = not text.is_empty()
 
 
@@ -304,6 +325,7 @@ func show_screen(screen: Control) -> void:
 	for s in all_screens():
 		s.visible = s == screen
 	current = screen
+	_place_invite()
 	if screen and screen != was:
 		_ease_in(screen, was)
 	hud.visible = in_game and (screen == null)
@@ -313,6 +335,14 @@ func show_screen(screen: Control) -> void:
 		_fit_to_window()
 	if screen and screen.has_method("on_shown"):
 		screen.on_shown()
+
+
+## A friend's invite shows on the title and on Play online only, so it never
+## covers a menu or a game; elsewhere it waits. It sits low, above the title's
+## buttons, and leaves the headings clear.
+func _place_invite() -> void:
+	invite.allowed = current == title or current == nearby
+	invite.set_above(title.bar_reach() + 8.0 if current == title else 12.0)
 
 
 ## A screen fades in rather than popping up. Going from one dimmed screen

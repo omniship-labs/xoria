@@ -215,16 +215,6 @@ func _small_targets(c: Node, out: Array[String]) -> void:
 		_small_targets(ch, out)
 
 
-func test_nearby_looking_tag_stays_on_one_line() -> void:
-	var scr := XoriaNearbyScreen.new()
-	_host(scr)
-	scr.set_portrait(true)
-	await wait_process_frames(3)
-	var tag := scr.looking_label
-	assert_gt(tag.size.x, tag.size.y, "wider than tall: one line")
-	assert_lt(tag.size.y, 30.0)
-
-
 func test_a_switch_flips_from_the_keyboard() -> void:
 	var sw := XoriaSwitch.new()
 	_host(sw)
@@ -287,7 +277,7 @@ func test_long_level_names_fit_with_larger_text() -> void:
 
 
 ## Achievements on a small phone with the largest text: the title clears the
-## Back button, the two tabs fit across, and no tile breaks a long name such
+## Back button, the three tabs fit across, and no tile breaks a long name such
 ## as Stormbreaker in the middle of the word.
 func test_achievements_fit_a_small_phone_with_larger_text() -> void:
 	XoriaUI.text_scale = 1.3
@@ -304,8 +294,32 @@ func test_achievements_fit_a_small_phone_with_larger_text() -> void:
 	assert_gt(title_left, screen.back_button.get_global_rect().end.x, "the title clears Back")
 	assert_gte(title.get_theme_font_size("font_size"), 24, "display type stays 24 or above")
 	assert_lte(_widest(screen), host.size.x + 1.0, "nothing pokes out at the side")
-	for id in screen.tiles:
-		var t: Label = screen.tiles[id].get_meta("title")
-		var words := t.text.split(" ", false).size()
-		assert_lte(t.get_line_count(), words, "%s keeps its words whole" % t.text)
+	for tab in 2:
+		screen.show_tab(tab)
+		await wait_process_frames(2)
+		assert_lte(_widest(screen), host.size.x + 1.0, "nothing pokes out at the side")
+		for id in screen.tiles:
+			if not screen.tiles[id].visible:
+				continue
+			var t: Label = screen.tiles[id].get_meta("title")
+			var words := t.text.split(" ", false).size()
+			assert_lte(t.get_line_count(), words, "%s keeps its words whole" % t.text)
 	XoriaUI.text_scale = 1.0
+
+
+func test_the_mark_in_a_player_chip_sits_on_a_circle() -> void:
+	var hud := XoriaHud.new()
+	_host(hud)
+	for chip in hud.chips:
+		chip.name_label.text = "Player"
+		chip.status_label.text = "Your move"
+		chip.reset_size()
+	await wait_process_frames(3)
+	for chip in hud.chips:
+		var disc: Control = chip.icon.get_parent()
+		assert_eq(disc.size.x, disc.size.y, "the dark disc is as wide as it is tall")
+		var pill: Rect2 = chip.get_global_rect()
+		var r := disc.get_global_rect()
+		var side_gap := r.position.x - pill.position.x if chip.seat == 0 else pill.end.x - r.end.x
+		assert_almost_eq(r.position.y - pill.position.y, side_gap, 0.5, "same gap above as beside")
+		assert_almost_eq(pill.end.y - r.end.y, side_gap, 0.5, "same gap below as beside")

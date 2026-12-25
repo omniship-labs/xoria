@@ -35,6 +35,13 @@ func test_every_fall_pours() -> void:
 					return
 
 
+## The shadow mesh is made before the falls are rebuilt, so it no longer matches.
+func test_no_stale_shadow_mesh() -> void:
+	for land: String in POURING:
+		for name: String in POURING[land]:
+			assert_null(_mesh(land, name).shadow_mesh, "%s's %s" % [land, name])
+
+
 ## Falling water is one see-through layer: a second one over the same pixels,
 ## or a read of the scene's depth, is what phones pay most for.
 func test_it_stays_cheap_on_phones() -> void:

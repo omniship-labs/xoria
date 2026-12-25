@@ -185,6 +185,40 @@ func _glyph(c: Vector2, r: float, col: Color, w: float) -> void:
 			XoriaCrisp.arc(self, c + Vector2(0, 0.15) * r, r * 0.85, PI, TAU, 16, col, w)
 			_line(c + Vector2(-0.2, -0.35) * r, c + Vector2(-0.05, -0.15) * r, col, w)
 			_line(c + Vector2(0.25, -0.45) * r, c + Vector2(0.4, -0.25) * r, col, w)
+		"first_steps":
+			# A boot.
+			_poly([Vector2(-0.55, -0.8), Vector2(0.05, -0.8), Vector2(0.1, 0.05), Vector2(0.75, 0.35),
+				Vector2(0.75, 0.8), Vector2(-0.55, 0.8)], c, r, col, w)
+			_line(c + Vector2(-0.55, 0.45) * r, c + Vector2(0.75, 0.45) * r, col, w * 0.8)
+		"wanderer":
+			# A compass.
+			XoriaCrisp.arc(self, c, r * 0.9, 0.0, TAU, 32, col, w)
+			_poly([Vector2(0.42, -0.42), Vector2(0.16, 0.16), Vector2(-0.42, 0.42), Vector2(-0.16, -0.16)], c, r, col, w)
+		"top_of_world":
+			# A flag on a peak.
+			_poly([Vector2(-0.95, 0.8), Vector2(0, -0.15), Vector2(0.95, 0.8)], c, r, col, w, false)
+			_line(c + Vector2(0, -0.15) * r, c + Vector2(0, -0.95) * r, col, w)
+			_poly([Vector2(0, -0.95), Vector2(0.55, -0.72), Vector2(0, -0.5)], c, r, col, w)
+		"old_pine":
+			# A tall pine.
+			_poly([Vector2(0, -0.95), Vector2(0.45, -0.3), Vector2(0.22, -0.3), Vector2(0.7, 0.4),
+				Vector2(-0.7, 0.4), Vector2(-0.22, -0.3), Vector2(-0.45, -0.3)], c, r, col, w)
+			_line(c + Vector2(0, 0.4) * r, c + Vector2(0, 0.9) * r, col, w)
+		"every_tree":
+			# A round tree and a pointed one.
+			XoriaCrisp.arc(self, c + Vector2(-0.42, -0.35) * r, r * 0.45, 0.0, TAU, 20, col, w)
+			_line(c + Vector2(-0.42, 0.1) * r, c + Vector2(-0.42, 0.85) * r, col, w)
+			_poly([Vector2(0.5, -0.45), Vector2(0.9, 0.4), Vector2(0.1, 0.4)], c, r, col, w)
+			_line(c + Vector2(0.5, 0.4) * r, c + Vector2(0.5, 0.85) * r, col, w)
+		"swim_lands":
+			# Waves.
+			for y: float in [-0.5, 0.05, 0.6]:
+				_poly([Vector2(-0.9, y), Vector2(-0.6, y - 0.2), Vector2(-0.3, y), Vector2(0, y + 0.2),
+					Vector2(0.3, y), Vector2(0.6, y - 0.2), Vector2(0.9, y)], c, r, col, w, false)
+		"round_rim":
+			# All the way round.
+			XoriaCrisp.arc(self, c, r * 0.8, -PI * 0.3, PI * 1.4, 28, col, w)
+			_poly([Vector2(-0.62, -0.95), Vector2(-0.18, -0.77), Vector2(-0.4, -0.35)], c, r, col, w, false)
 		_:
 			# A secret: a question mark.
 			XoriaCrisp.arc(self, c + Vector2(0, -0.3) * r, r * 0.38, PI * 1.0, PI * 2.3, 14, col, w)

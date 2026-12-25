@@ -299,3 +299,55 @@ func test_bad_entries_are_left_out_and_numbers_kept_sane() -> void:
 	assert_eq(a.lands_won, 0x1FF)
 	assert_eq(a.friends.keys(), ["abc"])
 	assert_eq(a.fewest_moves, {"expert": 30})
+
+
+func test_walks_count_once_each_and_are_kept() -> void:
+	var a := _fresh()
+	watch_signals(a)
+	a.add_walk("lands", 3)
+	a.add_walk("lands", 3)
+	assert_signal_emit_count(a, "changed", 1, "only what is new is saved and told")
+	assert_eq(a.progress("wanderer"), 1)
+	for land in 9:
+		assert_false(a.is_earned("wanderer"))
+		a.add_walk("lands", land)
+	assert_signal_emitted_with_parameters(a, "unlocked", ["wanderer"])
+	a.earn("first_steps")
+	a.earn("first_steps")
+	assert_signal_emit_count(a, "unlocked", 2)
+	a.add_walk("lands", 9)
+	a.add_walk("moons", 0)
+	a.earn("made_up")
+	assert_signal_emit_count(a, "unlocked", 2)
+	var again := _fresh()
+	assert_true(again.is_earned("wanderer") and again.is_earned("first_steps"))
+	assert_eq(again.walks, a.walks)
+
+
+func test_swimming_counts_the_lands_with_water() -> void:
+	var a := _fresh()
+	for land in A.SWIM_LANDS:
+		assert_false(a.is_earned("swim_lands"))
+		a.add_walk("swum", land)
+	assert_true(a.is_earned("swim_lands"))
+
+
+func test_the_edge_counts_in_eighths() -> void:
+	var a := _fresh()
+	for i in 4:
+		a.add_walk("rim", i)
+	assert_eq(a.progress("round_rim"), 0)
+	a.add_walk("rim", 4)
+	assert_eq(a.progress("round_rim"), 1)
+	for i in A.WALK_SETS.rim:
+		a.add_walk("rim", i)
+	assert_true(a.is_earned("round_rim"))
+	assert_eq(_fresh().progress("round_rim"), 8, "all of it is there after a restart")
+
+
+func test_a_broken_walk_is_left_out() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"format": "xoria-achievements", "version": 1,
+		"walks": {"lands": 0xFFFF, "trees": "all", "moons": 3}}))
+	f.close()
+	assert_eq(_fresh().walks, {"lands": 0x1FF})

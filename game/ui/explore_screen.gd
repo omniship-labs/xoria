@@ -137,9 +137,9 @@ func _place_hints() -> void:
 func hint_pairs() -> Array:
 	if walking:
 		if _touch:
-			return [["Stick", "to walk or run"], ["Drag", "to look round"], ["Water", "to swim"]]
+			return [["Stick", "to walk or run"], ["Drag", "to look round"], ["Rocks and trees", "to climb"]]
 		return [["WASD", "to walk"], ["Shift", "to run"], ["Space", "to jump"], ["Drag", "to look round"],
-			["Water", "to swim"]]
+			["Rocks, trees, ladders", "push to climb"]]
 	if _touch:
 		return [["Left stick", "up, down, turn"], ["Right stick", "to fly"],
 			["Eye slider", "to look up or down"], ["Drag", "to move"], ["Pinch", "to zoom"],
@@ -167,6 +167,12 @@ func _fill_hints() -> void:
 		one.add_child(key)
 		one.add_child(what)
 		_hint_row.add_child(one)
+
+
+## Room kept above an achievement's toast, in UI pixels: beside the buttons at
+## the top where the screen is wide, under them on an upright phone.
+func toast_px() -> float:
+	return 84.0 if _portrait else 20.0
 
 
 ## Phone portrait: the hints stack, and sit clear of the camera button.

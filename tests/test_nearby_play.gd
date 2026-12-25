@@ -96,8 +96,8 @@ func test_nobody_close_by_says_so() -> void:
 	open_friend_list()
 	var scr: XoriaNearbyScreen = main.screens.nearby
 	assert_eq(scr.friend_rows.get_child_count(), 0)
-	assert_true(scr.note_label.visible)
-	assert_string_starts_with(scr.note_label.text, "Friends close by show up here")
+	assert_true(scr.empty_label.visible)
+	assert_false(scr.note_label.visible)
 
 
 func test_play_asks_the_friend_and_their_yes_starts_the_board() -> void:
@@ -223,16 +223,12 @@ func test_saved_games_show_with_continue_when_the_friend_is_close() -> void:
 	sam.leave_current()
 	open_friend_list()
 	var scr: XoriaNearbyScreen = main.screens.nearby
-	assert_true(scr.games_card.visible)
+	assert_true(scr.games_rows.visible)
 	assert_eq(scr.games_rows.get_child_count(), 1)
 	var row: HBoxContainer = scr.games_rows.get_child(0).get_meta("row")
 	assert_eq(row.get_meta("game"), game_id)
 	(row.get_meta("continue") as Button).pressed.emit()
-	pump()
-	assert_true(sam.pending.has(game_id), "Sam is asked to pick it up")
-	assert_true(sam.accept(game_id))
-	pump()
-	assert_true(main.in_game)
+	assert_true(main.in_game, "the board opens at once")
 	assert_eq(main.nearby_match.game_id, game_id)
 
 
@@ -256,7 +252,7 @@ func test_a_game_with_a_friend_who_is_away_says_when_and_can_be_removed() -> voi
 	assert_has(texts, "Away · played today", "when it was last played tells games apart")
 	(row.get_meta("remove") as Button).pressed.emit()
 	assert_false(main.lobby.games.has(game_id), "removed")
-	assert_false(scr.games_card.visible, "and gone from Your games")
+	assert_false(scr.games_rows.visible, "and gone from Your games")
 
 
 func test_the_away_line_says_when_the_game_was_played() -> void:

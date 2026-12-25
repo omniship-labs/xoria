@@ -28,7 +28,7 @@ game page isn't today, so Android keeps our banner pointing at the Play Store.
 Safari on a Mac has no app banner of its own, so Mac keeps ours too.
 
 A device with nothing to offer (an empty store and no download) gets no
-banner. Today that is iPhone and iPad.
+banner.
 
 Decision (17 Dec 2026): one small banner that can be closed, no technical
 words; phones show it just above the play buttons, computers in the top right

@@ -57,6 +57,8 @@ func _init() -> void:
 	_col.add_theme_constant_override("separation", 14)
 	_col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	top.add_child(_col)
+	# A short screen scrolls the cards; Back stays above them.
+	move_child(back_button, XoriaUI.scroll_when_tall(top).get_index())
 	_title = XoriaUI.title("Have a code?", 32)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_col.add_child(_title)

@@ -79,6 +79,39 @@ func _why(c: Control) -> String:
 	return "%s %s" % [path, cur.get_combined_minimum_size()]
 
 
+## Words broken mid-word because their label was squeezed thinner than its
+## longest word (a pill that collapsed to a letter a line), buttons whose
+## pictures and words are taller than the button, and controls below the
+## bottom of the screen with no scroll to reach them.
+func _squeezed_or_cut_off(host: Control, node: Node, out: Array[String], scrolls := false) -> void:
+	if node is Control and not (node as Control).is_visible_in_tree():
+		return
+	if node is Label:
+		var l := node as Label
+		var font := l.get_theme_font("font")
+		var size := l.get_theme_font_size("font_size")
+		# A hyphen is a fair place to break.
+		for word in l.text.replace("-", "- ").split(" ", false):
+			var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			if w > l.size.x + 1.0:
+				out.append("label '%s' is %d wide, '%s' needs %d" % [l.text.left(30), roundi(l.size.x), word, roundi(w)])
+				break
+	if node is Button:
+		for ch in node.get_children():
+			if ch is Container and (ch as Control).visible:
+				var need := (ch as Control).get_combined_minimum_size().y
+				if need > (node as Button).size.y + 1.0:
+					out.append("button '%s' is %d tall, its contents %d" % [
+						(node as Button).accessibility_name, roundi((node as Button).size.y), roundi(need)])
+	if node is Control and not scrolls and node != host and not node is ScrollContainer:
+		var c := node as Control
+		var bottom := c.get_global_rect().end.y
+		if (c is Label or c is BaseButton or c is XoriaAchievementBadge) and bottom > host.size.y + 1.0:
+			out.append("%s ends at %d on a screen %d tall" % [c.get_class(), roundi(bottom), roundi(host.size.y)])
+	for ch in node.get_children():
+		_squeezed_or_cut_off(host, ch, out, scrolls or node is ScrollContainer)
+
+
 ## Buttons and labels whose words are wider than their box, so they would be cut.
 func _cut_words(node: Node, out: Array[String]) -> void:
 	if node is Button and (node as Button).is_visible_in_tree():
@@ -107,6 +140,7 @@ func _check(make: Callable, what: String, setup: Callable = Callable()) -> void:
 			var problems: Array[String] = []
 			_poking_out(host, screen, problems)
 			_cut_words(screen, problems)
+			_squeezed_or_cut_off(host, screen, problems)
 			var label := "%s, %s, text x%s" % [what, layout, scale]
 			assert_eq(problems, [] as Array[String], label)
 
@@ -160,3 +194,61 @@ func test_the_other_screens() -> void:
 	}
 	for what in makers:
 		await _check(makers[what], what)
+
+
+func test_achievements_with_progress() -> void:
+	await _check(func() -> Control: return XoriaAchievementsScreen.new(), "Achievements, some earned",
+		func(s: XoriaAchievementsScreen) -> void:
+			var board := XoriaBoard.new_game()
+			board.winner = XoriaRules.CROSS
+			board.moves.resize(40)
+			var a := XoriaAchievements.new()
+			a.record_game(XoriaScoreboard.computer_key(XoriaComputerLevels.Level.CASUAL), board, XoriaRules.CROSS)
+			s.show_achievements(a))
+
+
+func test_the_quiet_lines_over_the_play_view() -> void:
+	await _check(func() -> Control: return XoriaScreens.new(), "Friend's turn line",
+		func(s: XoriaScreens) -> void:
+			s.show_far_turn("Thunderhead's turn.")
+			s.reconnecting.visible = true)
+
+
+func test_what_a_character_says() -> void:
+	await _check(func() -> Control: return XoriaSpeech.new(), "Speech",
+		func(s: XoriaSpeech) -> void:
+			s.say("Thunderhead", "Your mark sends the other player to the matching land.", "Next", true))
+
+
+func test_the_invite_banner() -> void:
+	await _check(func() -> Control: return XoriaInviteBanner.new(), "Invite banner",
+		func(s: XoriaInviteBanner) -> void:
+			s.show_invite("g", "A friend with a long name", true))
+
+
+func test_play_online_with_games() -> void:
+	await _check(func() -> Control: return XoriaNearbyScreen.new(), "Play online, games",
+		func(s: XoriaNearbyScreen) -> void:
+			var row := XoriaNearbyScreen.make_row(XoriaIcon.RING, XoriaPalette.MUTED,
+				"Starry Puddle", "Their turn")
+			s._add_remind(row, "f", "Starry Puddle")
+			row.add_child(XoriaUI.button("Open", true, false, 44))
+			s.games_rows.add_child(XoriaNearbyScreen.wrap_row(row)))
+
+
+func test_an_invite_shows_low_and_only_where_it_covers_nothing() -> void:
+	for scale in TEXT_SCALES:
+		var screens := XoriaScreens.new()
+		_show(screens, LAYOUTS["small phone"], scale, true, false)
+		screens.show_screen(screens.title)
+		screens.invite.show_invite("g", "Starry Puddle")
+		await wait_process_frames(4)
+		var banner: Control = screens.invite._panel
+		var bottom: Control = screens.title._bottom
+		assert_lt(banner.get_global_rect().end.y, bottom.get_global_rect().position.y + 1.0, "above the buttons")
+		assert_false(banner.get_global_rect().intersects(screens.title._top.get_global_rect()), "below the name")
+		for elsewhere in [screens.new_game, screens.settings, screens.menu, null]:
+			screens.show_screen(elsewhere)
+			assert_false(screens.invite.visible, "kept off menus and the play view")
+		screens.show_screen(screens.nearby)
+		assert_true(screens.invite.visible, "on Play online too")

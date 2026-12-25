@@ -45,7 +45,7 @@ Set up once, by the Apple Developer account holder:
 
 Once the team's `APPLE_APP_STORE_CERTIFICATE` secrets are set (see "Mac through TestFlight"), the iPhone build signs with that Apple Distribution certificate and an App Store profile that fastlane fetches or makes. Without them Xcode's automatic signing makes a new Apple Development certificate on every run, because the runner forgets its key each time, and Apple stops signing once the team holds too many. Old certificates made that way ("Created via API" under Certificates) can be revoked; nothing uses them after the run that made them.
 
-Build numbers come from the build time, so each upload is newer than the last. The version shown is the latest stable tag, or `TEST_VERSION` in `build-xoria.yml` (0.2.0) until there is one.
+Every build of main shows the same version, such as `0.2.0 (600333)`: the website, the phones, the Mac app and the desktop downloads. The first part is the latest stable tag, or `TEST_VERSION` in `.github/actions/latest-stable-version` (0.2.0) until there is one. The number in brackets is 600000 plus the commits on main (`tools/ci/build_number.mjs`), so it goes up by one with each merge, and the same number means the same code. The App Store takes each number once: the same commit sent again reads `600333.1`.
 
 ## Mac through TestFlight
 
@@ -115,6 +115,12 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 - When a pull request changes the iPhone build, a macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added. Main doesn't repeat it: every nightly compiles the project for TestFlight.
 - How it feels on a real phone is only known once someone has played it there.
 
+## Finding out why an online game got stuck
+
+1. Tap the screen with three fingers, or press F3 (fn and F3 on a Mac). The frame meter shows, with a **Connection log** button under it. This works on any screen, in the apps and on the web.
+2. Press **Connection log**. The top says where each code and game stands now; under it are the last 300 things online play did, newest first.
+3. Press **Share** (it copies the text where there is no share sheet) and send it on. It holds no names or whole codes. The friend's log from the same time helps most.
+
 ## Finding what slows a phone down
 
 1. Start a game on this device and tap the screen with three fingers. The frame meter shows at the top left, with a **Performance check** button under it (F3 on a keyboard).
@@ -140,6 +146,7 @@ An iPhone allows only 60 Hz in Low Power Mode, and draws more slowly too. A perf
 
 These tools are part of the game, in every build. A change that adds something to the picture or to play keeps them telling the truth:
 
+- Something new that online play sends or does adds a line to the connection log (`net/net_log.gd`).
 - Something new that draws or runs all the time goes into one of the performance check's parts (`_parts` in `performance_check.gd`), or gets its own.
 - Something new that happens in play tells the pause log, with `note()` (`_setup_pause_log` in `main.gd`).
 - A performance fix says in its pull request what the tools showed before and after, or that they still have to be run on a phone.
@@ -164,7 +171,7 @@ Before this does anything on a device, in App Store Connect enable Game Center f
 
 The game copies the player's own achievements and scores to Game Center once signed in (`net/game_center_reports.gd`). Create these in App Store Connect with exactly these ids.
 
-Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden). Titles and texts are in `core/achievements.gd`.
+Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden), and the ones from walking in Explore: `first_steps`, `wanderer`, `top_of_world`, `old_pine`, `every_tree`, `swim_lands`, `round_rim`. Titles and texts are in `core/achievements.gd`.
 
 Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` (lowest first). The weekly boards `online_wins.weekly` and `wins_expert.weekly` get the wins counted this week: the game keeps that count on the device and restarts it every Monday 08:00 UTC, the start date and 7-day repeat set on the boards in App Store Connect (21 Dec 2026, 00:00 GMT-8). Change both together if the boards' schedule ever changes (`WEEK_START` in `core/achievements.gd`).
 

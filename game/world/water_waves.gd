@@ -17,6 +17,8 @@ const SIDE := CELLS * CELL
 const MOST_PUSHES := 16
 ## The camera is this near the water for ripples to be worth drawing (metres).
 const SEEN_FROM := 11.0
+## Nor from beside the cliffs, further below the water than this.
+const UNDER := -1.0
 ## The drone's downwash reaches water this far below it, and is this strong.
 const WASH_REACH := 2.4
 const WASH := 1.1
@@ -140,7 +142,7 @@ func advance(delta: float) -> void:
 	var eye := world.board.global_transform.affine_inverse() * rig.camera.global_transform
 	RenderingServer.global_shader_parameter_set(&"xoria_drone",
 		Vector4(rig.camera.global_position.x, rig.camera.global_position.y, rig.camera.global_position.z, 1.0))
-	if eye.origin.y > SEEN_FROM:
+	if eye.origin.y > SEEN_FROM or eye.origin.y < UNDER:
 		_rest()
 		return
 	if not _handed_out:

@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, LIST, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART, WALK, DRONE }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, TRAIL, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART, WALK, DRONE, PLAY, PAUSE }
 
 var kind := CROSS:
 	set(v):
@@ -52,6 +52,28 @@ static func draw_mark(ci: CanvasItem, c: Vector2, r: float, cross: bool, col: Co
 		XoriaCrisp.arc(ci, c, r * 0.8, 0.0, TAU, 40, col, w)
 
 
+## The moves button: a dotted path winding from a ring to a cross, each in its
+## player's colour.
+func _draw_trail(c: Vector2) -> void:
+	var u := minf(size.x, size.y) / 42.0
+	var at := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * u
+	var curves := [[Vector2(-8, 8), Vector2(6, 10), Vector2(4, -1), Vector2(-2, 0)],
+		[Vector2(-2, 0), Vector2(-8, 1), Vector2(-6, -10), Vector2(8, -8)]]
+	# A dot every 4 units along the path.
+	var since := 0.0
+	var last: Vector2 = curves[0][0]
+	for q: Array in curves:
+		for i in range(1, 41):
+			var p: Vector2 = q[0].bezier_interpolate(q[1], q[2], q[3], i / 40.0)
+			since += last.distance_to(p)
+			last = p
+			if since >= 4.0:
+				since -= 4.0
+				XoriaCrisp.circle(self, at.call(p.x, p.y), u, colour)
+	draw_mark(self, at.call(-8, 8), 4.0 * u, false, XoriaPalette.RING, 2.8 * u)
+	draw_mark(self, at.call(8, -8), 4.0 * u, true, XoriaPalette.CROSS, 3.0 * u)
+
+
 func _draw_glyph(c: Vector2, r: float) -> void:
 	var w := maxf(2.0, r * 0.2)
 	var col := colour
@@ -64,6 +86,12 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				var dir := Vector2(cos(a), sin(a))
 				XoriaCrisp.line(self, c + dir * r * 0.75, c + dir * r * 1.12, col, w * 1.2)
 			XoriaCrisp.circle(self, c, r * 0.22, col)
+		PLAY:
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.55, -r * 0.85),
+				c + Vector2(r * 0.95, 0), c + Vector2(-r * 0.55, r * 0.85)]), col)
+		PAUSE:
+			for x in [-0.45, 0.45]:
+				_cap_line(c + Vector2(x * r, -r * 0.7), c + Vector2(x * r, r * 0.7), col, w * 1.5)
 		MENU:
 			for y in [-0.6, 0.0, 0.6]:
 				_cap_line(c + Vector2(-r, y * r), c + Vector2(r, y * r), col, w)
@@ -97,10 +125,8 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				tile.anti_aliasing = true
 				var side := r * 0.95
 				draw_style_box(tile, Rect2(c + q * r * 0.6 - Vector2.ONE * side * 0.5, Vector2.ONE * side))
-		LIST:
-			for y in [-0.6, 0.0, 0.6]:
-				XoriaCrisp.circle(self, c + Vector2(-r * 0.85, y * r), w * 0.6, col)
-				_cap_line(c + Vector2(-r * 0.4, y * r), c + Vector2(r, y * r), col, w)
+		TRAIL:
+			_draw_trail(c)
 		CAMERA:
 			# A camera body with a raised top and a round lens.
 			r *= 0.86

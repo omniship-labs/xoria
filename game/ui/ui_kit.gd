@@ -282,6 +282,13 @@ static func icon_button(kind: int, tip: String, enabled: bool = true) -> Button:
 	return b
 
 
+## Changes a round icon button's icon and what it says it does.
+static func set_icon_button(b: Button, kind: int, tip: String) -> void:
+	(b.get_meta("icon") as XoriaIcon).kind = kind
+	b.tooltip_text = tip
+	b.accessibility_name = tip
+
+
 ## A title in the display font (never below 24 px).
 static func title(text: String, size: int = 44, bold: bool = true) -> Label:
 	var l := Label.new()
@@ -291,6 +298,17 @@ static func title(text: String, size: int = 44, bold: bool = true) -> Label:
 	l.add_theme_color_override("font_color", PAL.CREAM)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
+
+
+## Keeps a wrapping label at least as wide as its longest word, so a crowded
+## row never breaks a word in two. Call it again when the words change.
+static func keep_words(l: Label) -> void:
+	var font := l.get_theme_font("font")
+	var widest := 0.0
+	for word in l.text.split(" ", false):
+		widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			l.get_theme_font_size("font_size")).x)
+	l.custom_minimum_size.x = ceilf(widest) + 1.0
 
 
 static func label(text: String, size: int = 16, colour: Color = PAL.CREAM, weight: int = 400) -> Label:
@@ -532,6 +550,41 @@ static func clip_only_to_scroll(scroll: ScrollContainer) -> void:
 	var fit := func() -> void: scroll.clip_contents = bar.max_value > bar.page + 0.5
 	bar.changed.connect(fit)
 	fit.call()
+	_let_drags_through(scroll)
+
+
+## A finger's drag only reaches the scroll through controls that pass it on,
+## so the panels, rows and buttons inside do, those added later too. A tap
+## still presses; a drag cancels it. Sliders and text fields keep their drags.
+static func _let_drags_through(node: Node) -> void:
+	if node is Control and not (node is ScrollContainer or node is Range or node is LineEdit):
+		if node.mouse_filter == Control.MOUSE_FILTER_STOP:
+			node.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not node.child_entered_tree.is_connected(_let_drags_through):
+		node.child_entered_tree.connect(_let_drags_through)
+	for child in node.get_children():
+		_let_drags_through(child)
+
+
+## Lets what a full-screen container centres scroll where the screen is too
+## short for it (larger text, a short window), so nothing is cut off at the
+## bottom. Returns the scroll, which takes the container's place.
+static func scroll_when_tall(holder: Control) -> ScrollContainer:
+	var parent := holder.get_parent()
+	var scroll := ScrollContainer.new()
+	clip_only_to_scroll(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	scroll.follow_focus = true
+	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	parent.add_child(scroll)
+	parent.move_child(scroll, holder.get_index())
+	parent.remove_child(holder)
+	scroll.add_child(holder)
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return scroll
 
 
 ## A centred glass panel holding a column, for Rules.
@@ -547,6 +600,7 @@ static func centred_panel(parent: Control, min_width: float = 380) -> VBoxContai
 	col.add_theme_constant_override("separation", 14)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(col)
+	scroll_when_tall(centre)
 	return col
 
 

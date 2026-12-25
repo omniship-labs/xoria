@@ -1,6 +1,6 @@
 extends GutTest
 ## The Achievements screen (issue #331): opened from the title, a badge per
-## achievement with the hidden one kept secret, win rates, and on a phone two
+## achievement with the hidden one kept secret, win rates, and on a phone three
 ## tabs that fit a small screen with no scrolling.
 
 const R = preload("res://core/rules.gd")
@@ -78,11 +78,34 @@ func test_a_badge_per_achievement_with_earned_ones_marked() -> void:
 	var first: XoriaAchievementBadge = s.tiles["first_win"].get_meta("badge")
 	assert_true(first.earned)
 	assert_false((s.tiles["beat_expert"].get_meta("badge") as XoriaAchievementBadge).earned)
-	assert_eq(s.count_label.text, "4 of 14 earned", "First win, Through the mist, Empty-handed, Nobody's land")
+	assert_eq(s.count_label.text, "4 of 21 earned", "First win, Through the mist, Empty-handed, Nobody's land")
 	assert_eq(s.tiles["every_land"].get_meta("progress").text, "3 of 9")
 	assert_eq(s.tiles["ten_friends"].get_meta("progress").text, "2 of 10")
 	assert_eq(s.tiles["first_win"].accessibility_name, "First win, earned")
 	assert_eq(s.tiles["every_land"].accessibility_name, "All nine lands, not yet, 3 of 9")
+
+
+func test_games_and_exploring_take_turns() -> void:
+	for portrait: bool in [false, true]:
+		var s := _screen(Vector2(390, 700) if portrait else Vector2(1280, 720), portrait)
+		var a := _some()
+		a.earn("first_steps")
+		a.add_walk("lands", 4)
+		s.show_achievements(a)
+		s.on_shown()
+		var switch: Array[Button] = s.tabs if portrait else s.group_tabs
+		assert_true(switch[0].is_visible_in_tree())
+		assert_true(s.tiles["first_win"].is_visible_in_tree())
+		assert_false(s.tiles["first_steps"].is_visible_in_tree())
+		switch[1].button_pressed = true
+		switch[1].pressed.emit()
+		assert_false(s.tiles["first_win"].is_visible_in_tree())
+		assert_true(s.tiles["first_steps"].is_visible_in_tree())
+		assert_eq(s.detail_title.text, "First steps", "what is described is on show")
+		assert_eq(s.tiles["wanderer"].get_meta("progress").text, "1 of 9")
+		switch[0].button_pressed = true
+		switch[0].pressed.emit()
+		assert_eq(s.detail_title.text, "First win")
 
 
 func test_humble_pie_is_a_secret_until_earned() -> void:
@@ -100,7 +123,7 @@ func test_humble_pie_is_a_secret_until_earned() -> void:
 	s.show_achievements(a)
 	assert_eq(tile.get_meta("title").text, "Humble pie")
 	assert_eq(s.detail_title.text, "Humble pie")
-	assert_eq(s.count_label.text, "5 of 15 earned", "once found it counts")
+	assert_eq(s.count_label.text, "5 of 22 earned", "once found it counts")
 
 
 func test_tapping_a_badge_describes_it() -> void:
@@ -124,7 +147,7 @@ func test_win_rates_for_friends_and_each_level() -> void:
 	assert_eq(s.rate_rows["expert"].of.text, "No games yet")
 	assert_eq(s.rate_rows["expert"].pct.text, "")
 	s.show_achievements(null)
-	assert_eq(s.count_label.text, "0 of 14 earned", "a fresh device")
+	assert_eq(s.count_label.text, "0 of 21 earned", "a fresh device")
 
 
 func test_wide_screens_show_both_cards_phones_show_tabs() -> void:
@@ -138,9 +161,9 @@ func test_wide_screens_show_both_cards_phones_show_tabs() -> void:
 	phone.on_shown()
 	assert_true(phone.tiles["first_win"].is_visible_in_tree())
 	assert_false(phone.rate_rows["casual"].bar.is_visible_in_tree())
-	phone.tabs[1].pressed.emit()
-	phone.tabs[1].button_pressed = true
-	phone.show_tab(1)
+	phone.tabs[2].pressed.emit()
+	phone.tabs[2].button_pressed = true
+	phone.show_tab(2)
 	assert_false(phone.tiles["first_win"].is_visible_in_tree())
 	assert_true(phone.rate_rows["casual"].bar.is_visible_in_tree())
 
@@ -148,7 +171,7 @@ func test_wide_screens_show_both_cards_phones_show_tabs() -> void:
 func test_each_phone_tab_fits_a_small_phone_without_scrolling() -> void:
 	var phone := _screen(Vector2(390, 694), true)
 	phone.show_achievements(_some())
-	for tab in [0, 1]:
+	for tab in [0, 1, 2]:
 		phone.show_tab(tab)
 		await wait_process_frames(3)
 		var lowest := 0.0
@@ -162,3 +185,42 @@ func test_each_phone_tab_fits_a_small_phone_without_scrolling() -> void:
 			if t.is_visible_in_tree():
 				assert_gte(t.size.y, 44.0, "touch targets stay 44 px")
 				assert_gte(t.size.x, 44.0)
+
+
+## A finger dragged over a tile or over a card scrolls a screen too short for
+## the cards (the web build on a phone).
+func test_dragging_a_finger_over_the_cards_scrolls_them() -> void:
+	var s := _screen(Vector2(393, 480), true)
+	# In a viewport of its own, where nothing of the test runner is in the way.
+	var view := SubViewport.new()
+	view.size = Vector2i(393, 480)
+	add_child_autofree(view)
+	s.get_parent().reparent(view, false)
+	await wait_physics_frames(4)
+	var scroll: ScrollContainer = s._scroll
+	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.size.y, "too tall for this screen")
+	for from: Control in [s.tiles[s.tiles.keys()[4]], s.count_label]:
+		scroll.scroll_vertical = 0
+		await wait_physics_frames(2)
+		var at := from.get_global_rect().get_center()
+		_drag(view, at, at - Vector2(0, 120))
+		await wait_physics_frames(2)
+		assert_gt(scroll.scroll_vertical, 0, "dragging on %s" % from.get_class())
+	assert_eq(s.selected, s.tiles.keys()[0], "a drag is not a tap")
+
+
+func _drag(view: Viewport, from: Vector2, to: Vector2) -> void:
+	var down := InputEventScreenTouch.new()
+	down.pressed = true
+	down.position = from
+	view.push_input(down)
+	var last := from
+	for i in 6:
+		var move := InputEventScreenDrag.new()
+		move.position = from.lerp(to, (i + 1) / 6.0)
+		move.relative = move.position - last
+		last = move.position
+		view.push_input(move)
+	var up := InputEventScreenTouch.new()
+	up.position = to
+	view.push_input(up)

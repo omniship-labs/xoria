@@ -1421,17 +1421,23 @@ func _greet_walker() -> void:
 
 # --- Someone to walk about as (Explore's Walk) ------------------------------------
 
-## Picks someone in a land for the player to walk about as: of those on the
-## ground there, the tallest with their hands free. Returns who, or -1.
-func borrow(l: int) -> int:
+## Whoever is this near is as good as right there, in metres.
+const AT_HAND := 4.0
+
+
+## Picks someone near a spot for the player to walk about as: of those on the
+## ground, a tall one with their hands free, unless only others are near.
+## Returns who, or -1.
+func borrow_near(at: Vector2) -> int:
 	give_back()
-	var best := -1.0
+	var best := -INF
 	for i in brains.size():
 		var b: XoriaVillagerBrain = brains[i]
-		if whereabouts(i) != l or _riding[i] >= 0 or b.is_crossing() or not figures[i].visible \
+		if _riding[i] >= 0 or b.is_crossing() or not figures[i].visible \
 				or (walk != null and walk.stretch_at(b.position) == 0):
 			continue
-		var suits := figures[i].tall + (0.0 if figures[i].still else 10.0)
+		var off := maxf(b.position.distance_to(at) - AT_HAND, 0.0)
+		var suits := figures[i].tall * 20.0 + (0.0 if figures[i].still else 4.0) - off
 		if suits > best:
 			best = suits
 			borrowed = i

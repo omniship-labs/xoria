@@ -23,7 +23,8 @@ const BARS := 16
 const CHORDS: Array[String] = ["C", "F", "C", "F", "C", "F", "C", "C", "C", "F", "C", "F", "C", "F", "Dm", "G"]
 const CHORD_NOTES := {"C": "ceg", "F": "fac", "Dm": "dfa", "G": "gbd"}
 
-const BIG_ACHIEVEMENTS: Array[String] = ["beat_expert", "beat_mirrow", "all_lands"]
+const BIG_ACHIEVEMENTS: Array[String] = ["beat_expert", "beat_mirrow", "all_lands", "top_of_world",
+	"round_rim"]
 
 
 static func land_file(land: int, what: String) -> String:

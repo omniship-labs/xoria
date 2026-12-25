@@ -4,6 +4,8 @@
     Blender -b -P art/island/scripts/island_edges.py
     Blender -b -P art/island/scripts/island_cliffs.py   (the cliffs below; needs this one's rim.json)
     python art/tools/lighten_land.py island_fill
+    python art/island/scripts/island_seams.py   (after any land or the fill changes: closes the ground)
+    python art/tools/give_backs.py              (then closes what can be seen into)
 
 Reads every land's .glb from assets/art, so run it after a land changes its outer ground. Writes
 assets/art/island/island_fill.glb and models/rim.json, from which island_cliffs.py builds each land's own

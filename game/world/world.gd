@@ -52,6 +52,8 @@ var _overlays: Array[ShaderMaterial] = []
 var prop_fade := XoriaPropFade.new()
 ## How tall the painted lands stand at each point, so the drone flies over them.
 var terrain := XoriaTerrainHeights.new()
+## The island's outer ring and cliffs, for Explore's drone.
+var rim: XoriaRimShape
 ## Off to work the heights out from the lands at launch, as the bake tool does.
 var use_baked_terrain := true
 ## Draw the many copies of a small prop in one call (XoriaPropBatch). Off to
@@ -251,6 +253,8 @@ func _ready() -> void:
 	_build_placeholder_lands()
 	# Now rather than at the first flight, where it would hold up a frame.
 	terrain.find_ways()
+	if ResourceLoader.exists(XoriaRimShape.BAKED):
+		rim = load(XoriaRimShape.BAKED) as XoriaRimShape
 	XoriaBootLog.mark("lands built")
 	_build_island()
 	atmosphere = XoriaAtmosphere.new()
@@ -535,6 +539,19 @@ func _add_painted_land(land: int) -> void:
 ## The board floats in the sky (key art, issue #26): no ground round it, just
 ## a rock island under the nine lands, its cliffs narrowing as they fall away
 ## into the open sky.
+## Works the outer ring and the cliffs out from the art as it stands, for
+## tools/world/bake_terrain.gd to save. Slow: never in the game.
+func work_out_rim() -> XoriaRimShape:
+	var shape := XoriaRimShape.new()
+	var board_inverse := board.global_transform.affine_inverse()
+	for land in lands.get_children():
+		if land is Node3D and land.name.begins_with("Land"):
+			shape.add_node(land, board_inverse)
+	shape.add_node(get_node("Island") as Node3D, board_inverse)
+	shape.finish()
+	return shape
+
+
 func _build_island() -> void:
 	# The painted island (issue #197): each land's own edge down the side over
 	# one shared rock. Until it's there, a plain four-sided rock.
@@ -547,6 +564,8 @@ func _build_island() -> void:
 		XoriaPaintedMaterial.apply(island)
 		add_child(island)
 		add_child(XoriaIslandSides.on(island))
+		if rim:
+			add_child(XoriaBehindRim.on(self))
 		return
 	var rock := MeshInstance3D.new()
 	rock.name = "Island"

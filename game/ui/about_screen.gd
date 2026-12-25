@@ -3,7 +3,8 @@ extends Control
 ## About (opens from Settings): one glass panel in the middle with a Close
 ## button at the top right. The app icon, the name, the version and the
 ## copyright; a line to the nightly builds and who made the game. Then the
-## source and its licence, the privacy policy and the credits, and the
+## source and its licence, the privacy policy and the asset record, thanks to the
+## testers (XoriaTesters), and the
 ## OmniShip Labs footer. The name is the Xoria wordmark. It follows the About window of the studio's other
 ## apps (decision, 20 Dec). Every link opens in the browser, through
 ## link_pressed, so the screen never leaves the game by itself.
@@ -33,6 +34,8 @@ var close_button: Button
 ## The name as the Xoria wordmark, its Light or Dark version.
 var wordmark: Wordmark
 var version_label: Label
+## The testers thanked, on one line or more (XoriaTesters).
+var testers_label: Label
 ## Each link button by the address it opens, in the order they show.
 var links := {}
 
@@ -124,8 +127,8 @@ func _build_hero() -> void:
 	]))
 
 
-## Source and licence, then Legal and credits: a small spaced heading over a
-## row.
+## Source and licence, Legal, then the testers: a small spaced
+## heading over a row.
 func _build_sections() -> void:
 	_col.add_child(_heading("Source and licence"))
 	var source := HBoxContainer.new()
@@ -135,17 +138,23 @@ func _build_sections() -> void:
 	source.add_child(link("GitHub", REPO_URL, "Source code on GitHub"))
 	_col.add_child(source)
 
-	# The privacy policy, and the credits: every asset, font and tool with its
-	# source and licence (LICENSING.md), side by side as on the other apps.
-	_col.add_child(_heading("Legal and credits"))
-	var legal := HBoxContainer.new()
+	# The privacy policy, and the asset record: every asset, font and tool with its
+	# source and licence (LICENSING.md), side by side as on the other apps,
+	# or one above the other where large text leaves no room.
+	_col.add_child(_heading("Legal"))
+	var legal := HFlowContainer.new()
 	legal.add_child(link("Privacy policy", PRIVACY_URL, "Privacy policy"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	legal.add_child(gap)
-	legal.add_child(link("Credits", CREDITS_URL, "Credits: every asset, font and tool and its licence"))
+	legal.add_child(link("Assets and licences", CREDITS_URL, "Assets and licences: every asset, font and tool and its licence"))
 	_col.add_child(legal)
+
+	_col.add_child(_heading("Our first explorers"))
+	testers_label = XoriaUI.label(XoriaTesters.thanks(), 15, XoriaPalette.CREAM)
+	testers_label.name = "Testers"
+	_col.add_child(testers_label)
 
 
 ## The studio: its mark, "An OmniShip Labs project" and the tagline in its
@@ -207,10 +216,11 @@ func _build_footer() -> void:
 
 
 ## The version this build was stamped with, as the stores show it: "Version
-## 0.1.0 (506885)", the plain version and the phone build number, which CI
-## stamps into the project settings (tools/ci/stamp_version.py). A build with
-## no build number (web or desktop only) shows its whole version; run from
-## source, a plain word.
+## 0.2.0 (600333)", the plain version and the build number, which CI stamps
+## into the project settings of every build, the website's too
+## (tools/ci/stamp_version.py). The number counts the merges on main, so the
+## same number means the same code. A pull request's build has none and shows
+## its whole version; run from source, a plain word.
 static func version_text(stamped: Variant = null, build: Variant = null, short: Variant = null) -> String:
 	var v := _setting("version", stamped)
 	var code := _setting("build", build)

@@ -1,7 +1,7 @@
 extends GutTest
 ## About: opens from Settings (its card's Show, and its row in the phone's
 ## list), shows the version, the source and its licence, the privacy policy,
-## the credits (LICENSING.md) and the studio, sends every link to the browser, and goes back
+## the asset record (LICENSING.md) and the studio, sends every link to the browser, and goes back
 ## to Settings with Close or Escape. It fits a small phone and eases in like
 ## every other screen.
 
@@ -64,14 +64,39 @@ func test_shows_what_the_other_apps_about_shows() -> void:
 	var words := " | ".join(_texts(about, []))
 	assert_eq(about.wordmark.accessibility_name, "Xoria", "the wordmark is read out as the name")
 	for want in [XoriaAboutScreen.version_text(), "© 2026 OmniShip Labs", "nightly builds", "Created with", "MJ",
-			"SOURCE AND LICENCE", "Open source · AGPL-3.0", "GitHub", "LEGAL AND CREDITS", "Privacy policy",
-			"Credits", "An OmniShip Labs project",
+			"SOURCE AND LICENCE", "Open source · AGPL-3.0", "GitHub", "LEGAL", "Privacy policy",
+			"Assets and licences", "OUR FIRST EXPLORERS", XoriaTesters.thanks(), "An OmniShip Labs project",
 			"OPEN MEETS NEW IDEAS"]:
 		assert_string_contains(words, want)
 	for url in [XoriaAboutScreen.REPO_URL, XoriaAboutScreen.PRIVACY_URL, XoriaAboutScreen.RELEASES_URL,
 			XoriaAboutScreen.CREDITS_URL, XoriaAboutScreen.MAKER_URL, XoriaAboutScreen.STUDIO_URL]:
 		assert_true(about.links.has(url), url)
 		assert_true(url.begins_with("https://"), url)
+
+
+func test_thanks_every_tester_by_name() -> void:
+	var about := XoriaAboutScreen.new()
+	add_child_autofree(about)
+	assert_false(XoriaTesters.NAMES.is_empty())
+	for who in XoriaTesters.NAMES:
+		assert_string_contains(about.testers_label.text, who)
+
+
+func test_many_testers_wrap_inside_the_panel() -> void:
+	var host := Control.new()
+	host.size = SMALL
+	host.theme = XoriaUI.theme()
+	add_child_autofree(host)
+	var about := XoriaAboutScreen.new()
+	host.add_child(about)
+	about.set_portrait(true)
+	var names: Array[String] = []
+	for i in 20:
+		names.append("Tester Number %d" % i)
+	about.testers_label.text = XoriaTesters.thanks(names)
+	await wait_process_frames(3)
+	assert_gt(about.testers_label.get_line_count(), 1, "the names take more lines")
+	assert_lte(about._panel.get_global_rect().end.x, SMALL.x + 1.0, "and never widen the panel")
 
 
 func test_privacy_link_is_the_page_in_the_repo() -> void:
