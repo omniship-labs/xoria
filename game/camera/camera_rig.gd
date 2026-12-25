@@ -147,9 +147,10 @@ var _fade: Tween
 var free := XoriaFreeFlight.new()
 var free_move := Vector3.ZERO
 var _free_look := Vector2.ZERO
-## How far past the board's edge the drone may fly, over the outer ring, in
-## metres (Technical design, Camera: Default, to confirm).
-@export var free_edge_margin := 8.0
+## How far past the board's edge the drone may fly, in metres (Technical design,
+## Camera: Default, to confirm): well out past the rim, so it can look back at
+## the island and go down beside its cliffs.
+@export var free_edge_margin := 24.0
 ## Where Explore starts: low over the south edge, looking north over the
 ## whole board, inside the drone's limits.
 const FREE_START := {"target": Vector3(0, 0, -2), "distance": 28.0, "pitch": -24.0}
@@ -451,7 +452,7 @@ func glide_to_title(seconds: float = -1.0) -> void:
 		set_pose(pose)
 		arrived.emit()
 		return
-	if reduced_motion:
+	if reduced_motion or _down_beside_cliffs():
 		_set_fov(title_fov(), true)
 		_fade_to(pose)
 		return
@@ -798,6 +799,7 @@ func drift_twist(angle: float) -> void:
 func _start_drift() -> void:
 	var l := land
 	start_free()
+	free.rim = null
 	land = l
 	var top := free.position.y
 	if l >= 0:
@@ -838,6 +840,7 @@ func start_free() -> void:
 	_set_fov(vfov, false)
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	free.terrain = world.terrain if world else null
+	free.rim = world.rim if world else null
 	free.ceiling = free_ceiling()
 	free.edge = G.HALF_BOARD + free_edge_margin
 	free.centre = Vector2.ZERO
@@ -860,7 +863,20 @@ func enter_walk(pose: Dictionary) -> void:
 	stop_glide()
 	free_move = Vector3.ZERO
 	walking = true
+	if flights_enabled and _down_beside_cliffs():
+		_fade_to(pose)
+		return
 	_go(pose, false)
+
+
+## True while the camera is below the ground's level, out beside the cliffs:
+## no glide from there gets back over the island without going through it, so
+## the view fades instead.
+func _down_beside_cliffs() -> bool:
+	if not is_inside_tree():
+		return false
+	var at := camera.global_position
+	return (world.board.global_transform.affine_inverse() * at if world else at).y < 0.0
 
 
 ## Puts the camera at a spot in board space, looking along yaw and pitch
@@ -940,12 +956,20 @@ func free_ray(screen_pos: Vector2 = Vector2(-1, -1)) -> Vector3:
 ## How far along the ray the ground is, in metres (FREE_SKY_DISTANCE when it
 ## looks up or along the ground).
 func free_ground_distance(ray: Vector3) -> float:
+	if _beside_island():
+		return free.distance_to_island(ray, FREE_SKY_DISTANCE)
 	var ground := 0.0
 	if world:
 		ground = maxf(world.terrain.height_at(free.position.x, free.position.z), 0.0)
 	if ray.y > -0.05:
 		return FREE_SKY_DISTANCE
 	return minf((free.position.y - ground) / -ray.y, FREE_SKY_DISTANCE * 2.0)
+
+
+## True while the drone is out past the rim and level with the cliffs, where
+## what it looks at is the rock beside it, not the ground below.
+func _beside_island() -> bool:
+	return free.position.y < 1.0 and free.off_island()
 
 
 ## A drag of relative pixels: the ground under the finger moves with it.
@@ -957,8 +981,12 @@ func free_pan_pixels(relative: Vector2) -> void:
 	var metres_per_px := 2.0 * d * tan(deg_to_rad(vfov) * 0.5) / maxf(h, 1.0)
 	# Looking at a slant, a pixel up the screen covers more ground.
 	var stretch := 1.0 / maxf(sin(-free.pitch), 0.35)
-	var p := free.position - free.right() * relative.x * metres_per_px \
-		+ free.forward() * relative.y * metres_per_px * stretch
+	var p := free.position - free.right() * relative.x * metres_per_px
+	if _beside_island():
+		# The rock stands up in front of the drone: slide it up and down.
+		p += free.basis().y * relative.y * metres_per_px
+	else:
+		p += free.forward() * relative.y * metres_per_px * stretch
 	free.move_to(p)
 	_apply_free()
 
@@ -1037,6 +1065,8 @@ func _advance_glide(delta: float) -> void:
 ## spot toward the camera), or FREE_SKY_DISTANCE ahead when it looks up.
 func _view_pivot() -> Vector3:
 	var ray := free_ray()
+	if _beside_island():
+		return free.position + ray * free.distance_to_island(ray, FREE_SKY_DISTANCE)
 	var d := FREE_SKY_DISTANCE if ray.y > -0.05 else minf(free.position.y / -ray.y,
 		FREE_SKY_DISTANCE * 2.0)
 	return free.position + ray * d

@@ -206,3 +206,124 @@ func test_the_rig_hands_the_camera_to_the_drone_and_back() -> void:
 	assert_lte(absf(p.x), rig.free.edge)
 	assert_lte(absf(p.z), rig.free.edge)
 	assert_lte(p.y, rig.free.ceiling)
+
+
+# --- Past the rim and down beside the cliffs ----------------------------------
+
+## A drone over the real island, at a spot this far out in a direction
+## (degrees from east, turning south), facing the middle.
+func beside(angle: float, out: float, height: float) -> XoriaFreeFlight:
+	var f := XoriaFreeFlight.new()
+	f.rim = load(XoriaRimShape.BAKED) as XoriaRimShape
+	var t := XoriaTerrainHeights.new()
+	t.load_baked(XoriaWorld.BAKED_TERRAIN)
+	f.terrain = t
+	f.edge = 42.0
+	var a := deg_to_rad(angle)
+	f.position = Vector3(cos(a) * out, height, sin(a) * out)
+	f.yaw = atan2(f.position.x, f.position.z)
+	return f
+
+
+## How far the drone is inside the rock or the ground, in metres (0: clear).
+func inside(f: XoriaFreeFlight) -> float:
+	var p := f.position
+	var r := Vector2(p.x, p.z).length()
+	if p.y < 0.0:
+		return maxf(0.0, f.rim.rock_at(p.x, p.z, p.y) - r)
+	if f.past_rim(p.x, p.z, 0.0):
+		return 0.0
+	return maxf(0.0, f.floor_at(p.x, p.z) - XoriaFreeFlight.FLOOR - p.y)
+
+
+func test_flies_out_past_the_rim_and_down_beside_the_cliffs() -> void:
+	for angle in range(0, 360, 15):
+		var f := beside(angle, 20.0, 12.0)
+		f.yaw += PI
+		fly(f, 4.0, Vector3(0, 0, 1))
+		assert_true(f.past_rim(f.position.x, f.position.z), "out over the edge at %d" % angle)
+		fly(f, 12.0, Vector3(0, -1, 0))
+		assert_lt(f.position.y, XoriaRimShape.LOWEST + XoriaFreeFlight.SOFT_BAND, "down at %d" % angle)
+		assert_gte(f.position.y, XoriaRimShape.LOWEST)
+		assert_lt(absf(f.velocity.y), 0.6, "eases to a stop there")
+
+
+func test_stops_softly_in_front_of_the_rock() -> void:
+	for angle in range(0, 360, 10):
+		for height: float in [-3.5, -7.0, -13.0]:
+			var f := beside(angle, 40.0, height)
+			f.speed_index = 3
+			var worst := 0.0
+			var last := f.position
+			var jump := 0.0
+			for i in 60 * 6:
+				f.step(1.0 / 60.0, Vector3(0, 0, 1))
+				worst = maxf(worst, inside(f))
+				jump = maxf(jump, f.position.distance_to(last))
+				last = f.position
+			assert_almost_eq(worst, 0.0, 0.001, "never in the rock at %d, %.1f" % [angle, height])
+			assert_lt(f.rock_gap(f.position), XoriaFreeFlight.ROCK_BAND, "right up to it at %d" % angle)
+			assert_lt(f.velocity.length(), 1.0, "at rest")
+			assert_lt(jump, f.speed() / 60.0 + 0.15, "no jumps at %d, %.1f" % [angle, height])
+
+
+func test_rises_round_an_overhang_and_back_over_the_edge() -> void:
+	for angle in range(0, 360, 10):
+		var f := beside(angle, 40.0, -14.0)
+		fly(f, 8.0, Vector3(0, 0, 1))
+		var worst := 0.0
+		var jump := 0.0
+		var last := f.position
+		for i in 60 * 14:
+			# Straight up beside the rock, then in over the land.
+			f.step(1.0 / 60.0, Vector3(0, 1, 0) if f.position.y < 1.0 else Vector3(0, 0, 1))
+			worst = maxf(worst, inside(f))
+			jump = maxf(jump, f.position.distance_to(last))
+			last = f.position
+		assert_almost_eq(worst, 0.0, 0.001, "never in the rock at %d" % angle)
+		assert_lt(jump, 0.35, "a glide at %d" % angle)
+		assert_gt(f.position.y, 0.3)
+		assert_lt(Vector2(f.position.x, f.position.z).length(), 26.0, "back over the land at %d" % angle)
+
+
+func test_flying_at_the_rim_from_just_below_lifts_over_it() -> void:
+	for angle in range(0, 360, 30):
+		var f := beside(angle, 36.0, -1.2)
+		fly(f, 10.0, Vector3(0, 0, 1))
+		assert_gt(f.position.y, 0.3, "up at %d" % angle)
+		assert_lt(Vector2(f.position.x, f.position.z).length(), 29.0, "over the edge at %d" % angle)
+
+
+## A drag, a pinch or a twist moves the drone at once; even a long one must
+## not carry it through the rock.
+func test_a_long_drag_beside_the_cliffs_stays_outside() -> void:
+	for angle in range(0, 360, 15):
+		var f := beside(angle, 34.0, -6.0)
+		f.move_to(-f.position + Vector3.DOWN * 10.0)
+		assert_almost_eq(inside(f), 0.0, 0.001, "at %d" % angle)
+		assert_lt(f.position.y, 0.0, "still below, at %d" % angle)
+		assert_gt(f.distance_to_island(-f.basis().z, 40.0), 0.0)
+
+
+func test_drifting_during_a_turn_never_leaves_the_board() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var rig: XoriaCameraRig = RIG.instantiate()
+	rig.world = world
+	add_child_autofree(rig)
+	rig.set_process(false)
+	rig.view_land(4, true)
+	rig.drift_zoom(1.0)
+	assert_true(rig.drifting)
+	assert_null(rig.free.rim, "only Explore goes past the rim")
+	rig.start_free()
+	assert_not_null(rig.free.rim)
+	# Beside the cliffs the gestures work on the rock in front of the drone.
+	rig.free.position = Vector3(0, -6, 40)
+	rig.free.yaw = 0.0
+	rig.free.pitch = 0.0
+	var d := rig.free_ground_distance(Vector3(0, 0, -1))
+	assert_between(d, 9.0, 25.0, "how far the rock is")
+	rig.free_zoom_at(2.0)
+	assert_lt(rig.free.position.z, 36.0, "closer to it")
+	assert_almost_eq(rig.free.position.y, -6.0, 0.5)
