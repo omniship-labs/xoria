@@ -219,6 +219,8 @@ jobs:
           CODE=$(grep -m1 '^version/code=' "$PROJECT_DIR/export_presets.cfg" | cut -d= -f2)
           SHORT=$(grep -m1 '^application/short_version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
           python3 tools/ci/stamp_version.py --build "$CODE" "$SHORT" "$PROJECT_DIR/project.godot"
+          # And the commit, which tells for certain whether two builds match.
+          python3 tools/ci/stamp_version.py --commit "$(git -C "$PROJECT_DIR" rev-parse --short=7 HEAD)" "$PROJECT_DIR/project.godot"
 
       - name: Set the iOS team
         if: inputs.targets == 'all' || inputs.targets == 'phones'

@@ -106,7 +106,7 @@ func _build_hero() -> void:
 
 	wordmark = Wordmark.new(46)
 	_col.add_child(wordmark)
-	version_label = _centred(version_text(), 14, XoriaPalette.MUTED, 500)
+	version_label = _centred(build_text(), 14, XoriaPalette.MUTED, 500)
 	version_label.name = "Version"
 	_col.add_child(version_label)
 	_col.add_child(_centred("© %d OmniShip Labs" % YEAR, 14, XoriaPalette.MUTED))
@@ -230,6 +230,15 @@ static func version_text(stamped: Variant = null, build: Variant = null, short: 
 	if not code.is_empty() and not plain.is_empty():
 		return "Version %s (%s)" % [plain, code]
 	return "Version " + v if not v.is_empty() else "Built from source"
+
+
+## The version and the commit it was built from, "Version 0.2.0 (515661) ·
+## 17bb732". The number says which build is newer; only the commit proves that
+## two builds hold the same code.
+static func build_text(version: Variant = null, commit: Variant = null) -> String:
+	var text := version_text() if version == null else str(version)
+	var code := _setting("commit", commit)
+	return text if code.is_empty() else "%s · %s" % [text, code]
 
 
 static func _setting(key: String, given: Variant) -> String:

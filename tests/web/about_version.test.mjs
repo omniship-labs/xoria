@@ -32,6 +32,14 @@ test('the stamper writes the build number and the plain version for About', () =
   assert.match(text, /^config\/short_version="0\.1\.0"$/m);
 });
 
+test('the stamper writes the commit for About', () => {
+  const path = project();
+  execFileSync('python3', [stamper, '--commit', '17bb732', path]);
+  assert.match(readFileSync(path, 'utf8'), /^config\/commit="17bb732"$/m);
+  assert.throws(() => execFileSync('python3', [stamper, '--commit', 'main', path], { stdio: 'pipe' }));
+  assert.ok(workflow.includes('stamp_version.py --commit "$(git -C "$PROJECT_DIR" rev-parse --short=7 HEAD)"'));
+});
+
 test('the stamper refuses a build number or version that is not plain', () => {
   const path = project();
   for (const args of [['--build', 'abc', '0.1.0'], ['--build', '506885', '0.1'], ['--build', '506885']]) {
