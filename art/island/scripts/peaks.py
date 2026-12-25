@@ -33,6 +33,7 @@ CENTRE_Y = 12.0  # the land's middle from the board's
 EAST, WEST, FRONT = 7.9, -8.6, 8.3
 FOOT = -0.5
 PICTURE = (1536, 768)
+SLATE_PATCH = (1040, 1460, 400, 670)  # where the picture is mostly slate: left, right, top, bottom
 SLATE = [(100, 107, 118), (114, 120, 130), (88, 96, 110), (124, 128, 134)]
 SNOW, SHADE = rgb(240, 245, 252), rgb(188, 206, 234)
 ICE, DEEP_ICE = rgb(190, 197, 198), rgb(66, 112, 138)
@@ -124,16 +125,29 @@ def build(seed=91, error=0.06, step=0.055):
     on_ice = smooth(1.15, -0.25, np.abs(dx) - half + 0.35 * noise(q, 0.9, seed + 23)) * smooth(11.15, 11.8, y)
     z = z * (1 - on_ice) + glacier * on_ice
     # And the meltwater's beds: east, and down over the ice.
+    beds = np.zeros(len(x))
     for way in (MELT, OVER_ICE):
         away, level = along(way, x, y)
         bed_ = smooth(0.55, 0.3, away)
         z = z * (1 - bed_) + (level - 0.07) * bed_
+        beds = np.maximum(beds, bed_)
     z = np.maximum(z, FOOT)
     # Nothing past the rim: the last of it goes down behind the cliffs' snowy lip.
     edge = rim
     # The glacier ends in a sheer front of ice there; everything else comes down to it.
     ends = np.maximum(smooth(-0.15, 0.4, edge - y), on_ice * smooth(0.0, 0.28, edge - y))
     z = np.where(y > edge, np.minimum(z, FOOT), z * ends)
+    # Toward the crag it ends in a rock face down to the ground, closed all the way: the rope bridge and the
+    # meltwater cross the cleft between the two, and from up there one looks right down into it. Only the
+    # meltwater's bed runs on to where the crag takes it over.
+    face_ = np.maximum(smooth(0.0, 0.55, EAST - x - 0.2 * (1 + noise(q, 0.6, seed + 36))), beds)
+    z = FOOT + (z - FOOT) * np.where((x > xs[-1] - step / 2) | (x < xs[0] + step / 2) | (y < ys[0] + step / 2), 0, face_)
+    # That face is broken into blocks like the rest of the rock, each standing out or drawn in, so that it is
+    # no flat wall. Only inward: the rock still ends where it did.
+    wall = smooth(EAST - 1.5, EAST - 0.5, x) * (1 - beds) * smooth(FOOT, FOOT + 0.7, z)
+    on_wall = np.stack([0 * x, y, z], 1) + 0.3 * np.stack([noise(np.stack([x, y, z], 1), 0.9, seed + 37 + a) for a in range(3)], 1)
+    slabs, chips = Cells(on_wall, (9, 1.3, 1.6), seed + 40), Cells(on_wall, (9, 0.5, 0.6), seed + 41)
+    x = x - wall * np.clip(0.45 + 0.8 * (slabs.pick() - 0.5) + 0.5 * slabs.tilt() + 0.3 * (chips.pick() - 0.5), 0, 1.1)
     P = np.stack([x, y, z], 1)
     rows, cols = X.shape
     r, c = np.meshgrid(np.arange(rows - 1), np.arange(cols - 1), indexing="ij")
@@ -183,4 +197,14 @@ def build(seed=91, error=0.06, step=0.055):
     U, V = np.meshgrid((np.arange(w) + 0.5) / w * (cols - 1), (np.arange(h) + 0.5) / h * (rows - 1))
     picture = np.stack([map_coordinates(colour[..., k], [V, U], order=1) for k in range(3)], -1)
     uv = np.stack([kept % cols / (cols - 1), 1 - kept // cols / (rows - 1)], -1)
+    # The face is too steep for a picture laid from above, which would run down it in streaks: it borrows a
+    # stretch of the slate and snow instead, laid on from the side.
+    c = P[kept]
+    flat = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])
+    steep = (c[..., 0].min(1) > EAST - 2.0) & (np.abs(flat[:, 2]) < 0.6 * np.linalg.norm(flat, axis=1))
+    left, right, top, bottom = SLATE_PATCH
+    along_ = (c[..., 1] - FRONT) / (17.85 - FRONT)
+    up_ = (c[..., 2] - FOOT) / (BRIDGE[2] + 1.5 - FOOT)
+    side = np.stack([(left + (right - left) * along_) / w, 1 - (bottom + (top - bottom) * np.clip(up_, 0, 1)) / h], -1)
+    uv[steep] = side[steep]
     return P, kept, normals, uv, picture

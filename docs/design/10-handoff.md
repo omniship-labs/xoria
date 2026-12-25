@@ -183,6 +183,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 24 Dec | Walk covers the whole island, not only the village green (it follows on from the prototype), and adds climbing: rope ladders, rock faces and mountains to their tops, and every tree up through its leaves. There is no stamina to run out of and no harm in a fall (Default, to confirm) |
 | 24 Dec | Walking about in Explore earns achievements too, the first of them for simply setting off. Seven in all, listed in Feature specs 13b, in Game Center as well. Their medals show the island's people, because that is who the player walks as; the others keep the X and O characters |
 | 25 Dec | The Moves list becomes The whole board: all 81 fields with every mark numbered by its move, the shown move lit and won lands marked large, with a bar below to drag through the game or play it back. Tapping a land flies to it |
+| 25 Dec | Nothing on the island can be looked through, from anywhere a walker or Explore's drone can be: no gap in the ground, no open side of a peak, no prop that shows the sky from behind. Open edges get banks with a floor of soil under the ground, and triangles seen from behind get a back (`island_seams.py`, `give_backs.py`); `tests/test_no_holes.gd` watches for it. It is paid for in triangles, raised budgets and all |
 
 ## Open questions
 
