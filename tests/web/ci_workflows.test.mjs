@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -124,6 +124,32 @@ test('testflight compiles the Xcode project even without App Store Connect secre
   const script = readFileSync(new URL('../../tools/ci/ios_xcode.sh', import.meta.url), 'utf8');
   assert.ok(script.includes('CODE_SIGNING_ALLOWED=NO build'));
   assert.ok(script.includes('set -euo pipefail'), 'a failed build is not hidden by tail');
+});
+
+test('the iPhone app is built with a finished Xcode of 27.1 or later, so it fills iPhone Duo', () => {
+  assert.ok(job(read('build-xoria.yml'), 'ios-check').includes('runs-on: xcode-27'));
+  assert.ok(job(read('testflight.yml'), 'apple').includes('runs-on: xcode-27'));
+  const script = new URL('../../tools/ci/ios_xcode.sh', import.meta.url).pathname;
+  // Runs use-newest on a folder of made-up Xcodes, with a sudo that only
+  // writes down what it was asked.
+  const pick = (names, links = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'xcodes-'));
+    const bin = mkdtempSync(join(tmpdir(), 'bin-'));
+    for (const n of names) mkdirSync(join(dir, n));
+    for (const [from, to] of Object.entries(links)) symlinkSync(join(dir, to), join(dir, from));
+    writeFileSync(join(bin, 'sudo'), `#!/bin/sh\necho "$@" > "${bin}/asked"\n`, { mode: 0o755 });
+    execFileSync('bash', [script, 'use-newest'], {
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, XCODE_APPS: dir, GITHUB_STEP_SUMMARY: join(bin, 'summary') },
+      stdio: 'pipe',
+    });
+    return readFileSync(join(bin, 'asked'), 'utf8').trim().split('/').pop();
+  };
+  assert.equal(
+    pick(['Xcode_27.app', 'Xcode_27.1.app', 'Xcode_27.2.app', 'Xcode_27.3_Release_Candidate.app'],
+      { 'Xcode_27.3.app': 'Xcode_27.3_Release_Candidate.app', 'Xcode_27.0.app': 'Xcode_27.app' }),
+    'Xcode_27.2.app', 'passes over a release candidate, by its own name and by a link');
+  assert.equal(pick(['Xcode_27.1.app']), 'Xcode_27.1.app');
+  assert.throws(() => pick(['Xcode_26.6.app', 'Xcode_27.app']), 'too old for iPhone Duo');
 });
 
 test('the visual tests run one capture job per route', async () => {

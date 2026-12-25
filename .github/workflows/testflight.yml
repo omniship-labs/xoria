@@ -83,7 +83,10 @@ permissions:
 jobs:
   apple:
     name: iPhone, Mac and Mac download
-    runs-on: macos-latest
+    # The image with Xcode 27: macos-latest still has Xcode 26, whose builds
+    # run in a phone-sized box on an opened iPhone Duo, and App Store Connect
+    # stops taking them in April 2027 (issue #390).
+    runs-on: xcode-27
     timeout-minutes: 110
     environment: ${{ inputs.environment }}
     outputs:
