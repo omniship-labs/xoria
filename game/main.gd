@@ -1523,7 +1523,7 @@ func _on_reminded(friend_id: String, reason: String) -> void:
 			scr.reminded[friend_id] = true
 			scr.show_note("You reminded %s a moment ago." % who)
 		"online":
-			scr.show_note("%s is here now." % who)
+			scr.show_note("") # they just came back: their row says so
 		_:
 			scr.show_note(REMIND_FAILED)
 	_refresh_nearby()

@@ -80,6 +80,10 @@ func play_then_sam_leaves(sam_allows: bool) -> HBoxContainer:
 	sam.join_far(code)
 	pump()
 	assert_true(main.in_game)
+	# Remind is for when it is Sam's turn.
+	if not main.session.is_friend_turn():
+		main.session.play(main.session.board().legal_moves()[0])
+		pump()
 	if sam_allows:
 		sam_relay.set_push(TOKEN, false)
 		pump()
