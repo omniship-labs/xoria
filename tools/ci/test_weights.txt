@@ -36,6 +36,7 @@
 1 tests/test_free_flight.gd
 1 tests/test_game_center.gd
 1 tests/test_game_center_reports.gd
+1 tests/test_play_games.gd
 31 tests/test_game_over.gd
 1 tests/test_game_session.gd
 1 tests/test_geometry.gd

@@ -57,6 +57,10 @@ var lobby: XoriaNearbyLobby
 ## Game Center, when this build has it (iPhone and iPad): signed in quietly.
 var game_center: XoriaGameCenter
 var game_center_reports: XoriaGameCenterReports
+## Google Play Games, when this build has it (from Google Play): signed in
+## quietly.
+var play_games: XoriaPlayGames
+var play_games_reports: XoriaPlayGamesReports
 ## The nearby game on the board, or null.
 var nearby_match: XoriaNearbyMatch
 ## The villagers of every land (issues #50 and #54).
@@ -1177,6 +1181,9 @@ func _setup_nearby() -> void:
 	game_center = XoriaGameCenter.create()
 	game_center.start()
 	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
+	play_games = XoriaPlayGames.create()
+	play_games.start()
+	play_games_reports = XoriaPlayGamesReports.new(play_games, achievements)
 	widget_feed = XoriaWidgetFeed.new(native, achievements, lobby.games)
 	native.opened.connect(func(_features: PackedStringArray) -> void: widget_feed.resend())
 	if not from_app.is_empty():

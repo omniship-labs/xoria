@@ -31,7 +31,8 @@
 # a second artifact, xoria-<channel>-play, kept off the Releases page. It is
 # signed with the same key, which Google Play treats as the upload key, and
 # the android-signing output says which key that was (google-play.yml uploads
-# only a bundle signed with the release key).
+# only a bundle signed with the release key). It alone carries Google Play
+# Games (tools/ci/fetch_play_games.sh): the APK has no Google code in it.
 #
 # Mac App Store: with mac-app-store, the "macOS App Store" preset also builds
 # a sandboxed copy of the Mac app, with the Game Center add-on, into a second
@@ -309,11 +310,19 @@ jobs:
               # Google Play takes only App Bundles, which need Godot's Gradle
               # build: install the build template (android/, ignored by git)
               # and export the "Android Play" preset in the same run.
+              # Google Play Games (pinned by tag and checksum, see
+              # tools/ci/fetch_play_games.sh) goes in for this export only.
+              echo "::group::Google Play Games plugin"
+              bash tools/ci/fetch_play_games.sh
+              echo "::endgroup::"
               echo "::group::Export Android Play"
               godot --headless --path . --install-android-build-template \
                 --export-release "Android Play" build/android/Xoria.aab
               echo "::endgroup::"
               test -e build/android/Xoria.aab || { echo "::error::Export Android Play produced no build/android/Xoria.aab"; exit 1; }
+              rm -rf addons/play_games
+              bash tools/ci/check_play_games.sh build/android/Xoria.aab \
+                "$(sed -n 's/^const GAME_ID := "\(.*\)"$/\1/p' net/play_games_ids.gd)"
             fi
             # The Game Center add-on (pinned by tag and checksum, see
             # tools/ci/fetch_game_center.sh) goes in only for the two Apple
