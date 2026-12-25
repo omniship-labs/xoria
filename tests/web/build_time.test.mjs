@@ -41,14 +41,14 @@ test('every build stamps a number, the website too', () => {
 });
 
 test('the number is a Pacific date and time, the same in the nightly and the build', () => {
-  const format = 'TZ=America/Los_Angeles date -d "@$W" +%Y%m%d.%H%M';
+  const format = 'TZ=America/Los_Angeles date -d "@$W" +%Y%m%d%H%M';
   assert.ok(build.includes(format.replace('$W', '$WHEN')));
   assert.ok(read('nightly.yml').includes(format.replace('$W', '$TIME')));
   const start = build.indexOf('          WHEN="${TIME');
   const script = `${build.slice(start, build.indexOf('          if [ -n "$GIVEN"', start))}\necho "$CODE $WHEN"`;
   const cwd = new URL('../../', import.meta.url).pathname;
   const run = (env) => execFileSync('bash', ['-e', '-c', script], { cwd, encoding: 'utf8', env: { ...process.env, PROJECT_DIR: '.', TIME: '', CHANNEL: 'test', ...env } }).trim().split(' ');
-  assert.equal(run({ TIME: String(seconds('2026-12-25T02:39:10Z')) })[0], '20261224.1839');
+  assert.equal(run({ TIME: String(seconds('2026-12-25T02:39:10Z')) })[0], '202612241839');
   const commit = execFileSync('git', ['log', '-1', '--format=%ct'], { cwd, encoding: 'utf8' }).trim();
   assert.equal(run({})[1], commit);
   assert.ok(Number(run({ CHANNEL: 'stable' })[1]) >= Number(commit));

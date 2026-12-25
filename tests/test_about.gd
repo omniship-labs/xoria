@@ -44,8 +44,8 @@ func _texts(c: Node, out: Array[String]) -> Array[String]:
 
 
 func test_version_shows_as_the_stores_do() -> void:
-	assert_eq(XoriaAboutScreen.version_text("0.1.0-dev.57.a3152f5", "20261224.1821", "0.1.0"),
-		"Version 0.1.0 (20261224.1821)", "the store version and the phone build number")
+	assert_eq(XoriaAboutScreen.version_text("0.1.0-dev.57.a3152f5", "202612241821", "0.1.0"),
+		"Version 0.1.0 (202612241821)", "the store version and the phone build number")
 	assert_eq(XoriaAboutScreen.version_text("0.2.0", "612000", ""), "Version 0.2.0 (612000)",
 		"the plain version comes from the whole one when only the build number was stamped")
 
@@ -59,7 +59,7 @@ func test_version_without_a_build_number() -> void:
 
 
 func test_about_names_the_commit() -> void:
-	assert_eq(XoriaAboutScreen.build_text("Version 0.2.0 (20261224.1821)", "17bb732"), "Version 0.2.0 (20261224.1821) · 17bb732")
+	assert_eq(XoriaAboutScreen.build_text("Version 0.2.0 (202612241821)", "17bb732"), "Version 0.2.0 (202612241821) · 17bb732")
 	assert_eq(XoriaAboutScreen.build_text("Built from source", ""), "Built from source", "no stamp, no commit")
 
 

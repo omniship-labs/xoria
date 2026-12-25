@@ -72,7 +72,7 @@ jobs:
         run: |
           TIME=$(node tools/ci/build_time.mjs "$SHA")
           # As build-xoria.yml writes it.
-          BUILD=$(TZ=America/Los_Angeles date -d "@$TIME" +%Y%m%d.%H%M)
+          BUILD=$(TZ=America/Los_Angeles date -d "@$TIME" +%Y%m%d%H%M)
           echo "time=$TIME" >> "$GITHUB_OUTPUT"
           BASE="${{ steps.latest.outputs.build-version }}"
           echo "version=${BASE}-nightly.${BUILD}" >> "$GITHUB_OUTPUT"

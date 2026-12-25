@@ -137,7 +137,7 @@ jobs:
           TIME: ${{ inputs.build-time }}
           CHANNEL: ${{ inputs.channel }}
         run: |
-          # The build number is a date and time, 20261224.1839 for 18:39 on
+          # The build number is a date and time, 202612241839 for 18:39 on
           # 24 December 2026, Pacific time. It is the commit's, not the
           # build's, so the web and phone builds of one commit show the same
           # one. The stores only take a higher number each time, so a nightly
@@ -145,7 +145,7 @@ jobs:
           # whose commit a nightly has usually used, takes the current one.
           WHEN="${TIME:-$(git -C "$PROJECT_DIR" log -1 --format=%ct)}"
           if [ "$CHANNEL" = stable ]; then WHEN=$(date -u +%s); fi
-          CODE=$(TZ=America/Los_Angeles date -d "@$WHEN" +%Y%m%d.%H%M)
+          CODE=$(TZ=America/Los_Angeles date -d "@$WHEN" +%Y%m%d%H%M)
           if [ -n "$GIVEN" ]; then
             VERSION="$GIVEN"
           else
@@ -217,7 +217,7 @@ jobs:
 
       - name: Stamp the build number for About
         run: |
-          # About shows "0.2.0 (20261224.1839)": the store version and the build
+          # About shows "0.2.0 (202612241839)": the store version and the build
           # number the step above gave the phone builds, read back so every
           # export in this run shows the same pair.
           CODE=$(grep -m1 '^application/version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)

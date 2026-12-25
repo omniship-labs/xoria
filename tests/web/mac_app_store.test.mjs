@@ -90,7 +90,7 @@ const GOOD_ENTITLEMENTS = [
 const GAME_CENTER_LIBRARY = 'libgamecenter.macos.template_release.universal.dylib';
 
 function bundle({
-  version = '20261224.0821',
+  version = '202612240821',
   bundleId = 'dev.omniship.xoria',
   localNetwork = true,
   cpus = [ARM64, X86_64],

@@ -1,4 +1,4 @@
-// About shows the version as the stores do, "0.2.0 (20261224.1821)": the build
+// About shows the version as the stores do, "0.2.0 (202612241821)": the build
 // stamps the phone build number and the plain version into project.godot,
 // and tools/ci/stamp_version.py writes them where the game reads them.
 // Run: node --test tests/web/
@@ -23,11 +23,11 @@ function project() {
 test('the stamper writes the build number and the plain version for About', () => {
   const path = project();
   execFileSync('python3', [stamper, '0.1.0-dev.57.a3152f5', path]);
-  execFileSync('python3', [stamper, '--build', '20261224.1820', '0.1.0', path]);
-  execFileSync('python3', [stamper, '--build', '20261224.1821', '0.1.0', path]);
+  execFileSync('python3', [stamper, '--build', '202612241820', '0.1.0', path]);
+  execFileSync('python3', [stamper, '--build', '202612241821', '0.1.0', path]);
   const text = readFileSync(path, 'utf8');
   assert.match(text, /^config\/version="0\.1\.0-dev\.57\.a3152f5"$/m);
-  assert.match(text, /^config\/build="20261224.1821"$/m, 'a second stamp replaces the first');
+  assert.match(text, /^config\/build="202612241821"$/m, 'a second stamp replaces the first');
   assert.equal(text.match(/^config\/build=/gm).length, 1);
   assert.match(text, /^config\/short_version="0\.1\.0"$/m);
 });
@@ -42,7 +42,7 @@ test('the stamper writes the commit for About', () => {
 
 test('the stamper refuses a build number or version that is not plain', () => {
   const path = project();
-  for (const args of [['--build', 'abc', '0.1.0'], ['--build', '20261224.1820', '0.1'], ['--build', '20261224.1820']]) {
+  for (const args of [['--build', 'abc', '0.1.0'], ['--build', '202612241820', '0.1'], ['--build', '202612241820']]) {
     assert.throws(() => execFileSync('python3', [stamper, ...args, path], { stdio: 'pipe' }));
   }
 });

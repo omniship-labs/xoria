@@ -1,6 +1,6 @@
 // The time a nightly puts in its version, in seconds since 1970: when its
 // commit reached main. build-xoria.yml writes it as the build number, such as
-// "0.2.0 (20261224.1839)", and the web build of the same commit does the same,
+// "0.2.0 (202612241839)", and the web build of the same commit does the same,
 // so both show the same version.
 //
 // The stores refuse a number that isn't higher than the last one, so when the
