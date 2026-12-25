@@ -250,3 +250,19 @@ func test_the_live_activity_never_shows_place_names() -> void:
 	var text := FileAccess.get_file_as_string(WIDGET)
 	for name in ["Pine", "Snowy", "Cliff", "Rust", "Village", "Pirate", "Blossom", "Jungle", "Stones"]:
 		assert_false(text.contains("\"%s" % name) or text.contains(" %s " % name), name)
+
+
+func test_the_live_activity_only_draws_pictures_made_at_its_size() -> void:
+	var dir := "res://addons/xoria_native/ios/XoriaWidgets/"
+	var swift := FileAccess.get_file_as_string(dir + "XoriaLive.swift")
+	assert_false(swift.contains('Image("World")'), "the 900 px world shows as a grey box")
+	assert_false(swift.contains("Image(XoriaLands.pictures"), "so do the 240 px lands")
+	assert_eq(swift.count('picture: "LiveWorld"'), 2)
+	var points := {"LiveWorld": 120, "LiveWorldSmall": 24, "LivePineWood": 26, "LiveStandingStones": 26}
+	for name: String in points:
+		for scale: int in [2, 3]:
+			var path: String = dir + "Assets.xcassets/%s.imageset/%s@%dx.png" % [name, name, scale]
+			var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+			assert_not_null(image, path)
+			if image:
+				assert_eq(image.get_width(), points[name] * scale, path)

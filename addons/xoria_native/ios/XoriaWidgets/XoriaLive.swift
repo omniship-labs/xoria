@@ -77,7 +77,7 @@ struct XoriaLiveWidget: Widget {
 			let game = a.game(s)
 			return DynamicIsland {
 				DynamicIslandExpandedRegion(.leading) {
-					XoriaWorldBoard(game: game, fieldMarks: true)
+					XoriaWorldBoard(game: game, fieldMarks: true, picture: "LiveWorld")
 						.frame(width: 120, height: 120)
 				}
 				DynamicIslandExpandedRegion(.trailing) {
@@ -105,8 +105,13 @@ struct XoriaLiveWidget: Widget {
 					if game.myTurn {
 						Text("Go").font(.caption.weight(.bold)).foregroundStyle(XoriaColors.cross)
 					} else if s.winner.isEmpty {
-						Text(a.friend).font(.caption).foregroundStyle(XoriaColors.muted).lineLimit(1)
-							.frame(maxWidth: 52)
+						// The friend's name only when all of it fits, never cut off.
+						ViewThatFits(in: .horizontal) {
+							Text(a.friend).lineLimit(1)
+							Text("Wait")
+						}
+						.font(.caption).foregroundStyle(XoriaColors.muted)
+						.frame(maxWidth: 64)
 					} else {
 						Text(s.winner == a.mark ? "Won" : (s.winner == "t" ? "Tie" : "Lost"))
 							.font(.caption.weight(.bold)).foregroundStyle(XoriaColors.cream)
@@ -135,10 +140,10 @@ enum XoriaLive {
 	@ViewBuilder
 	static func landPicture(_ game: XoriaGame) -> some View {
 		if XoriaLands.pictures.indices.contains(game.sentTo) {
-			Image(XoriaLands.pictures[game.sentTo]).resizable().scaledToFit()
+			Image("Live" + XoriaLands.pictures[game.sentTo].dropFirst(4)).resizable().scaledToFit()
 				.frame(width: 26, height: 26)
 		} else {
-			Image("World").resizable().scaledToFit()
+			Image("LiveWorldSmall").resizable().scaledToFit()
 				.frame(width: 24, height: 24)
 				.clipShape(RoundedRectangle(cornerRadius: 6))
 		}
@@ -166,7 +171,7 @@ struct XoriaLiveLockView: View {
 	var body: some View {
 		let game = attributes.game(state)
 		HStack(spacing: 14) {
-			XoriaWorldBoard(game: game, fieldMarks: true)
+			XoriaWorldBoard(game: game, fieldMarks: true, picture: "LiveWorld")
 				.frame(width: 112, height: 112)
 			VStack(alignment: .leading, spacing: 2) {
 				XoriaLiveHeadline(attributes: attributes, state: state)

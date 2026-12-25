@@ -91,6 +91,26 @@ for name, (svg, size) in list(pictures.items()) + list(close.items()):
             json.dump({"images": [{"filename": name + ".png", "idiom": "universal"}], "info": INFO}, f, indent=2)
         jobs.append({"page": page, "w": size, "h": size, "out": os.path.join(folder, name + ".png"), "clear": True})
 
+# The Live Activity's pictures. iOS draws a grey box, or starts no activity,
+# for a picture larger than the space it is shown in, so these are made at
+# the size the Dynamic Island and Lock Screen use, for 2x and 3x screens.
+live = {"LiveWorld": (lp.world, 120), "LiveWorldSmall": (lp.world, 24)}
+for land, name in LANDS.items():
+    live["Live" + name[4:]] = (lambda size, land=land: lp.svg(land, size), 26)
+for name, (draw, points) in live.items():
+    folder = os.path.join(CATALOGS[0], name + ".imageset")
+    os.makedirs(folder, exist_ok=True)
+    images = []
+    for scale in (2, 3):
+        file, px = f"{name}@{scale}x.png", points * scale
+        page = os.path.join(work, file + ".html")
+        with open(page, "w") as f:
+            f.write('<html><body style="margin:0;background:transparent">' + draw(px) + "</body></html>")
+        jobs.append({"page": page, "w": px, "h": px, "out": os.path.join(folder, file), "clear": True})
+        images.append({"filename": file, "idiom": "universal", "scale": f"{scale}x"})
+    with open(os.path.join(folder, "Contents.json"), "w") as f:
+        json.dump({"images": images, "info": INFO}, f, indent=2)
+
 os.makedirs(MESSAGES_ICON, exist_ok=True)
 icon_images = []
 for points, idiom, scale, platform in ICON_SIZES:
