@@ -18,6 +18,15 @@ const CODE_LENGTH := 6
 const MAX_PACKET := 16384
 const RETRY_MS := 2000
 const MAX_RETRY_MS := 60000
+## Keeping the link honest: a game sends PING this often and the relay answers
+## PONG. Once it has answered, silence for DEAD_MS means the link is dead
+## (the connection dropped without saying so, as after a closed laptop or a
+## network change) and the game reconnects. Games before this ping never get a
+## PONG from an older relay, so they are never cut off.
+const PING := "_ping"
+const PONG := "_pong"
+const PING_MS := 25000
+const DEAD_MS := 70000
 ## Close codes the relay uses (server/relay/src/worker.ts).
 const CLOSE_REPLACED := 4000
 const CLOSE_UNKNOWN := 4004
@@ -48,6 +57,11 @@ class Room:
 	var retry_ms := RETRY_MS
 	## Given up on (no such code, full, or replaced by a newer link).
 	var dead := false
+	## When the last packet came and the last PING went (clock milliseconds).
+	var last_rx := -1
+	var last_ping := -1
+	## The relay has answered a PING on this link.
+	var pong_seen := false
 
 
 ## Where the relay is. Tests point it elsewhere.
@@ -273,10 +287,35 @@ func _poll_room(room: Room) -> void:
 	room.socket.poll()
 	match room.socket.get_ready_state():
 		WebSocketPeer.STATE_OPEN:
+			var now: int = clock.call()
+			if room.last_rx < 0:
+				room.last_rx = now
+				room.last_ping = now
 			while room.socket != null and room.socket.get_available_packet_count() > 0:
+				room.last_rx = now
 				_on_packet(room, room.socket.get_packet())
+			if room.socket != null:
+				_keep_alive(room, now)
 		WebSocketPeer.STATE_CLOSED:
 			_on_closed(room, room.socket.get_close_code())
+
+
+## Sends the PING when it is time, and drops a link that has gone silent after
+## the relay had been answering.
+func _keep_alive(room: Room, now: int) -> void:
+	if room.pong_seen and now - room.last_rx >= DEAD_MS:
+		var was_found := room.found
+		room.socket.close()
+		room.socket = null
+		room.found = false
+		room.pong_seen = false
+		room.retry_at = now
+		if was_found:
+			peer_lost.emit(room.friend_id)
+		return
+	if now - room.last_ping >= PING_MS:
+		room.last_ping = now
+		room.socket.send_text(PING)
 
 
 func _connect(room: Room) -> void:
@@ -287,6 +326,9 @@ func _connect(room: Room) -> void:
 	if room.made_here and room.friend_id.is_empty():
 		url += "&new=1"
 	room.socket = make_socket.call()
+	room.last_rx = -1
+	room.last_ping = -1
+	room.pong_seen = false
 	if room.socket.connect_to_url(url) != OK:
 		room.socket = null
 		_back_off(room)
@@ -331,8 +373,12 @@ func _hello(room: Room) -> void:
 func _on_packet(room: Room, bytes: PackedByteArray) -> void:
 	if bytes.size() > MAX_PACKET:
 		return
+	var text := bytes.get_string_from_utf8()
+	if text == PONG:
+		room.pong_seen = true
+		return
 	var json := JSON.new()
-	if json.parse(bytes.get_string_from_utf8()) != OK or typeof(json.data) != TYPE_DICTIONARY:
+	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		return
 	var msg: Dictionary = json.data
 	match msg.get("t"):
