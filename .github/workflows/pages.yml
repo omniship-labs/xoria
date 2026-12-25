@@ -45,6 +45,8 @@ jobs:
     # Only to read APPLE_TEAM_ID, which lives in the nightly environment with
     # the other Apple secrets (docs/phones.md). Nothing here signs or uploads.
     environment: nightly
+    outputs:
+      artifact: ${{ steps.name.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -90,8 +92,16 @@ jobs:
           find _site -maxdepth 2 | sort
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # One name per attempt. A run that is tried again (nightly-retry.yml)
+      # keeps the earlier attempts' files, and deploy-pages stops when two of
+      # them have the same name.
+      - name: Name this attempt's site
+        id: name
+        run: echo "artifact=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          name: ${{ steps.name.outputs.artifact }}
           path: _site
           # .well-known/ holds the app link files (#328), and hidden files are
           # left out unless asked for.
@@ -107,3 +117,7 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          # From the job that uploaded it, not from this attempt's number:
+          # trying only this job again reuses the earlier attempt's site.
+          artifact_name: ${{ needs.assemble.outputs.artifact }}
