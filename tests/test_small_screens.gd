@@ -309,3 +309,15 @@ func test_achievements_fit_a_small_phone_with_larger_text() -> void:
 		var words := t.text.split(" ", false).size()
 		assert_lte(t.get_line_count(), words, "%s keeps its words whole" % t.text)
 	XoriaUI.text_scale = 1.0
+
+
+func test_the_mark_in_a_player_chip_sits_on_a_circle() -> void:
+	var hud := XoriaHud.new()
+	_host(hud)
+	for chip in hud.chips:
+		chip.name_label.text = "Player"
+		chip.status_label.text = "Your move"
+	await wait_process_frames(3)
+	for chip in hud.chips:
+		var disc: Control = chip.icon.get_parent()
+		assert_eq(disc.size.x, disc.size.y, "the dark disc is as wide as it is tall")

@@ -356,6 +356,9 @@ class _Chip:
 		add_child(row)
 		var circle := Panel.new()
 		circle.custom_minimum_size = Vector2(40, 40)
+		# Without this the row stretches it to the height of the two lines of
+		# words, and the circle comes out an upright capsule.
+		circle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var round := StyleBoxFlat.new()
 		round.bg_color = Color(0, 0, 0, 0.45)
