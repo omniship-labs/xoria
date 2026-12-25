@@ -104,6 +104,17 @@ def is_draft_app_error(err: Exception) -> bool:
     return isinstance(err, PlayError) and DRAFT_APP_ERROR in err.body.lower()
 
 
+def is_used_version_error(err: Exception) -> bool:
+    """Google Play takes each version code once. The code is the build number,
+    which is the same for every build of one commit, so a second run of a
+    commit (a nightly run twice, or a release of a commit a nightly sent) hits
+    this, and the bundle is already on Play."""
+    if not isinstance(err, PlayError):
+        return False
+    body = err.body.lower()
+    return "version code" in body and "already been used" in body
+
+
 def http(method: str, url: str, token: str = "", data: bytes = None,
          content_type: str = "application/json", timeout: int = 600) -> dict:
     req = urllib.request.Request(url, data=data, method=method)
@@ -155,6 +166,8 @@ def upload(bundle: bytes, track: str, account: dict, name: str = "", notes: str 
     try:
         return publish(token, bundle, track, "completed", name, notes, request), "completed"
     except PlayError as e:
+        if is_used_version_error(e):
+            return None, "already"
         if not is_draft_app_error(e):
             raise
     # The abandoned edit kept nothing, so the bundle goes up again.
@@ -177,7 +190,10 @@ def main(argv: list) -> None:
         code, status = upload(bundle, track, account, name, notes)
     except PlayError as e:
         raise SystemExit(str(e)) from None
-    if status == "draft":
+    if status == "already":
+        print("Google Play already has this build's version code (this commit was uploaded "
+              "before), so nothing new went up.")
+    elif status == "draft":
         print(f"Uploaded version code {code} to the {track} track as a draft: the app is still a "
               "draft in Play Console, so roll this release out there by hand.")
     else:

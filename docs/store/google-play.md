@@ -8,7 +8,7 @@ How Xoria gets to Google Play, and the text on its Play Store page, kept here so
 - `google-play.yml` uploads that bundle to the **internal testing** track, once the secrets below are set. The internal track reaches only the testers listed in Play Console, with no review wait.
 - Only a bundle signed with the release key goes up. Google Play remembers the key of the first bundle as the app's upload key, so a bundle signed with CI's throwaway key would tie the app to a key nobody has.
 - While the app has never been published, Google only takes draft releases: the upload then lands as a draft on the internal track, to roll out in Play Console. Once a first internal release has been rolled out, each upload goes straight to testers.
-- Version codes come from the build time (minutes since 1 January 2026), so each upload is newer than the last. The app targets Android 16 (API 36), which Google Play requires of new apps and updates.
+- The version code is the build number (`tools/ci/build_number.mjs`, which goes up by one with each merge to main), so each new commit's upload is newer than the last. Google Play takes each version code once: a second upload of the same commit (a nightly run twice) is skipped with a notice. The app targets Android 16 (API 36), which Google Play requires of new apps and updates.
 
 ## Set up once
 

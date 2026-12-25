@@ -22,7 +22,7 @@ function py(body, env = {}) {
 // draftApp makes the first commit fail the way Google does for a draft app.
 const FAKE = `
 calls = []
-def fake(draft_app):
+def fake(draft_app, used=False):
     state = {"failed": False}
     def request(method, url, token="", data=None, content_type="application/json", timeout=600):
         calls.append({"method": method, "url": url, "token": token, "type": content_type,
@@ -32,6 +32,8 @@ def fake(draft_app):
         if url.endswith("/edits"):
             return {"id": "edit%d" % sum(1 for c in calls if c["url"].endswith("/edits"))}
         if "/bundles" in url:
+            if used:
+                raise p.PlayError(403, '{"error": {"message": "Version code 600400 has already been used."}}')
             return {"versionCode": 4242}
         if url.endswith(":commit") and draft_app and not state["failed"]:
             state["failed"] = True
@@ -154,4 +156,29 @@ test('the script reads the key only from its environment variable', () => {
   const src = readFileSync(join(TOOLS, 'play_upload.py'), 'utf8');
   assert.ok(src.includes('os.environ.get("PLAY_SERVICE_ACCOUNT_JSON"'));
   assert.ok(!/print\([^)]*private_key/.test(src), 'never prints the key');
+});
+
+test('a commit uploaded before is skipped, not a failure', () => {
+  const r = py(`${FAKE}
+code, status = p.upload(b"aab", "internal", ACCOUNT, request=fake(False, used=True), now=1000, sign=sign)
+print(json.dumps({"code": code, "status": status, "commits": sum(1 for c in calls if c["url"].endswith(":commit"))}))`);
+  assert.equal(r.status, 'already');
+  assert.equal(r.code, null);
+  assert.equal(r.commits, 0, 'nothing is committed');
+});
+
+test('other upload errors still fail the job', () => {
+  const r = py(`${FAKE}
+def bad(method, url, token="", data=None, content_type="", timeout=600):
+    if url.endswith("/token"):
+        return {"access_token": "tok"}
+    if url.endswith("/edits"):
+        return {"id": "e1"}
+    raise p.PlayError(403, '{"error": {"message": "The caller does not have permission"}}')
+try:
+    p.upload(b"aab", "internal", ACCOUNT, request=bad, now=1000, sign=sign)
+    print(json.dumps({"raised": False}))
+except p.PlayError:
+    print(json.dumps({"raised": True}))`);
+  assert.equal(r.raised, true);
 });
