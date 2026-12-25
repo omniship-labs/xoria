@@ -165,7 +165,7 @@ Before this does anything on a device, in App Store Connect enable Game Center f
 
 The game copies the player's own achievements and scores to Game Center once signed in (`net/game_center_reports.gd`). Create these in App Store Connect with exactly these ids.
 
-Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden). Titles and texts are in `core/achievements.gd`.
+Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden), and the ones from walking in Explore: `first_steps`, `wanderer`, `top_of_world`, `old_pine`, `every_tree`, `swim_lands`, `round_rim`. Titles and texts are in `core/achievements.gd`.
 
 Leaderboards, prefix `dev.omniship.xoria.lb.` (win rates are sent as parts per thousand, so a rate of 50% is 500): `online_wins`, `online_win_rate`, `wins_expert`, `win_rate_beginner`, `win_rate_casual`, `win_rate_strong`, `win_rate_expert`, `win_rate_mirrow`, and `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` (lowest first). The weekly boards `online_wins.weekly` and `wins_expert.weekly` get the wins counted this week: the game keeps that count on the device and restarts it every Monday 08:00 UTC, the start date and 7-day repeat set on the boards in App Store Connect (21 Dec 2026, 00:00 GMT-8). Change both together if the boards' schedule ever changes (`WEEK_START` in `core/achievements.gd`).
 

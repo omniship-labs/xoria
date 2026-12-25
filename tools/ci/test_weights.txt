@@ -94,5 +94,6 @@
 9 tests/test_villager_ways.gd
 2 tests/test_villagers.gd
 12 tests/test_vs_computer.gd
+8 tests/test_walk_deeds.gd
 1 tests/test_world_haze.gd
 2 tests/test_world_shadows.gd

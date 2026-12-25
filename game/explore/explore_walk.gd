@@ -56,6 +56,8 @@ var water_moves := false:
 var ground: XoriaWalkGround
 var walker: XoriaWalker
 var splash: XoriaWalkSplash
+## Notices what earns an achievement on the way.
+var deeds: XoriaWalkDeeds
 ## Walking, whether the camera has got there yet or not.
 var active := false
 ## Photo mode has the camera: whoever they are stands still for the picture.
@@ -222,6 +224,8 @@ func advance(delta: float, share: float = 1.0) -> void:
 			Vector2(at.x - _last_shown.x, at.z - _last_shown.z).length())
 	_last_shown = at
 	if steering:
+		if deeds:
+			deeds.see(walker)
 		_place_camera(at, delta)
 
 

@@ -3,8 +3,9 @@ extends Control
 ## Achievements and win rates (issue #331; canvas boards "Achievements and win
 ## rates"), opened from the title. Back and the title at the top. On wide
 ## screens two glass cards side by side: the achievements as a grid of badges
-## with the tapped one described under it, and the win rates. In phone
-## portrait the two are tabs, so nothing scrolls on a small phone. A hidden
+## with the tapped one described under it, and the win rates. The ones from games
+## and the ones from exploring take turns in the grid. In phone portrait these
+## and the win rates are three tabs, so nothing scrolls on a small phone. A hidden
 ## achievement shows as Secret until it is earned.
 
 signal back_pressed
@@ -41,8 +42,12 @@ const PHONE_TITLE_MIN := 24
 var achievements: XoriaAchievements
 
 var back_button: Button
-## Phone portrait only: Achievements or Win rates.
+## Phone portrait only: Games, Exploring or Win rates.
 var tabs: Array[Button] = []
+## Elsewhere, at the top of the badges: Games or Exploring.
+var group_tabs: Array[Button] = []
+## Showing the ones earned by exploring, not the ones from games.
+var exploring := false
 var count_label: Label
 ## One button per achievement, in list order, by id.
 var tiles := {}
@@ -86,13 +91,13 @@ func _init() -> void:
 	back_button.pressed.connect(func() -> void: back_pressed.emit())
 	add_child(back_button)
 
-	_tabs_track = XoriaUI.segmented(["Achievements", "Win rates"])
+	_tabs_track = XoriaUI.segmented(["Games", "Exploring", "Win rates"])
 	_tabs_track.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	add_child(_tabs_track)
 	for b: Button in _tabs_track.get_meta("segments"):
 		b.custom_minimum_size.y = 44
 		tabs.append(b)
-		b.pressed.connect(_show_tab)
+		b.pressed.connect(func() -> void: show_tab(tabs.find(b)))
 
 	# The cards scroll where a screen is too short for them (larger text, a
 	# short window), so nothing is cut off at the bottom.
@@ -129,12 +134,15 @@ func _build_achievements() -> void:
 	_ach_panel.add_child(col)
 	var head := HBoxContainer.new()
 	col.add_child(head)
-	var heading := XoriaUI.section("Achievements")
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(heading)
-	_ach_heading = heading
+	_ach_heading = XoriaUI.segmented(["Games", "Exploring"])
+	head.add_child(_ach_heading)
+	for b: Button in _ach_heading.get_meta("segments"):
+		group_tabs.append(b)
+		b.pressed.connect(func() -> void: show_group(b == group_tabs[1]))
 	count_label = XoriaUI.label("", 14, XoriaPalette.MUTED, 500)
 	count_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_child(count_label)
 	_grid = GridContainer.new()
 	_grid.add_theme_constant_override("h_separation", 8)
@@ -290,7 +298,7 @@ func _build_rates() -> void:
 	col.add_child(note)
 
 
-## Phone portrait: Back and a smaller title, the two tabs under them, one card
+## Phone portrait: Back and a smaller title, the three tabs under them, one card
 ## at a time, three badges a row.
 func set_portrait(on: bool) -> void:
 	_portrait = on
@@ -398,15 +406,33 @@ func _fit_title() -> void:
 
 
 func _show_tab() -> void:
-	var rates := _portrait and tabs[1].button_pressed
+	var rates := _portrait and tabs[2].button_pressed
 	_ach_panel.visible = not _portrait or not rates
 	_rate_panel.visible = not _portrait or rates
 
 
-## Phone portrait: shows the Achievements tab (0) or Win rates (1).
+## Phone portrait: shows Games (0), Exploring (1) or Win rates (2).
 func show_tab(i: int) -> void:
-	tabs[clampi(i, 0, 1)].button_pressed = true
+	tabs[clampi(i, 0, 2)].button_pressed = true
+	if i < 2:
+		show_group(i == 1)
 	_show_tab()
+
+
+## The badges in the grid: the ones earned by exploring, or in games.
+func show_group(p_exploring: bool) -> void:
+	exploring = p_exploring
+	group_tabs[int(exploring)].button_pressed = true
+	if not tabs[2].button_pressed:
+		tabs[int(exploring)].button_pressed = true
+	var first := ""
+	for info in XoriaAchievements.LIST:
+		var here: bool = info.get("walk", false) == exploring
+		tiles[info.id].visible = here
+		if here and first.is_empty():
+			first = info.id
+	if not (tiles[selected] as Button).visible:
+		(tiles[first] as Button).button_pressed = true
 
 
 ## Fills the screen from the player's achievements and stats.
@@ -459,6 +485,7 @@ func show_achievements(a: XoriaAchievements) -> void:
 		selected = XoriaAchievements.LIST[0].id
 	(tiles[selected] as Button).set_pressed_no_signal(true)
 	_select(selected)
+	show_group(exploring)
 
 
 func _style_tile(b: Button, got: bool) -> void:
