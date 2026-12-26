@@ -40,7 +40,7 @@ Answer these from what the game does today. If the game starts sending something
 | App access | All of it works without signing in |
 | Target audience | The account holder's choice. Including children under 13 brings in Google's Families policy and its extra rules |
 | Content rating | IARC questionnaire: a strategy board game with no violence, no gambling, no purchases. Players can share the name they chose with a friend in online play |
-| Data safety | Online play sends the chosen name and the moves through the relay (a Cloudflare Worker), which holds them for a friend who is away and uses the IP address to limit new codes. Nearby play stays on the local network. The version with Google Play Games also sends, for players signed in there, their Play Games profile and achievement progress to Google, and Google's library sends its own usage and diagnostic data ([Google's list](https://developer.android.com/games/pgs/data-collection)). Xoria itself has no accounts, analytics or tracking. Data is encrypted in transit (HTTPS and WSS) |
+| Data safety | Online play sends the chosen name and the moves through the relay (a Cloudflare Worker), which holds them for a friend who is away and uses the IP address to limit new codes. Nearby play stays on the local network. The version with Google Play Games also sends, for players signed in there, their Play Games profile, achievement progress and leaderboard scores to Google, and Google's library sends its own usage and diagnostic data ([Google's list](https://developer.android.com/games/pgs/data-collection)). Xoria itself has no accounts, analytics or tracking. Data is encrypted in transit (HTTPS and WSS) |
 | Government apps, news, health | Not applicable |
 
 ## Store listing (English, United States)
@@ -73,7 +73,6 @@ The files are in [`images/google-play/`](images/google-play/).
 
 ## Later
 
-- Google Play Games leaderboards, the counterpart of Game Center's (#336). Sign-in and achievements are built: see [phones.md](../phones.md), Google Play Games.
 - Production release: after the 12-tester closed test for a personal account, apply for production from the Play Console dashboard.
 
 ## Writing rules for store text

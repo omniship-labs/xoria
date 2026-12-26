@@ -127,11 +127,18 @@ var path := DEFAULT_PATH
 ## 2026, 00:00 in GMT-8 (08:00 UTC): their start date in App Store Connect.
 const WEEK_START := 1797840000
 const WEEK_SECONDS := 604800
+## Google Play Games' weeks start on Sunday at 00:00 in UTC-7 (07:00 UTC), and
+## that can't be changed.
+const GOOGLE_WEEK_START := 1797750000
+
+## When this device's store starts its weeks: WEEK_START, or GOOGLE_WEEK_START
+## where Google Play Games keeps the boards (XoriaPlayGamesReports sets it).
+var week_start := WEEK_START
 
 
-## Which week a time (Unix seconds) falls in, counted from WEEK_START.
-static func week_number(unix: int) -> int:
-	return floori(float(unix - WEEK_START) / WEEK_SECONDS)
+## Which week a time (Unix seconds) falls in, counted from week_start.
+func week_number(unix: int) -> int:
+	return floori(float(unix - week_start) / WEEK_SECONDS)
 
 
 func _now() -> int:

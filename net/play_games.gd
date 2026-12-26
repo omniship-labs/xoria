@@ -18,6 +18,8 @@ signal sign_in_failed
 ## Google answered a report. unlocked is false both when an achievement is
 ## still under way and when the report failed; the plugin doesn't say which.
 signal reported(id: String, unlocked: bool)
+## Google took a score, or (ok false) it didn't arrive.
+signal score_reported(id: String, ok: bool)
 
 ## The name the plugin registers with Godot. Tests pass their own object.
 const SINGLETON := "GodotPlayGameServices"
@@ -44,6 +46,7 @@ static func create(plugin: Object = null) -> XoriaPlayGames:
 	if g._plugin != null:
 		g._plugin.connect("userAuthenticated", g._on_authenticated)
 		g._plugin.connect("achievementUnlocked", g._on_achievement)
+		g._plugin.connect("scoreSubmitted", g._on_score)
 	return g
 
 
@@ -79,6 +82,20 @@ func set_steps(google_id: String, steps: int) -> void:
 		_plugin.call("setAchievementSteps", google_id, steps)
 
 
+## Adds a score to a leaderboard by Google's id. Google keeps the player's best
+## of the day, the week and all time. Does nothing when not signed in.
+func submit_score(google_id: String, score: int) -> void:
+	if _signed_in:
+		_plugin.call("submitScore", google_id, score)
+
+
+## Opens Google's own list of the game's leaderboards over the game. Does
+## nothing when not signed in.
+func show_leaderboards() -> void:
+	if _signed_in:
+		_plugin.call("showAllLeaderboards")
+
+
 func _on_authenticated(ok: bool) -> void:
 	_signed_in = ok
 	if ok:
@@ -89,3 +106,7 @@ func _on_authenticated(ok: bool) -> void:
 
 func _on_achievement(unlocked: bool, google_id: String) -> void:
 	reported.emit(google_id, unlocked)
+
+
+func _on_score(ok: bool, google_id: String) -> void:
+	score_reported.emit(google_id, ok)

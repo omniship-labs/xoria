@@ -1,7 +1,7 @@
 class_name XoriaPlayGamesIds
 extends RefCounted
-## What Play Console calls Xoria and its achievements (Grow users, Play Games
-## Services). Google makes these up when an achievement is created, so unlike
+## What Play Console calls Xoria, its achievements and its leaderboards (Grow
+## users, Play Games Services). Google makes these up when one is created, so unlike
 ## Game Center's they can't follow from the game's own ids. None of them is a
 ## secret: every copy of the app carries them.
 
@@ -33,4 +33,8 @@ const ACHIEVEMENTS := {
 	"swim_lands": "CgkIrOD4xu0GEAIQEA",
 	"round_rim": "CgkIrOD4xu0GEAIQEQ",
 	"humble_pie": "CgkIrOD4xu0GEAIQEg",
+}
+
+## The game's leaderboard name (XoriaAchievements.leaderboard_scores) -> Google's.
+const LEADERBOARDS := {
 }
