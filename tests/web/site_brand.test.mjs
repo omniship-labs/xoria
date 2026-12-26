@@ -28,15 +28,17 @@ test('Xoria is written with a capital X in the page text', () => {
   assert.doesNotMatch(text, /\bxoria\b(?!\.omniship)/, 'lower-case xoria only in the address');
 });
 
-test('both pages sign off once with the OmniShip Labs card', () => {
+test('every page signs off once with the shared OmniShip Labs byline', () => {
   assert.equal(read('site/omniship-mark.svg'), read('assets/ui/studio/omniship-mark.svg'));
-  for (const [file, up] of [['site/index.html', ''], ['site/privacy/index.html', '../']]) {
+  const guides = ['', 'android/', 'iphone/', 'mac/', 'windows/', 'linux/', 'web/'].map((s) => `site/testing/${s}index.html`);
+  for (const file of ['site/index.html', 'site/privacy/index.html', ...guides]) {
     const html = read(file);
-    assert.equal(html.split('class="studio"').length, 2, `${file}: one signature per page`);
+    assert.equal(html.split('<omniship-byline>').length, 2, `${file}: one signature per page`);
     const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)[1];
-    assert.match(footer, /<a class="studio" href="https:\/\/omniship\.dev\/">/, file);
-    assert.ok(footer.includes(`src="${up}omniship-mark.svg"`), file);
+    assert.match(footer, /<omniship-byline><a href="https:\/\/omniship\.dev\/">/, file);
+    assert.match(html, /<script src="(\.\.\/)*install\/byline\.js" defer><\/script>/, file);
   }
+  assert.match(read('site/install/byline.js'), /omniship-mark\.svg/);
 });
 
 test('the testers thanked are the ones the game thanks, in the same order', () => {

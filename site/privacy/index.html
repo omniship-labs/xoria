@@ -18,10 +18,6 @@
   a { color: var(--blue); }
   footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid rgba(46,38,32,.12); padding-top: 20px; margin-top: 40px; }
   footer a { color: inherit; }
-  .studio { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-  .studio img { width: 32px; height: 32px; }
-  .studio b { font-weight: 600; } .studio b span { color: #B93A12; }
-  .studio small { display: block; margin-top: 2px; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -65,15 +61,14 @@
   <p>If a future version of Xoria sends anything else off your device, this page will say what is sent and why before that version is released.</p>
 
   <h2>Contact</h2>
-  <p>Questions about privacy: write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
+  <p>Questions about privacy: write to <a data-support href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
 
   <footer>
-    <a class="studio" href="https://omniship.dev/">
-      <img src="../omniship-mark.svg" alt="" width="32" height="32">
-      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
-    </a>
+    <omniship-byline><a href="https://omniship.dev/">An OmniShip Labs project</a></omniship-byline>
     <a href="../">About Xoria</a>
   </footer>
 </main>
+<script src="../install/fill.js" defer></script>
+<script src="../install/byline.js" defer></script>
 </body>
 </html>
