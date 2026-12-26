@@ -28,7 +28,7 @@ ICON = 512
 RIM = 1024 * 0.47 + 7  # the medal's gold rim (art/game_center/scripts/game_badges.py)
 
 # Play Console takes 5 to 200 points, in fives: the least for the ones most players get, and double for the hard ones.
-HARD = {"beat_expert", "beat_mirrow", "clean_sweep", "all_lands", "ten_friends", "tie_expert"}
+HARD = {"beat_expert", "clean_sweep", "all_lands", "ten_friends", "tie_expert"}
 
 
 def points(ach_id):
