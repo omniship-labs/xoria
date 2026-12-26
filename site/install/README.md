@@ -6,8 +6,9 @@ visit, closed for good on that device by its cross.
 
 - `banner.js` picks the device from what the browser reports and shows the
   matching offer. Its pure functions are tested by `tests/web/`.
-- `links.json` is the one list of where each button goes. Swap a link here and
-  nothing else changes.
+- `links.json` is the one list of where each button goes, and of the support
+  email. Swap a link here and nothing else changes.
+- `fill.js` puts that list into the info page, privacy page and testing guides.
 
 ## links.json
 
@@ -22,6 +23,7 @@ visit, closed for good on that device by its cross.
 | `playGuide` | The page that explains how to join the Google Play test. While `playStore` is `false`, the banner sends Android there with "Join". The banner offers Android no file; the APK is under Advanced on that page. |
 | `microsoftStoreId` | The Microsoft Store product ID. Set it once that listing is live: Windows then gets the store. |
 | `macAppStore` | The Mac App Store link, once there is one. |
+| `support` | The support email address shown on the pages. |
 | `releases` | The GitHub Releases page, for "other devices". |
 | `downloads` | Left empty here. The Pages deploy fills each one with the newest file for that device from GitHub Releases (`tools/web/install_links.mjs`). |
 

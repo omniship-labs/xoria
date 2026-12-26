@@ -44,7 +44,7 @@ test('download buttons name files the deploy fills in', () => {
     const html = read(`testing/${s}/index.html`);
     assert.ok(s in ASSETS);
     assert.ok(html.includes(`data-download="${s}"`), s);
-    assert.ok(html.includes("fetch('../../install/links.json')"), s);
+    assert.ok(html.includes('<script src="../../install/fill.js" defer></script>'), s);
   }
 });
 
@@ -54,5 +54,17 @@ test('the join links on the guides match the shared link list', () => {
   for (const [s, keys] of Object.entries(wanted)) {
     const html = read(`testing/${s}/index.html`);
     for (const k of keys) assert.ok(html.includes(`data-link="${k}" href="${links[k]}"`), `${s}: ${k}`);
+  }
+});
+
+test('every support address on the site comes from the shared link list', () => {
+  const { support } = JSON.parse(read('install/links.json'));
+  for (const page of [...pages, '', 'privacy/']) {
+    const html = read(`${page}index.html`);
+    const mails = html.match(/<a [^>]*href="mailto:[^"]*"/g) || [];
+    for (const a of mails) {
+      assert.ok(a.includes('data-support') && a.includes(`mailto:${support}`), `${page}: ${a}`);
+    }
+    if (mails.length) assert.ok(html.includes('install/fill.js'), page);
   }
 });

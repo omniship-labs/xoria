@@ -165,7 +165,7 @@
       <dt>iPhone, iPad</dt><dd><a href="https://testflight.apple.com/join/qhRXwVBY">Join the public beta</a> with Apple's TestFlight app, or play in the browser</dd>
     </dl>
     <p>Want to help test? Follow the <a href="testing/">step-by-step guides to the newest nightly build</a> on your device.</p>
-    <p>Found a problem or have an idea? <a href="https://github.com/omniship-labs/xoria/issues">Tell us on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
+    <p>Found a problem or have an idea? <a href="https://github.com/omniship-labs/xoria/issues">Tell us on GitHub</a> or write to <a data-support href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
   </section>
 
   <section class="press" id="press">
@@ -202,16 +202,7 @@
     </span>
   </footer>
 </main>
-<script>
-  // Point each download at the newest file for that device. The Pages deploy
-  // fills links.json from Releases; until then the links open the Releases page.
-  fetch('install/links.json').then(function (r) { return r.json(); }).then(function (links) {
-    document.querySelectorAll('[data-download]').forEach(function (a) {
-      var url = (links.downloads || {})[a.dataset.download];
-      if (url) a.href = url;
-    });
-  }).catch(function () {});
-</script>
 <script src="install/banner.js" data-place="about" defer></script>
+<script src="install/fill.js" defer></script>
 </body>
 </html>
