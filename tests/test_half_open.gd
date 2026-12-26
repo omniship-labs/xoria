@@ -46,6 +46,23 @@ func test_the_land_sits_on_one_page_of_a_book() -> void:
 	assert_eq(rig.camera.projection, Camera3D.PROJECTION_PERSPECTIVE, "flat again")
 
 
+func test_a_laptop_shows_the_score_and_two_columns_of_menu() -> void:
+	var hud := XoriaHud.new()
+	add_child_autofree(hud)
+	hud.set_score("Player 1 2 – 1 Player 2")
+	assert_false(hud.score_box.visible, "only on a tabletop")
+	hud.set_tabletop(true)
+	assert_true(hud.score_box.visible)
+	hud.set_score("")
+	assert_false(hud.score_box.visible, "nothing to say")
+	var menu := XoriaMenuScreen.new()
+	add_child_autofree(menu)
+	menu.set_tabletop(true)
+	assert_eq(menu._grid.columns, 2)
+	menu.set_tabletop(false)
+	assert_eq(menu._grid.columns, 1)
+
+
 func test_a_tap_beside_the_hinge_lands_where_it_points() -> void:
 	var rig := _rig()
 	rig.fold_sides_px = Vector2(get_viewport().get_visible_rect().size.x * 0.52, 0.0)

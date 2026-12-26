@@ -39,6 +39,10 @@ var _can_swap := false
 ## The whole board and its replay, opened by moves_button.
 var moves_panel: XoriaMovesPanel
 var map_box: PanelContainer
+## The running score, on the lower half of a phone stood like a laptop.
+var score_box: PanelContainer
+var score_label: Label
+var _tabletop := false
 var _dock: MarginContainer
 var _portrait := false
 var _turn_text := ""
@@ -71,6 +75,17 @@ func _init() -> void:
 	map.land_tapped.connect(func(land: int) -> void: land_pressed.emit(land))
 	map_box.add_child(map)
 	add_child(map_box)
+
+	score_box = PanelContainer.new()
+	score_box.add_theme_stylebox_override("panel", XoriaUI.glass(16, 10))
+	score_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	score_box.visible = false
+	score_box.resized.connect(_layout)
+	score_label = XoriaUI.label("", 16, XoriaPalette.CREAM, 600)
+	score_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score_box.add_child(score_label)
+	add_child(score_box)
 
 	# The bottom centre dock, for Swap sides.
 	var dock := MarginContainer.new()
@@ -170,6 +185,7 @@ func _layout() -> void:
 	var map_y := m + chips[0].size.y + 10.0 if stacked else m
 	_dock.add_theme_constant_override("margin_bottom", int(m) + 44 + 12 if stacked else 24)
 	map_box.position = Vector2((w - map_box.size.x) * 0.5, map_y)
+	score_box.position = Vector2((w - score_box.size.x) * 0.5, map_y + map_box.size.y + 10.0)
 	left_row.position = Vector2(m, h - m - left_row.size.y)
 	view_button.position = Vector2(w - m - view_button.size.x, h - m - view_button.size.y)
 	# The move panel sits on the bottom left row and grows upwards, over the
@@ -195,6 +211,21 @@ func set_portrait(on: bool) -> void:
 	for side in ["left", "right"]:
 		_dock.add_theme_constant_override("margin_" + side, 12 if on else 0)
 	_layout.call_deferred()
+
+
+## The score of the games so far, such as "Player 1  2 – 1  Player 2", with
+## draws counted under it; empty text for none. It shows only on a tabletop.
+func set_score(text: String) -> void:
+	score_label.text = text
+	score_box.visible = _tabletop and not text.is_empty()
+	score_box.reset_size()
+	_layout()
+
+
+func set_tabletop(on: bool) -> void:
+	_tabletop = on
+	score_box.visible = on and not score_label.text.is_empty()
+	_layout()
 
 
 ## Where the camera is: away from the land to play in (whole world or a land

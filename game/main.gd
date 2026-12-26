@@ -1064,6 +1064,18 @@ func is_far_game() -> bool:
 	return is_far(nearby_match.friend_id)
 
 
+## The score against this opponent so far, for the HUD; "" where games
+## against them aren't counted.
+func score_line() -> String:
+	var key := opponent_key()
+	if key.is_empty():
+		return ""
+	var t := scoreboard.tally(key)
+	var draws := "1 draw" if t.ties == 1 else "%d draws" % t.ties
+	return "%s\u2003%d – %d\u2003%s\n%s" % [XoriaHud.seat_name(session, 0), t.wins, t.losses,
+		opponent_name(), draws]
+
+
 ## Which scoreboard tally the game on the board counts towards.
 func opponent_key() -> String:
 	if session.is_nearby():
@@ -1107,6 +1119,7 @@ func rematch() -> void:
 func refresh_hud() -> void:
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or screens.speech.waits())
 	screens.hud.refresh(session, play_view.locked, computer.is_thinking())
+	screens.hud.set_score(score_line())
 	_refresh_help()
 
 

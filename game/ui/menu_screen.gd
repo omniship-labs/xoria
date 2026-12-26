@@ -23,6 +23,8 @@ var subtitle: Label
 var scroll: ScrollContainer
 var _panel: PanelContainer
 var _col: VBoxContainer
+## The buttons: one column, two on a phone stood like a laptop.
+var _grid: GridContainer
 var _buttons: Array[Button] = []
 var _portrait := false
 var _short := false
@@ -31,6 +33,13 @@ var _short := false
 ## Phone portrait: the panel fits the width, 12 px from each side.
 func set_portrait(on: bool) -> void:
 	_portrait = on
+	_lay_out()
+
+
+## A phone stood like a laptop gives the menu its lower half only: the buttons
+## go two across.
+func set_tabletop(on: bool) -> void:
+	_grid.columns = 2 if on else 1
 	_lay_out()
 
 
@@ -51,6 +60,7 @@ func _lay_out() -> void:
 		box.content_margin_top = 16 if short else 30
 		box.content_margin_bottom = 16 if short else 30
 	_col.add_theme_constant_override("separation", 8 if short else 12)
+	_grid.add_theme_constant_override("v_separation", 8 if short else 12)
 	for b in _buttons:
 		b.custom_minimum_size.y = 48 if short else 52
 
@@ -110,8 +120,12 @@ func _init() -> void:
 	send_far_button.pressed.connect(func() -> void: send_far_pressed.emit())
 	var leave := XoriaUI.button("Leave game", true, false, 52)
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
+	_grid = GridContainer.new()
+	_grid.add_theme_constant_override("h_separation", 12)
+	col.add_child(_grid)
 	for b in [resume_button, send_far_button, restart, rules, settings, leave]:
-		col.add_child(b)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_grid.add_child(b)
 		_buttons.append(b)
 
 

@@ -249,9 +249,9 @@ func _fit_to_window() -> void:
 	var fold := XoriaLayoutFit.device_fold()
 	var folded := XoriaLayoutFit.fold_layout(win, fold.rect, fold.half_open)
 	var f: Vector4 = folded.insets
-	# Tabletop: only the play view splits at the fold (world above, bar
-	# below); menus need the whole screen, so they cover the fold.
-	if f.y > 0.0 and not (in_game and current == null):
+	# Tabletop: the world has the upper half, and the play controls, the pause
+	# menu and Game over the lower one; the longer screens need it all.
+	if f.y > 0.0 and not (in_game and (current == null or current == menu or current == game_over)):
 		folded = {"insets": Vector4.ZERO, "world_bottom": 0.0, "world_sides": Vector2.ZERO}
 		f = Vector4.ZERO
 	# The layout is picked for the part of the screen the UI gets: one of two
@@ -272,6 +272,8 @@ func _fit_to_window() -> void:
 	var is_big: bool = fit.get("big", false)
 	root.content_scale_size = base
 	_fit_to_safe_area(win, base, folded)
+	hud.set_tabletop(folded.world_bottom > 0.0)
+	menu.set_tabletop(folded.world_bottom > 0.0)
 	if tall != portrait or is_short != short or is_big != big or not is_node_ready():
 		set_portrait(tall, is_short, is_big)
 	var shown := pane / XoriaLayoutFit.ui_scale(win, base)
