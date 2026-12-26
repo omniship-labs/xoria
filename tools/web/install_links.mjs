@@ -18,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 
 // Which Release file each device gets. Names come from build-xoria.yml.
 export const ASSETS = {
+  android: /-android\.apk$/,
   mac: /-macos\.zip$/,
   windows: /-windows-x86_64\.zip$/,
   linux: /-linux-x86_64\.zip$/,

@@ -50,7 +50,7 @@ test('an iPad that reports itself as a Mac is named iPad', () => {
 
 test('the committed link list keeps the phone app ID and empty downloads', () => {
   assert.equal(links.appId, 'dev.omniship.xoria');
-  for (const k of ['mac', 'windows', 'linux']) assert.equal(links.downloads[k], '');
+  for (const k of ['android', 'mac', 'windows', 'linux']) assert.equal(links.downloads[k], '');
 });
 
 test('no download and no store means no banner', () => {

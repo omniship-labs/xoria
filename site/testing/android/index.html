@@ -22,6 +22,16 @@
     <li>Install Xoria from its <a href="https://play.google.com/store/apps/details?id=dev.omniship.xoria">Play Store page</a>.</li>
   </ol>
   <p>Can't join the group? Email <a href="mailto:support@omniship.dev?subject=Xoria%20Android%20test">support@omniship.dev</a> your Google account address.</p>
+  <details>
+    <summary>Advanced: install the nightly APK</summary>
+    <p><a class="btn primary" data-download="android" href="https://github.com/omniship-labs/xoria/releases">Download the APK</a></p>
+    <ol class="steps">
+      <li>Tap the button on your Android phone.</li>
+      <li>Open the downloaded file.</li>
+      <li>If asked, tap <b>Settings</b>, turn on <b>Allow from this source</b>, then go back.</li>
+      <li>Tap <b>Install</b>, then <b>Open</b>.</li>
+    </ol>
+  </details>
   <h2>Tell us what you find</h2>
   <p><a href="https://github.com/omniship-labs/xoria/issues/new/choose">Open an issue on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>. Say which device you used, what you did, what happened, and the version shown on the game's About screen.</p>
   <footer>
@@ -32,5 +42,13 @@
     <span><a href="https://github.com/omniship-labs/xoria">Source on GitHub</a> · <a href="../../privacy/">Privacy</a></span>
   </footer>
 </main>
+<script>
+  fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-download]').forEach(function (a) {
+      var url = (links.downloads || {})[a.dataset.download];
+      if (url) a.href = url;
+    });
+  }).catch(function () {});
+</script>
 </body>
 </html>

@@ -23,6 +23,7 @@ test('each device gets the newest Release that has its file', () => {
     rel('draft', '2026-12-18T00:00:00Z', ['xoria-1.0.0-linux-x86_64.zip'], true),
   ];
   assert.deepEqual(pickDownloads(releases), {
+    android: 'https://dl.test/nightly-new/xoria-0.0.0-nightly.2-android.apk',
     mac: 'https://dl.test/nightly-new/xoria-0.0.0-nightly.2-macos.zip',
     windows: 'https://dl.test/nightly-old/xoria-0.0.0-nightly.1-windows-x86_64.zip',
     linux: 'https://dl.test/nightly-old/xoria-0.0.0-nightly.1-linux-x86_64.zip',
@@ -30,7 +31,7 @@ test('each device gets the newest Release that has its file', () => {
 });
 
 test('no Releases means empty downloads', () => {
-  assert.deepEqual(pickDownloads([]), { mac: '', windows: '', linux: '' });
+  assert.deepEqual(pickDownloads([]), { android: '', mac: '', windows: '', linux: '' });
 });
 
 test('the banner tag goes before </body>, once', () => {

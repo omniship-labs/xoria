@@ -30,14 +30,17 @@ test('every relative link and file on the guides exists', () => {
   }
 });
 
-test('the Android guide offers only the Google Play build', () => {
-  const html = read('testing/android/index.html');
-  assert.ok(html.includes('https://play.google.com/apps/testing/dev.omniship.xoria'));
-  assert.doesNotMatch(html, /apk|data-download|github\.com\/omniship-labs\/xoria\/releases/i);
+test('advanced routes start folded away', () => {
+  for (const s of ['android', 'iphone', 'mac', 'web']) {
+    const html = read(`testing/${s}/index.html`);
+    assert.match(html, /<details>\s*<summary>Advanced:/, s);
+  }
+  const android = read('testing/android/index.html');
+  assert.ok(android.indexOf('data-download="android"') > android.indexOf('<details>'));
 });
 
 test('download buttons name files the deploy fills in', () => {
-  for (const s of ['mac', 'windows', 'linux']) {
+  for (const s of ['android', 'mac', 'windows', 'linux']) {
     const html = read(`testing/${s}/index.html`);
     assert.ok(s in ASSETS);
     assert.ok(html.includes(`data-download="${s}"`), s);

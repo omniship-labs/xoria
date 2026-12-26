@@ -17,7 +17,7 @@ visit, closed for good on that device by its cross.
 | `appStoreId` | The number Apple gives the App Store listing. Set it once the listing is live: the deploy adds Safari's own app banner to both pages, and our banner steps aside in Safari (other iPhone browsers get ours, pointing at the App Store). |
 | `testFlight` | A public TestFlight invite link. While `appStoreId` is empty, iPhone and iPad get "Join" with this link. |
 | `playStore` | `true` once the Google Play listing is live: Android then gets the Play Store page for `appId`. |
-| `playTest` | The page that explains how to join the Google Play test. While `playStore` is `false`, Android gets \"Join\" with this link. Android is never offered a file to download. |
+| `playTest` | The page that explains how to join the Google Play test. While `playStore` is `false`, Android gets \"Join\" with this link. The banner offers Android no file; the APK is under Advanced on that page. |
 | `microsoftStoreId` | The Microsoft Store product ID. Set it once that listing is live: Windows then gets the store. |
 | `macAppStore` | The Mac App Store link, once there is one. |
 | `releases` | The GitHub Releases page, for "other devices". |
