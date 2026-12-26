@@ -68,3 +68,12 @@ test('every support address on the site comes from the shared link list', () => 
     if (mails.length) assert.ok(html.includes('install/fill.js'), page);
   }
 });
+
+test('links that leave the site open in a new tab, but downloads do not', () => {
+  for (const page of [...pages, '', 'privacy/']) {
+    for (const [tag] of read(`${page}index.html`).matchAll(/<a\b[^>]*href="https?:[^>]*>/g)) {
+      const away = tag.includes('target="_blank" rel="noopener"');
+      assert.equal(away, !tag.includes('data-download'), `${page}: ${tag}`);
+    }
+  }
+});

@@ -19,6 +19,8 @@
     connectedCallback() {
       var link = document.createElement('a');
       link.href = 'https://omniship.dev/';
+      link.target = '_blank';
+      link.rel = 'noopener';
       link.innerHTML = '<img alt="" width="32" height="32">' +
         '<span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>';
       // The address is set on the element, never written into the markup.
