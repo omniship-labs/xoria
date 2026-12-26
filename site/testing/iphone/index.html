@@ -15,7 +15,7 @@
   <h1>Test the beta on iPhone and iPad</h1>
   <p class="need"><b>You need:</b> iOS or iPadOS 16 or later.</p>
   <h2>Join through TestFlight</h2>
-  <p><a class="btn primary" href="https://testflight.apple.com/join/qhRXwVBY">Join the Xoria beta</a></p>
+  <p><a class="btn primary" data-link="testFlight" href="https://testflight.apple.com/join/qhRXwVBY">Join the Xoria beta</a></p>
   <ol class="steps">
     <li>Install <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a> from the App Store.</li>
     <li>On the same iPhone or iPad, tap the button above.</li>
@@ -44,5 +44,12 @@
     <span><a href="https://github.com/omniship-labs/xoria">Source on GitHub</a> · <a href="../../privacy/">Privacy</a></span>
   </footer>
 </main>
+<script>
+  fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-link]').forEach(function (a) {
+      if (links[a.dataset.link]) a.href = links[a.dataset.link];
+    });
+  }).catch(function () {});
+</script>
 </body>
 </html>

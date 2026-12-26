@@ -27,7 +27,7 @@
     <summary>Advanced: use TestFlight</summary>
     <ol class="steps">
     <li>Install <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a> on your Mac (macOS 13 or later).</li>
-    <li>Open the <a href="https://testflight.apple.com/join/qhRXwVBY">Xoria beta link</a> on that Mac, then click <b>Accept</b> and <b>Install</b>.</li>
+    <li>Open the <a data-link="testFlight" href="https://testflight.apple.com/join/qhRXwVBY">Xoria beta link</a> on that Mac, then click <b>Accept</b> and <b>Install</b>.</li>
   </ol>
   </details>
   <h2>Tell us what you find</h2>
@@ -42,6 +42,9 @@
 </main>
 <script>
   fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-link]').forEach(function (a) {
+      if (links[a.dataset.link]) a.href = links[a.dataset.link];
+    });
     document.querySelectorAll('[data-download]').forEach(function (a) {
       var url = (links.downloads || {})[a.dataset.download];
       if (url) a.href = url;

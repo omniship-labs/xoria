@@ -16,8 +16,8 @@
   <p class="need"><b>You need:</b> An Android phone or tablet and a Google account.</p>
   <h2>Join the test on Google Play</h2>
   <ol class="steps">
-    <li>On your phone, sign in with the Google account you use for the Play Store, open the <a href="https://groups.google.com/g/xoria-testers">Xoria testers group</a> and choose <b>Join group</b>.</li>
-    <li>With the same account, open the <a href="https://play.google.com/apps/testing/dev.omniship.xoria">test invite page</a> and tap <b>Become a tester</b>.</li>
+    <li>On your phone, sign in with the Google account you use for the Play Store, open the <a data-link="playGroup" href="https://groups.google.com/g/xoria-testers">Xoria testers group</a> and choose <b>Join group</b>.</li>
+    <li>With the same account, open the <a data-link="playTest" href="https://play.google.com/apps/testing/dev.omniship.xoria">test invite page</a> and tap <b>Become a tester</b>.</li>
     <li>Uninstall any other copy of Xoria.</li>
     <li>Install Xoria from its <a href="https://play.google.com/store/apps/details?id=dev.omniship.xoria">Play Store page</a>.</li>
   </ol>
@@ -44,6 +44,9 @@
 </main>
 <script>
   fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-link]').forEach(function (a) {
+      if (links[a.dataset.link]) a.href = links[a.dataset.link];
+    });
     document.querySelectorAll('[data-download]').forEach(function (a) {
       var url = (links.downloads || {})[a.dataset.download];
       if (url) a.href = url;

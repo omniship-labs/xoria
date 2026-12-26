@@ -54,15 +54,15 @@ test('the committed link list keeps the phone app ID and empty downloads', () =>
 });
 
 test('no download and no store means no banner', () => {
-  for (const d of ['android', 'ios', 'mac', 'windows', 'linux']) assert.equal(banner.offerFor(d, { ...links, playTest: '' }), null, d);
+  for (const d of ['android', 'ios', 'mac', 'windows', 'linux']) assert.equal(banner.offerFor(d, { ...links, playGuide: '' }), null, d);
 });
 
 test('each device gets its own download', () => {
-  const android = banner.offerFor('android', { ...withDownloads, playTest: '/about/testing/android/' });
+  const android = banner.offerFor('android', { ...withDownloads, playGuide: '/about/testing/android/' });
   assert.deepEqual(android.actions, [{ label: 'Join', href: '/about/testing/android/' }]);
   assert.equal(android.title, 'Xoria for Android');
   // A file is never offered to Android, even if one is listed.
-  assert.equal(banner.offerFor('android', { ...withDownloads, playTest: '' }), null);
+  assert.equal(banner.offerFor('android', { ...withDownloads, playGuide: '' }), null);
   assert.equal(banner.offerFor('mac', withDownloads).actions[0].href, withDownloads.downloads.mac);
   assert.equal(banner.offerFor('mac', withDownloads).actions[0].label, 'Download');
   assert.equal(banner.offerFor('windows', withDownloads).actions[0].href, withDownloads.downloads.windows);

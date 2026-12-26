@@ -47,3 +47,12 @@ test('download buttons name files the deploy fills in', () => {
     assert.ok(html.includes("fetch('../../install/links.json')"), s);
   }
 });
+
+test('the join links on the guides match the shared link list', () => {
+  const links = JSON.parse(read('install/links.json'));
+  const wanted = { android: ['playGroup', 'playTest'], iphone: ['testFlight'], mac: ['testFlight'] };
+  for (const [s, keys] of Object.entries(wanted)) {
+    const html = read(`testing/${s}/index.html`);
+    for (const k of keys) assert.ok(html.includes(`data-link="${k}" href="${links[k]}"`), `${s}: ${k}`);
+  }
+});
