@@ -16,12 +16,11 @@
   h2 { font-size: 1.15rem; margin: 32px 0 8px; }
   .updated { color: var(--muted); margin: 0 0 24px; }
   a { color: var(--blue); }
-  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid rgba(46,38,32,.12); padding-top: 20px; margin-top: 40px; }
-  footer a { color: inherit; }
 </style>
 </head>
 <body>
 <main>
+  <xoria-header><a href="../">Xoria</a></xoria-header>
   <h1>Privacy</h1>
   <p class="updated">Xoria, by omniship-labs. Last updated 25 December 2026.</p>
 
@@ -63,12 +62,10 @@
   <h2>Contact</h2>
   <p>Questions about privacy: write to <a data-support href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
 
-  <footer>
-    <omniship-byline><a href="https://omniship.dev/" target="_blank" rel="noopener">An OmniShip Labs project</a></omniship-byline>
-    <a href="../">About Xoria</a>
-  </footer>
+  <xoria-footer><a href="https://omniship.dev/" target="_blank" rel="noopener">An OmniShip Labs project</a></xoria-footer>
 </main>
 <script src="../install/fill.js" defer></script>
 <script src="../install/byline.js" defer></script>
+<script src="../install/frame.js" defer></script>
 </body>
 </html>

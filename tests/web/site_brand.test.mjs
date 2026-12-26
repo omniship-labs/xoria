@@ -28,16 +28,19 @@ test('Xoria is written with a capital X in the page text', () => {
   assert.doesNotMatch(text, /\bxoria\b(?!\.omniship)/, 'lower-case xoria only in the address');
 });
 
-test('every page signs off once with the shared OmniShip Labs byline', () => {
+test('every page ends with the shared footer, which signs off once', () => {
   assert.equal(read('site/omniship-mark.svg'), read('assets/ui/studio/omniship-mark.svg'));
   const guides = ['', 'android/', 'iphone/', 'mac/', 'windows/', 'linux/', 'web/'].map((s) => `site/testing/${s}index.html`);
   for (const file of ['site/index.html', 'site/privacy/index.html', ...guides]) {
     const html = read(file);
-    assert.equal(html.split('<omniship-byline>').length, 2, `${file}: one signature per page`);
-    const footer = html.match(/<footer>([\s\S]*?)<\/footer>/)[1];
-    assert.match(footer, /<omniship-byline><a href="https:\/\/omniship\.dev\/" target="_blank" rel="noopener">/, file);
-    assert.match(html, /<script src="(\.\.\/)*install\/byline\.js" defer><\/script>/, file);
+    assert.equal(html.split('<xoria-footer>').length, 2, `${file}: one footer per page`);
+    assert.match(html, /<xoria-footer><a href="https:\/\/omniship\.dev\/" target="_blank" rel="noopener">/, file);
+    for (const script of ['byline', 'frame']) {
+      assert.match(html, new RegExp(`<script src="(\\.\\./)*install/${script}\\.js" defer></script>`), file);
+    }
+    if (file !== 'site/index.html') assert.equal(html.split('<xoria-header>').length, 2, `${file}: one header per page`);
   }
+  assert.match(read('site/install/frame.js'), /createElement\('omniship-byline'\)/);
   assert.match(read('site/install/byline.js'), /omniship-mark\.svg/);
 });
 

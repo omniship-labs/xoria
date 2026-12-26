@@ -54,8 +54,6 @@
   .shots { display: grid; grid-template-columns: minmax(0, 3.46fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; margin: 0 0 16px; }
   dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
-  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 72px; }
-  footer a { color: inherit; }
   @media (max-width: 720px) {
     main { padding: 28px 18px 48px; }
     section { margin-top: 56px; }
@@ -76,6 +74,7 @@
       <a href="#rules">How to play</a>
       <a href="#get">Get Xoria</a>
       <a href="#press">Press kit</a>
+      <a href="testing/">Testing</a>
     </nav>
   </header>
 
@@ -186,17 +185,11 @@
     <p class="names">Mittu · Swag · Mom · Dad · Maggi · Sai · Heman · Viks · MJ</p>
   </section>
 
-  <footer>
-    <omniship-byline><a href="https://omniship.dev/" target="_blank" rel="noopener">An OmniShip Labs project</a></omniship-byline>
-    <span>
-      <a href="https://github.com/omniship-labs/xoria" target="_blank" rel="noopener">Source on GitHub</a>
-      · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSING.md" target="_blank" rel="noopener">Licence</a>
-      · <a href="privacy/">Privacy</a>
-    </span>
-  </footer>
+  <xoria-footer><a href="https://omniship.dev/" target="_blank" rel="noopener">An OmniShip Labs project</a></xoria-footer>
 </main>
 <script src="install/banner.js" data-place="about" defer></script>
 <script src="install/fill.js" defer></script>
 <script src="install/byline.js" defer></script>
+<script src="install/frame.js" defer></script>
 </body>
 </html>
