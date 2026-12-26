@@ -68,7 +68,10 @@
     };
     switch (device) {
       case 'android':
-        return one('Xoria for Android', TAGLINE, 'Get it', store.playStore || dl.android);
+        // Android only ever goes to Google Play: the listing once it is live,
+        // until then the page that explains how to join the test.
+        if (store.playStore) return one('Xoria for Android', TAGLINE, 'Get it', store.playStore);
+        return one('Xoria for Android', 'Be among the first', 'Join', links.playTest);
       case 'ios': {
         var name = opts.ipad ? 'Xoria for iPad' : 'Xoria for iPhone';
         // Safari shows its own app banner once the App Store listing is set
@@ -87,7 +90,7 @@
         var actions = [];
         if (store.appStore) actions.push({ small: 'Download on the', label: 'App Store', href: store.appStore, badge: true });
         if (store.playStore) actions.push({ small: 'GET IT ON', label: 'Google Play', href: store.playStore, badge: true });
-        else if (dl.android) actions.push({ small: 'Get it for', label: 'Android', href: dl.android });
+        else if (links.playTest) actions.push({ small: 'Test it on', label: 'Android', href: links.playTest });
         if (store.microsoft) actions.push({ small: 'Get it from', label: 'Microsoft', href: store.microsoft, badge: true });
         if (links.releases) {
           actions.push({ small: 'Or download for', label: store.microsoft ? 'Mac, Linux' : 'Computers', href: links.releases });

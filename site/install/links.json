@@ -3,11 +3,11 @@
   "appStoreId": "",
   "testFlight": "https://testflight.apple.com/join/qhRXwVBY",
   "playStore": false,
+  "playTest": "/about/testing/android/",
   "microsoftStoreId": "",
   "macAppStore": "",
   "releases": "https://github.com/omniship-labs/xoria/releases",
   "downloads": {
-    "android": "",
     "mac": "",
     "windows": "",
     "linux": ""
