@@ -155,6 +155,7 @@ func test_tabletop_puts_the_world_above_the_fold() -> void:
 	var f := F.fold_layout(Vector2(2670, 1878), Rect2(0, 930, 2670, 18), true)
 	assert_eq(f.insets, Vector4(0, 948, 0, 0), "the UI sits below the fold")
 	assert_eq(f.world_bottom, 1878.0 - 930.0, "the world sits above it")
+	assert_eq(f.world_sides, Vector2.ZERO)
 
 
 func test_a_flat_crease_does_nothing() -> void:
@@ -172,5 +173,7 @@ func test_two_screens_keep_the_ui_on_one() -> void:
 func test_a_book_half_open_keeps_the_ui_on_the_wider_side() -> void:
 	var f := F.fold_layout(Vector2(1878, 2670), Rect2(1000, 0, 0, 2670), true)
 	assert_eq(f.insets, Vector4(0, 0, 878, 0), "left is wider")
+	assert_eq(f.world_sides, Vector2(1000, 0), "the world on the right")
 	var g := F.fold_layout(Vector2(1878, 2670), Rect2(800, 0, 0, 2670), true)
 	assert_eq(g.insets, Vector4(800, 0, 0, 0), "right is wider")
+	assert_eq(g.world_sides, Vector2(0, 1078), "the world on the left")

@@ -230,6 +230,7 @@ var _photo_focus := 0.0
 ## a half-open fold, and under the clock and the home bar.
 func _set_camera_room() -> void:
 	rig.fold_bottom_px = screens.fold_world_bottom
+	rig.fold_sides_px = screens.fold_world_sides
 	rig.stacked_controls = int(screens.stacked_controls)
 	rig.safe_top_px = screens.safe_insets.y
 	rig.safe_bottom_px = screens.safe_insets.w
@@ -1497,6 +1498,10 @@ func _setup_far() -> void:
 	if not share.finished.is_connected(_on_share_finished):
 		share.finished.connect(_on_share_finished)
 	native.link_opened.connect(_on_native_link)
+	native.message.connect(func(op: String, msg: Dictionary) -> void:
+		if op == "fold":
+			XoriaLayoutFit.set_native_fold(msg)
+			screens.refit())
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
 		var relay := far_transport as XoriaRelayTransport

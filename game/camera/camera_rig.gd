@@ -48,6 +48,11 @@ var extra_top_px := 0.0
 ## Room under a half-open fold (tabletop), UI pixels: the world sits above
 ## the fold, and the controls below it leave the top free.
 var fold_bottom_px := 0.0
+## Room left (x) and right (y) of the world, UI pixels: on a book half open, or
+## on two screens, the world is centred on one side and the UI has the other.
+var fold_sides_px := Vector2.ZERO
+## Room above and below the world on its own side, where no controls sit.
+const FOLD_SIDE_BAND_PX := 24.0
 ## What the clock, the camera hole and the home bar cover at the top and the
 ## bottom (UI pixels): the controls sit in from them, so their bands do too.
 var safe_top_px := 0.0
@@ -186,9 +191,43 @@ func _ready() -> void:
 	view_world(true)
 
 
+## The shape, width over height, of the part of the screen the world is centred
+## in: all of it, or one side of a fold.
 func aspect() -> float:
 	var s := get_viewport().get_visible_rect().size
-	return s.x / maxf(s.y, 1.0)
+	return s.x * (1.0 - _side_shares().x - _side_shares().y) / maxf(s.y, 1.0)
+
+
+## The shares of the screen's width kept free left and right of the world.
+func _side_shares() -> Vector2:
+	if fold_sides_px == Vector2.ZERO:
+		return Vector2.ZERO
+	var w := maxf(get_viewport().get_visible_rect().size.x, 1.0)
+	return (fold_sides_px / w).clampf(0.0, 0.7)
+
+
+## Where the middle of the view sits across the screen, from -1 (left edge) to
+## 1: off centre beside a fold. Flying free looks straight ahead.
+func view_centre() -> float:
+	if fold_sides_px == Vector2.ZERO or is_free():
+		return 0.0
+	var s := _side_shares()
+	return s.x - s.y
+
+
+## Slides the picture sideways without turning the camera, so the view's middle
+## falls on the world's side of a fold. The lens keeps camera.fov.
+func _aim_lens() -> void:
+	var c := view_centre()
+	if is_zero_approx(c):
+		if camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
+			camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		return
+	var tall := 2.0 * camera.near * tan(deg_to_rad(camera.fov) * 0.5)
+	var s := get_viewport().get_visible_rect().size
+	camera.projection = Camera3D.PROJECTION_FRUSTUM
+	camera.size = tall
+	camera.frustum_offset = Vector2(-c * tall * 0.5 * s.x / maxf(s.y, 1.0), 0.0)
 
 
 ## The share of the screen height kept free at the bottom for the controls.
@@ -197,6 +236,8 @@ func bottom_share() -> float:
 	var band := portrait_bottom_px if _phone_bands() else landscape_controls_px
 	if fold_bottom_px > 0.0:
 		return clampf(fold_bottom_px / maxf(h, 1.0), 0.0, 0.6)
+	if fold_sides_px != Vector2.ZERO:
+		return clampf((FOLD_SIDE_BAND_PX + safe_bottom_px) / maxf(h, 1.0), 0.0, 0.4)
 	if extra_bottom_px > 0.0:
 		band = extra_bottom_px
 	else:
@@ -210,6 +251,8 @@ func top_share() -> float:
 	var band := portrait_top_px if _phone_bands() else top_controls_px
 	if fold_bottom_px > 0.0:
 		return 0.04
+	if fold_sides_px != Vector2.ZERO:
+		return clampf((FOLD_SIDE_BAND_PX + safe_top_px) / maxf(h, 1.0), 0.0, 0.4)
 	if extra_top_px > 0.0:
 		band = extra_top_px
 	else:
@@ -718,6 +761,7 @@ func _process(delta: float) -> void:
 	# The drone keeps real time, so it still flies while photo mode has the
 	# world paused (time scale 0).
 	advance_free(_real_delta())
+	_aim_lens()
 	_update_weather()
 
 

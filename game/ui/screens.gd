@@ -177,6 +177,9 @@ var _dp_per_px := 0.0
 var safe_insets := Vector4.ZERO
 ## UI pixels kept free under the world, above a half-open fold (tabletop).
 var fold_world_bottom := 0.0
+## UI pixels kept free left (x) and right (y) of the world, whose side of a
+## book half open, or of two screens, is the one the UI is not on.
+var fold_world_sides := Vector2.ZERO
 ## UI pixels the on-screen keyboard covers at the bottom (0 when it is down).
 ## Screens end above it, and screens with text boxes get set_keyboard_open().
 var keyboard_inset := 0.0
@@ -249,7 +252,7 @@ func _fit_to_window() -> void:
 	# Tabletop: only the play view splits at the fold (world above, bar
 	# below); menus need the whole screen, so they cover the fold.
 	if f.y > 0.0 and not (in_game and current == null):
-		folded = {"insets": Vector4.ZERO, "world_bottom": 0.0}
+		folded = {"insets": Vector4.ZERO, "world_bottom": 0.0, "world_sides": Vector2.ZERO}
 		f = Vector4.ZERO
 	# The layout is picked for the part of the screen the UI gets: one of two
 	# screens, or one side of a book half open. Then the base is widened to
@@ -309,8 +312,11 @@ func _fit_to_safe_area(win: Vector2, base: Vector2i, folded: Dictionary) -> void
 	safe_insets = px / scale
 	_ui_scale = scale
 	var bottom: float = folded.world_bottom / scale
-	if not is_equal_approx(bottom, fold_world_bottom) or not insets_before.is_equal_approx(safe_insets):
+	var sides: Vector2 = folded.world_sides / scale
+	if not is_equal_approx(bottom, fold_world_bottom) or not sides.is_equal_approx(fold_world_sides) \
+			or not insets_before.is_equal_approx(safe_insets):
 		fold_world_bottom = bottom
+		fold_world_sides = sides
 		room_changed.emit()
 	offset_left = safe_insets.x
 	offset_top = safe_insets.y
