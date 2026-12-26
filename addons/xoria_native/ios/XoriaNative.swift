@@ -431,7 +431,7 @@ final class XoriaFoldWatch: UIView {
 			let watch = XoriaFoldWatch(frame: window.bounds)
 			watch.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 			watch.isUserInteractionEnabled = false
-			watch.addInteraction(UIHingeInteraction { [weak watch] _ in
+			watch.addInteraction(UIHingeInteraction { [weak watch] _, _ in
 				watch?.setNeedsLayout()
 			})
 			window.insertSubview(watch, at: 0)
