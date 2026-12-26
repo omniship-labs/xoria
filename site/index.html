@@ -26,14 +26,10 @@
   a { color: var(--link); }
   a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
   img { max-width: 100%; }
-  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; }
   h1 { margin: 0; line-height: 0; }
   /* The flat light wordmark from the Brand tab: XORIA in Almendra with the X and O
      drawn as the cross and ring, ULTIMATE TIC TAC TOE spaced under it. */
   h1 .wordmark { width: clamp(220px, 40vw, 320px); height: auto; margin: -12px 0 -6px -12px; }
-  nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  nav a { color: var(--ink); text-decoration: none; padding: 8px 0; }
-  nav a:hover { text-decoration: underline; }
   h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
   section { margin-top: 72px; }
   section > p { max-width: 42rem; margin: 0 0 16px; }
@@ -68,15 +64,9 @@
 </head>
 <body>
 <main>
-  <header>
+  <xoria-header>
     <h1><img class="wordmark" src="wordmark.svg" alt="Xoria: Ultimate Tic Tac Toe" width="707" height="265"></h1>
-    <nav aria-label="On this page">
-      <a href="#rules">How to play</a>
-      <a href="#get">Get Xoria</a>
-      <a href="#press">Press kit</a>
-      <a href="testing/">Testing</a>
-    </nav>
-  </header>
+  </xoria-header>
 
   <p class="pitch">Tic-tac-toe, but every square is a whole world. Outthink a friend or the computer across nine lands of one living 3D island, where every move sends the other player somewhere new.</p>
 

@@ -38,7 +38,7 @@ test('every page ends with the shared footer, which signs off once', () => {
     for (const script of ['byline', 'frame']) {
       assert.match(html, new RegExp(`<script src="(\\.\\./)*install/${script}\\.js" defer></script>`), file);
     }
-    if (file !== 'site/index.html') assert.equal(html.split('<xoria-header>').length, 2, `${file}: one header per page`);
+    assert.equal(html.split('<xoria-header>').length, 2, `${file}: one header per page`);
   }
   assert.match(read('site/install/frame.js'), /createElement\('omniship-byline'\)/);
   assert.match(read('site/install/byline.js'), /omniship-mark\.svg/);
