@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xoria: Ultimate Tic Tac Toe</title>
-<meta name="description" content="Tic-tac-toe, but every square is a whole world. Outthink a friend or the computer across nine lands of one living 3D world. Free and open source.">
+<meta name="description" content="Ultimate tic-tac-toe across nine lands. Play a friend or the computer. Free and open source.">
 <link rel="canonical" href="https://xoria.omniship.dev/about/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://xoria.omniship.dev/about/">
 <meta property="og:title" content="Xoria: Ultimate Tic Tac Toe">
-<meta property="og:description" content="Tic-tac-toe, but every square is a whole world. Outthink a friend or the computer across nine lands.">
+<meta property="og:description" content="Ultimate tic-tac-toe across nine lands. Play a friend or the computer.">
 <meta property="og:image" content="https://xoria.omniship.dev/about/share/xoria.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,14 +26,10 @@
   a { color: var(--link); }
   a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
   img { max-width: 100%; }
-  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; }
   h1 { margin: 0; line-height: 0; }
   /* The flat light wordmark from the Brand tab: XORIA in Almendra with the X and O
      drawn as the cross and ring, ULTIMATE TIC TAC TOE spaced under it. */
   h1 .wordmark { width: clamp(220px, 40vw, 320px); height: auto; margin: -12px 0 -6px -12px; }
-  nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  nav a { color: var(--ink); text-decoration: none; padding: 8px 0; }
-  nav a:hover { text-decoration: underline; }
   h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
   section { margin-top: 72px; }
   section > p { max-width: 42rem; margin: 0 0 16px; }
@@ -54,8 +50,6 @@
   .shots { display: grid; grid-template-columns: minmax(0, 3.46fr) minmax(0, 1fr); gap: 24px; align-items: start; }
   dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; margin: 0 0 16px; }
   dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
-  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 72px; }
-  footer a { color: inherit; }
   @media (max-width: 720px) {
     main { padding: 28px 18px 48px; }
     section { margin-top: 56px; }
@@ -70,16 +64,11 @@
 </head>
 <body>
 <main>
-  <header>
+  <xoria-header>
     <h1><img class="wordmark" src="wordmark.svg" alt="Xoria: Ultimate Tic Tac Toe" width="707" height="265"></h1>
-    <nav aria-label="On this page">
-      <a href="#rules">How to play</a>
-      <a href="#get">Get Xoria</a>
-      <a href="#press">Press kit</a>
-    </nav>
-  </header>
+  </xoria-header>
 
-  <p class="pitch">Tic-tac-toe, but every square is a whole world. Outthink a friend or the computer across nine lands of one living 3D island, where every move sends the other player somewhere new.</p>
+  <p class="pitch">Ultimate tic-tac-toe across nine lands. Where you play decides where the other player goes next.</p>
 
   <div class="actions">
     <a class="btn primary" href="../">Play in your browser</a>
@@ -88,11 +77,11 @@
 
   <figure>
     <img src="screens/play-desktop.jpg" alt="A game in progress: crosses and rings made of hay lie on the fields of a farm village, and a small map shows the next move goes there" width="1280" height="800">
-    <figcaption>Every land builds its crosses and rings from what it has. In the village, that is hay.</figcaption>
+    <figcaption>Each land has its own style of crosses and rings. The village uses hay.</figcaption>
   </figure>
 
   <section id="rules">
-    <h2>Where you play decides where they play</h2>
+    <h2>How to play</h2>
     <div class="rules">
       <ol>
         <li>Nine lands, each a small board. Three of your marks in a row inside a land wins it.</li>
@@ -122,11 +111,11 @@
   </section>
 
   <section>
-    <h2>Play a friend, or a cloud</h2>
+    <h2>Who you can play</h2>
     <div class="pair">
       <div>
-        <p>Pass one device back and forth, or each play on your own. Send your friend a link and they can join from the app or straight from a browser. The game waits while either of you is away, so it can last five minutes or a week.</p>
-        <p>Playing alone, you choose your weather: Wisp is still learning the rules, Mist likes a relaxed game, Nimbus plays to win and Thunderhead rarely slips. Mirrow learns from your games and plays the way you do, only a little better.</p>
+        <p>Play a friend on one device, or send them a link to play on their own. They can join from the app or a browser, and the game is saved while either of you is away.</p>
+        <p>There are five computer players. Wisp is for beginners, Mist is casual, Nimbus is strong and Thunderhead is the hardest. Mirrow learns from your games and plays like you, a little better.</p>
       </div>
       <figure>
         <img src="screens/new-game-desktop.jpg" alt="The New game screen with five computer players to choose from: Wisp, Mist, Nimbus, Thunderhead and Mirrow" loading="lazy" width="1280" height="800">
@@ -135,8 +124,8 @@
   </section>
 
   <section>
-    <h2>An island worth wandering</h2>
-    <p>Painters live in the pine wood, ice masons on the snowy ridge and cheerful pirates in the cove. A drone carries you between their lands from turn to turn. In Explore you fly it yourself, with no game running, and stop to take pictures.</p>
+    <h2>The nine lands</h2>
+    <p>Each of the nine lands has its own people, music and sounds. The camera flies between lands as the game moves. In Explore mode you fly it yourself and take pictures.</p>
     <div class="shots">
       <figure>
         <img src="screens/explore-desktop.jpg" alt="Explore mode: flying over the lands, with a photo button in the corner" loading="lazy" width="1280" height="800">
@@ -151,25 +140,25 @@
 
   <section id="get">
     <h2>Get Xoria</h2>
-    <p>Xoria is free and in early access. These are test builds, made fresh from the latest work, so expect rough edges. Each land has its own music and sounds.</p>
+    <p>Xoria is free and in early access. The downloads are test builds, so you may find bugs.</p>
     <dl>
       <dt>Browser</dt><dd><a href="../">Play now</a>, on a computer or a phone, with nothing to install</dd>
       <dt>Android</dt><dd><a href="testing/android/">Join the test on Google Play</a>, or play in the browser</dd>
       <dt>Mac</dt><dd><a data-download="mac" href="https://github.com/omniship-labs/xoria/releases">Download for Mac</a></dd>
       <dt>Windows</dt><dd><a data-download="windows" href="https://github.com/omniship-labs/xoria/releases">Download for Windows</a>. It isn't signed yet, so Windows may warn you</dd>
       <dt>Linux</dt><dd><a data-download="linux" href="https://github.com/omniship-labs/xoria/releases">Download for Linux</a></dd>
-      <dt>iPhone, iPad</dt><dd><a href="https://testflight.apple.com/join/qhRXwVBY">Join the public beta</a> with Apple's TestFlight app, or play in the browser</dd>
+      <dt>iPhone, iPad</dt><dd><a href="https://testflight.apple.com/join/qhRXwVBY" target="_blank" rel="noopener">Join the public beta</a> with Apple's TestFlight app, or play in the browser</dd>
     </dl>
     <p>Want to help test? Follow the <a href="testing/">step-by-step guides to the newest nightly build</a> on your device.</p>
-    <p>Found a problem or have an idea? <a href="https://github.com/omniship-labs/xoria/issues">Tell us on GitHub</a> or write to <a data-support href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
+    <p>Found a problem or have an idea? <a href="https://github.com/omniship-labs/xoria/issues" target="_blank" rel="noopener">Tell us on GitHub</a> or write to <a data-support href="mailto:support@omniship.dev">support@omniship.dev</a>.</p>
   </section>
 
   <section class="press" id="press">
     <h2>Press kit</h2>
     <dl>
       <dt>Name</dt><dd>Xoria: Ultimate Tic Tac Toe</dd>
-      <dt>Developer</dt><dd><a href="https://omniship.dev/">omniship-labs</a></dd>
-      <dt>In one line</dt><dd>Ultimate tic-tac-toe across nine lands of one living 3D world</dd>
+      <dt>Developer</dt><dd><a href="https://omniship.dev/" target="_blank" rel="noopener">omniship-labs</a></dd>
+      <dt>In one line</dt><dd>Ultimate tic-tac-toe across nine lands</dd>
       <dt>Status</dt><dd>Early access; not in any app store yet</dd>
       <dt>Platforms</dt><dd>Web, Android, macOS, Windows and Linux now; iPhone and iPad in testing; Meta Quest and Apple Vision Pro planned after the first release</dd>
       <dt>Players</dt><dd>One, or two on one device or online</dd>
@@ -186,17 +175,11 @@
     <p class="names">Mittu · Swag · Mom · Dad · Maggi · Sai · Heman · Viks · MJ</p>
   </section>
 
-  <footer>
-    <omniship-byline><a href="https://omniship.dev/">An OmniShip Labs project</a></omniship-byline>
-    <span>
-      <a href="https://github.com/omniship-labs/xoria">Source on GitHub</a>
-      · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSING.md">Licence</a>
-      · <a href="privacy/">Privacy</a>
-    </span>
-  </footer>
+  <xoria-footer><a href="https://omniship.dev/" target="_blank" rel="noopener">An OmniShip Labs project</a></xoria-footer>
 </main>
 <script src="install/banner.js" data-place="about" defer></script>
 <script src="install/fill.js" defer></script>
 <script src="install/byline.js" defer></script>
+<script src="install/frame.js" defer></script>
 </body>
 </html>
