@@ -3,6 +3,7 @@
   "appStoreId": "",
   "testFlight": "https://testflight.apple.com/join/qhRXwVBY",
   "playStore": false,
+  "playTest": "",
   "microsoftStoreId": "",
   "macAppStore": "",
   "releases": "https://github.com/omniship-labs/xoria/releases",

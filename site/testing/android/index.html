@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test the nightly on Android · Xoria</title>
+<meta name="description" content="How to get the Xoria test build on Android, step by step.">
+<link rel="canonical" href="https://xoria.omniship.dev/about/testing/android/">
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../testing.css">
+</head>
+<body>
+<main>
+  <nav><a href="../../">Xoria</a> / <a href="../">Testing</a></nav>
+  <h1>Test the nightly on Android</h1>
+  <p class="need"><b>You need:</b> An Android phone or tablet. No account is needed for the first way.</p>
+  <h2>Install the newest nightly (APK)</h2>
+  <p><a class="btn primary" data-download="android" href="https://github.com/omniship-labs/xoria/releases">Download the Android nightly</a></p>
+  <ol class="steps">
+    <li>Open this page on your Android phone and tap the button above. The file is about 170 MB, so Wi-Fi helps.</li>
+    <li>When the download finishes, open it from the notification or from your Downloads folder.</li>
+    <li>If Android says your browser may not install apps, tap <b>Settings</b>, turn on <b>Allow from this source</b>, then go back.</li>
+    <li>Tap <b>Install</b>. If Play Protect asks to scan the app, let it, then carry on.</li>
+    <li>Tap <b>Open</b>.</li>
+  </ol>
+  <p><b>To update:</b> download the newest file and install it over the old one. If Android refuses, uninstall Xoria first. You will need to do that when moving between this APK and the Google Play version, and uninstalling removes your saved games.</p>
+  <h2>Or get updates through Google Play</h2>
+  <p>The Play test is invite only. New test builds then update by themselves.</p>
+  <p id="play-join" hidden><a class="btn primary" href="#">Join the Play test</a></p>
+  <ol class="steps">
+    <li>Write to <a href="mailto:support@omniship.dev?subject=Xoria%20Android%20test">support@omniship.dev</a> with the Google account email your phone uses for the Play Store.</li>
+    <li>Wait for the reply that says you are on the list, with your join link.</li>
+    <li>Open the join link on your phone, signed in with that account, and accept the invite.</li>
+    <li>Uninstall any Xoria installed from an APK, then install it from the Play Store page the link shows you.</li>
+  </ol>
+  <h2>Tell us what you find</h2>
+  <p><a href="https://github.com/omniship-labs/xoria/issues/new/choose">Open an issue on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>. Say which device you used, what you did, what happened, and the version shown on the game's About screen.</p>
+  <footer>
+    <a class="studio" href="https://omniship.dev/">
+      <img src="../../omniship-mark.svg" alt="" width="32" height="32">
+      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
+    </a>
+    <span><a href="https://github.com/omniship-labs/xoria">Source on GitHub</a> · <a href="../../privacy/">Privacy</a></span>
+  </footer>
+</main>
+<script>
+  fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    var join = document.getElementById('play-join');
+    if (links.playTest) {
+      join.querySelector('a').href = links.playTest;
+      join.hidden = false;
+    }
+    document.querySelectorAll('[data-download]').forEach(function (a) {
+      var url = (links.downloads || {})[a.dataset.download];
+      if (url) a.href = url;
+    });
+  }).catch(function () {});
+</script>
+</body>
+</html>

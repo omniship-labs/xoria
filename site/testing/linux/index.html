@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test the nightly on Linux · Xoria</title>
+<meta name="description" content="How to get the Xoria test build on Linux, step by step.">
+<link rel="canonical" href="https://xoria.omniship.dev/about/testing/linux/">
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../testing.css">
+</head>
+<body>
+<main>
+  <nav><a href="../../">Xoria</a> / <a href="../">Testing</a></nav>
+  <h1>Test the nightly on Linux</h1>
+  <p class="need"><b>You need:</b> A 64-bit (x86_64) desktop.</p>
+  <h2>Download and run</h2>
+  <p><a class="btn primary" data-download="linux" href="https://github.com/omniship-labs/xoria/releases">Download the Linux nightly</a></p>
+  <ol class="steps">
+    <li>Click the button above.</li>
+    <li>Unzip it: <code>unzip xoria-*-linux-x86_64.zip</code></li>
+    <li>Make sure it can run: <code>chmod +x Xoria.x86_64</code></li>
+    <li>Start it: <code>./Xoria.x86_64</code></li>
+  </ol>
+  <p><b>To update:</b> download again and replace the old file.</p>
+  <h2>Tell us what you find</h2>
+  <p><a href="https://github.com/omniship-labs/xoria/issues/new/choose">Open an issue on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>. Say which device you used, what you did, what happened, and the version shown on the game's About screen.</p>
+  <footer>
+    <a class="studio" href="https://omniship.dev/">
+      <img src="../../omniship-mark.svg" alt="" width="32" height="32">
+      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
+    </a>
+    <span><a href="https://github.com/omniship-labs/xoria">Source on GitHub</a> · <a href="../../privacy/">Privacy</a></span>
+  </footer>
+</main>
+<script>
+  fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-download]').forEach(function (a) {
+      var url = (links.downloads || {})[a.dataset.download];
+      if (url) a.href = url;
+    });
+  }).catch(function () {});
+</script>
+</body>
+</html>

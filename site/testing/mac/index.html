@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test the nightly on a Mac · Xoria</title>
+<meta name="description" content="How to get the Xoria test build on Mac, step by step.">
+<link rel="canonical" href="https://xoria.omniship.dev/about/testing/mac/">
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../testing.css">
+</head>
+<body>
+<main>
+  <nav><a href="../../">Xoria</a> / <a href="../">Testing</a></nav>
+  <h1>Test the nightly on a Mac</h1>
+  <p class="need"><b>You need:</b> A recent version of macOS.</p>
+  <h2>Download the newest nightly</h2>
+  <p><a class="btn primary" data-download="mac" href="https://github.com/omniship-labs/xoria/releases">Download the Mac nightly</a></p>
+  <ol class="steps">
+    <li>Click the button above.</li>
+    <li>Double-click the downloaded zip to unpack it.</li>
+    <li>Drag the Xoria app into your <b>Applications</b> folder, replacing an older one if asked.</li>
+    <li>Open it. The download is signed and notarized by Apple, so choose <b>Open</b> if macOS asks.</li>
+    <li>If macOS still blocks it, go to <b>System Settings, Privacy &amp; Security</b> and click <b>Open Anyway</b>.</li>
+  </ol>
+  <p><b>To update:</b> download again and replace the app.</p>
+  <h2>Or use TestFlight</h2>
+  <ol class="steps">
+    <li>Install <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a> on your Mac (macOS 13 or later).</li>
+    <li>Open the <a href="https://testflight.apple.com/join/qhRXwVBY">Xoria beta link</a> on that Mac, then click <b>Accept</b> and <b>Install</b>.</li>
+  </ol>
+  <p>The public beta can be a few days behind the newest nightly.</p>
+  <h2>Tell us what you find</h2>
+  <p><a href="https://github.com/omniship-labs/xoria/issues/new/choose">Open an issue on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>. Say which device you used, what you did, what happened, and the version shown on the game's About screen.</p>
+  <footer>
+    <a class="studio" href="https://omniship.dev/">
+      <img src="../../omniship-mark.svg" alt="" width="32" height="32">
+      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
+    </a>
+    <span><a href="https://github.com/omniship-labs/xoria">Source on GitHub</a> · <a href="../../privacy/">Privacy</a></span>
+  </footer>
+</main>
+<script>
+  fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-download]').forEach(function (a) {
+      var url = (links.downloads || {})[a.dataset.download];
+      if (url) a.href = url;
+    });
+  }).catch(function () {});
+</script>
+</body>
+</html>

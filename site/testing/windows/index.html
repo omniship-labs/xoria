@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test the nightly on Windows · Xoria</title>
+<meta name="description" content="How to get the Xoria test build on Windows, step by step.">
+<link rel="canonical" href="https://xoria.omniship.dev/about/testing/windows/">
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../testing.css">
+</head>
+<body>
+<main>
+  <nav><a href="../../">Xoria</a> / <a href="../">Testing</a></nav>
+  <h1>Test the nightly on Windows</h1>
+  <p class="need"><b>You need:</b> A 64-bit Windows PC.</p>
+  <h2>Download and run</h2>
+  <p><a class="btn primary" data-download="windows" href="https://github.com/omniship-labs/xoria/releases">Download the Windows nightly</a></p>
+  <ol class="steps">
+    <li>Click the button above.</li>
+    <li>Right-click the downloaded zip and choose <b>Extract All</b>.</li>
+    <li>Open the extracted folder and double-click <code>Xoria.exe</code>.</li>
+    <li>The test build is not signed yet. If <b>Windows protected your PC</b> appears, click <b>More info</b>, then <b>Run anyway</b>.</li>
+    <li>If Windows Firewall asks about network access, allow it to play nearby friends.</li>
+  </ol>
+  <p><b>To update:</b> download again and replace the old <code>Xoria.exe</code>. There is nothing to uninstall.</p>
+  <h2>Tell us what you find</h2>
+  <p><a href="https://github.com/omniship-labs/xoria/issues/new/choose">Open an issue on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>. Say which device you used, what you did, what happened, and the version shown on the game's About screen.</p>
+  <footer>
+    <a class="studio" href="https://omniship.dev/">
+      <img src="../../omniship-mark.svg" alt="" width="32" height="32">
+      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
+    </a>
+    <span><a href="https://github.com/omniship-labs/xoria">Source on GitHub</a> · <a href="../../privacy/">Privacy</a></span>
+  </footer>
+</main>
+<script>
+  fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
+    document.querySelectorAll('[data-download]').forEach(function (a) {
+      var url = (links.downloads || {})[a.dataset.download];
+      if (url) a.href = url;
+    });
+  }).catch(function () {});
+</script>
+</body>
+</html>
