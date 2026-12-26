@@ -3,7 +3,7 @@ extends Control
 ## Small drawn icons, so play mode 1 needs no icon art: the marks (a stroked X
 ## and circle with round caps), and the icons on round buttons.
 
-enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, TRAIL, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART, WALK, DRONE, PLAY, PAUSE }
+enum { CROSS, RING, GEAR, MENU, BACK, ZOOM_OUT, TARGET, UNDO, TRAIL, UNKNOWN, SHUFFLE, CAMERA, LANDS, GLOBE, SHARE, COPY, TROPHY, DEVICE, CLOSE, HEART, WALK, DRONE, PLAY, PAUSE, PODIUM }
 
 var kind := CROSS:
 	set(v):
@@ -201,6 +201,10 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 				c + Vector2(-r * 0.7, -r * 0.85)]), col, w)
 			_cap_line(c + Vector2(0, r * 0.2), c + Vector2(0, r * 0.7), col, w)
 			_cap_line(c + Vector2(-r * 0.45, r * 0.85), c + Vector2(r * 0.45, r * 0.85), col, w)
+		PODIUM:
+			# Three bars side by side, the middle one tallest: Leaderboards.
+			for bar: Array in [[-0.72, 0.0], [0.0, -0.75], [0.72, 0.3]]:
+				_cap_line(c + Vector2(bar[0] * r, bar[1] * r), c + Vector2(bar[0] * r, r * 0.75), col, w * 1.35)
 		CLOSE:
 			# A thin X: close a panel.
 			var d := r * 0.62

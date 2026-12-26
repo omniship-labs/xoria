@@ -13,6 +13,7 @@ class FakePlugin:
 	extends RefCounted
 	signal userAuthenticated(ok: bool)
 	signal achievementUnlocked(unlocked: bool, id: String)
+	signal scoreSubmitted(ok: bool, id: String)
 	var calls := []
 
 	func initialize() -> void:
@@ -26,6 +27,12 @@ class FakePlugin:
 
 	func setAchievementSteps(id: String, steps: int) -> void:
 		calls.append(["steps", id, steps])
+
+	func submitScore(id: String, score: int) -> void:
+		calls.append(["score", id, score])
+
+	func showAllLeaderboards() -> void:
+		calls.append("showAllLeaderboards")
 
 
 func before_each() -> void:
@@ -54,6 +61,10 @@ func _steps(id: String, n: int) -> Array:
 	return ["steps", Ids.ACHIEVEMENTS[id], n]
 
 
+func _score(board: String, n: int) -> Array:
+	return ["score", Ids.LEADERBOARDS.get(board, "missing " + board), n]
+
+
 func test_without_the_plugin_nothing_happens() -> void:
 	var g := XoriaPlayGames.create()
 	if XoriaPlayGames.is_supported():
@@ -63,6 +74,8 @@ func test_without_the_plugin_nothing_happens() -> void:
 	g.start()
 	g.unlock("x")
 	g.set_steps("x", 1)
+	g.submit_score("x", 1)
+	g.show_leaderboards()
 	assert_false(g.is_signed_in())
 
 
@@ -85,6 +98,8 @@ func test_nobody_signed_in_is_fine() -> void:
 	p.calls.clear()
 	g.unlock("x")
 	g.set_steps("x", 2)
+	g.submit_score("x", 2)
+	g.show_leaderboards()
 	assert_eq(p.calls, [])
 
 
@@ -141,3 +156,82 @@ func test_progress_and_unlocks_go_as_they_happen() -> void:
 	assert_has(p.calls, _steps("wanderer", 9), "the last step, which unlocks it")
 	assert_does_not_have(p.calls, _unlock("wanderer"), "Google unlocks a counted one by its steps")
 	assert_not_null(r)
+
+
+func test_every_board_has_its_own_google_id() -> void:
+	var a := XoriaAchievements.load_from(PATH)
+	for i in XoriaAchievements.RATE_MIN_GAMES:
+		a.record_game("friend:aaaa0000aaaa0000", _won_board([0, 1, 2]), R.CROSS, true)
+		for lv in XoriaScoreboard.LEVEL_KEYS:
+			a.record_game("computer:" + lv, _won_board([0, 1, 2]), R.CROSS)
+	var boards: Array = a.leaderboard_scores().keys()
+	assert_eq(boards.size(), 15, "every board, the same ones as Game Center")
+	var seen := {}
+	for board in boards:
+		assert_true(Ids.LEADERBOARDS.has(board), "%s is in Play Console" % board)
+		seen[Ids.LEADERBOARDS.get(board, "")] = true
+	assert_eq(seen.size(), boards.size(), "no id is used twice")
+	assert_eq(Ids.LEADERBOARDS.size(), boards.size(), "and none is left over")
+
+
+func test_scores_go_at_sign_in_and_as_they_change() -> void:
+	var p := FakePlugin.new()
+	var g := XoriaPlayGames.create(p)
+	var a := XoriaAchievements.load_from(PATH)
+	for i in 10:
+		a.record_game("computer:expert", _won_board([0, 1, 2]), R.CROSS)
+	var r := Reports.new(g, a)
+	g.start()
+	p.userAuthenticated.emit(true)
+	for want in [_score("wins_expert", 10), _score("win_rate_expert", 1000), _score("fewest_moves_expert", 40)]:
+		assert_has(p.calls, want)
+	assert_does_not_have(p.calls, _score("online_wins", 0), "nobody is listed with nothing won")
+	p.calls.clear()
+	r.send_all()
+	assert_eq(p.calls, [], "unchanged scores are not sent again")
+	a.record_game("friend:aaaa0000aaaa0000", _won_board([0, 1, 2]), R.CROSS, true)
+	assert_has(p.calls, _score("online_wins", 1))
+	assert_has(p.calls, _score("online_wins.weekly", 1))
+
+
+func test_a_score_that_did_not_arrive_goes_again() -> void:
+	var p := FakePlugin.new()
+	var g := XoriaPlayGames.create(p)
+	var a := XoriaAchievements.load_from(PATH)
+	a.record_game("computer:expert", _won_board([0, 1, 2]), R.CROSS)
+	var r := Reports.new(g, a)
+	g.start()
+	p.userAuthenticated.emit(true)
+	p.scoreSubmitted.emit(false, Ids.LEADERBOARDS.get("wins_expert", ""))
+	p.scoreSubmitted.emit(true, Ids.LEADERBOARDS.get("fewest_moves_expert", ""))
+	p.calls.clear()
+	r.send_all()
+	assert_eq(p.calls, [_score("wins_expert", 1)])
+
+
+func test_weekly_wins_follow_google_s_week() -> void:
+	var a := XoriaAchievements.load_from(PATH)
+	var r := Reports.new(XoriaPlayGames.create(FakePlugin.new()), a)
+	var sunday := int(Time.get_unix_time_from_datetime_string("2026-12-27T07:00:00"))
+	a.fake_now = sunday - 1
+	a.record_game("computer:expert", _won_board([0, 1, 2]), R.CROSS)
+	assert_eq(a.leaderboard_scores()["wins_expert.weekly"], 1)
+	a.fake_now = sunday
+	assert_false(a.leaderboard_scores().has("wins_expert.weekly"), "Sunday 00:00 in UTC-7 starts a new week")
+	assert_not_null(r)
+	var apple := XoriaAchievements.new()
+	Reports.new(XoriaPlayGames.create(), apple)
+	if not XoriaPlayGames.is_supported():
+		assert_eq(apple.week_start, XoriaAchievements.WEEK_START, "other devices keep Game Center's week")
+
+
+func test_the_leaderboards_open_only_when_signed_in() -> void:
+	var p := FakePlugin.new()
+	var g := XoriaPlayGames.create(p)
+	g.show_leaderboards()
+	assert_eq(p.calls, [])
+	g.start()
+	p.userAuthenticated.emit(true)
+	p.calls.clear()
+	g.show_leaderboards()
+	assert_eq(p.calls, ["showAllLeaderboards"])

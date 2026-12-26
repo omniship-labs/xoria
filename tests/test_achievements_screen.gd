@@ -71,6 +71,21 @@ func test_the_title_opens_it_and_back_returns() -> void:
 	assert_eq(main.screens.current, main.screens.title)
 
 
+func test_leaderboards_button_only_where_there_are_boards_to_open() -> void:
+	for portrait: bool in [false, true]:
+		var s := _screen(Vector2(320, 568) if portrait else Vector2(1280, 720), portrait)
+		assert_false(s.leaderboards_button.visible, "no store, no button")
+		s.show_leaderboards_button(true)
+		watch_signals(s)
+		s.leaderboards_button.pressed.emit()
+		assert_signal_emitted(s, "leaderboards_pressed")
+		var r := s.leaderboards_button.get_rect()
+		assert_eq(r.end.x, s.size.x - s.back_button.position.x, "opposite Back")
+		assert_eq(r.position.y, s.back_button.position.y)
+		if portrait:
+			assert_false(r.intersects(s._title.get_rect()), "clear of the title")
+
+
 func test_a_badge_per_achievement_with_earned_ones_marked() -> void:
 	var s := _screen(Vector2(1280, 720), false)
 	s.show_achievements(_some())

@@ -193,12 +193,25 @@ Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approv
 
 The Google Play bundle carries the Google Play Games Services plugin (MIT), whose Android library CI fetches from its GitHub release v3.4.0 and checks against a pinned SHA-256 (`tools/ci/fetch_play_games.sh`). Our own export step (`addons/xoria_native/play_games_export.gd`) puts it in, with the game's id in the manifest, and `tools/ci/check_play_games.sh` checks that the finished bundle has both. The APK on the Releases page has no Google code in it, so it has no Google Play Games.
 
-Google's library signs in the player's Play Games profile by itself when the game opens; the game never opens a sign-in sheet. Once signed in, the game copies the player's achievements across (`net/play_games_reports.gd`), including the ones earned before. Google shows its own banner beside the game's. Leaderboards are not sent yet.
+Google's library signs in the player's Play Games profile by itself when the game opens; the game never opens a sign-in sheet. Once signed in, the game copies the player's achievements and scores across (`net/play_games_reports.gd`), including what was earned before. Google shows its own banner beside the game's. A button on the Achievements screen, there only for a signed-in player, opens Google's list of the leaderboards.
 
 In Play Console, Grow users, Play Games Services, Setup and management:
 
 - **Configuration:** the game project, linked to the "OmniShip Labs" Google Cloud project. Its id is `GAME_ID` in `net/play_games_ids.gd`. It needs an Android credential for each app signing certificate Google Play signs Xoria with (Protected with Play, Play Store protection, Manage Play app signing): copies from the store carry Google's certificate, not the upload key's. A copy signed with any other certificate runs, but never signs in.
 - **Achievements:** all of `core/achievements.gd`, imported from the zip that `tools/play/make_achievements_zip.py` makes (names, texts, points, goals and medals). An import only adds, so for a new achievement name just its id, import that zip, and copy the id Google gives it into `net/play_games_ids.gd`; a test fails until it is there. Once published, an achievement can be edited or archived, not deleted, and its goal type and hidden state are fixed.
+- **Leaderboards:** the same 15 as in Game Center, in the table below, with the pictures in `art/game_center/leaderboards/` at 512 x 512. Google makes up each one's id, which goes in `LEADERBOARDS` in `net/play_games_ids.gd`; a test fails until it is there. Once published, a board can't be deleted and its order is fixed.
 - **Testers:** until the game project is published, only the Google accounts listed here can sign in. Saved drafts work for them.
+
+| Leaderboard | Name in Play Console | Shown as | Order |
+| --- | --- | --- | --- |
+| `online_wins` | Online wins | Whole number | Larger is better |
+| `online_wins.weekly` | Online wins in a week | Whole number | Larger is better |
+| `online_win_rate` | Online win rate | One decimal place, in % | Larger is better |
+| `wins_expert` | Wins against Thunderhead | Whole number | Larger is better |
+| `wins_expert.weekly` | Wins against Thunderhead in a week | Whole number | Larger is better |
+| `win_rate_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` | Win rate against Wisp, Mist, Nimbus, Thunderhead, Mirrow | One decimal place, in % | Larger is better |
+| `fewest_moves_beginner`, `_casual`, `_strong`, `_expert`, `_mirrow` | Fewest moves to beat Wisp, Mist, Nimbus, Thunderhead, Mirrow | Whole number | Smaller is better |
+
+Google's boards differ from Game Center's in two ways. Google always keeps a player's best score, so a win rate board shows the best rate they have had. And every Google board has daily, weekly and all-time views, with weeks that start on Sunday at 00:00 in UTC-7, so on Android the game counts its weekly wins by that week (`GOOGLE_WEEK_START` in `core/achievements.gd`). On the two weekly boards, "this week" is the week's ranking and "all time" is the best week anyone has had.
 
 To test on a phone: be on that list, install Xoria from the internal testing link, have a Play Games profile (the Google Play Games app makes one), then open Xoria. A "Welcome back" banner from Google means it signed in. Reset an achievement on its page in Play Console to earn it again.

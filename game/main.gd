@@ -135,6 +135,7 @@ func _ready() -> void:
 	screens.title.play_pressed.connect(func() -> void: screens.show_screen(screens.new_game))
 	screens.title.explore_pressed.connect(open_explore)
 	screens.title.achievements_pressed.connect(open_achievements)
+	screens.achievements.leaderboards_pressed.connect(func() -> void: play_games.show_leaderboards())
 	screens.achievements.back_pressed.connect(func() -> void:
 		_game_center_corner(false)
 		screens.show_screen(screens.title))
@@ -1033,6 +1034,12 @@ func _game_center_corner(on: bool) -> void:
 		game_center.set_access_point(on)
 
 
+## Google Play Games has no badge like Apple's, so the Achievements screen has a
+## button of its own for its leaderboards once the player is signed in.
+func _offer_leaderboards() -> void:
+	screens.achievements.show_leaderboards_button(play_games != null and play_games.is_signed_in())
+
+
 ## Achievements and win rates, from the title (issue #331).
 func open_achievements() -> void:
 	_game_center_corner(true)
@@ -1207,6 +1214,7 @@ func _setup_nearby() -> void:
 	game_center.start()
 	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
 	play_games = XoriaPlayGames.create()
+	play_games.signed_in.connect(_offer_leaderboards)
 	play_games.start()
 	play_games_reports = XoriaPlayGamesReports.new(play_games, achievements)
 	widget_feed = XoriaWidgetFeed.new(native, achievements, lobby.games)

@@ -9,6 +9,7 @@ extends Control
 ## achievement shows as Secret until it is earned.
 
 signal back_pressed
+signal leaderboards_pressed
 
 ## How win rate rows are named, in order: friends, then each computer level.
 const RATE_ROWS := [
@@ -42,6 +43,8 @@ const PHONE_TITLE_MIN := 24
 var achievements: XoriaAchievements
 
 var back_button: Button
+## Top right, only where the store has boards to open (show_leaderboards_button).
+var leaderboards_button: Button
 ## Phone portrait only: Games, Exploring or Win rates.
 var tabs: Array[Button] = []
 ## Elsewhere, at the top of the badges: Games or Exploring.
@@ -90,6 +93,11 @@ func _init() -> void:
 	back_button.position = Vector2(28, 24)
 	back_button.pressed.connect(func() -> void: back_pressed.emit())
 	add_child(back_button)
+	leaderboards_button = XoriaUI.icon_button(XoriaIcon.PODIUM, "Leaderboards")
+	leaderboards_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	leaderboards_button.visible = false
+	leaderboards_button.pressed.connect(func() -> void: leaderboards_pressed.emit())
+	add_child(leaderboards_button)
 
 	_tabs_track = XoriaUI.segmented(["Games", "Exploring", "Win rates"])
 	_tabs_track.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -317,6 +325,11 @@ func _lay_out() -> void:
 	_title.offset_top = 26 if on else 18 if short else 22
 	_fit_title()
 	back_button.position = Vector2(12, 22) if on else Vector2(28, 16 if short else 24)
+	var across := leaderboards_button.get_combined_minimum_size()
+	leaderboards_button.offset_right = -back_button.position.x
+	leaderboards_button.offset_left = -back_button.position.x - across.x
+	leaderboards_button.offset_top = back_button.position.y
+	leaderboards_button.offset_bottom = back_button.position.y + across.y
 	_tabs_track.visible = on
 	for b in tabs:
 		XoriaUI.slim_segment(b, on)
@@ -433,6 +446,11 @@ func show_group(p_exploring: bool) -> void:
 			first = info.id
 	if not (tiles[selected] as Button).visible:
 		(tiles[first] as Button).button_pressed = true
+
+
+## Shows or hides the way to the store's own leaderboards.
+func show_leaderboards_button(on: bool) -> void:
+	leaderboards_button.visible = on
 
 
 ## Fills the screen from the player's achievements and stats.
