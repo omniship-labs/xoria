@@ -230,6 +230,7 @@ var _photo_focus := 0.0
 ## a half-open fold, and under the clock and the home bar.
 func _set_camera_room() -> void:
 	rig.fold_bottom_px = screens.fold_world_bottom
+	rig.fold_sides_px = screens.fold_world_sides
 	rig.stacked_controls = int(screens.stacked_controls)
 	rig.safe_top_px = screens.safe_insets.y
 	rig.safe_bottom_px = screens.safe_insets.w
@@ -1063,6 +1064,18 @@ func is_far_game() -> bool:
 	return is_far(nearby_match.friend_id)
 
 
+## The score against this opponent so far, for the HUD; "" where games
+## against them aren't counted.
+func score_line() -> String:
+	var key := opponent_key()
+	if key.is_empty():
+		return ""
+	var t := scoreboard.tally(key)
+	var draws := "1 draw" if t.ties == 1 else "%d draws" % t.ties
+	return "%s\u2003%d – %d\u2003%s\n%s" % [XoriaHud.seat_name(session, 0), t.wins, t.losses,
+		opponent_name(), draws]
+
+
 ## Which scoreboard tally the game on the board counts towards.
 func opponent_key() -> String:
 	if session.is_nearby():
@@ -1106,6 +1119,7 @@ func rematch() -> void:
 func refresh_hud() -> void:
 	play_view.picks_blocked = in_game and (session.is_computer_turn() or screens.speech.waits())
 	screens.hud.refresh(session, play_view.locked, computer.is_thinking())
+	screens.hud.set_score(score_line())
 	_refresh_help()
 
 
@@ -1497,6 +1511,10 @@ func _setup_far() -> void:
 	if not share.finished.is_connected(_on_share_finished):
 		share.finished.connect(_on_share_finished)
 	native.link_opened.connect(_on_native_link)
+	native.message.connect(func(op: String, msg: Dictionary) -> void:
+		if op == "fold":
+			XoriaLayoutFit.set_native_fold(msg)
+			screens.refit())
 	lobby.invited.connect(_on_far_invited)
 	if far_transport is XoriaRelayTransport:
 		var relay := far_transport as XoriaRelayTransport

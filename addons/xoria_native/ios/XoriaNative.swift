@@ -30,6 +30,9 @@
 //                    push_token {token, sandbox}  this device's push address
 //                    live_token {game, token, sandbox}  where Apple reaches
 //                                             the game's Live Activity
+//                    fold {x, y, w, h, half}  the strip at the hinge of a
+//                                             folding iPhone, in screen pixels,
+//                                             and whether it is half open
 //
 // Nothing here knows the game's messages: Bluetooth carries whole byte
 // strings, and the game says hello on each link (net/ble_transport.gd).
@@ -79,6 +82,7 @@ final class XoriaNative: NSObject {
 			XoriaNative.shared.linkArrived(url)
 		}
 		XoriaWindowRoom.start()
+		XoriaFoldWatch.start()
 		push.start()
 		DispatchQueue.main.async {
 			self.listenOnLoopback()
@@ -254,6 +258,7 @@ final class XoriaNative: NSObject {
 				send(["op": "link", "url": url])
 			}
 			ble.announce()
+			XoriaFoldWatch.announce()
 			return
 		}
 		switch op {
@@ -393,6 +398,70 @@ final class XoriaWindowRoom: UIView {
 		let more = max(clear.top - safeAreaInsets.top, 0)
 		if abs(root.additionalSafeAreaInsets.top - more) > 0.5 {
 			root.additionalSafeAreaInsets.top = more
+		}
+	}
+}
+
+// MARK: - Folding iPhones
+
+/// Tells the game where the hinge of a folding iPhone (iPhone Duo) crosses its
+/// screen and whether the phone is half open, so it can lay itself out round
+/// the hinge. Bending the phone changes neither the screen's size nor its safe
+/// area, so nothing else would make the game look again.
+///
+/// It is an empty view behind the game's own, like XoriaWindowRoom. iOS gives
+/// the hinge's strip after the view's first layout, and reports each bend.
+final class XoriaFoldWatch: UIView {
+	private static var observer: NSObjectProtocol?
+	private static weak var current: XoriaFoldWatch?
+
+	private var last: [String: Any] = [:]
+
+	static func start() {
+		guard #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone else {
+			return
+		}
+		observer = NotificationCenter.default.addObserver(
+			forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main
+		) { note in
+			guard let window = note.object as? UIWindow, window.rootViewController != nil,
+				!window.subviews.contains(where: { $0 is XoriaFoldWatch }) else {
+				return
+			}
+			let watch = XoriaFoldWatch(frame: window.bounds)
+			watch.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+			watch.isUserInteractionEnabled = false
+			watch.addInteraction(UIHingeInteraction { [weak watch] _, _ in
+				watch?.setNeedsLayout()
+			})
+			window.insertSubview(watch, at: 0)
+			current = watch
+		}
+	}
+
+	/// Says it again, to a game that has just connected.
+	static func announce() {
+		current?.last = [:]
+		current?.setNeedsLayout()
+	}
+
+	override func layoutSubviews() {
+		super.layoutSubviews()
+		guard #available(iOS 27.1, *) else {
+			return
+		}
+		var fold: [String: Any] = ["op": "fold", "x": 0.0, "y": 0.0, "w": 0.0, "h": 0.0, "half": false]
+		if let hinge = reservedRegions(kind: .division, options: .includeInactive).first {
+			let scale = traitCollection.displayScale
+			fold["x"] = Double(hinge.frame.minX * scale)
+			fold["y"] = Double(hinge.frame.minY * scale)
+			fold["w"] = Double(hinge.frame.width * scale)
+			fold["h"] = Double(hinge.frame.height * scale)
+			fold["half"] = hinge.isActive
+		}
+		if !NSDictionary(dictionary: fold).isEqual(to: last) {
+			last = fold
+			XoriaNative.shared.send(fold)
 		}
 	}
 }

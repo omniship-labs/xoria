@@ -179,32 +179,51 @@ static func device_safe_insets_px() -> Vector4:
 ## - A fold across the screen, half open (tabletop): the world sits above the
 ##   fold and every screen and the in-game bar sit below it.
 ## - A fold down the screen with a real gap (two screens), or half open like a
-##   book: the UI keeps to the wider side, clear of the fold.
+##   book: the UI keeps to the wider side, clear of the fold, and the world is
+##   centred on the other, like facing pages.
 ## - A flat crease does nothing.
 ##
 ## Returns {"insets": Vector4 (left, top, right, bottom, screen pixels) to add
-## to the safe area, "world_bottom": screen pixels kept free under the world}.
+## to the safe area, "world_bottom": screen pixels kept free under the world,
+## "world_sides": screen pixels kept free left (x) and right (y) of it}.
 static func fold_layout(win: Vector2, fold: Rect2, half_open: bool) -> Dictionary:
-	var none := {"insets": Vector4.ZERO, "world_bottom": 0.0}
+	var none := {"insets": Vector4.ZERO, "world_bottom": 0.0, "world_sides": Vector2.ZERO}
 	if fold.size.x <= 0.0 and fold.size.y <= 0.0:
 		return none
 	var across := fold.size.x >= fold.size.y
 	if across:
 		if not half_open:
 			return none
-		return {"insets": Vector4(0, fold.end.y, 0, 0), "world_bottom": win.y - fold.position.y}
+		return {"insets": Vector4(0, fold.end.y, 0, 0), "world_bottom": win.y - fold.position.y,
+			"world_sides": Vector2.ZERO}
 	if not half_open and fold.size.x <= 0.0:
 		return none
 	var left := fold.position.x
 	var right := win.x - fold.end.x
-	if left >= right:
-		return {"insets": Vector4(0, 0, win.x - fold.position.x, 0), "world_bottom": 0.0}
-	return {"insets": Vector4(fold.end.x, 0, 0, 0), "world_bottom": 0.0}
+	# Pages of the same size, give or take a pixel, put the UI on the left.
+	if left >= right - 2.0:
+		return {"insets": Vector4(0, 0, win.x - fold.position.x, 0), "world_bottom": 0.0,
+			"world_sides": Vector2(fold.end.x, 0.0)}
+	return {"insets": Vector4(fold.end.x, 0, 0, 0), "world_bottom": 0.0,
+		"world_sides": Vector2(0.0, win.x - fold.position.x)}
+
+
+## The fold the iPhone app's native code last told of ({"op":"fold"}, see
+## XoriaNative.swift): {"rect", "half_open"}, or empty before it has.
+static var native_fold := {}
+
+
+## Takes in the native code's fold message, in screen pixels.
+static func set_native_fold(msg: Dictionary) -> void:
+	var rect := Rect2(float(msg.get("x", 0.0)), float(msg.get("y", 0.0)),
+		maxf(float(msg.get("w", 0.0)), 0.0), maxf(float(msg.get("h", 0.0)), 0.0))
+	native_fold = {"rect": rect, "half_open": rect.has_area() and bool(msg.get("half", false))}
 
 
 ## The fold for this device, in screen pixels, and whether it is half open:
-## from the XoriaFold plugin where the app has one (Android), or a
-## --fold=<x>,<y>,<w>,<h>[,half] user argument for testing. None elsewhere.
+## from the native code on iPhone, the XoriaFold plugin where the app has one
+## (Android), or a --fold=<x>,<y>,<w>,<h>[,half] user argument for testing.
+## None elsewhere.
 static func device_fold() -> Dictionary:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fold="):
@@ -212,6 +231,9 @@ static func device_fold() -> Dictionary:
 			if p.size() >= 4:
 				return {"rect": Rect2(p[0].to_float(), p[1].to_float(), p[2].to_float(), p[3].to_float()),
 					"half_open": p.size() > 4 and p[4] == "half"}
+	if not native_fold.is_empty():
+		# A flat iPhone Duo has no gap, so its fold counts only half open.
+		return native_fold if native_fold.half_open else {"rect": Rect2(), "half_open": false}
 	if Engine.has_singleton("XoriaFold"):
 		var plugin := Engine.get_singleton("XoriaFold")
 		var r: Array = plugin.call("fold_rect")

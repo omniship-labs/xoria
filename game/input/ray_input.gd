@@ -40,6 +40,11 @@ var _multi_touch := false
 func ray_from_screen(pos: Vector2) -> Array:
 	if camera == null:
 		return []
+	# Beside a fold the picture is slid sideways (XoriaCameraRig), which Godot's
+	# rays leave out.
+	if camera.projection == Camera3D.PROJECTION_FRUSTUM:
+		pos += Vector2(camera.frustum_offset.x, -camera.frustum_offset.y) \
+			/ camera.size * camera.get_viewport().get_visible_rect().size.y
 	return [camera.project_ray_origin(pos), camera.project_ray_normal(pos)]
 
 
