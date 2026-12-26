@@ -27,13 +27,12 @@ MEDALS = os.path.join(ROOT, "art", "game_center", "achievements")
 ICON = 512
 RIM = 1024 * 0.47 + 7  # the medal's gold rim (art/game_center/scripts/game_badges.py)
 
-POINTS = {
-    "first_win": 10, "win_online": 20, "every_land": 50, "beat_beginner": 10, "beat_casual": 20,
-    "beat_strong": 40, "beat_expert": 100, "beat_mirrow": 75, "clean_sweep": 50, "all_lands": 100,
-    "no_land": 10, "ten_friends": 50, "full_tie": 15, "tie_expert": 60, "humble_pie": 10,
-    "first_steps": 5, "wanderer": 25, "top_of_world": 25, "old_pine": 15, "every_tree": 40,
-    "swim_lands": 30, "round_rim": 50,
-}
+# Play Console takes 5 to 200 points, in fives: the least for the ones most players get, and double for the hard ones.
+HARD = {"beat_expert", "beat_mirrow", "clean_sweep", "all_lands", "ten_friends", "tie_expert"}
+
+
+def points(ach_id):
+    return 10 if ach_id in HARD else 5
 
 
 def achievements(source):
@@ -62,7 +61,7 @@ def metadata(items):
     for i, a in enumerate(items):
         steps = a["goal"] if a["goal"] > 0 else ""
         rows.append([plain(a["title"]), plain(a["text"]), "True" if steps else "False", steps,
-                     "Hidden" if a["hidden"] else "Revealed", POINTS[a["id"]], i + 1])
+                     "Hidden" if a["hidden"] else "Revealed", points(a["id"]), i + 1])
     return rows
 
 

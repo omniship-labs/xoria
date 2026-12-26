@@ -37,4 +37,19 @@ const ACHIEVEMENTS := {
 
 ## The game's leaderboard name (XoriaAchievements.leaderboard_scores) -> Google's.
 const LEADERBOARDS := {
+	"online_wins": "CgkIrOD4xu0GEAIQGA",
+	"online_win_rate": "CgkIrOD4xu0GEAIQGQ",
+	"online_wins.weekly": "CgkIrOD4xu0GEAIQGg",
+	"wins_expert": "CgkIrOD4xu0GEAIQGw",
+	"wins_expert.weekly": "CgkIrOD4xu0GEAIQHA",
+	"win_rate_beginner": "CgkIrOD4xu0GEAIQHQ",
+	"win_rate_casual": "CgkIrOD4xu0GEAIQHg",
+	"win_rate_strong": "CgkIrOD4xu0GEAIQHw",
+	"win_rate_expert": "CgkIrOD4xu0GEAIQIA",
+	"win_rate_mirrow": "CgkIrOD4xu0GEAIQIQ",
+	"fewest_moves_beginner": "CgkIrOD4xu0GEAIQIg",
+	"fewest_moves_casual": "CgkIrOD4xu0GEAIQIw",
+	"fewest_moves_strong": "CgkIrOD4xu0GEAIQJA",
+	"fewest_moves_expert": "CgkIrOD4xu0GEAIQJQ",
+	"fewest_moves_mirrow": "CgkIrOD4xu0GEAIQJg",
 }
