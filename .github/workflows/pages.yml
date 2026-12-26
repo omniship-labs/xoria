@@ -4,6 +4,7 @@
 #   /          the game: the web build of the newest published stable Release
 #   /latest/   the game: the web build of the newest nightly
 #              (until a stable Release is published, / has the nightly too)
+#   /r and /n  short addresses for / and /latest/ (tools/web/short_links)
 #   /about/    the info page from site/ (pitch, screenshots, press kit, links
 #              to source, licence and Releases)
 #   plus omniship-project.json and mark.svg at the root for the org homepage
@@ -81,6 +82,7 @@ jobs:
           echo "Game at /: $(basename stable/xoria-*-web.zip)" >> "$GITHUB_STEP_SUMMARY"
           echo "Game at /latest/: $(basename nightly/xoria-*-web.zip)" >> "$GITHUB_STEP_SUMMARY"
           cp -r site/. _site/about/
+          cp -r tools/web/short_links/. _site/
           rm -f _site/about/.gdignore
           python3 tools/web/write_manifest.py _site
           node tools/web/game_page.mjs _site
