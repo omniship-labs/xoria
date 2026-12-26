@@ -123,3 +123,10 @@ test("with an App Store listing, Safari's own banner takes over", () => {
   assert.equal(banner.isSafari(UA.mac), false);
   assert.equal(banner.isSafari(UA.android), false);
 });
+
+test('buttons that leave the site open in a new tab; downloads and our own pages do not', () => {
+  assert.equal(banner.opensAway('https://testflight.apple.com/join/ABC123'), true);
+  assert.equal(banner.opensAway('https://github.com/omniship-labs/xoria/releases'), true);
+  assert.equal(banner.opensAway('https://github.com/omniship-labs/xoria/releases/download/v1/x.zip'), false);
+  assert.equal(banner.opensAway('/about/testing/android/'), false);
+});

@@ -110,7 +110,12 @@
     return false;
   }
 
-  var api = { pickDevice: pickDevice, isIpad: isIpad, isSafari: isSafari, offerFor: offerFor, shouldHide: shouldHide, storeLinks: storeLinks };
+  // Whether a button's address is another site's page, not a file to save.
+  function opensAway(href) {
+    return /^https?:/.test(href || '') && !/\/releases\/download\//.test(href);
+  }
+
+  var api = { opensAway: opensAway, pickDevice: pickDevice, isIpad: isIpad, isSafari: isSafari, offerFor: offerFor, shouldHide: shouldHide, storeLinks: storeLinks };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     return;
@@ -186,11 +191,10 @@
     ]);
     offer.actions.forEach(function (a) {
       var kids = a.small ? [el('small', {}, [a.small]), a.label] : [a.label];
-      box.appendChild(el('a', {
-        'class': 'xo-go' + (a.badge ? ' xo-badge' : ''),
-        href: a.href,
-        rel: 'noopener'
-      }, kids));
+      var attrs = { 'class': 'xo-go' + (a.badge ? ' xo-badge' : ''), href: a.href, rel: 'noopener' };
+      // Links that leave the site open in a new tab; downloads stay put.
+      if (opensAway(a.href)) attrs.target = '_blank';
+      box.appendChild(el('a', attrs, kids));
     });
     var close = el('button', { type: 'button', 'class': 'xo-close', 'aria-label': 'Not now' });
     close.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">' +
