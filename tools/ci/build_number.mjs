@@ -7,7 +7,8 @@
 //
 // The App Store takes each number once. When a commit is sent to it again (a
 // nightly run twice, or a stable release of a commit a nightly already sent),
-// --upload adds .1, then .2.
+// --upload adds .1, then .2. A nightly's Apple build number also carries a
+// third part (nightlyForm), which Apple reads as the same number.
 //
 // Run: node tools/ci/build_number.mjs <commit> [--upload]   (with GH_TOKEN)
 // Prints the number.
@@ -21,6 +22,12 @@ export const START = 600_000;
 export function countOf(headers) {
   const last = headers.match(/^link:.*[?&]page=(\d+)[^>]*>; rel="last"/im);
   return last ? Number(last[1]) : 1;
+}
+
+// How a nightly's Apple build is numbered: 600333.0.0, or 600333.1.0 when sent
+// again (build-xoria.yml).
+export function nightlyForm(number) {
+  return number.includes('.') ? `${number}.0` : `${number}.0.0`;
 }
 
 // The first of 600333, 600333.1, 600333.2 and so on that hasn't been sent.
@@ -45,7 +52,8 @@ function main() {
   const sent = execFileSync('git', ['ls-remote', '--tags', '--refs', 'origin', 'nightly-v*'], { encoding: 'utf8' })
     .split('\n').filter((line) => line.startsWith(sha)).length;
   // testflight-iphone names this artifact by the build number.
-  const used = (candidate) => JSON.parse(gh(`${repo}/actions/artifacts?name=xoria-ios-dsyms-${candidate}&per_page=1`)).total_count > 0;
+  const built = (name) => JSON.parse(gh(`${repo}/actions/artifacts?name=xoria-ios-dsyms-${name}&per_page=1`)).total_count > 0;
+  const used = (candidate) => built(candidate) || built(nightlyForm(candidate));
   console.log(unused(number, sent, used));
 }
 

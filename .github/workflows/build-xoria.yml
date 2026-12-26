@@ -244,7 +244,7 @@ jobs:
           # build on TestFlight carries the same numbers as the iPhone one.
           SHORT=$(echo "$VERSION" | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
           sed -i \
-            -e "s/^version\/code=.*/version\/code=${CODE%.*}/" \
+            -e "s/^version\/code=.*/version\/code=${CODE%%.*}/" \
             -e "s/^application\/version=.*/application\/version=\"$CODE\"/" \
             -e "s/^application\/short_version=.*/application\/short_version=\"$SHORT\"/" \
             "$PROJECT_DIR/export_presets.cfg"
@@ -261,6 +261,21 @@ jobs:
           CODE=$(grep -m1 '^application/version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
           SHORT=$(grep -m1 '^application/short_version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
           python3 tools/ci/stamp_version.py --build "$CODE" "$SHORT" "$PROJECT_DIR/project.godot"
+
+      # After About's stamp, so only Apple's build number gets this: a nightly
+      # reads 600333.0.0 (600333.1.0 when the commit is sent again), a release
+      # plain 600333. Apple counts the two spellings as one number. Google
+      # already tells them apart by the version name.
+      - name: Mark a nightly's Apple build number
+        if: inputs.channel == 'nightly'
+        run: |
+          CODE=$(grep -m1 '^application/version=' "$PROJECT_DIR/export_presets.cfg" | cut -d'"' -f2)
+          case "$CODE" in
+            *.*) CODE="$CODE.0" ;;
+            *) CODE="$CODE.0.0" ;;
+          esac
+          sed -i "s/^application\/version=.*/application\/version=\"$CODE\"/" "$PROJECT_DIR/export_presets.cfg"
+          echo "Apple build number $CODE" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set the iOS team
         if: inputs.targets == 'all' || inputs.targets == 'phones'

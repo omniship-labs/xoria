@@ -109,7 +109,7 @@ def check(folder: Path, bundle_id: str = BUNDLE_ID, game_center: bool = False):
 
     if info.get("CFBundleIdentifier") != bundle_id:
         problems.append(f"Bundle ID is {info.get('CFBundleIdentifier')!r}, not {bundle_id}")
-    if not re.fullmatch(r"\d{6,}(\.\d+)?", str(info.get("CFBundleVersion", ""))):
+    if not re.fullmatch(r"\d{6,}(\.\d+){0,2}", str(info.get("CFBundleVersion", ""))):
         problems.append(f"Build number {info.get('CFBundleVersion')!r} is not a merge count (stamped by build-xoria.yml)")
     if not str(info.get("LSApplicationCategoryType", "")).startswith("public.app-category."):
         problems.append("No app category (LSApplicationCategoryType)")

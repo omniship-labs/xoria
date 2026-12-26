@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { START, countOf, unused } from '../../tools/ci/build_number.mjs';
+import { START, countOf, unused, nightlyForm } from '../../tools/ci/build_number.mjs';
 
 const read = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8');
 const build = read('build-xoria.yml');
@@ -58,5 +58,17 @@ test("main's builds carry the number, a pull request's its own name", () => {
 test('every build stamps the number, and Android gets it whole', () => {
   const step = build.slice(build.indexOf('- name: Stamp phone build numbers'));
   assert.ok(!step.slice(0, step.indexOf('run: |')).includes('if:'), 'the website too');
-  assert.ok(step.includes('version\\/code=${CODE%.*}/'));
+  assert.ok(step.includes('version\\/code=${CODE%%.*}/'), 'the first part only, of one, two or three');
+});
+
+test('a nightly carries its Apple number to three parts', () => {
+  assert.equal(nightlyForm('600333'), '600333.0.0');
+  assert.equal(nightlyForm('600333.1'), '600333.1.0');
+});
+
+test('only the Apple number is marked, and after About is stamped', () => {
+  const about = build.indexOf('- name: Stamp the build number for About');
+  const mark = build.indexOf("- name: Mark a nightly's Apple build number");
+  assert.ok(about !== -1 && mark > about);
+  assert.ok(build.slice(mark, mark + 600).includes("if: inputs.channel == 'nightly'"));
 });
