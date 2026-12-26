@@ -85,8 +85,15 @@ async function main(siteDir) {
   }
 
   for (const gamePath of [join(siteDir, 'index.html'), join(siteDir, 'latest', 'index.html')]) {
-    if (!existsSync(gamePath)) continue;
-    writeFileSync(gamePath, addAppleTag(addBannerTag(readFileSync(gamePath, 'utf8')), links.appStoreId));
+    // Read straight away: checking first and writing later is a race.
+    let html;
+    try {
+      html = readFileSync(gamePath, 'utf8');
+    } catch (err) {
+      if (err.code === 'ENOENT') continue;
+      throw err;
+    }
+    writeFileSync(gamePath, addAppleTag(addBannerTag(html), links.appStoreId));
   }
   const aboutPath = join(siteDir, 'about', 'index.html');
   if (existsSync(aboutPath)) {
