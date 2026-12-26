@@ -25,14 +25,14 @@
   </ol>
   <p><b>To update:</b> download the newest file and install it over the old one. If Android refuses, uninstall Xoria first. You will need to do that when moving between this APK and the Google Play version, and uninstalling removes your saved games.</p>
   <h2>Or get updates through Google Play</h2>
-  <p>The Play test is invite only. New test builds then update by themselves.</p>
-  <p id="play-join" hidden><a class="btn primary" href="#">Join the Play test</a></p>
+  <p>Anyone can join the closed test with a Google account. Test builds then update by themselves. The Play version can be a few days behind the newest nightly.</p>
   <ol class="steps">
-    <li>Write to <a href="mailto:support@omniship.dev?subject=Xoria%20Android%20test">support@omniship.dev</a> with the Google account email your phone uses for the Play Store.</li>
-    <li>Wait for the reply that says you are on the list, with your join link.</li>
-    <li>Open the join link on your phone, signed in with that account, and accept the invite.</li>
-    <li>Uninstall any Xoria installed from an APK, then install it from the Play Store page the link shows you.</li>
+    <li>On your phone, sign in with the Google account you use for the Play Store, open the <a href="https://groups.google.com/g/xoria-testers">Xoria testers group</a> and choose <b>Join group</b>.</li>
+    <li>With the same account, open the <a href="https://play.google.com/apps/testing/dev.omniship.xoria">test invite page</a> and tap <b>Become a tester</b>.</li>
+    <li>Uninstall any Xoria installed from an APK.</li>
+    <li>Install Xoria from its <a href="https://play.google.com/store/apps/details?id=dev.omniship.xoria">Play Store page</a>.</li>
   </ol>
+  <p>If you can't join the group, write to <a href="mailto:support@omniship.dev?subject=Xoria%20Android%20test">support@omniship.dev</a> with your Google account email and we will add you.</p>
   <h2>Tell us what you find</h2>
   <p><a href="https://github.com/omniship-labs/xoria/issues/new/choose">Open an issue on GitHub</a> or write to <a href="mailto:support@omniship.dev">support@omniship.dev</a>. Say which device you used, what you did, what happened, and the version shown on the game's About screen.</p>
   <footer>
@@ -45,11 +45,6 @@
 </main>
 <script>
   fetch('../../install/links.json').then(function (r) { return r.json(); }).then(function (links) {
-    var join = document.getElementById('play-join');
-    if (links.playTest) {
-      join.querySelector('a').href = links.playTest;
-      join.hidden = false;
-    }
     document.querySelectorAll('[data-download]').forEach(function (a) {
       var url = (links.downloads || {})[a.dataset.download];
       if (url) a.href = url;
