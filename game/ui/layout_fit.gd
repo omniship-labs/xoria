@@ -44,7 +44,7 @@ static func is_phone_sized(win: Vector2, dp_per_px: float) -> bool:
 ## On a phone it also leaves out what the clock, the camera and the home bar
 ## cover (safe): a closed iPhone Duo gives up 84 points down its right side,
 ## and every menu has to fit in what is left. So does a big screen (an opened
-## one gives up as much), as long as what is left is still big.
+## one gives up 34 points for the home bar), as long as what is left is still big.
 static func free_pane(win: Vector2, dp_per_px: float, fold: Vector4, safe: Vector4) -> Vector2:
 	var pane := Vector2(win.x - fold.x - fold.z, win.y)
 	if dp_per_px <= 0.0:

@@ -377,7 +377,8 @@ func show_tally(t: Dictionary, me: String = "", them: String = "") -> void:
 	box.visible = not t.is_empty()
 	if t.is_empty():
 		return
-	_tally_parts = [me, " %d – %d " % [t.wins, t.losses], them]
+	# Wide spaces, so the score stands apart from the 1 in "Player 1".
+	_tally_parts = [me, "\u2003%d – %d\u2003" % [t.wins, t.losses], them]
 	_write_tally()
 	var bits: Array[String] = []
 	var ties: int = t.ties

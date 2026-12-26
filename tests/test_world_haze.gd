@@ -30,7 +30,7 @@ func test_the_whole_board_is_nearer_than_the_haze() -> void:
 	for aspect in [16.0 / 9.0, 4.0 / 3.0, 9.0 / 19.5]:
 		var portrait: bool = aspect < 0.8
 		var bottom := (196.0 if portrait else 104.0) / 720.0
-		var top := (212.0 if portrait else 172.0) / 720.0
+		var top := (224.0 if portrait else 172.0) / 720.0
 		var fit := M.fit_above_band(G.BOARD_SIZE, 50.0, aspect, 1.04, bottom, top, -60.0)
 		var eye := M.pose_position(Vector3(0, 0, fit.y), fit.x, -60.0)
 		var far := 0.0
