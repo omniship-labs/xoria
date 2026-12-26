@@ -46,6 +46,10 @@ test('an iPad that reports itself as a Mac is named iPad', () => {
   assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5), true);
   assert.equal(banner.isIpad(UA.mac, 'MacIntel', 0), false);
   assert.equal(banner.isIpad(UA.iphone, 'iPhone', 5), false);
+  // An iPhone asked for the desktop site sends the same words as an iPad.
+  assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5, 393), false);
+  assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5, 626), false);
+  assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5, 744), true);
 });
 
 test('the committed link list keeps the phone app ID and empty downloads', () => {

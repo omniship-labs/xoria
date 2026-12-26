@@ -37,9 +37,13 @@
     return /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo|Chrome|Android/.test(ua);
   }
 
-  function isIpad(ua, platform, maxTouchPoints) {
+  // An iPhone asked for the desktop site reports itself as a Mac too, so the
+  // screen's short side (in points) decides: every iPad's is 744 or more, an
+  // iPhone's is well under 700, an opened iPhone Duo's included.
+  function isIpad(ua, platform, maxTouchPoints, shortSide) {
     ua = ua || '';
     if (/iPad/.test(ua)) return true;
+    if (shortSide > 0 && shortSide < 700) return false;
     return /Mac/.test(platform || ua) && (maxTouchPoints || 0) > 1 && !/iPhone/.test(ua);
   }
 
@@ -212,7 +216,9 @@
 
   var nav = window.navigator;
   var device = pickDevice(nav.userAgent, nav.platform, nav.maxTouchPoints);
-  var ipad = isIpad(nav.userAgent, nav.platform, nav.maxTouchPoints);
+  var screenSize = window.screen || {};
+  var ipad = isIpad(nav.userAgent, nav.platform, nav.maxTouchPoints,
+    Math.min(screenSize.width || 0, screenSize.height || 0));
 
   function start() {
     fetch(base + 'links.json', { cache: 'no-cache' })
