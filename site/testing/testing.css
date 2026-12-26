@@ -27,7 +27,3 @@ code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; back
 .cards span { color: var(--muted); font-size: .9rem; }
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 56px; }
 footer a { color: inherit; }
-.studio { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.studio img { width: 32px; height: 32px; }
-.studio b { font-weight: 600; } .studio b span { color: #B93A12; }
-.studio small { display: block; margin-top: 2px; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }

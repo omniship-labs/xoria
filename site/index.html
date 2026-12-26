@@ -56,10 +56,6 @@
   dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
   footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 72px; }
   footer a { color: inherit; }
-  .studio { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-  .studio img { width: 32px; height: 32px; }
-  .studio b { font-weight: 600; } .studio b span { color: #B93A12; }
-  .studio small { display: block; margin-top: 2px; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
   @media (max-width: 720px) {
     main { padding: 28px 18px 48px; }
     section { margin-top: 56px; }
@@ -191,10 +187,7 @@
   </section>
 
   <footer>
-    <a class="studio" href="https://omniship.dev/">
-      <img src="omniship-mark.svg" alt="" width="32" height="32">
-      <span>An <b>OmniShip <span>Labs</span></b> project<small>Open Meets New Ideas</small></span>
-    </a>
+    <omniship-byline><a href="https://omniship.dev/">An OmniShip Labs project</a></omniship-byline>
     <span>
       <a href="https://github.com/omniship-labs/xoria">Source on GitHub</a>
       · <a href="https://github.com/omniship-labs/xoria/blob/main/LICENSING.md">Licence</a>
@@ -204,5 +197,6 @@
 </main>
 <script src="install/banner.js" data-place="about" defer></script>
 <script src="install/fill.js" defer></script>
+<script src="install/byline.js" defer></script>
 </body>
 </html>

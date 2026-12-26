@@ -8,6 +8,7 @@ visit, closed for good on that device by its cross.
   matching offer. Its pure functions are tested by `tests/web/`.
 - `links.json` is the one list of where each button goes, and of the support
   email. Swap a link here and nothing else changes.
+- `byline.js` is the `<omniship-byline>` footer signature every page uses.
 - `fill.js` puts that list into the info page, privacy page and testing guides.
 
 ## links.json
