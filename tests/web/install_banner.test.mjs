@@ -46,6 +46,10 @@ test('an iPad that reports itself as a Mac is named iPad', () => {
   assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5), true);
   assert.equal(banner.isIpad(UA.mac, 'MacIntel', 0), false);
   assert.equal(banner.isIpad(UA.iphone, 'iPhone', 5), false);
+  // An iPhone asked for the desktop site sends the same words as an iPad.
+  assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5, 393), false);
+  assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5, 626), false);
+  assert.equal(banner.isIpad(UA.ipadDesktop, 'MacIntel', 5, 744), true);
 });
 
 test('the committed link list keeps the phone app ID and empty downloads', () => {
@@ -122,4 +126,11 @@ test("with an App Store listing, Safari's own banner takes over", () => {
   assert.equal(banner.isSafari(UA.iphone.replace('Version/18.2', 'CriOS/131.0')), false);
   assert.equal(banner.isSafari(UA.mac), false);
   assert.equal(banner.isSafari(UA.android), false);
+});
+
+test('buttons that leave the site open in a new tab; downloads and our own pages do not', () => {
+  assert.equal(banner.opensAway('https://testflight.apple.com/join/ABC123'), true);
+  assert.equal(banner.opensAway('https://github.com/omniship-labs/xoria/releases'), true);
+  assert.equal(banner.opensAway('https://github.com/omniship-labs/xoria/releases/download/v1/x.zip'), false);
+  assert.equal(banner.opensAway('/about/testing/android/'), false);
 });
