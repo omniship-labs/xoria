@@ -5,7 +5,8 @@
 //
 // 1. Fills "downloads" in <site-dir>/about/install/links.json with the newest
 //    file for each device from GitHub Releases (nightly prereleases count).
-// 2. Adds the banner's <script> to the game page, <site-dir>/index.html.
+// 2. Adds the banner's <script> to the game pages, <site-dir>/index.html and
+//    the nightly's <site-dir>/latest/index.html.
 // 3. Once links.json has an appStoreId, adds Safari's own app banner tag
 //    (apple-itunes-app) to the game page and the About page.
 //
@@ -83,8 +84,17 @@ async function main(siteDir) {
     console.log(`${device}: ${url || '(none, no banner)'}`);
   }
 
-  const gamePath = join(siteDir, 'index.html');
-  writeFileSync(gamePath, addAppleTag(addBannerTag(readFileSync(gamePath, 'utf8')), links.appStoreId));
+  for (const gamePath of [join(siteDir, 'index.html'), join(siteDir, 'latest', 'index.html')]) {
+    // Read straight away: checking first and writing later is a race.
+    let html;
+    try {
+      html = readFileSync(gamePath, 'utf8');
+    } catch (err) {
+      if (err.code === 'ENOENT') continue;
+      throw err;
+    }
+    writeFileSync(gamePath, addAppleTag(addBannerTag(html), links.appStoreId));
+  }
   const aboutPath = join(siteDir, 'about', 'index.html');
   if (existsSync(aboutPath)) {
     writeFileSync(aboutPath, addAppleTag(readFileSync(aboutPath, 'utf8'), links.appStoreId));

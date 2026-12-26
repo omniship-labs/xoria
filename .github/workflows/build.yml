@@ -8,7 +8,8 @@
 #      (artifact xoria-test), so the site doesn't wait for the phone builds.
 #      When the Android build could have changed, also the Play bundle
 #      (xoria-test-play).
-#   3. On main: pages.yml puts that build live at https://xoria.omniship.dev/.
+#   3. On main: pages.yml deploys https://xoria.omniship.dev/ again (the game
+#      there comes from Releases, not from this run).
 # Desktop test builds come from the nightly prerelease (nightly.yml).
 name: build
 
@@ -110,5 +111,3 @@ jobs:
     # The Apple Team ID for the universal link file (#328) is a secret, and a
     # called workflow only sees secrets passed to it.
     secrets: inherit
-    with:
-      game-from-this-run: true

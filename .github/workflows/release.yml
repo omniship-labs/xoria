@@ -180,7 +180,7 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
-            Web build: xoria-*-web.zip below. The latest build of main is playable at https://xoria.omniship.dev/
+            Web build: xoria-*-web.zip below. Once published, it is playable at https://xoria.omniship.dev/
 
             ${{ needs.testflight.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
             Windows: unsigned, so choose More info, then Run anyway.

@@ -1,7 +1,9 @@
 # Deploy https://xoria.omniship.dev/ through GitHub Actions (no gh-pages branch).
 #
 # MJ, 15 Dec 2026: the site has the game. Layout:
-#   /          the web build of the latest push to main (playable)
+#   /          the game: the web build of the newest published stable Release
+#   /latest/   the game: the web build of the newest nightly
+#              (until a stable Release is published, / has the nightly too)
 #   /about/    the info page from site/ (pitch, screenshots, press kit, links
 #              to source, licence and Releases)
 #   plus omniship-project.json and mark.svg at the root for the org homepage
@@ -9,10 +11,9 @@
 # xoria.omniship.dev to omniship-labs.github.io.
 #
 # An Actions deploy replaces the whole site, so every run rebuilds all of it.
-# Runs after build.yml on each push to main (with that run's web build), after
-# each nightly, or by hand from the Actions tab (with the latest successful
-# main build). After publishing a stable Release by hand, run it by hand too so
-# the install banner links to the new files.
+# Runs after build.yml on each push to main, after each nightly, or by hand
+# from the Actions tab. After publishing a stable Release by hand, run it by
+# hand too so / and the install banner move to the new files.
 #
 # The install banner (site/install, issue #290) goes on the game page here, and
 # its download links are filled with the newest files from GitHub Releases.
@@ -20,12 +21,6 @@ name: Deploy Pages
 
 on:
   workflow_call:
-    inputs:
-      game-from-this-run:
-        description: Take the game from this run's xoria-test artifact.
-        required: false
-        type: boolean
-        default: false
   workflow_dispatch:
 
 permissions:
@@ -50,24 +45,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Game build from this run
-        if: inputs.game-from-this-run
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: xoria-test
-          path: dl
-
-      - name: Game build from the latest main run
-        if: ${{ !inputs.game-from-this-run }}
+      - name: Game builds from Releases
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          RUN_ID=$(gh run list --repo "$REPO" --workflow build.yml --branch main --event push \
-            --status success --limit 1 --json databaseId --jq '.[0].databaseId // ""')
-          if [ -z "$RUN_ID" ] || ! gh run download "$RUN_ID" --repo "$REPO" --name xoria-test --dir dl; then
-            echo "::error::No main web build to deploy (artifacts last 7 days). Push to main or re-run build.yml first."
+          gh api "repos/$REPO/releases?per_page=30" \
+            --jq '[.[] | select(.draft | not)] | sort_by(.published_at) | reverse' > releases.json
+          NIGHTLY=$(jq -r 'map(select(.tag_name | startswith("nightly-"))) | .[0].tag_name // ""' releases.json)
+          STABLE=$(jq -r 'map(select(.prerelease | not)) | .[0].tag_name // ""' releases.json)
+          if [ -z "$NIGHTLY" ]; then
+            echo "::error::No published nightly Release to deploy. Run nightly.yml first."
             exit 1
+          fi
+          gh release download "$NIGHTLY" --repo "$REPO" --pattern '*-web.zip' --dir nightly
+          if [ -n "$STABLE" ]; then
+            gh release download "$STABLE" --repo "$REPO" --pattern '*-web.zip' --dir stable
+          else
+            echo "::warning::No stable Release yet, so / has the nightly too."
+            cp -r nightly stable
           fi
 
       - name: Put the site together
@@ -79,13 +75,16 @@ jobs:
           # the iOS builds use.
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          mkdir -p _site/about
-          unzip -q dl/xoria-*-web.zip -d _site
-          echo "Game: $(basename dl/xoria-*-web.zip)" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p _site/about _site/latest
+          unzip -q stable/xoria-*-web.zip -d _site
+          unzip -q nightly/xoria-*-web.zip -d _site/latest
+          echo "Game at /: $(basename stable/xoria-*-web.zip)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Game at /latest/: $(basename nightly/xoria-*-web.zip)" >> "$GITHUB_STEP_SUMMARY"
           cp -r site/. _site/about/
           rm -f _site/about/.gdignore
           python3 tools/web/write_manifest.py _site
           node tools/web/game_page.mjs _site
+          node tools/web/game_page.mjs _site/latest
           node tools/web/install_links.mjs _site
           python3 tools/web/write_well_known.py _site
           touch _site/.nojekyll
