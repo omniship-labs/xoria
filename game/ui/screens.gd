@@ -337,6 +337,8 @@ func _stretch_backdrops() -> void:
 		bg.offset_top = -safe_insets.y
 		bg.offset_right = safe_insets.z
 		bg.offset_bottom = safe_insets.w + keyboard_inset
+	# With the keyboard up the list ends above it.
+	settings.set_home_bar(0.0 if keyboard_inset > 0.0 else safe_insets.w)
 
 
 ## Shows one screen (or none, for the play view).

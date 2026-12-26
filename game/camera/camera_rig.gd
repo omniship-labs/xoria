@@ -29,8 +29,10 @@ var _fov_tween: Tween
 @export var world_pitch := -60.0
 ## In phone portrait (UX spec, Layout; canvas board PhoneTop) the player
 ## chips and the overview map take this much of the top, and the confirm bar,
-## the menu and the round buttons this much of the bottom, in UI pixels.
-@export var portrait_top_px := 212.0
+## the menu and the round buttons this much of the bottom, in UI pixels. The map
+## ends at about 210; the rest is a gap, so the far fields never touch it on a
+## short screen (a closed iPhone Duo).
+@export var portrait_top_px := 224.0
 @export var portrait_bottom_px := 196.0
 ## In landscape and on desktop the controls bar along the bottom edge is about
 ## this tall (UI pixels); the land and the world sit above it, never under it.

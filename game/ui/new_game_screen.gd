@@ -230,7 +230,8 @@ func _init() -> void:
 	_grid = grid
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 22)
-	grid.add_theme_constant_override("v_separation", 0)
+	# Clear of the next row's line when a description takes two lines.
+	grid.add_theme_constant_override("v_separation", 8)
 	for r in RULES:
 		grid.add_child(_rule_cell(r[0], r[1], r[2]))
 	col.add_child(grid)
@@ -462,7 +463,6 @@ func _apply_compact() -> void:
 	rules_row.visible = compact
 	_show_rules_summary()
 	_grid.columns = 1 if on else 2
-	_grid.add_theme_constant_override("v_separation", 8 if on else 0)
 	# Sideways, Back and Start share the rules row, which saves a row.
 	if not on:
 		var home: Control = rules_row if _short else _col

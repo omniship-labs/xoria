@@ -56,6 +56,9 @@ var reset_button: Button
 var about_button: Button
 
 var _margin: MarginContainer
+var _scroll: ScrollContainer
+## Room after the last card, so it can scroll clear of the home bar.
+var _home_bar: Control
 var _grid: GridContainer
 var _left: VBoxContainer
 var _right: VBoxContainer
@@ -99,6 +102,7 @@ func _init() -> void:
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
+	_scroll = scroll
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation", 18)
@@ -137,6 +141,10 @@ func _init() -> void:
 	_grid.add_theme_constant_override("h_separation", 24)
 	_grid.add_theme_constant_override("v_separation", 24)
 	_margin.add_child(_grid)
+	_home_bar = Control.new()
+	_home_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_bar.visible = false
+	page.add_child(_home_bar)
 	_left = _column()
 	_right = _column()
 
@@ -152,6 +160,16 @@ func _init() -> void:
 	_portrait = true
 	set_portrait(false)
 	resized.connect(_fit_across)
+
+
+## The cards run on to the screen's bottom edge, px under this screen's own
+## (under the home bar), instead of stopping in a line above it, and still
+## scroll clear of it.
+func set_home_bar(px: float) -> void:
+	_scroll.offset_bottom = px
+	_home_bar.visible = px > 0.0
+	var gap := (_home_bar.get_parent() as VBoxContainer).get_theme_constant("separation")
+	_home_bar.custom_minimum_size.y = maxf(px - gap, 0.0)
 
 
 ## The phone's list: one glass card, a row per section with its line and an
