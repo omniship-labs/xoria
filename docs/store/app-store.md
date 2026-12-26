@@ -88,7 +88,7 @@ Nothing is used for tracking, ads or analytics. Game Center data stays with Appl
 
 ## Images
 
-The files are in [`images/app-store/`](images/app-store/), rendered from the game with captions added (25 December 2026).
+The files are in [`images/app-store/`](images/app-store/), rendered from the game with captions added (25 December 2026). The iMessage shots are uncaptioned simulator captures of the iMessage game.
 
 | Asset | Size | File |
 | --- | --- | --- |
@@ -98,5 +98,6 @@ The files are in [`images/app-store/`](images/app-store/), rendered from the gam
 | iPhone Duo screenshots | 2853 x 2007 (its inner screen; the slot also takes 2007 x 2853, and 1398 x 2034 either way up for the outer one) | `iphone-duo/` |
 | iPad screenshots | 2064 x 2752 | `ipad/` |
 | Mac screenshots | 2880 x 1800 | `mac/` |
+| iMessage app screenshots | 1206 x 2622 (iPhone 6.3") and 2064 x 2752 (iPad 13") | `imessage/` |
 
 The product page shows a badge saying the app is made for iPhone Duo as soon as that slot has screenshots, so fill it only for a version built with the iOS 27.1 SDK or later. An older build runs in a phone-sized box on the opened phone. Apple requires the slot from April 2027.
