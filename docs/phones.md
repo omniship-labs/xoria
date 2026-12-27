@@ -133,6 +133,18 @@ Until then the nightly's TestFlight upload fails at signing. Building from Xcode
 2. Press **Connection log**. The top says where each code and game stands now; under it are the last 300 things online play did, newest first.
 3. Press **Share** (it copies the text where there is no share sheet) and send it on. It holds no names or whole codes. The friend's log from the same time helps most.
 
+## The first launch, and closing the app during it
+
+After an install, or an update that changes shaders, the phone prepares every look in the world before the title shows. iOS gives an app 5 s to close, and only the main thread hears it ask. So the launch never does that work in one go:
+
+- The launch screen stays up while the engine's background threads prepare what they can, and then the world is drawn a few new looks a frame, unseen (`game/shader_prep.gd`).
+- The night sparkles, whose shaders the main thread has to wait for, are set moving one a frame (`stir_next` in `game/world/world.gd`).
+- Once iOS asks, the app is gone within 2 s, whatever is still being prepared (`XoriaQuickExit` in `XoriaNative.swift`).
+
+An app closed too slowly leaves a crash log with `0x8BADF00D` and "Failed to terminate gracefully after 5.0s". Match its addresses with that build's symbols (the `xoria-ios-dsyms-<build>` artifact of the run that made it).
+
+The iOS preset's `shader_baker/enabled` has no effect yet: Godot bakes only from an editor that draws with the phone's renderer and can make Metal shaders, which takes a Mac, and CI exports on Linux with `--headless`.
+
 ## Finding what slows a phone down
 
 1. Start a game on this device and tap the screen with three fingers. The frame meter shows at the top left, with a **Performance check** button under it (F3 on a keyboard).

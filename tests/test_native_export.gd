@@ -120,3 +120,13 @@ func test_the_app_and_its_widgets_share_one_app_group() -> void:
 	var script := FileAccess.get_file_as_string("res://tools/ios/add_targets.rb")
 	assert_string_contains(script, "dev.omniship.xoria.widgets")
 	assert_string_contains(script, "dir: \"XoriaWidgets\"")
+
+
+## iOS kills an app that has not closed within 5 s and calls it a crash.
+func test_the_app_closes_well_within_the_time_ios_gives() -> void:
+	var src := FileAccess.get_file_as_string(SWIFT)
+	assert_string_contains(src, "XoriaQuickExit.hook(cls)")
+	assert_string_contains(src, "applicationWillTerminate:")
+	var found := RegEx.create_from_string("static let grace = ([0-9.]+)").search(src)
+	assert_not_null(found)
+	assert_between(found.get_string(1).to_float(), 0.5, 3.0)
