@@ -5,8 +5,10 @@ description: >-
   project.godot carries no version and CI stamps one on every build.
   Reads the tags from the remote (git ls-remote), so any checkout works,
   shallow ones included.
-  Also gives the version that test and nightly builds carry (TEST_VERSION
-  below until there is a stable tag), so every build says the same one.
+  Also gives the version that test and nightly builds carry, so every build
+  says the same one: the patch after the latest stable tag (1.0.1 after
+  v1.0.0), or TEST_VERSION below when that is higher. It is never a released
+  version, because the App Store takes no more builds of one it has approved.
   Based on eyeread.in's action of the same name.
 
 inputs:
@@ -20,7 +22,7 @@ outputs:
     description: The latest stable version, such as 0.1.0, or 0.0.0.
     value: ${{ steps.find.outputs.version }}
   build-version:
-    description: The version test and nightly builds carry, such as 0.2.0.
+    description: The version test and nightly builds carry, such as 1.0.1.
     value: ${{ steps.find.outputs.build-version }}
 
 runs:
@@ -30,9 +32,9 @@ runs:
       shell: bash
       env:
         EXCLUDE: ${{ inputs.exclude }}
-        # The X.Y.Z every test and nightly build shows, on every platform,
-        # until there is a stable vX.Y.Z tag. Raise it to start a new test
-        # version.
+        # The lowest X.Y.Z that test and nightly builds show, on every
+        # platform. Patch versions follow the stable tags by themselves; raise
+        # this to test a bigger step, such as 1.1.0.
         TEST_VERSION: "0.2.0"
       run: |
         LATEST_TAG=$(git ls-remote --tags --refs origin 'v*' \
@@ -42,4 +44,8 @@ runs:
           | sort -V | tail -n1)
         VERSION="${LATEST_TAG#v}"
         echo "version=${VERSION:-0.0.0}" >> "$GITHUB_OUTPUT"
-        echo "build-version=${VERSION:-$TEST_VERSION}" >> "$GITHUB_OUTPUT"
+        NEXT="$TEST_VERSION"
+        if [ -n "$VERSION" ]; then
+          NEXT=$(printf '%s\n' "${VERSION%.*}.$((${VERSION##*.} + 1))" "$TEST_VERSION" | sort -V | tail -n1)
+        fi
+        echo "build-version=$NEXT" >> "$GITHUB_OUTPUT"

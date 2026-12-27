@@ -60,21 +60,24 @@ function shownVersion(version) {
 }
 
 // Runs the action that finds the version, with git answering with these tags.
-function versions(tags) {
+function versions(tags, testVersion) {
   const action = readFileSync(new URL('.github/actions/latest-stable-version/action.yml', root), 'utf8');
   const dir = mkdtempSync(join(tmpdir(), 'xoria-version-'));
   const out = join(dir, 'out');
   writeFileSync(out, '');
   const refs = tags.map((tag) => `echo "abc refs/tags/${tag}"`).join('; ') || ':';
   const script = `git() { ${refs}; }\n${action.slice(action.indexOf('      run: |\n') + 13)}`;
-  const TEST_VERSION = action.match(/TEST_VERSION: "(.+)"/)[1];
+  const TEST_VERSION = testVersion ?? action.match(/TEST_VERSION: "(.+)"/)[1];
   execFileSync('bash', ['-e', '-c', script], { env: { ...process.env, GITHUB_OUTPUT: out, EXCLUDE: '', TEST_VERSION } });
   return Object.fromEntries(readFileSync(out, 'utf8').trim().split('\n').map((line) => line.split('=')));
 }
 
-test('every test build carries the test version until there is a stable tag', () => {
+test('test builds carry the version after the latest stable one', () => {
   assert.deepEqual(versions([]), { version: '0.0.0', 'build-version': '0.2.0' });
-  assert.deepEqual(versions(['v0.9.0', 'v1.0.0', 'v1.1.0-rc1']), { version: '1.0.0', 'build-version': '1.0.0' });
+  assert.deepEqual(versions(['v0.9.0', 'v1.0.0', 'v1.1.0-rc1']), { version: '1.0.0', 'build-version': '1.0.1' });
+  assert.deepEqual(versions(['v1.0.9', 'v1.0.10']), { version: '1.0.10', 'build-version': '1.0.11' });
+  assert.deepEqual(versions(['v1.0.0'], '1.1.0'), { version: '1.0.0', 'build-version': '1.1.0' }, 'a higher test version wins');
+  assert.deepEqual(versions(['v1.1.0'], '1.1.0'), { version: '1.1.0', 'build-version': '1.1.1' }, 'never a released version');
   for (const name of ['nightly.yml', 'build-xoria.yml']) {
     const text = readFileSync(new URL(`.github/workflows/${name}`, root), 'utf8');
     assert.ok(text.includes('BASE') && text.includes('steps.latest.outputs.build-version'), name);
