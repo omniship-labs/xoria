@@ -74,6 +74,16 @@ func test_compiles_in_the_web_build_without_rendering_device() -> void:
 	assert_false(code.contains("get_rendering_device()"), "no direct RenderingServer call")
 
 
+func test_a_very_sharp_computer_screen_takes_half_the_edge_smoothing() -> void:
+	var full := Viewport.MSAA_4X
+	assert_eq(T.desktop_msaa(Vector2i(1920, 1080), full), full)
+	assert_eq(T.desktop_msaa(Vector2i(2560, 1440), full), full)
+	assert_eq(T.desktop_msaa(Vector2i(3024, 1964), full), Viewport.MSAA_2X, "a MacBook Pro")
+	assert_eq(T.desktop_msaa(Vector2i(3840, 2160), full), Viewport.MSAA_2X, "4K")
+	assert_eq(T.desktop_msaa(Vector2i(3840, 2160), Viewport.MSAA_DISABLED), Viewport.MSAA_DISABLED,
+		"never more than asked for")
+
+
 func test_a_desktop_keeps_its_full_detail() -> void:
 	var vp := SubViewport.new()
 	add_child_autofree(vp)

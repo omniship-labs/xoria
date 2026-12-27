@@ -81,9 +81,26 @@ static func has_metalfx() -> bool:
 	return bool(rd.call("has_feature", feature))
 
 
-## Puts the phone settings on a viewport. Does nothing on a desktop.
+## The most pixels a computer's screen may have for the full edge smoothing:
+## above it (a Mac's Retina screen, a 4K one) they are so small that two samples
+## each look the same as four, which took 58 bytes a pixel more than none, 330 MB
+## on a 14-inch MacBook Pro.
+const FULL_MSAA_PIXELS := 4_000_000
+
+
+## The edge smoothing for a computer whose screen has this many pixels, where
+## the project asks for this much. It goes by the screen and not the window, so
+## pulling the window larger never changes it.
+static func desktop_msaa(screen_px: Vector2i, asked: Viewport.MSAA) -> Viewport.MSAA:
+	if screen_px.x * screen_px.y <= FULL_MSAA_PIXELS:
+		return asked
+	return mini(asked, Viewport.MSAA_2X) as Viewport.MSAA
+
+
+## Puts the phone settings on a viewport, or on a computer its edge smoothing.
 static func apply(vp: Viewport) -> void:
 	if not is_phone():
+		vp.msaa_3d = desktop_msaa(DisplayServer.screen_get_size(), vp.msaa_3d)
 		return
 	var s := scale_for(vp.size)
 	var method := RenderingServer.get_current_rendering_method()
@@ -149,6 +166,12 @@ static func trim_shadows(land_root: Node3D) -> int:
 ## Frames a second with the battery saver on, on any device, and in a phone's
 ## browser. The phone apps find what they can hold (pace.gd).
 const FPS_CAP := 30
+
+
+## Frames a second on a computer while nobody can see the window: enough for a
+## friend's move and the computer's thinking to go on. Without a cap the engine
+## ran the game about 145 times a second there, drawing nothing.
+const HIDDEN_FPS := 10
 
 
 ## The frame cap to set: 0 is no cap.
