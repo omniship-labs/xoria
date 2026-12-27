@@ -466,6 +466,34 @@ final class XoriaFoldWatch: UIView {
 	}
 }
 
+// MARK: - Closing the app
+
+/// Ends the app soon after iOS asks it to close. Godot tidies up first, and
+/// waits for every shader still being prepared: right after a first launch
+/// that can take longer than the 5 s iOS allows, and iOS then kills the app
+/// and calls it a crash. The game saves as it goes, and leaves its scene
+/// before that wait, so the rest can be cut short.
+enum XoriaQuickExit {
+	/// How long Godot gets to tidy up, in seconds.
+	static let grace = 2.0
+
+	static func hook(_ cls: AnyClass) {
+		typealias Terminate = @convention(c) (AnyObject, Selector, UIApplication) -> Void
+		let sel = NSSelectorFromString("applicationWillTerminate:")
+		var old: IMP?
+		let terminate: @convention(block) (AnyObject, UIApplication) -> Void = { me, app in
+			// Not on the main queue: that is the one held up.
+			DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + grace) {
+				_exit(0)
+			}
+			if let old = old {
+				unsafeBitCast(old, to: Terminate.self)(me, sel, app)
+			}
+		}
+		old = XoriaLinkHooks.replace(cls, sel, imp_implementationWithBlock(terminate), "v@:@")
+	}
+}
+
 // MARK: - Invite links that open the app
 
 /// iOS hands a universal link (https://xoria.omniship.dev/?join=...) to the
@@ -538,7 +566,7 @@ enum XoriaLinkHooks {
 
 	/// Puts imp on cls for sel and returns the implementation it had (its own
 	/// or its superclass's), or nil when it had none.
-	private static func replace(_ cls: AnyClass, _ sel: Selector, _ imp: IMP, _ types: String) -> IMP? {
+	fileprivate static func replace(_ cls: AnyClass, _ sel: Selector, _ imp: IMP, _ types: String) -> IMP? {
 		if let method = class_getInstanceMethod(cls, sel) {
 			let had = method_getImplementation(method)
 			class_replaceMethod(cls, sel, imp, method_getTypeEncoding(method))
@@ -623,6 +651,7 @@ enum XoriaLinkHooks {
 		oldOpen = replace(cls, openSel, imp_implementationWithBlock(open), "B@:@@@")
 
 		XoriaLinkHooks.hookPush(cls)
+		XoriaQuickExit.hook(cls)
 	}
 
 	/// Apple's answers about notifications come to the app delegate: the

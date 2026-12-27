@@ -86,6 +86,11 @@ var walk_controls := XoriaWalkControls.new()
 var photo_dir_override := ""
 
 
+## Comes before the world is ready, which it is before this node.
+func _enter_tree() -> void:
+	(get_node("World") as XoriaWorld).stir_later = true
+
+
 func _ready() -> void:
 	XoriaPhoneTier.apply(get_viewport())
 	get_viewport().size_changed.connect(func() -> void: XoriaPhoneTier.apply(get_viewport()))
@@ -1316,12 +1321,22 @@ func _hold_3d_for_first_frame() -> void:
 	boot_cover = make_boot_cover()
 	ui.add_child(boot_cover)
 	XoriaBootLog.mark("3D held for the first frame")
-	await _a_frame_drawn()
+	# A headless run (the tests) draws nothing, so it has nothing to prepare.
+	var draws := await _a_frame_drawn()
 	if not is_inside_tree():
 		return
+	while world.stir_next():
+		if draws:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 	vp.disable_3d = false
 	holding_3d = false
 	XoriaBootLog.mark("3D back, compiling the world")
+	if draws:
+		await _prepare_world()
+		if not is_inside_tree() or boot_cover == null:
+			return
 	await _a_frame_drawn()
 	if not is_inside_tree() or boot_cover == null:
 		return
@@ -1329,6 +1344,10 @@ func _hold_3d_for_first_frame() -> void:
 	if not XoriaMarkRehearsal.is_done():
 		var rehearsal := XoriaMarkRehearsal.new()
 		rehearsal.start(world, rig.camera)
+		if draws:
+			await _prepare_world()
+			if not is_inside_tree() or boot_cover == null:
+				return
 		for i in XoriaMarkRehearsal.FRAMES:
 			var drawn := await _a_frame_drawn()
 			if not is_inside_tree() or boot_cover == null:
@@ -1345,6 +1364,19 @@ func _hold_3d_for_first_frame() -> void:
 	if boot_cover:
 		boot_cover.queue_free()
 		boot_cover = null
+
+
+## Has the graphics driver prepare all the world needs while the launch screen
+## is up, in steps short enough for iOS to be answered in between: a close asked
+## for while the game stood still was never heard, and 5 s later iOS killed the
+## app and called it a crash (an iPhone build, 26 Dec).
+func _prepare_world() -> void:
+	var prep := XoriaShaderPrep.new()
+	prep.hide_all(world)
+	await _a_frame_drawn()
+	while is_inside_tree() and prep.step():
+		await get_tree().process_frame
+	prep.show_all()
 
 
 ## The boot splash as a screen: its colour, and its picture (the phone one on

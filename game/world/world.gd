@@ -266,6 +266,22 @@ func _ready() -> void:
 	_apply_look(NIGHT if night else MORNING)
 	_build_curtains()
 	_push_state()
+	if not stir_later:
+		while stir_next():
+			pass
+
+
+## Whether whoever makes this world calls stir_next() itself, a step a frame
+## (the launch does). Set before the world is ready.
+var stir_later := false
+
+
+## Sets the next land's night sparkles moving; false once all of them do.
+func stir_next() -> bool:
+	for lights: XoriaLandNight in _night_lights:
+		if lights and lights.stir_next():
+			return true
+	return false
 
 
 ## Lights the world for the night (Dark) or the morning (Light).

@@ -114,6 +114,8 @@ var _world: Node
 var _lights: Array[OmniLight3D] = []
 var _bulbs: Array[StandardMaterial3D] = []
 var _particles: Array[GPUParticles3D] = []
+## What moves each kind of particle, still to be made (stir_next).
+var _unstirred: Array[Dictionary] = []
 var _aurora: MeshInstance3D
 var _clock := 0.0
 ## Seconds since the land was made: the first light it sees is taken at once.
@@ -156,9 +158,9 @@ func build(look: Dictionary) -> void:
 			lamp = _new_lamp(g[0])
 		_add_glow(self, g[0], g[1], g[2], g[3], lamp)
 	for s in look.get("sparkles", []):
-		_add_particles(_make_sparkles(s[0], s[1], s[2], s[3], s[4]))
+		_add_particles(_make_sparkles(s[0], s[1], s[2], s[3], s[4]), _sparkle_drift.bind(s[1]))
 	for at in look.get("sparks", []):
-		_add_particles(_make_sparks(at))
+		_add_particles(_make_sparks(at), _spark_rise)
 	if look.has("aurora"):
 		_add_aurora(look.aurora[0], look.aurora[1])
 
@@ -324,11 +326,24 @@ func _add_glow(parent: Node3D, at: Vector3, colour: Color, light_range: float, b
 		_light_lamp.append(lamp_index)
 
 
-func _add_particles(p: GPUParticles3D) -> void:
+func _add_particles(p: GPUParticles3D, stir: Callable) -> void:
 	p.name = "%s_%d" % [p.name, _particles.size()]
-	XoriaPlainParticles.apply(p)
 	add_child(p)
 	_particles.append(p)
+	_unstirred.append({"particles": p, "stir": stir})
+
+
+## Gives the next particles what moves them, and says whether there were any
+## left. The graphics driver prepares each kind as it is made and the game
+## stands still meanwhile, so the launch does one a frame (XoriaWorld.stir_next).
+func stir_next() -> bool:
+	if _unstirred.is_empty():
+		return false
+	var next: Dictionary = _unstirred.pop_front()
+	var p: GPUParticles3D = next.particles
+	p.process_material = (next.stir as Callable).call()
+	XoriaPlainParticles.apply(p)
+	return true
 
 
 static func _dot_quad(colour: Color, size: float) -> QuadMesh:
@@ -354,6 +369,19 @@ static func _dot_quad(colour: Color, size: float) -> QuadMesh:
 
 ## Small glowing dots that wander slowly over a box, blinking.
 static func _make_sparkles(centre: Vector3, half: Vector3, colour: Color, count: int, size: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.name = "sparkles"
+	p.position = centre
+	p.amount = count
+	p.lifetime = 6.0
+	p.preprocess = 6.0
+	p.draw_pass_1 = _dot_quad(colour, size)
+	p.visibility_aabb = AABB(-half - Vector3.ONE, (half + Vector3.ONE) * 2.0)
+	return p
+
+
+## How they wander and blink.
+static func _sparkle_drift(half: Vector3) -> ParticleProcessMaterial:
 	var drift := ParticleProcessMaterial.new()
 	drift.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	drift.emission_box_extents = half
@@ -371,20 +399,24 @@ static func _make_sparkles(centre: Vector3, half: Vector3, colour: Color, count:
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = blink
 	drift.color_ramp = ramp
-	var p := GPUParticles3D.new()
-	p.name = "sparkles"
-	p.position = centre
-	p.amount = count
-	p.lifetime = 6.0
-	p.preprocess = 6.0
-	p.process_material = drift
-	p.draw_pass_1 = _dot_quad(colour, size)
-	p.visibility_aabb = AABB(-half - Vector3.ONE, (half + Vector3.ONE) * 2.0)
-	return p
+	return drift
 
 
 ## Embers that rise from a fire, glow, and die out.
 static func _make_sparks(at: Vector3) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.name = "sparks"
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.position = at
+	p.amount = 18
+	p.lifetime = 1.6
+	p.draw_pass_1 = _dot_quad(EMBER, 0.06)
+	p.visibility_aabb = AABB(Vector3(-1, -0.5, -1), Vector3(2, 3, 2))
+	return p
+
+
+## How they rise and fade.
+static func _spark_rise() -> ParticleProcessMaterial:
 	var rise := ParticleProcessMaterial.new()
 	rise.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	rise.emission_sphere_radius = 0.12
@@ -400,16 +432,7 @@ static func _make_sparks(at: Vector3) -> GPUParticles3D:
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	rise.color_ramp = ramp
-	var p := GPUParticles3D.new()
-	p.name = "sparks"
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.position = at
-	p.amount = 18
-	p.lifetime = 1.6
-	p.process_material = rise
-	p.draw_pass_1 = _dot_quad(EMBER, 0.06)
-	p.visibility_aabb = AABB(Vector3(-1, -0.5, -1), Vector3(2, 3, 2))
-	return p
+	return rise
 
 
 ## A tall, slowly rippling curtain of green and violet light in the sky.
