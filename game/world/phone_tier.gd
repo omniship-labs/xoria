@@ -13,6 +13,8 @@ extends RefCounted
 const MAX_3D_PIXELS := 1_300_000
 ## The scale never drops below this, so the picture stays clean.
 const MIN_SCALE := 0.5
+## Nor below this on a device that can't keep up (ease.gd).
+const MIN_SCALE_EASED := 0.3
 
 
 ## The phone and tablet apps, and the website on a phone or tablet.
@@ -41,11 +43,11 @@ const TOUCHES := "navigator.maxTouchPoints > 1 && (/Mac/.test(navigator.userAgen
 
 ## The 3D render scale for a window of this many pixels: 1 when it is small
 ## enough already.
-static func scale_for(window_px: Vector2i) -> float:
+static func scale_for(window_px: Vector2i, most := MAX_3D_PIXELS) -> float:
 	var px := float(window_px.x) * float(window_px.y)
-	if px <= MAX_3D_PIXELS:
+	if px <= most:
 		return 1.0
-	return clampf(sqrt(MAX_3D_PIXELS / px), MIN_SCALE, 1.0)
+	return clampf(sqrt(most / px), MIN_SCALE if most >= MAX_3D_PIXELS else MIN_SCALE_EASED, 1.0)
 
 
 ## How the smaller 3D picture is stretched to the screen, for a render scale,
@@ -97,12 +99,41 @@ static func desktop_msaa(screen_px: Vector2i, asked: Viewport.MSAA) -> Viewport.
 	return mini(asked, Viewport.MSAA_2X) as Viewport.MSAA
 
 
-## Puts the phone settings on a viewport, or on a computer its edge smoothing.
+## The most 3D pixels a computer draws, a 2560x1440 screen's worth. A sharper
+## screen gets the picture stretched up, like a phone's: a 14-inch MacBook Pro
+## drew 8 million of them 120 times a second, for looks nobody could tell from
+## half as many, and its fans were heard.
+const MAX_COMPUTER_PIXELS := 3_700_000
+## The most frames a second a computer draws, for the same reason. The rate is
+## one the screen divides into, so each frame shows for the same time: 60 on
+## screens of 60, 120 and 240 Hz, 72 on one of 144.
+const MAX_COMPUTER_RATE := 75.0
+
+
+## The frame cap for a computer whose screen has this rate: 0, for none, where
+## the screen holds the game to it anyway or doesn't say (a browser).
+static func computer_cap(refresh: float) -> int:
+	if refresh <= MAX_COMPUTER_RATE:
+		return 0
+	return roundi(refresh / ceilf(refresh / MAX_COMPUTER_RATE))
+
+
+## How far the picture is eased on this device (ease.gd): main.gd sets it.
+static var eased := 0
+
+
+## Puts the phone settings on a viewport, or a computer's. Safe to call again.
 static func apply(vp: Viewport) -> void:
+	var look := XoriaEase.look(eased, is_phone())
 	if not is_phone():
-		vp.msaa_3d = desktop_msaa(DisplayServer.screen_get_size(), vp.msaa_3d)
+		var asked: Viewport.MSAA = ProjectSettings.get_setting_with_override("rendering/anti_aliasing/quality/msaa_3d")
+		vp.msaa_3d = mini(desktop_msaa(DisplayServer.screen_get_size(), asked), look.msaa) as Viewport.MSAA
+		var computer := RenderingServer.get_current_rendering_method()
+		vp.scaling_3d_scale = scale_for(vp.size, look.pixels)
+		vp.scaling_3d_mode = mode_for(vp.scaling_3d_scale, computer, computer != "gl_compatibility" and has_metalfx())
+		vp.mesh_lod_threshold = 1.0 if look.near_detail else LOD_PIXELS
 		return
-	var s := scale_for(vp.size)
+	var s := scale_for(vp.size, look.pixels)
 	var method := RenderingServer.get_current_rendering_method()
 	var metalfx := method != "gl_compatibility" and has_metalfx()
 	vp.msaa_3d = Viewport.MSAA_DISABLED

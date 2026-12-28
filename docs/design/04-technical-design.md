@@ -187,9 +187,22 @@ The display font, Almendra, and the logo are game assets in `assets/ui/`, as the
 | Time to the title screen | 5 s | 8 s | 10 s |  |
 | Download | Under 300 MB | Under 150 MB | Under 40 MB to start |  |
 
-**On a computer:** the game draws as fast as the screen shows. While its window can't be seen (minimised, on another desktop, behind other windows) it runs at 10 frames a second, enough for a friend's moves to arrive (`set_frame_cap` in `game/main.gd`). A screen of more than 4 million pixels, such as a Mac's Retina screen or a 4K one, gets two edge-smoothing samples a pixel instead of four (`desktop_msaa` in `game/world/phone_tier.gd`).
+**On a computer:** the game draws up to about 60 frames a second. While its window can't be seen (minimised, on another desktop, behind other windows) it runs at 10 frames a second, enough for a friend's moves to arrive (`set_frame_cap` in `game/main.gd`). A screen of more than 4 million pixels, such as a Mac's Retina screen or a 4K one, gets two edge-smoothing samples a pixel instead of four (`desktop_msaa` in `game/world/phone_tier.gd`).
 
-**Menus on a phone:** a menu with a dimmed background holds the world still. The world is drawn once into a picture (`game/world/still_world.gd`), its own drawing stops, and the menu gets a frame rate of its own, up to the screen's (30 with Battery saver on; [how it is found](../phones.md#how-many-frames-a-second)). A setting redraws the light only when it changes the light.
+**A computer stays cool and quiet** (`game/world/phone_tier.gd`; goal, 27 Dec: no loud fans while playing). It draws about 60 frames a second however fast its screen, at a rate the screen divides into, and no more 3D pixels than a 2560x1440 screen has; a sharper screen gets the picture stretched up, by MetalFX on a Mac and FSR elsewhere.
+
+**A device that can't keep up** (`game/ease.gd`; goal, 27 Dec: smooth on low end computers and cheap Android phones). The frame rate gives way first on a phone. When 30 frames a second on a phone, or 60 on a computer (or its screen's own rate, if lower), comes out short for about three seconds of play, the picture goes down one of four steps, each with fewer pixels in the 3D picture; the interface stays sharp:
+
+| Step | Also leaves out |
+| --- | --- |
+| 1 | on a phone the mist and the shafts of light; on a computer half the edge smoothing and the finest shapes in the distance |
+| 2 | the glow; on a computer the mist, the shafts and the rest of the edge smoothing |
+| 3 | the sun's shadows; from the next launch, all but two villagers and two animals in each land |
+| 4 | the baked shade |
+
+It never goes back up during play. The step is kept for the next launch, and the first launch of another day tries one step up. If the last step is no faster than the full picture, the picture wasn't the cause (a browser holding frames back, for one), and it all comes back. The performance check's report names the step. A web page opened at `?full` always draws everything, which the screenshot tests use.
+
+**Menus:** a menu with a dimmed background holds the world still. The world is drawn once into a picture (`game/world/still_world.gd`), its own drawing stops, and the menu gets a frame rate of its own, up to the screen's (30 with Battery saver on; [how it is found](../phones.md#how-many-frames-a-second)). A setting redraws the light only when it changes the light.
 
 The performance check beside the frame meter shows what each part of the picture costs on a real device ([how to run it](../phones.md#finding-what-slows-a-phone-down)).
 

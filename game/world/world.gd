@@ -65,6 +65,8 @@ var detail_range := true
 ## second shadow version that the browser builds before the first frame, which
 ## held an iPhone on the boot screen about 20 s longer.
 var sun_shadows := not XoriaPhoneTier.is_phone_browser()
+## Off on a device that can't keep up (ease).
+var _shadows_eased := false
 ## Cheaper sun shadows, for phones (XoriaPhoneTier).
 var light_shadows := XoriaPhoneTier.is_phone()
 ## How dark they are now, from this height (fade_shadows).
@@ -978,7 +980,18 @@ func fade_shadows(strength: float) -> void:
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun:
 		sun.shadow_opacity = strength
-		sun.shadow_enabled = strength > 0.0
+		sun.shadow_enabled = strength > 0.0 and not _shadows_eased
+
+
+## Leaves out what a device that can't keep up does without (XoriaEase.look).
+func ease(look: Dictionary) -> void:
+	atmosphere.visible = look.mist
+	for shade in lands.find_children("*", "Decal", true, false):
+		(shade as Decal).visible = look.shade
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun and _shadows_eased == look.shadows:
+		_shadows_eased = not look.shadows
+		sun.shadow_enabled = sun_shadows and look.shadows and _shadow_strength > 0.0
 
 
 ## Puts each raft where its field is now on the swell.

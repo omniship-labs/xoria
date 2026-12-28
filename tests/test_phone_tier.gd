@@ -89,3 +89,16 @@ func test_a_desktop_keeps_its_full_detail() -> void:
 	add_child_autofree(vp)
 	T.apply(vp)
 	assert_eq(vp.mesh_lod_threshold, 1.0, "this machine is no phone")
+
+
+func test_a_computer_draws_about_60_frames_on_a_fast_screen() -> void:
+	for want: Array in [[60.0, 0], [75.0, 0], [59.94, 0], [120.0, 60], [144.0, 72], [165.0, 55], [240.0, 60], [-1.0, 0]]:
+		assert_eq(T.computer_cap(want[0]), want[1], "%.0f Hz" % want[0])
+
+
+func test_a_computer_draws_no_more_than_a_1440p_screen() -> void:
+	var most := T.MAX_COMPUTER_PIXELS
+	assert_eq(T.scale_for(Vector2i(1920, 1080), most), 1.0)
+	assert_eq(T.scale_for(Vector2i(2560, 1440), most), 1.0)
+	assert_almost_eq(T.scale_for(Vector2i(3600, 2260), most), 0.674, 0.001, "a MacBook Pro in full screen")
+	assert_almost_eq(T.scale_for(Vector2i(3840, 2160), most), 0.668, 0.001, "4K")

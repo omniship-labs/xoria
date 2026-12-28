@@ -1,10 +1,10 @@
 class_name XoriaStillWorld
 extends CanvasLayer
-## Holds the world still behind a menu on a phone (issue #71). A menu's dimmed
+## Holds the world still behind a menu (issue #71). A menu's dimmed
 ## screen hardly shows the world, yet drawing it takes nearly the whole frame,
 ## so the menu's own small movements stuttered. While a menu is open the world
 ## is drawn once, into a picture that stands in for it, and the menu has the
-## phone to itself at 60 frames a second.
+## phone to itself at 60 frames a second. A computer stays cool meanwhile.
 ##
 ## The picture is taken through a copy of the camera once the launch screen has
 ## gone, and taken again when the light changes. A camera flight goes on behind
@@ -21,8 +21,8 @@ const LIGHT_FRAMES := 9
 ## The world was held or let go: the frame cap follows.
 signal changed
 
-## Phones only: a computer draws both at full speed. Tests set it.
-var enabled := XoriaPhoneTier.is_phone()
+## Off to keep the world moving behind the menus. Tests set it.
+var enabled := true
 ## A menu covers the world. The picture is taken as soon as it can be, and
 ## goes at once when the menu does.
 var covered := false:

@@ -92,6 +92,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if eases:
+		easing.load_from(settings_path.get_basename() + "_ease.cfg")
+	XoriaPhoneTier.eased = easing.step
 	XoriaPhoneTier.apply(get_viewport())
 	get_viewport().size_changed.connect(func() -> void: XoriaPhoneTier.apply(get_viewport()))
 	XoriaBootLog.mark("main")
@@ -294,9 +297,7 @@ func apply_settings() -> void:
 	screens.toast.reduced_motion = settings.reduced_motion
 	world.set_reduced_motion(settings.reduced_motion)
 	set_frame_cap()
-	effects = XoriaPostEffects.settings_for(XoriaPostEffects.current_renderer(),
-		XoriaPhoneTier.is_phone(), settings.battery_saver, XoriaPostEffects.in_headset())
-	XoriaPostEffects.apply_to_world(world, effects)
+	apply_ease()
 	XoriaAudioLevels.apply(settings)
 	screens.text_scale = settings.text_scale()
 	XoriaUI.apply_contrast(settings.high_contrast, screens)
@@ -307,7 +308,7 @@ func apply_settings() -> void:
 			lobby.open()
 
 
-## Menus on a phone hold the world still behind them (still_world.gd).
+## Menus hold the world still behind them (still_world.gd).
 func _setup_still_world() -> void:
 	still_world.may_hold = func() -> bool:
 		return not holding_3d and boot_cover == null
@@ -331,9 +332,14 @@ var _last_frame_usec := 0
 var window_hidden := func() -> bool: return DisplayServer.get_name() != "headless" \
 		and not DisplayServer.window_can_draw()
 var _was_hidden := false
+## How often a computer looks whether its screen's rate changed, in seconds.
+const SCREEN_LOOK := 2.0
+var _screen_look := SCREEN_LOOK
+var _screen_rate := DisplayServer.screen_get_refresh_rate()
 
 
-## As many frames as the phone holds, or 30 with the battery saver. A phone's
+## As many frames as the phone holds, or 30 with the battery saver. A computer
+## draws about 60, however fast its screen, to stay cool and quiet. A phone's
 ## browser has a set rate, twice as high over the still world. Nearly none while
 ## the window is hidden.
 func set_frame_cap() -> void:
@@ -347,12 +353,54 @@ func set_frame_cap() -> void:
 		return
 	if paced:
 		Engine.max_fps = _pace().cap()
+	elif not XoriaPhoneTier.is_phone() and DisplayServer.screen_get_refresh_rate() > 1.0:
+		Engine.max_fps = XoriaPhoneTier.computer_cap(DisplayServer.screen_get_refresh_rate())
 	elif still_world.holding:
 		Engine.max_fps = XoriaStillWorld.MENU_FPS
 
 
 func _pace() -> XoriaPace:
 	return menu_pace if still_world.holding else world_pace
+
+
+## Whether this device draws less when it can't keep up (ease.gd). Not where
+## nothing is drawn, nor on a page opened at ?full, for screenshots of the whole
+## picture in software. Tests set it.
+var eases := DisplayServer.get_name() != "headless" and not XoriaBootLog.flag("full")
+var easing := XoriaEase.new()
+
+
+## Draws the world as this device can: its effects, its pixels and its parts.
+func apply_ease() -> void:
+	var look := XoriaEase.look(easing.step, XoriaPhoneTier.is_phone())
+	XoriaPhoneTier.eased = easing.step
+	XoriaPhoneTier.apply(get_viewport())
+	world.ease(look)
+	effects = XoriaPostEffects.settings_for(XoriaPostEffects.current_renderer(),
+		XoriaPhoneTier.is_phone(), settings.battery_saver, XoriaPostEffects.in_headset(), not look.glow)
+	XoriaPostEffects.apply_to_world(world, effects)
+
+
+## The rate the world should hold before its picture has to give way: a
+## computer's screen up to 60, on a phone the least of its pace.
+func _smooth_rate() -> int:
+	if settings.battery_saver or XoriaPhoneTier.is_phone():
+		return XoriaPace.LEAST
+	var refresh := DisplayServer.screen_get_refresh_rate()
+	if refresh <= 1.0:
+		return XoriaEase.COMPUTER_RATE
+	var cap := XoriaPhoneTier.computer_cap(refresh)
+	return mini(XoriaEase.COMPUTER_RATE, cap if cap > 0 else roundi(refresh))
+
+
+## Watches how long frames take, and draws less when they come out short.
+func _keep_easing(took: float) -> void:
+	if still_world.holding or is_photo_mode():
+		easing.rest()
+	elif easing.add_frame(took, _smooth_rate()):
+		apply_ease()
+		if easing.step > 0:
+			XoriaBootLog.mark("picture eased to step %d" % easing.step)
 
 
 ## Watches how long frames take, and sets the rate they allow.
@@ -366,8 +414,20 @@ func _keep_pace() -> void:
 		_was_hidden = hidden
 		set_frame_cap()
 		return
-	if hidden or not paced or settings.battery_saver or holding_3d or boot_cover != null \
-			or screens.performance_check.running:
+	if hidden or holding_3d or boot_cover != null or screens.performance_check.running:
+		easing.rest()
+		return
+	if eases:
+		_keep_easing(took)
+	if not paced or settings.battery_saver:
+		# The window may have gone to another screen, with another rate.
+		_screen_look -= took
+		if _screen_look <= 0.0:
+			_screen_look = SCREEN_LOOK
+			var refresh := DisplayServer.screen_get_refresh_rate()
+			if refresh != _screen_rate:
+				_screen_rate = refresh
+				set_frame_cap()
 		return
 	var pace := _pace()
 	pace.set_screen(DisplayServer.screen_get_refresh_rate())
@@ -830,11 +890,12 @@ func _setup_villagers() -> void:
 	villagers.world = world
 	world.board.add_child(villagers)
 	villagers.memory_path = villagers_path
-	villagers.populate()
+	var crowd: bool = XoriaEase.look(easing.step, XoriaPhoneTier.is_phone()).crowd
+	villagers.populate(-1 if crowd else XoriaEase.FEW)
 	animals.world = world
 	animals.villagers = villagers
 	world.board.add_child(animals)
-	animals.populate()
+	animals.populate(-1 if crowd else XoriaEase.FEW)
 	world.mark_landed.connect(func(land: int, field: int, _mark: Node3D) -> void:
 		villagers.on_mark(R.move_of(land, field), session.board().field_owner(land, field))
 		animals.on_mark(R.move_of(land, field)))
@@ -931,6 +992,9 @@ func start_performance_check() -> void:
 	screens.performance_check.held = ("Held in play: %d frames a second, in menus: %d" % [world_pace.rate, menu_pace.rate]
 		if paced and not settings.battery_saver else "Held to %d frames a second" % XoriaPhoneTier.FPS_CAP
 		if Engine.max_fps > 0 else "")
+	if easing.step > 0:
+		screens.performance_check.held += (" · " if screens.performance_check.held else "") \
+			+ "Picture eased, step %d of %d" % [easing.step, XoriaEase.LAST]
 	screens.performance_check.relight = apply_theme
 	screens.performance_check.run(world, rig, [villagers, animals] as Array[Node])
 

@@ -34,7 +34,8 @@ ROUTES.forEach((route, index) => {
       page.on('console', (msg) => {
         if (msg.type() === 'error') errors.push(msg.text());
       });
-      await page.goto('/index.html');
+      // ?full: software drawing is slow, and the game would leave things out.
+      await page.goto('/index.html?full');
       canvas = page.locator('#canvas');
       await expect(canvas).toBeVisible();
       // Godot's default page shows #status while it downloads and starts, then hides it.
