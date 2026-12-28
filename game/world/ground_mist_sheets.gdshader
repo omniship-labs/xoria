@@ -1,10 +1,14 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix, fog_disabled;
-// The low mist on a phone (issue #71): the same banks as ground_mist.gdshader,
-// drawn on a few level sheets instead of raymarched. The march reads the
-// scene's depth, and for that a phone's graphics chip has to finish the picture,
-// copy its depth and begin again, which cost far more than the mist itself.
-// Sheets are hidden by whatever stands in front of them, like any surface.
+// Low mist lying on the island (art bible: layered mist, edges lost in mist),
+// drawn on a few level sheets over the board. It pools along the seams between
+// the lands, thickest round the island's rim and pouring over its edge. At the
+// play view only that, so the fields stay crisp; on flights, in Explore and at
+// the title (scenic 1) it also drifts in thin banks across the lands.
+//
+// Sheets are hidden by whatever stands in front of them, like any surface, so
+// the mist never reads the picture's depth. Raymarching it did, and cost a
+// phone and a MacBook Pro over a quarter of the frame (issue #71).
 //
 // COLOR.r holds how much mist a sheet stands for (its share of the layer, in
 // metres of full mist) and COLOR.g how high it lies, 0 to 1, for its colour.

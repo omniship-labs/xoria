@@ -1,5 +1,4 @@
-// Where the low mist lies and what it looks like, shared by the raymarched
-// mist (ground_mist.gdshader) and a phone's sheets (ground_mist_sheets.gdshader).
+// Where the low mist lies and what it looks like (ground_mist_sheets.gdshader).
 
 // How much mist there is at all (0 at night with no moon, or none).
 uniform float amount = 1.0;
@@ -45,18 +44,6 @@ float mask(vec2 xz) {
 	float play = max(rim, seam);
 	// Scenic views: thin banks over the lands as well.
 	return max(play, scenic * 0.55 * (1.0 - smoothstep(island_radius, island_radius + 8.0, r)));
-}
-
-// How much mist may lie over a spot (mask and drifting banks), 0 to 1.
-float cover(vec2 xz) {
-	float m = mask(xz);
-	if (m <= 0.001) {
-		return 0.0;
-	}
-	vec2 q = xz * 0.16 + vec2(clock * 0.07, clock * 0.03);
-	float n = noise(q) * 0.65 + noise(q * 2.3 + vec2(5.1, 1.3)) * 0.35;
-	// Banks and gaps, softly.
-	return m * smoothstep(0.32, 0.78, n);
 }
 
 // The ground the mist lies on: the board, and past the rim it sinks, so the

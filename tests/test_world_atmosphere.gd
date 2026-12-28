@@ -134,14 +134,12 @@ func test_a_low_sun_still_throws_steep_shafts() -> void:
 
 
 func test_the_air_takes_no_baked_shade() -> void:
-	for phone: bool in [false, true]:
-		var air := A.new()
-		air.phone = phone
-		add_child_autofree(air)
-		var parts: Array[Node] = air.find_children("*", "GeometryInstance3D", true, false)
-		assert_gt(parts.size(), A.SHAFTS.size())
-		for part: GeometryInstance3D in parts:
-			assert_eq(part.layers, XoriaLandShade.KEEP_OUT_LAYER, part.name)
+	var air := A.new()
+	add_child_autofree(air)
+	var parts: Array[Node] = air.find_children("*", "GeometryInstance3D", true, false)
+	assert_gt(parts.size(), A.SHAFTS.size())
+	for part: GeometryInstance3D in parts:
+		assert_eq(part.layers, XoriaLandShade.KEEP_OUT_LAYER, part.name)
 
 
 func test_the_world_builds_its_atmosphere() -> void:
@@ -202,19 +200,17 @@ func test_reduced_motion_holds_the_air_still() -> void:
 	assert_eq(world.atmosphere.mist_mat.get_shader_parameter("clock"), before)
 
 
-func test_small_gpus_take_fewer_steps_through_the_mist() -> void:
-	assert_lt(A.MIST_STEPS_SMALL, A.MIST_STEPS)
+func test_small_gpus_draw_a_lighter_sky() -> void:
 	var code: String = (load("res://game/world/sky_dome.gdshader") as Shader).code
 	var lite := code.find("#if CURRENT_RENDERER == RENDERER_COMPATIBILITY || CURRENT_RENDERER == RENDERER_MOBILE")
 	assert_gt(lite, -1, "the web and the phones draw the sky with fewer octaves")
 	assert_gt(code.find("AT_CUBEMAP_PASS"), -1, "reflections leave the clouds out")
 
 
-## Reading the picture's depth makes a phone's graphics chip draw it in two
-## goes, which cost more than anything else in the performance check (issue #71).
-func test_a_phones_air_never_reads_the_pictures_depth() -> void:
+## Reading the picture's depth makes a graphics chip draw it in two goes,
+## which cost more than anything else in the performance check (issue #71).
+func test_the_air_never_reads_the_pictures_depth() -> void:
 	var air := A.new()
-	air.phone = true
 	add_child_autofree(air)
 	var shaders: Array[Shader] = [(air.mist.material_override as ShaderMaterial).shader]
 	assert_eq((air.land_mist.material_override as ShaderMaterial).shader, shaders[0])
@@ -224,14 +220,11 @@ func test_a_phones_air_never_reads_the_pictures_depth() -> void:
 			shaders.append(shader)
 	assert_eq(shaders.size(), 2, "the mist and the shafts")
 	for shader in shaders:
-		assert_true(shader.code.contains("#define NO_DEPTH") or not shader.code.contains("depth_tex"),
-			shader.resource_path)
-	var shared := FileAccess.get_file_as_string("res://game/world/light_shafts.gdshaderinc")
-	assert_lt(shared.find("#ifndef NO_DEPTH"), shared.find("hint_depth_texture"))
-	assert_false(FileAccess.get_file_as_string("res://game/world/ground_mist.gdshaderinc").contains("depth_tex"))
+		assert_false(shader.code.contains("hint_depth_texture"), shader.resource_path)
+	assert_false(FileAccess.get_file_as_string("res://game/world/ground_mist.gdshaderinc").contains("hint_depth_texture"))
 
 
-func test_a_phones_sheets_cover_the_seams_and_the_rim_and_leave_the_rest_for_scenic_views() -> void:
+func test_the_sheets_cover_the_seams_and_the_rim_and_leave_the_rest_for_scenic_views() -> void:
 	var play := A.sheet_mesh(false).get_faces()
 	var over_lands := A.sheet_mesh(true).get_faces()
 	assert_gt(play.size(), 0)
@@ -244,7 +237,7 @@ func test_a_phones_sheets_cover_the_seams_and_the_rim_and_leave_the_rest_for_sce
 		assert_false(_covers(over_lands, spot), "no spot has both")
 
 
-func test_a_phones_sheets_hold_as_much_mist_as_the_layer() -> void:
+func test_the_sheets_hold_as_much_mist_as_the_layer() -> void:
 	var total := 0.0
 	var low := A.MIST_GROUND
 	for sheet: Array in A.SHEETS:
@@ -254,9 +247,8 @@ func test_a_phones_sheets_hold_as_much_mist_as_the_layer() -> void:
 	assert_almost_eq(total, A.mist_between(A.MIST_GROUND, INF), 0.0001)
 
 
-func test_a_phones_sheets_over_the_lands_show_only_in_scenic_views() -> void:
+func test_the_sheets_over_the_lands_show_only_in_scenic_views() -> void:
 	var air := A.new()
-	air.phone = true
 	add_child_autofree(air)
 	air.scenic = 0.0
 	air._push_light()
