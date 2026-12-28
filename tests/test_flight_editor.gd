@@ -4,6 +4,7 @@ extends GutTest
 const EDITOR := preload("res://tools/flights/flight_editor.tscn")
 const SAVE := "user://test_flight_routes.tres"
 const G := preload("res://game/world/board_geometry.gd")
+const M := preload("res://game/camera/camera_math.gd")
 
 var editor: Node
 
@@ -180,3 +181,30 @@ func test_dragging_the_picture_tilts_the_camera() -> void:
 	editor._tilt_input(mouse(Vector2(10, -40), false))
 	var xf := at_dot()
 	assert_lt(-rad_to_deg(asin(xf.basis.z.y)), -15.0, "looks further down")
+
+
+func test_a_playing_view_is_moved_saved_and_flown_to() -> void:
+	var rig: XoriaCameraRig = editor.rig
+	var own := rig.land_pose(3)
+	editor.show_views(true)
+	editor.views.open(3)
+	assert_true(rig.camera.current)
+	var size: Vector2 = editor.get_viewport().get_visible_rect().size
+	editor.views.move(size * 0.5, size * 0.5 + Vector2(120, 0))
+	editor.views.set_part(1.3, 2)
+	editor.views.set_part(10.0, 3)
+	var pose := rig.land_pose(3)
+	assert_lt(pose["target"].x, own["target"].x - 0.5, "dragging right pulls the land right")
+	assert_almost_eq(pose["distance"], own["distance"] * 1.3, 0.01)
+	assert_almost_eq(pose["pitch"], own["pitch"] - 10.0, 0.01)
+	assert_eq(rig.flight_path(rig.land_pose(5), pose).points[XoriaFlightPath.STEPS],
+		M.pose_position(pose["target"], pose["distance"], pose["pitch"]),
+		"the flight ends there")
+	editor.views.automatic()
+	assert_eq(rig.land_pose(3), own)
+	editor.views.undo()
+	assert_eq(rig.land_pose(3), pose)
+	var saved := ResourceLoader.load(SAVE, "", ResourceLoader.CACHE_MODE_IGNORE) as XoriaFlightRoutes
+	assert_eq(saved.view_of(3), rig.routes.view_of(3))
+	editor.show_views(false)
+	assert_true(editor.view.current)

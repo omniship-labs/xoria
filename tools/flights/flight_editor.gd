@@ -49,6 +49,9 @@ var _drag_y := 0.0
 ## The flight as it stands.
 var _path: XoriaFlightPath
 var _picture: Control
+## The mode that adjusts where the camera ends up for each land.
+var views: Control
+var _views_button: Button
 var _tilting := false
 ## Where the routes are saved; tests point it elsewhere.
 var save_path := XoriaFlightRoutes.PATH
@@ -89,6 +92,7 @@ const ICONS := {
 	"undo": "M9 5L4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-3",
 	"reset": "M4 12a8 8 0 1 0 3-6 M7 1v5h5",
 	"lands": "M4 7h14l-4-4 M20 17H6l4 4",
+	"eye": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z",
 	"trash": "M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6",
 }
 
@@ -136,12 +140,13 @@ func _build_ui() -> void:
 	_title.add_theme_font_size_override("font_size", 19)
 	where.add_child(_title)
 
-	var views := _card(root, Control.PRESET_CENTER_TOP, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
+	var switcher := _card(root, Control.PRESET_CENTER_TOP, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
 	var choice := HBoxContainer.new()
-	views.add_child(choice)
+	switcher.add_child(choice)
 	_map_button = _button(choice, "From above", set_3d.bind(false), "map")
 	_3d_button = _button(choice, "At an angle", set_3d.bind(true), "cube")
-	for b: Button in [_map_button, _3d_button]:
+	_views_button = _button(choice, "Playing views", show_views.bind(true), "eye")
+	for b: Button in [_map_button, _3d_button, _views_button]:
 		b.toggle_mode = true
 
 	var actions := _card(root, Control.PRESET_TOP_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
@@ -158,7 +163,7 @@ func _build_ui() -> void:
 	_undo_button.tooltip_text = "Undo"
 	_button(_bar, "", automatic, "reset").tooltip_text = "Start this path over"
 	_button(_bar, "", restart, "lands").tooltip_text = "Choose other lands"
-	for card: Control in [views, actions]:
+	for card: Control in [actions]:
 		_picked_only.append(card)
 
 	# Along the bottom: one line saying what the mouse does now.
@@ -168,6 +173,10 @@ func _build_ui() -> void:
 
 	_build_dot_box(root)
 	_build_preview(root)
+	views = XoriaPlayViews.new()
+	views.editor = self
+	root.add_child(views)
+	root.move_child(views, 0)
 
 
 static func _box(colour: Color, round_by: int, margin: int = 10) -> StyleBoxFlat:
@@ -406,6 +415,8 @@ func _remember() -> void:
 ## The two ready-made views: straight down on the whole board, or at an angle
 ## on the chosen flight. From either the view can be turned at will.
 func set_3d(on: bool) -> void:
+	if views.visible:
+		show_views(false)
 	_round = 0.0
 	_down = 90.0
 	_away = MAP_SPAN * 0.5 / tan(deg_to_rad(LENS) * 0.5)
@@ -450,6 +461,8 @@ func zoom_view(by: float, at: Vector2) -> void:
 
 func _say() -> void:
 	_show_dot()
+	var looking := views != null and views.visible
+	_views_button.set_pressed_no_signal(looking)
 	for card in _picked_only:
 		card.visible = to >= 0 and not flying
 	var above := _down >= 89.5 and is_zero_approx(_round)
@@ -470,11 +483,52 @@ func _say() -> void:
 	else:
 		_hint.text = "Drag the line to bend it. Drag anywhere else to turn. Scroll to zoom. Click a point for more."
 	_hint.get_parent().visible = selected < 0 or flying or to < 0
+	if looking:
+		_map_button.set_pressed_no_signal(false)
+		_3d_button.set_pressed_no_signal(false)
+		for card in _picked_only:
+			card.visible = false
+		_title.text = "Where the camera stops to play" if views.land < 0 \
+			else "Playing view: %s" % _name(views.land)
+		_hint.text = "Click a land." if views.land < 0 \
+			else "Drag to move the view. Scroll to come closer."
+		_hint.get_parent().visible = views.land < 0
 	_draw.queue_redraw()
 
 
 static func _name(land: int) -> String:
 	return str(XoriaLandArt.LANDS[land]).capitalize()
+
+
+## Into or out of the playing-view mode. It starts on the land the flight goes
+## to; with none chosen, the next click on a land picks one.
+func show_views(on: bool) -> void:
+	if views.visible == on:
+		_say()
+		return
+	views.visible = on
+	views.land = -1
+	if on:
+		selected = -1
+		if to >= 0:
+			views.open(to)
+			return
+		set_3d_plain()
+	else:
+		view.make_current()
+		if to >= 0:
+			_load()
+	_say()
+
+
+## Straight down on the whole board.
+func set_3d_plain() -> void:
+	_round = 0.0
+	_down = 90.0
+	_away = MAP_SPAN * 0.5 / tan(deg_to_rad(LENS) * 0.5)
+	_middle = Vector3.ZERO
+	view.make_current()
+	_aim()
 
 
 func restart() -> void:
@@ -627,6 +681,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if button and button.pressed:
 			rig.skip_flight()
 			_show_map()
+	elif views.visible:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_Z \
+				and event.is_command_or_control_pressed():
+			views.undo()
 	elif button and button.pressed:
 		match button.button_index:
 			MOUSE_BUTTON_LEFT:
@@ -814,7 +872,7 @@ static func _simplify(line: PackedVector2Array, fit: float) -> PackedVector2Arra
 
 
 func _paint() -> void:
-	if flying:
+	if flying or (views.visible and views.land >= 0):
 		return
 	var font := _draw.get_theme_default_font()
 	for land in 9:
