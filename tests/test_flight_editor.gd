@@ -25,9 +25,30 @@ func land_spot(land: int) -> Vector2:
 	return editor.to_screen(Vector2(c.x, c.z))
 
 
-func track_of(a: int, b: int) -> PackedVector2Array:
+func click(at: Vector2) -> void:
+	editor.press(at)
+	editor.release()
+
+
+## Drags from one place on screen to another.
+func pull(from: Vector2, to: Vector2) -> void:
+	editor.press(from)
+	editor.drag_to(to, to - from)
+	editor.release()
+
+
+## Drags the first point over the ground to `spot`, at the height it flies.
+func pull_dot(spot: Vector2) -> void:
+	pull(editor.dot_on_screen(0), editor.to_screen(spot, editor._in_air(0).y))
+
+
+func flight_between(a: int, b: int) -> XoriaFlightPath:
 	var rig: XoriaCameraRig = editor.rig
-	return rig.flight_path(rig.land_pose(a), rig.land_pose(b))._track_points
+	return rig.flight_path(rig.land_pose(a), rig.land_pose(b))
+
+
+func track_of(a: int, b: int) -> PackedVector2Array:
+	return flight_between(a, b)._track_points
 
 
 func nearest(line: PackedVector2Array, p: Vector2) -> float:
@@ -37,25 +58,34 @@ func nearest(line: PackedVector2Array, p: Vector2) -> float:
 	return best
 
 
+## Picks 3 to 5 with one point drawn in the middle, chosen.
+func one_dot() -> void:
+	editor.rig.routes.set_route(3, 5, PackedVector2Array([Vector2(0.0, 6.0)]))
+	editor.pick(3, 5)
+	click(editor.dot_on_screen(0))
+
+
+func at_dot() -> Transform3D:
+	var path := flight_between(3, 5)
+	return path.frame(path.time_at(path.dot_places[0]))
+
+
 func test_picking_two_lands_shows_the_way() -> void:
-	editor.press(land_spot(3))
-	editor.press(land_spot(5))
+	click(land_spot(3))
+	click(land_spot(5))
 	assert_eq([editor.from, editor.to], [3, 5])
-	assert_gt(editor.dots.size(), 0, "dots to take hold of")
+	assert_gt(editor.dots.size(), 0, "points to take hold of")
 	assert_true(editor.rig.routes.routes.is_empty(), "nothing saved until changed")
 
 
 func test_a_dragged_route_is_saved_and_flown() -> void:
 	editor.pick(3, 5)
 	var spot := Vector2(0.0, -8.0)
-	var i := 0
-	editor.press(editor.to_screen(editor.dots[i]))
-	editor.drag_to(editor.to_screen(spot))
-	editor.release()
-	assert_lt(nearest(track_of(3, 5), spot), 0.3, "the drone passes the dragged dot")
+	pull_dot(spot)
+	assert_lt(nearest(track_of(3, 5), spot), 0.3, "the drone passes the dragged point")
 	assert_lt(nearest(track_of(5, 3), spot), 0.3, "and on the way back")
 	var saved := ResourceLoader.load(SAVE, "", ResourceLoader.CACHE_MODE_IGNORE) as XoriaFlightRoutes
-	assert_almost_eq(saved.route(3, 5)[i], spot, Vector2.ONE * 0.2)
+	assert_almost_eq(saved.route(3, 5)[0], spot, Vector2.ONE * 0.2)
 
 
 func test_a_longer_route_takes_longer() -> void:
@@ -63,24 +93,6 @@ func test_a_longer_route_takes_longer() -> void:
 	var before := rig.flight_length(rig.land_pose(3), rig.land_pose(5))
 	rig.routes.set_route(3, 5, PackedVector2Array([Vector2(0.0, -14.0)]))
 	assert_gt(rig.flight_length(rig.land_pose(3), rig.land_pose(5)), before + 1.0)
-
-
-## Picks 3 to 5 with one dot drawn in the middle, chosen.
-func one_dot() -> void:
-	editor.rig.routes.set_route(3, 5, PackedVector2Array([Vector2(0.0, 6.0)]))
-	editor.pick(3, 5)
-	editor.press(editor.to_screen(editor.dots[0]))
-	editor.release()
-
-
-func flight() -> XoriaFlightPath:
-	var rig: XoriaCameraRig = editor.rig
-	return rig.flight_path(rig.land_pose(3), rig.land_pose(5))
-
-
-func at_dot() -> Transform3D:
-	var path := flight()
-	return path.frame(path.time_at(path.dot_places[0]))
 
 
 func test_a_dot_sets_height_and_tilt() -> void:
@@ -99,13 +111,13 @@ func test_a_slow_dot_makes_a_longer_flight_and_a_slower_drone_there() -> void:
 	one_dot()
 	var rig: XoriaCameraRig = editor.rig
 	var seconds := rig.flight_length(rig.land_pose(3), rig.land_pose(5))
-	var path := flight()
+	var path := flight_between(3, 5)
 	var t := path.time_at(path.dot_places[0])
 	var pace := (path.along_at(t + 0.01) - path.along_at(t - 0.01)) * path.length / seconds
 	editor.set_setting(0.4, 2)
 	var slow_seconds := rig.flight_length(rig.land_pose(3), rig.land_pose(5))
 	assert_gt(slow_seconds, seconds + 0.5)
-	path = flight()
+	path = flight_between(3, 5)
 	t = path.time_at(path.dot_places[0])
 	var slow := (path.along_at(t + 0.01) - path.along_at(t - 0.01)) * path.length / slow_seconds
 	assert_lt(slow, pace * 0.65)
@@ -122,40 +134,49 @@ func test_reset_and_undo_give_the_dot_back_to_the_drone() -> void:
 	assert_gt(at_dot().origin.y, own.origin.y + 1.0)
 
 
-func test_the_3d_view_shows_the_path_and_picks_a_dot() -> void:
-	editor.pick(3, 5)
-	editor.set_3d(true)
-	assert_true(editor.orbit.current)
-	var path := flight_between(3, 5)
-	var mid: int = editor.dots.size() / 2
-	var at: Vector3 = editor.world.board.global_transform * editor._dot_in_air(path, mid)
+func mouse(at: Vector2, pressed: bool) -> InputEventMouseButton:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	click.position = editor.orbit.unproject_position(at)
-	editor._unhandled_input(click)
-	assert_eq(editor.selected, mid)
-	editor.turn_view(90.0, 0.0)
-	assert_almost_eq(editor.orbit.global_position.x, editor._middle.x + editor._away * cos(deg_to_rad(35.0)), 0.1)
-	editor.set_3d(false)
-	assert_true(editor.map.current)
+	click.pressed = pressed
+	click.position = at
+	return click
 
 
-func flight_between(a: int, b: int) -> XoriaFlightPath:
-	var rig: XoriaCameraRig = editor.rig
-	return rig.flight_path(rig.land_pose(a), rig.land_pose(b))
+func move(at: Vector2, by: Vector2) -> InputEventMouseMotion:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.relative = by
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	return motion
 
 
-func test_undo_and_automatic_bring_back_the_drones_own_way() -> void:
+func test_the_view_turns_and_the_path_still_drags() -> void:
 	editor.pick(3, 5)
-	var own := track_of(3, 5)
-	editor.press(editor.to_screen(editor.dots[0]))
-	editor.drag_to(editor.to_screen(Vector2(0.0, -8.0)))
-	editor.release()
+	var corner := Vector2(30, 300)
+	pull(corner, corner + Vector2(120, -60))
+	assert_ne(editor._round, 0.0, "dragging the sky turns")
+	assert_lt(editor._down, 90.0, "and tilts")
+	editor.set_3d(true)
+	editor.turn_view(70.0, 0.0)
+	var spot := Vector2(0.0, -8.0)
+	pull_dot(spot)
+	assert_lt(nearest(track_of(3, 5), spot), 0.3)
+
+
+func test_the_handle_raises_the_chosen_point() -> void:
+	one_dot()
+	editor.set_3d(true)
+	var before := at_dot().origin.y
+	pull(editor.handle_on_screen(), editor.handle_on_screen() + Vector2(0, -80))
+	assert_gt(at_dot().origin.y, before + 1.0)
 	editor.undo()
-	assert_eq(track_of(3, 5), own)
-	editor.press(editor.to_screen(editor.dots[0]))
-	editor.drag_to(editor.to_screen(Vector2(0.0, -8.0)))
-	editor.release()
-	editor.automatic()
-	assert_eq(track_of(3, 5), own)
+	assert_almost_eq(at_dot().origin.y, before, 0.01)
+
+
+func test_dragging_the_picture_tilts_the_camera() -> void:
+	one_dot()
+	editor._tilt_input(mouse(Vector2(10, 10), true))
+	editor._tilt_input(move(Vector2(10, -40), Vector2(0, -50)))
+	editor._tilt_input(mouse(Vector2(10, -40), false))
+	var xf := at_dot()
+	assert_lt(-rad_to_deg(asin(xf.basis.z.y)), -15.0, "looks further down")
