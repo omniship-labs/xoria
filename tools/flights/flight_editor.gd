@@ -23,7 +23,20 @@ const HANDLE := 40.0
 const DOT_FIT := 0.7
 
 var world: XoriaWorld
+## The game camera for the screen being edited: the computer's or the phone's.
 var rig: XoriaCameraRig
+## Editing what phones (upright screens) do.
+var phone := false
+var _wide_rig: XoriaCameraRig
+var _phone_rig: XoriaCameraRig
+## The phone's screen, shown while its camera is the one to look through.
+var _phone_pane: SubViewportContainer
+var _shade: ColorRect
+var _shape_buttons: Array[Button] = []
+
+## A phone held upright, in the game's own units, and how big it shows here.
+const PHONE := Vector2i(390, 844)
+const PHONE_SHOWN := Vector2i(296, 640)
 ## The one view of the lands: from straight above, or turned and tilted.
 var view: Camera3D
 var _round := 0.0
@@ -93,6 +106,8 @@ const ICONS := {
 	"reset": "M4 12a8 8 0 1 0 3-6 M7 1v5h5",
 	"lands": "M4 7h14l-4-4 M20 17H6l4 4",
 	"eye": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z",
+	"screen": "M3 4h18v12H3z M8 20h8 M12 16v4",
+	"phone": "M7 2h10v20H7z M11 19h2",
 	"trash": "M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6",
 }
 
@@ -105,10 +120,8 @@ func _ready() -> void:
 	world = WORLD.instantiate()
 	add_child(world)
 	world.set_night(false)
-	rig = RIG.instantiate()
-	rig.world = world
-	rig.arrived.connect(_on_arrived)
-	add_child(rig)
+	_wide_rig = _new_rig(self)
+	rig = _wide_rig
 	view = Camera3D.new()
 	view.fov = LENS
 	view.far = 800.0
@@ -116,6 +129,85 @@ func _ready() -> void:
 	_aim()
 	_build_ui()
 	_show_map()
+
+
+func _new_rig(parent: Node, routes: XoriaFlightRoutes = null) -> XoriaCameraRig:
+	var made: XoriaCameraRig = RIG.instantiate()
+	made.world = world
+	made.routes = routes
+	made.arrived.connect(_on_arrived)
+	parent.add_child(made)
+	return made
+
+
+## Switches between what computers (wide screens) and phones (upright) do.
+func set_phone(on: bool) -> void:
+	if on != phone:
+		var routes := rig.routes
+		phone = on
+		if on and _phone_rig == null:
+			_phone_rig = _new_rig(_phone_pane.get_child(0), routes)
+		rig = _phone_rig if on else _wide_rig
+		rig.routes = routes
+		# Only one camera at a time drives the world's weather and detail.
+		_wide_rig.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+		if _phone_rig:
+			_phone_rig.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		flying = false
+		view.make_current()
+		_undo.clear()
+		selected = -1
+		if to >= 0:
+			_load()
+			set_3d_plain()
+			if not views.visible:
+				set_3d(false)
+		if views.visible and views.land >= 0:
+			views.open(views.land)
+	_say()
+
+
+## Where changes are written: the shared book, or the phone's own.
+func book() -> XoriaFlightRoutes:
+	return rig.routes.upright_layer() if phone else rig.routes
+
+
+## Where this flight is read from: a phone follows the computer's route until
+## it has its own.
+func drawn() -> XoriaFlightRoutes:
+	return rig.routes.for_flight(phone, from, to)
+
+
+## A place in the window, in the units of the screen the rig looks through.
+func on_rig_screen(at: Vector2) -> Vector2:
+	if not phone:
+		return at
+	return (at - _phone_pane.global_position) * (Vector2(PHONE) / _phone_pane.size)
+
+
+## The phone's screen, over a dimmed window.
+func _build_phone(root: Control) -> void:
+	_shade = ColorRect.new()
+	_shade.color = Color(0.03, 0.04, 0.07, 0.85)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shade.visible = false
+	root.add_child(_shade)
+	_phone_pane = SubViewportContainer.new()
+	_phone_pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phone_pane.visible = false
+	root.add_child(_phone_pane)
+	_phone_pane.set_anchors_preset(Control.PRESET_CENTER)
+	_phone_pane.offset_left = -PHONE_SHOWN.x / 2.0
+	_phone_pane.offset_right = PHONE_SHOWN.x / 2.0
+	_phone_pane.offset_top = -PHONE_SHOWN.y / 2.0 + 30.0
+	_phone_pane.offset_bottom = PHONE_SHOWN.y / 2.0 + 30.0
+	var screen := SubViewport.new()
+	screen.gui_disable_input = true
+	screen.size = PHONE_SHOWN
+	screen.size_2d_override = PHONE
+	screen.size_2d_override_stretch = true
+	_phone_pane.add_child(screen)
 
 
 func _build_ui() -> void:
@@ -132,6 +224,18 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = _look()
 	layer.add_child(root)
+	_build_phone(root)
+
+	# Whose screen is being edited.
+	var shapes := _card(root, Control.PRESET_TOP_LEFT, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
+	shapes.offset_top = 70.0
+	shapes.offset_bottom = 70.0
+	var both := HBoxContainer.new()
+	shapes.add_child(both)
+	_shape_buttons = [_button(both, "Computer", set_phone.bind(false), "screen"),
+		_button(both, "Phone", set_phone.bind(true), "phone")]
+	for b in _shape_buttons:
+		b.toggle_mode = true
 
 	# Three small pieces along the top: where the flight goes, how to look at
 	# it, and what to do with it.
@@ -176,7 +280,7 @@ func _build_ui() -> void:
 	views = XoriaPlayViews.new()
 	views.editor = self
 	root.add_child(views)
-	root.move_child(views, 0)
+	root.move_child(views, _phone_pane.get_index() + 1)
 
 
 static func _box(colour: Color, round_by: int, margin: int = 10) -> StyleBoxFlat:
@@ -294,6 +398,7 @@ func _build_preview(root: Control) -> void:
 	column.add_child(caption)
 	_preview = SubViewportContainer.new()
 	_preview.custom_minimum_size = Vector2(360, 202)
+	_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_preview.stretch = true
 	_preview.mouse_default_cursor_shape = Control.CURSOR_VSIZE
 	_preview.gui_input.connect(_tilt_input)
@@ -331,6 +436,9 @@ func _show_dot() -> void:
 	_picture.visible = shown
 	if not shown:
 		return
+	# Upright for a phone, and the card shrinks to it.
+	_preview.custom_minimum_size = Vector2(150, 325) if phone else Vector2(360, 202)
+	_picture.reset_size()
 	var path := rig.flight_path(rig.land_pose(from), rig.land_pose(to))
 	var places := path.dot_places
 	# Not drawn yet: the dot's place is the nearest on the drone's own way.
@@ -397,15 +505,15 @@ func reset_dot() -> void:
 
 
 func _apply_tune() -> void:
-	rig.routes.set_route(from, to, dots, tune)
+	book().set_route(from, to, dots, tune)
 	_rebuild()
 	_say()
 
 
 func _state() -> Array:
 	var k := XoriaFlightRoutes.key(from, to)
-	return [rig.routes.routes.get(k, PackedVector2Array()).duplicate(),
-		rig.routes.tweaks.get(k, PackedVector3Array()).duplicate()]
+	return [book().routes.get(k, PackedVector2Array()).duplicate(),
+		book().tweaks.get(k, PackedVector3Array()).duplicate()]
 
 
 func _remember() -> void:
@@ -421,12 +529,23 @@ func set_3d(on: bool) -> void:
 	_down = 90.0
 	_away = MAP_SPAN * 0.5 / tan(deg_to_rad(LENS) * 0.5)
 	_middle = Vector3.ZERO
+	# A phone's flights run far south of the board: fit the whole path in.
+	var south := G.HALF_BOARD
+	if _path:
+		# High points show further out than the ground under them.
+		for p in _path.points:
+			south = maxf(south, p.z + p.y * 0.35)
 	if on and to >= 0:
 		var a := G.land_center(from)
 		var b := G.land_center(to)
 		_down = 40.0
 		_middle = (a + b) * 0.5
-		_away = (a.distance_to(b) * 0.7 + 18.0) * 2.6
+		_middle.z += (south - G.HALF_BOARD) * 0.5
+		_away = (a.distance_to(b) * 0.7 + 18.0 + south - G.HALF_BOARD) * 2.6
+	elif south > G.HALF_BOARD + 3.0:
+		var span := south + G.HALF_BOARD + 12.0
+		_middle = Vector3(0.0, 0.0, (south - G.HALF_BOARD) * 0.5)
+		_away = span * 0.5 / tan(deg_to_rad(LENS) * 0.5)
 	_aim()
 	_say()
 
@@ -460,6 +579,12 @@ func zoom_view(by: float, at: Vector2) -> void:
 
 
 func _say() -> void:
+	var through_phone: bool = phone and (flying or (views.visible and views.land >= 0))
+	_phone_pane.visible = through_phone
+	_shade.visible = through_phone
+	for i in _shape_buttons.size():
+		_shape_buttons[i].set_pressed_no_signal((i == 1) == phone)
+	_shape_buttons[0].get_parent().get_parent().visible = not flying
 	_show_dot()
 	var looking := views != null and views.visible
 	_views_button.set_pressed_no_signal(looking)
@@ -482,6 +607,8 @@ func _say() -> void:
 		_hint.text = "Drag to turn the view. Scroll to zoom."
 	else:
 		_hint.text = "Drag the line to bend it. Drag anywhere else to turn. Scroll to zoom. Click a point for more."
+		if phone and drawn() != book():
+			_hint.text = "Phones follow the computer's path until you change it here."
 	_hint.get_parent().visible = selected < 0 or flying or to < 0
 	if looking:
 		_map_button.set_pressed_no_signal(false)
@@ -550,11 +677,12 @@ func pick(a: int, b: int) -> void:
 	selected = -1
 	_undo.clear()
 	_load()
+	set_3d(false)
 
 
 func _load() -> void:
-	dots = rig.routes.route(from, to)
-	tune = rig.routes.tweak(from, to)
+	dots = drawn().route(from, to)
+	tune = drawn().tweak(from, to)
 	_rebuild()
 	if dots.is_empty():
 		dots = _simplify(_track, DOT_FIT)
@@ -572,7 +700,7 @@ func _rebuild() -> void:
 
 ## Keeps the dots as this flight's route and saves.
 func _keep() -> void:
-	rig.routes.set_route(from, to, dots, tune)
+	book().set_route(from, to, dots, tune)
 	_save()
 	_rebuild()
 	_say()
@@ -588,7 +716,7 @@ func undo() -> void:
 	if _undo.is_empty():
 		return
 	var was: Array = _undo.pop_back()
-	rig.routes.set_route(from, to, was[0], was[1])
+	book().set_route(from, to, was[0], was[1])
 	_save()
 	_load()
 
@@ -597,8 +725,8 @@ func undo() -> void:
 func automatic() -> void:
 	_remember()
 	selected = -1
-	rig.routes.set_route(from, to, PackedVector2Array())
-	rig.routes.set_route(to, from, PackedVector2Array())
+	book().set_route(from, to, PackedVector2Array())
+	book().set_route(to, from, PackedVector2Array())
 	_save()
 	_load()
 
@@ -609,6 +737,8 @@ func fly() -> void:
 	flying = true
 	rig.view_land(from, true)
 	rig.camera.make_current()
+	_phone_pane.visible = phone
+	_shade.visible = phone
 	rig.view_land(to)
 	_say()
 
@@ -755,7 +885,7 @@ func drag_to(at: Vector2, by: Vector2 = Vector2.ZERO) -> void:
 			SETTINGS[0][1], SETTINGS[0][2]), 0)
 	elif drag >= 0:
 		dots[drag] = to_ground(at, _drag_y)
-		rig.routes.set_route(from, to, dots, tune)
+		book().set_route(from, to, dots, tune)
 		_rebuild()
 
 
@@ -769,7 +899,7 @@ func release() -> void:
 		return
 	drag = -1
 	_lifting = false
-	if rig.routes.routes.has(XoriaFlightRoutes.key(from, to)):
+	if book().routes.has(XoriaFlightRoutes.key(from, to)):
 		if _state() != _before:
 			_undo.append(_before)
 			_save()
@@ -873,6 +1003,7 @@ static func _simplify(line: PackedVector2Array, fit: float) -> PackedVector2Arra
 
 func _paint() -> void:
 	if flying or (views.visible and views.land >= 0):
+		# Nothing drawn over a camera's own picture.
 		return
 	var font := _draw.get_theme_default_font()
 	for land in 9:

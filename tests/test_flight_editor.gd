@@ -208,3 +208,37 @@ func test_a_playing_view_is_moved_saved_and_flown_to() -> void:
 	assert_eq(saved.view_of(3), rig.routes.view_of(3))
 	editor.show_views(false)
 	assert_true(editor.view.current)
+
+
+func test_phones_have_their_own_paths_and_views() -> void:
+	var wide: XoriaCameraRig = editor.rig
+	editor.pick(3, 5)
+	pull_dot(Vector2(0.0, -8.0))
+	var wide_track := track_of(3, 5).duplicate()
+	editor.set_phone(true)
+	var rig: XoriaCameraRig = editor.rig
+	assert_ne(rig, wide)
+	assert_lt(rig.aspect(), 1.0, "looks through an upright screen")
+	assert_lt(nearest(track_of(3, 5), Vector2(0.0, -8.0)), 0.3, "follows the computer's path at first")
+	pull_dot(Vector2(0.0, 2.0))
+	assert_lt(nearest(track_of(3, 5), Vector2(0.0, 2.0)), 0.3)
+	var shared: XoriaFlightRoutes = rig.routes
+	assert_eq(wide.flight_path(wide.land_pose(3), wide.land_pose(5))._track_points, wide_track,
+		"the computer's path stays")
+	var wide_pose := wide.land_pose(3)
+	var pose := rig.land_pose(3)
+	editor.show_views(true)
+	editor.views.open(3)
+	editor.views.set_part(1.3, 2)
+	assert_almost_eq(rig.land_pose(3)["distance"], pose["distance"] * 1.3, 0.01)
+	assert_eq(wide.land_pose(3), wide_pose, "the computer's view stays")
+	var saved := ResourceLoader.load(SAVE, "", ResourceLoader.CACHE_MODE_IGNORE) as XoriaFlightRoutes
+	assert_true(saved.phone.views.is_empty(), "saved when the slider is let go")
+	editor._save()
+	saved = ResourceLoader.load(SAVE, "", ResourceLoader.CACHE_MODE_IGNORE)
+	assert_true(saved.phone.views.has(3))
+	assert_true(saved.phone.has_route(3, 5))
+	assert_eq(shared.views.size(), 0)
+	editor.show_views(false)
+	editor.set_phone(false)
+	assert_eq(editor.rig, wide)

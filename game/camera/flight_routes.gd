@@ -23,6 +23,36 @@ const AUTO := -1000.0
 ## further down)). Relative, so it holds on every screen shape.
 @export var views: Dictionary = {}
 const PLAIN_VIEW := Vector4(0.0, 0.0, 1.0, 0.0)
+## What upright screens (phones) have of their own, on top of the rest: a path
+## or a view not drawn here is the same as on a wide screen.
+@export var phone: Resource
+
+
+## The layer for upright screens, made when first asked for.
+func upright_layer() -> XoriaFlightRoutes:
+	if phone == null:
+		phone = XoriaFlightRoutes.new()
+	return phone
+
+
+## Whether a route was drawn from one land to the other, either way.
+func has_route(from: int, to: int) -> bool:
+	return routes.has(key(from, to)) or routes.has(key(to, from))
+
+
+## Where the route from one land to another is read on a screen that is upright
+## or not.
+func for_flight(upright: bool, from: int, to: int) -> XoriaFlightRoutes:
+	if upright and phone and (phone as XoriaFlightRoutes).has_route(from, to):
+		return phone
+	return self
+
+
+## Where a land's view is read.
+func for_view(upright: bool, land: int) -> XoriaFlightRoutes:
+	if upright and phone and (phone as XoriaFlightRoutes).views.has(land):
+		return phone
+	return self
 
 
 func view_of(land: int) -> Vector4:
@@ -52,7 +82,7 @@ static func key(from: int, to: int) -> String:
 ## reverse, else empty.
 func route(from: int, to: int) -> PackedVector2Array:
 	if routes.has(key(from, to)):
-		return routes[key(from, to)]
+		return routes[key(from, to)].duplicate() # the caller may change it
 	var back: PackedVector2Array = routes.get(key(to, from), PackedVector2Array()).duplicate()
 	back.reverse()
 	return back

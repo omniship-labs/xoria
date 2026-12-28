@@ -281,7 +281,8 @@ func land_pose(l: int) -> Dictionary:
 	var corners := land_corners(l)
 	# Worked out once per land and screen shape: a turn asks for it more than
 	# once, and on a tall screen the search below takes many tries.
-	var change := routes.view_of(l) if routes else XoriaFlightRoutes.PLAIN_VIEW
+	var change := routes.for_view(aspect() < 1.0, l).view_of(l) if routes \
+		else XoriaFlightRoutes.PLAIN_VIEW
 	var asked := [corners, land_pitch(l), vfov, aspect(), bottom_share(), top_share(), change]
 	if _land_poses.has(l) and _land_poses[l][0] == asked:
 		return (_land_poses[l][1] as Dictionary).duplicate()
@@ -1293,7 +1294,8 @@ static func ease_travel(t: float) -> float:
 func flight_route(from: Dictionary, to: Dictionary) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if routes and from.has("land") and to.has("land"):
-		for p in routes.route(from["land"], to["land"]):
+		var book := routes.for_flight(aspect() < 1.0, from["land"], to["land"])
+		for p in book.route(from["land"], to["land"]):
 			out.append(Vector3(p.x, 0.0, p.y))
 	return out
 
@@ -1320,7 +1322,8 @@ func _speed_stretch(from: Dictionary, to: Dictionary) -> float:
 ## The height, tilt and speed set for each point of flight_route.
 func flight_tweaks(from: Dictionary, to: Dictionary) -> PackedVector3Array:
 	if routes and from.has("land") and to.has("land"):
-		return routes.tweak(from["land"], to["land"])
+		return routes.for_flight(aspect() < 1.0, from["land"], to["land"]) \
+			.tweak(from["land"], to["land"])
 	return PackedVector3Array()
 
 

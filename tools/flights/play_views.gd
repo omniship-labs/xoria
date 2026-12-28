@@ -85,7 +85,7 @@ func open(l: int) -> void:
 
 
 func change() -> Vector4:
-	return editor.rig.routes.view_of(land)
+	return editor.rig.routes.for_view(editor.phone, land).view_of(land)
 
 
 func _look() -> void:
@@ -120,7 +120,7 @@ func _apply_change(now: Vector4) -> void:
 	now.x = clampf(now.x, -REACH, REACH)
 	now.y = clampf(now.y, -REACH, REACH)
 	now.z = clampf(now.z, SLIDERS[1][1], SLIDERS[1][2])
-	editor.rig.routes.set_view(land, now)
+	editor.book().set_view(land, now)
 	_look()
 	_show()
 
@@ -148,6 +148,7 @@ func automatic() -> void:
 func ground_under(at: Vector2) -> Vector2:
 	var board: Transform3D = editor.world.board.global_transform.affine_inverse()
 	var camera: Camera3D = editor.rig.camera
+	at = editor.on_rig_screen(at)
 	var origin: Vector3 = board * camera.project_ray_origin(at)
 	var dir: Vector3 = board.basis * camera.project_ray_normal(at)
 	var p := origin + dir * (-origin.y / minf(dir.y, -0.01))
