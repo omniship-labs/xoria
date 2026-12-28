@@ -12,9 +12,10 @@ extends RefCounted
 ## - Compatibility (the web): its own lighter glow and the grade. It has no
 ##   depth of field, so web photos stay sharp all over.
 ##
-## Battery saver drops the glow and keeps the grade, which costs nothing extra
-## (it runs in the tonemap pass that already draws every frame). A headset
-## gets neither until that play mode is built and measured.
+## Battery saver and a device that can't keep up (ease.gd) drop the glow and
+## keep the grade, which costs nothing extra (it runs in the tonemap pass that
+## already draws every frame). A headset gets neither until that play mode is
+## built and measured.
 
 enum Renderer { FORWARD_PLUS, MOBILE, COMPATIBILITY }
 
@@ -81,10 +82,10 @@ static func in_headset() -> bool:
 
 ## What to switch on for this renderer and device, as plain values.
 static func settings_for(renderer: int, phone: bool, battery_saver: bool,
-		headset: bool = false) -> Dictionary:
+		headset: bool = false, eased: bool = false) -> Dictionary:
 	var compat := renderer == Renderer.COMPATIBILITY
 	var out := {
-		glow = not headset and not battery_saver,
+		glow = not headset and not battery_saver and not eased,
 		grade = not headset,
 		photo_dof = not headset and not compat,
 		glow_threshold = COMPAT_GLOW_THRESHOLD if compat else GLOW_THRESHOLD,

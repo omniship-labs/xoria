@@ -13,14 +13,12 @@ extends Node3D
 ## Explore, the title) the scenic one, with a smooth blend between.
 ##
 ## All of it is plain geometry and the engine's own depth haze, with no
-## full-screen effect, so every renderer draws the same world. The web takes
-## fewer steps through the mist, and a phone draws it on a few level sheets
-## that never read the picture's depth (ground_mist_sheets.gdshader).
+## full-screen effect, so every renderer draws the same world. The mist lies on
+## a few level sheets that never read the picture's depth
+## (ground_mist_sheets.gdshader).
 
-const MIST_SHADER := preload("res://game/world/ground_mist.gdshader")
 const SHEETS_SHADER := preload("res://game/world/ground_mist_sheets.gdshader")
 const SHAFT_SHADER := preload("res://game/world/light_shafts.gdshader")
-const SHAFT_SHADER_PHONE := preload("res://game/world/light_shafts_phone.gdshader")
 const G = preload("res://game/world/board_geometry.gd")
 
 ## Looking down at least this steeply (degrees below level) is the play look.
@@ -67,11 +65,8 @@ const MIST_SCENIC := 0.15
 ## The apps' renderers blend the same mist about twice as thick as the web's,
 ## so there it is thinned to match.
 const MIST_APPS := 0.45
-## Steps through the mist.
-const MIST_STEPS := 12
-const MIST_STEPS_SMALL := 7
 
-## A phone's sheets of mist: how high each lies over the mist's floor (in
+## The sheets of mist: how high each lies over the mist's floor (in
 ## metres), and the top of the layer it stands for. Several faint ones, so no
 ## single line shows where one meets a slope.
 const SHEETS := [[0.45, 0.65], [0.85, 1.05], [1.3, 1.55], [1.85, 2.2], [2.7, INF]]
@@ -126,12 +121,10 @@ var _light_energy := 1.0
 var _light_colour := Color(1, 0.9, 0.75)
 var _night := false
 var _clock := 0.0
-## Draw the mist on sheets (set before it enters the tree).
-var phone := XoriaPhoneTier.is_phone()
-## The mist: the raymarched slab, or on a phone the sheets along the seams and
-## round the rim, which show at every view.
+## The mist: the sheets along the seams and round the rim, which show at every
+## view.
 var mist: MeshInstance3D
-## A phone's sheets over the lands themselves, for the scenic views only.
+## The sheets over the lands themselves, for the scenic views only.
 var land_mist: MeshInstance3D
 var mist_mat := ShaderMaterial.new()
 var shafts: Array[MeshInstance3D] = []
@@ -173,7 +166,7 @@ static func haze_at(haze: Dictionary, distance: float) -> float:
 
 
 ## Where mist may lie, 0 to 1, at a point of the board (x, z): the same sum
-## as mask() in ground_mist.gdshader. Past the board out to the rim, along
+## as mask() in ground_mist.gdshaderinc. Past the board out to the rim, along
 ## the seams between lands, and in the scenic views thin over the lands too.
 static func mist_mask(xz: Vector2, how_scenic: float) -> float:
 	var r := xz.length()
@@ -226,23 +219,9 @@ func _build_mist() -> void:
 	mist_mat.set_shader_parameter("island_radius", XoriaRoundIsland.RADIUS)
 	# After everything solid.
 	mist_mat.render_priority = 125
-	if phone:
-		mist_mat.shader = SHEETS_SHADER
-		mist = _sheets("GroundMist", sheet_mesh(false))
-		land_mist = _sheets("LandMist", sheet_mesh(true))
-		return
-	mist = MeshInstance3D.new()
-	mist.name = "GroundMist"
-	mist.mesh = BoxMesh.new()
-	mist.scale = Vector3(MIST_SIDE, MIST_TOP - MIST_BOTTOM, MIST_SIDE)
-	mist.position = Vector3(0, (MIST_TOP + MIST_BOTTOM) * 0.5, 0)
-	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mist.layers = XoriaLandShade.KEEP_OUT_LAYER
-	mist_mat.shader = MIST_SHADER
-	var small := XoriaPhoneTier.is_phone() or OS.has_feature("web")
-	mist_mat.set_shader_parameter("steps", MIST_STEPS_SMALL if small else MIST_STEPS)
-	mist.material_override = mist_mat
-	add_child(mist)
+	mist_mat.shader = SHEETS_SHADER
+	mist = _sheets("GroundMist", sheet_mesh(false))
+	land_mist = _sheets("LandMist", sheet_mesh(true))
 
 
 func _sheets(called: String, mesh: ArrayMesh) -> MeshInstance3D:
@@ -267,7 +246,7 @@ static func mist_between(low: float, high: float) -> float:
 	return MIST_THICKNESS * (exp(-low / MIST_THICKNESS) - exp(-high / MIST_THICKNESS))
 
 
-## A phone's sheets, lowest first: the squares where mist can lie at the play
+## The sheets, lowest first: the squares where mist can lie at the play
 ## view, or (over_lands) the rest, which only the scenic views fill.
 static func sheet_mesh(over_lands: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -315,7 +294,7 @@ func _build_shafts() -> void:
 		cone.cap_top = false
 		cone.cap_bottom = false
 		var mat := ShaderMaterial.new()
-		mat.shader = SHAFT_SHADER_PHONE if phone else SHAFT_SHADER
+		mat.shader = SHAFT_SHADER
 		mat.set_shader_parameter("seed", float(i) * 1.37)
 		# After the mist, so they light what is in front.
 		mat.render_priority = 127
