@@ -299,6 +299,16 @@ jobs:
           # app on the local network (nearby play, Can't find them?).
           rm -f xoria-web.zip
           (cd build/web && zip -q -r ../../xoria-web.zip .)
+          if [ "$TARGETS" != "web" ]; then
+            # The apps' land pictures stay packed in the graphics chip's
+            # memory. That makes larger files, so the website, exported above,
+            # keeps the small ones.
+            echo "::group::Pack the lands' pictures"
+            python3 tools/ci/pack_pictures.py .
+            godot --headless --import --path . || true
+            python3 tools/ci/pack_pictures.py --check .
+            echo "::endgroup::"
+          fi
           if [ "$TARGETS" = "all" ]; then
             export_one macOS build/macos/Xoria.zip
             export_one Windows build/windows/Xoria.exe
