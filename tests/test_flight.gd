@@ -14,6 +14,7 @@ func before_each() -> void:
 	add_child_autofree(world)
 	rig = RIG.instantiate()
 	rig.world = world
+	rig.routes = XoriaFlightRoutes.new() # these test the drone's own way
 	add_child_autofree(rig)
 	rig.set_process(false) # the test drives the flight
 
