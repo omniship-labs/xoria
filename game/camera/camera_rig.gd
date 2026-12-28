@@ -648,7 +648,7 @@ func flight_length(from: Dictionary, to: Dictionary) -> float:
 	# takes a little longer, whichever asks for more, so it stays unhurried.
 	var h := minf(_pose_height(from), _pose_height(to))
 	var drop := h * (1.0 - flight_low_share)
-	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45) * _route_stretch(from, to) \
+	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45) * _route_stretch(from, to) * _speed_stretch(from, to) \
 		+ maxf(clampf((drop - LONG_DROP) * LONG_DROP_SECONDS, 0.0, 1.3), _turn_seconds(from, to))
 
 
@@ -1245,7 +1245,8 @@ func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
 		world.terrain if world else null, eye_height, drone_clearance, drone_radius,
 		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share,
-		flight_sky, flight_steepest, flight_turned_back, flight_turn_sky, vfov, aspect())
+		flight_sky, flight_steepest, flight_turned_back, flight_turn_sky, vfov, aspect(),
+		flight_tweaks(from, to))
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing
@@ -1290,6 +1291,32 @@ func flight_route(from: Dictionary, to: Dictionary) -> PackedVector3Array:
 		for p in routes.route(from["land"], to["land"]):
 			out.append(Vector3(p.x, 0.0, p.y))
 	return out
+
+
+## A drawn route with stretches slowed down takes longer, and sped up less.
+func _speed_stretch(from: Dictionary, to: Dictionary) -> float:
+	var route := flight_route(from, to)
+	if route.is_empty():
+		return 1.0
+	var last := M.pose_position(from["target"], from["distance"], from["pitch"])
+	var places := PackedFloat32Array()
+	var length := 0.0
+	for p in route:
+		length += Vector2(last.x, last.z).distance_to(Vector2(p.x, p.z))
+		places.append(length)
+		last = p
+	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
+	length = maxf(length + Vector2(last.x, last.z).distance_to(Vector2(b.x, b.z)), 0.001)
+	for i in places.size():
+		places[i] /= length
+	return XoriaFlightPath.time_share(places, flight_tweaks(from, to))
+
+
+## The height, tilt and speed set for each point of flight_route.
+func flight_tweaks(from: Dictionary, to: Dictionary) -> PackedVector3Array:
+	if routes and from.has("land") and to.has("land"):
+		return routes.tweak(from["land"], to["land"])
+	return PackedVector3Array()
 
 
 ## A drawn route longer than the straight way takes longer, so the drone does
