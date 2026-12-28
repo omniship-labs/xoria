@@ -1,0 +1,41 @@
+class_name XoriaFlightRoutes
+extends Resource
+## Flight routes drawn by hand in the flight editor
+## (tools/flights/flight_editor.tscn), saved in game/camera/flight_routes.tres.
+## A flight with no drawn route finds its own way.
+
+const PATH := "res://game/camera/flight_routes.tres"
+
+## "from>to" (land numbers 0 to 8) -> the points the drone passes on the way,
+## over the ground in board space (x, z), in flying order. The two play views'
+## own spots are not listed.
+@export var routes: Dictionary = {}
+
+
+static func load_saved() -> XoriaFlightRoutes:
+	if ResourceLoader.exists(PATH):
+		var saved := load(PATH) as XoriaFlightRoutes
+		if saved:
+			return saved
+	return XoriaFlightRoutes.new()
+
+
+static func key(from: int, to: int) -> String:
+	return "%d>%d" % [from, to]
+
+
+## The route from one land to another: its own, else the way back's in
+## reverse, else empty.
+func route(from: int, to: int) -> PackedVector2Array:
+	if routes.has(key(from, to)):
+		return routes[key(from, to)]
+	var back: PackedVector2Array = routes.get(key(to, from), PackedVector2Array()).duplicate()
+	back.reverse()
+	return back
+
+
+func set_route(from: int, to: int, points: PackedVector2Array) -> void:
+	if points.is_empty():
+		routes.erase(key(from, to))
+	else:
+		routes[key(from, to)] = points.duplicate()

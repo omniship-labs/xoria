@@ -58,6 +58,9 @@ const FOLD_SIDE_BAND_PX := 24.0
 var safe_top_px := 0.0
 var safe_bottom_px := 0.0
 
+## The flight routes drawn by hand (XoriaFlightRoutes), loaded at the start.
+var routes: XoriaFlightRoutes
+
 @onready var camera: Camera3D = $Camera3D
 @onready var fade_rect: ColorRect = $Fade/Rect
 
@@ -187,6 +190,8 @@ func _ready() -> void:
 	camera.fov = vfov
 	camera.near = NEAR
 	camera.far = 800.0
+	if routes == null:
+		routes = XoriaFlightRoutes.load_saved()
 	get_viewport().size_changed.connect(_on_resize)
 	view_world(true)
 
@@ -643,7 +648,7 @@ func flight_length(from: Dictionary, to: Dictionary) -> float:
 	# takes a little longer, whichever asks for more, so it stays unhurried.
 	var h := minf(_pose_height(from), _pose_height(to))
 	var drop := h * (1.0 - flight_low_share)
-	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45) \
+	return flight_seconds * clampf(0.82 + travel * 0.015, 1.0, 1.45) * _route_stretch(from, to) \
 		+ maxf(clampf((drop - LONG_DROP) * LONG_DROP_SECONDS, 0.0, 1.3), _turn_seconds(from, to))
 
 
@@ -1276,12 +1281,36 @@ static func ease_travel(t: float) -> float:
 
 
 ## The ground waypoints of a level flight between the two play views' spots,
-## in flying order, in board space (only x and z count). Empty today: a
-## straight track from one view to the next. Once lands give their own routes
-## in and out (along lanes, rivers, over bridges; see docs/import-format.md),
-## they go here and the drone follows a smooth curve through them.
-func flight_route(_from: Dictionary, _to: Dictionary) -> PackedVector3Array:
-	return PackedVector3Array()
+## in flying order, in board space (only x and z count): the route drawn for it
+## in the flight editor, which the drone follows as a smooth curve. Empty if
+## none was drawn: it then finds its own way.
+func flight_route(from: Dictionary, to: Dictionary) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if routes and from.has("land") and to.has("land"):
+		for p in routes.route(from["land"], to["land"]):
+			out.append(Vector3(p.x, 0.0, p.y))
+	return out
+
+
+## A drawn route longer than the straight way takes longer, so the drone does
+## not rush along it (at most LONGEST_ROUTE times as long).
+const LONGEST_ROUTE := 2.5
+
+
+func _route_stretch(from: Dictionary, to: Dictionary) -> float:
+	var route := flight_route(from, to)
+	if route.is_empty():
+		return 1.0
+	var a := M.pose_position(from["target"], from["distance"], from["pitch"])
+	var b := M.pose_position(to["target"], to["distance"], to["pitch"])
+	var last := Vector2(a.x, a.z)
+	var length := 0.0
+	for p in route:
+		length += last.distance_to(Vector2(p.x, p.z))
+		last = Vector2(p.x, p.z)
+	length += last.distance_to(Vector2(b.x, b.z))
+	var straight := maxf(Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)), 1.0)
+	return clampf(length / straight, 1.0, LONGEST_ROUTE)
 
 
 func _fade_to(pose: Dictionary) -> void:

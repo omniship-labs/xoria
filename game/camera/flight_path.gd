@@ -178,7 +178,7 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		var g := _ground_at(track, float(i) / STEPS)
 		path.points.append(Vector3(g.x, path._height(float(i) / STEPS), g.y))
 	path._measure()
-	path._headings(track)
+	path._headings(track, not route.is_empty())
 	var tan_v := tan(deg_to_rad(vfov) * 0.5)
 	path._keep_off_the_void(tan_v, aspect)
 	path._look_over_land(tan_v, aspect)
@@ -477,7 +477,9 @@ func _measure() -> void:
 ## HEADING_REACH either side, so a bend turns the view softly), at most
 ## turn_limit from north. A way that runs back south turns through the side it
 ## leans to, and never flips from one side to the other on a bend.
-func _headings(track: PackedVector2Array) -> void:
+## A drawn route (any_way) may double back, so there each heading carries on
+## from the one before instead of wrapping round.
+func _headings(track: PackedVector2Array, any_way: bool = false) -> void:
 	var n := track.size()
 	var reach := maxi(1, roundi(HEADING_REACH / SPACING))
 	var limit := deg_to_rad(turn_limit)
@@ -492,7 +494,8 @@ func _headings(track: PackedVector2Array) -> void:
 		var d := track[mini(i + reach, n - 1)] - track[maxi(i - reach, 0)]
 		var here := whole
 		if d.length() > 0.0001:
-			here = whole + wrapf(heading_of(d) - whole, -PI, PI)
+			var near := _yaw[i - 1] if any_way and i > 0 else whole
+			here = near + wrapf(heading_of(d) - near, -PI, PI)
 		_yaw[i] = clampf(here, -limit, limit) if limit < PI else here
 	_yaw = _box_blur(_yaw, roundi(HEADING_REACH / SPACING / 3.0))
 
