@@ -96,6 +96,9 @@ const CLEAR_SPARE := 0.05
 const LOOK_SPARE := 0.2
 ## How far either side the heading looks along a curved track, in metres.
 const HEADING_REACH := 3.0
+## A change of speed between two stretches eases in over this share of the way
+## either side of the point between them.
+const SPEED_EASE := 0.04
 
 ## The way, one point per step of the flight's time.
 var points := PackedVector3Array()
@@ -130,13 +133,16 @@ var turn_sky := TURN_SKY
 ## By what share of its time this flight has turned back to north: a sideways one
 ## faces its way to the end, one straight back south turns by south_turned.
 var _turned := 1.0
-## The heights, tilts and speeds set for dots on a drawn route: how much is
+## The heights, tilts and speeds set for a drawn route: how much is
 ## added to the height (metres) and the tilt (radians) at each step of the
 ## flight's time, how far along the track the drone is at each step (empty: as
 ## travel), and where along it (0 to 1) each dot lies.
 var _lift := PackedFloat32Array()
 var _tilt := PackedFloat32Array()
 var _paced := PackedFloat32Array()
+## The heading at each step of the flight's time where the camera is aimed or
+## its turning chosen (empty: as the path runs).
+var _turns := PackedFloat32Array()
 var dot_places := PackedFloat32Array()
 ## The land, only while the path is worked out.
 var _terrain: XoriaTerrainHeights
@@ -156,7 +162,9 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		look: float = LOOK_PITCH, low_share: float = LOW_SHARE,
 		sky: float = SKY, steepest: float = STEEPEST, south_turned: float = SOUTH_TURNED,
 		turn_sky: float = TURN_SKY, vfov: float = 50.0, aspect: float = 16.0 / 9.0,
-		tweaks: PackedVector3Array = PackedVector3Array()) -> XoriaFlightPath:
+		tweaks: PackedVector3Array = PackedVector3Array(),
+		aims: PackedVector2Array = PackedVector2Array(),
+		legs: PackedVector3Array = PackedVector3Array()) -> XoriaFlightPath:
 	var path := XoriaFlightPath.new()
 	path.turn_limit = turn_limit
 	path.look = look
@@ -184,7 +192,7 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	var tuned := not route.is_empty() and tweaks.size() == route.size()
 	if tuned:
 		path._place_dots(track, route)
-		path._set_pace(tweaks)
+		path._set_pace(legs)
 	if terrain:
 		path._follow = path._follow_land(track, terrain, path._low, eye, clearance, radius, climb, seconds)
 	path._track_points = track
@@ -199,6 +207,8 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	path._keep_off_the_void(tan_v, aspect)
 	path._look_over_land(tan_v, aspect)
 	if tuned:
+		path._set_aim(aims)
+		path._set_turning(legs)
 		path._set_tilt(tweaks)
 	path._terrain = null
 	return path
@@ -267,29 +277,35 @@ static func _blend(places: PackedVector2Array, s: float) -> float:
 	return lerpf(last.y, 0.0, smoothstep(last.x, 1.0, s)) if last.x < 1.0 else last.y
 
 
-## The share of its time a flight with these speeds takes against one without:
-## slowing one stretch makes the flight longer rather than the rest faster.
-static func time_share(places: PackedFloat32Array, tweaks: PackedVector3Array) -> float:
-	var keys := _speed_keys(places, tweaks)
-	if keys.is_empty():
+## The share of its time a flight with these stretch speeds takes against one
+## without: slowing one stretch makes the flight longer rather than the rest
+## faster. places are where the points lie along the way.
+static func time_share(places: PackedFloat32Array, legs: PackedVector3Array) -> float:
+	if legs.size() != places.size() + 1:
 		return 1.0
 	var sum := 0.0
 	for i in 100:
-		sum += 1.0 / maxf(1.0 + _blend(keys, (i + 0.5) / 100.0), 0.1)
+		sum += 1.0 / maxf(_speed_at(places, legs, (i + 0.5) / 100.0), 0.1)
 	return sum / 100.0
 
 
-static func _speed_keys(places: PackedFloat32Array, tweaks: PackedVector3Array) -> PackedVector2Array:
-	var keys := PackedVector2Array()
-	for i in mini(places.size(), tweaks.size()):
-		if not is_equal_approx(tweaks[i].z, 1.0):
-			keys.append(Vector2(places[i], tweaks[i].z - 1.0))
-	return keys
+## The speed at s of the way: each stretch its own, easing from one to the next
+## as the drone passes the point between them.
+static func _speed_at(places: PackedFloat32Array, legs: PackedVector3Array, s: float) -> float:
+	var speed := legs[0].x
+	for i in places.size():
+		speed += (legs[i + 1].x - legs[i].x) \
+			* smoothstep(places[i] - SPEED_EASE, places[i] + SPEED_EASE, s)
+	return speed
 
 
-func _set_pace(tweaks: PackedVector3Array) -> void:
-	var keys := _speed_keys(dot_places, tweaks)
-	if keys.is_empty():
+func _set_pace(legs: PackedVector3Array) -> void:
+	if legs.size() != dot_places.size() + 1:
+		return
+	var plain := true
+	for l in legs:
+		plain = plain and is_equal_approx(l.x, 1.0)
+	if plain:
 		return
 	# The drone's own pace, sped up or slowed where asked; then the whole is
 	# scaled, more than once, until it ends exactly at the end.
@@ -299,12 +315,87 @@ func _set_pace(tweaks: PackedVector3Array) -> void:
 		var s := 0.0
 		for i in STEPS:
 			var step := travel(float(i + 1) / STEPS) - travel(float(i) / STEPS)
-			s += step * scale * maxf(1.0 + _blend(keys, s), 0.1)
+			s += step * scale * maxf(_speed_at(dot_places, legs, s), 0.1)
 			_paced.append(s)
 		scale /= maxf(s, 0.001)
 	var total := _paced[STEPS]
 	for i in _paced.size():
 		_paced[i] /= total
+
+
+## Turns the camera toward the places aimed at from some points, easing to them
+## from the way it flies and back again. Between two such points the spot looked
+## at moves from one to the other, so the same spot stays in view.
+func _set_aim(aims: PackedVector2Array) -> void:
+	if aims.size() != dot_places.size():
+		return
+	var spots: Array[Vector3] = [] # x: place along the way, then the spot
+	var keys := PackedVector2Array()
+	for i in aims.size():
+		if aims[i].x > XoriaFlightRoutes.AUTO:
+			spots.append(Vector3(dot_places[i], aims[i].x, aims[i].y))
+			keys.append(Vector2(dot_places[i], 1.0))
+	if spots.is_empty():
+		return
+	var base := PackedFloat32Array()
+	var off := PackedFloat32Array()
+	for i in STEPS + 1:
+		var t := float(i) / STEPS
+		var s := along_at(t)
+		var spot := Vector2(spots[0].y, spots[0].z)
+		for k in range(1, spots.size()):
+			spot = spot.lerp(Vector2(spots[k].y, spots[k].z),
+				smoothstep(spots[k - 1].x, spots[k].x, s))
+		var to := spot - _ground_at(_track_points, t)
+		base.append(_yaw_at(t))
+		off.append(wrapf(heading_of(to) - base[i], -PI, PI) if to.length() > 0.05 \
+			else (off[i - 1] if i > 0 else 0.0))
+	# Carried on from the first point aimed from, both ways, so it never flips.
+	var first := clampi(roundi(time_at(spots[0].x) * STEPS), 0, STEPS)
+	for i in range(first + 1, STEPS + 1):
+		off[i] = off[i - 1] + wrapf(off[i] - off[i - 1], -PI, PI)
+	for i in range(first - 1, -1, -1):
+		off[i] = off[i + 1] + wrapf(off[i] - off[i + 1], -PI, PI)
+	var turns := PackedFloat32Array()
+	for i in STEPS + 1:
+		turns.append(base[i] + off[i] * _blend(keys, along_at(float(i) / STEPS)))
+	_turns = turns
+
+
+## On the stretches where it is chosen, turns from the heading at the start to
+## the one at the end at the chosen time, the short way round or the other.
+func _set_turning(legs: PackedVector3Array) -> void:
+	if legs.size() != dot_places.size() + 1:
+		return
+	for k in legs.size():
+		var mode := int(legs[k].y)
+		var other := legs[k].z > 0.5
+		if mode == XoriaFlightRoutes.TURN_PATH and not other:
+			continue
+		if _turns.is_empty():
+			var turns := PackedFloat32Array()
+			for i in STEPS + 1:
+				turns.append(_yaw_at(float(i) / STEPS))
+			_turns = turns
+		var i0 := roundi(time_at(dot_places[k - 1]) * STEPS) if k > 0 else 0
+		var i1 := roundi(time_at(dot_places[k]) * STEPS) if k < dot_places.size() else STEPS
+		if i1 <= i0:
+			continue
+		var start := _turns[i0]
+		var by := wrapf(_turns[i1] - start, -PI, PI)
+		if other:
+			by -= signf(by) * TAU
+		# What comes after carries on from the new heading (a whole turn apart).
+		var carry := start + by - _turns[i1]
+		for i in range(i1, STEPS + 1):
+			_turns[i] += carry
+		for i in range(i0, i1):
+			var u := float(i - i0) / (i1 - i0)
+			if mode == XoriaFlightRoutes.TURN_EARLY:
+				u = clampf(u * 2.0, 0.0, 1.0)
+			elif mode == XoriaFlightRoutes.TURN_LATE:
+				u = clampf(u * 2.0 - 1.0, 0.0, 1.0)
+			_turns[i] = start + by * _smoother(u)
 
 
 ## Height over the ground, where set for a dot: never down into anything.
@@ -433,6 +524,8 @@ func frame(t: float) -> Transform3D:
 
 ## How far round the view is turned at time t (0 to 1), in radians.
 func _yaw_at(t: float) -> float:
+	if not _turns.is_empty():
+		return _sample(_turns, t)
 	var at := along_at(t) * (_yaw.size() - 1)
 	var j := clampi(floori(at), 0, _yaw.size() - 2)
 	var yaw := lerpf(_yaw[j], _yaw[j + 1], at - j)
