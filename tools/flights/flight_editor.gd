@@ -1,6 +1,6 @@
 extends Node
-## The flight editor: draw the drone's route from one land to another on a map
-## of the lands, then watch it fly. Run this scene from the Godot editor
+## The flight editor: bend the drone's way from one land to another over a view
+## of the lands you can turn, then watch it fly. Run this scene from the Godot editor
 ## (open flight_editor.tscn, then Run Current Scene). Changes are saved at once
 ## to game/camera/flight_routes.tres, which the game flies.
 
@@ -11,14 +11,45 @@ const M := preload("res://game/camera/camera_math.gd")
 
 ## How near the pointer must be to a dot or the line to take hold of it (px).
 const GRAB := 18.0
-## Metres of board the map shows from top to bottom, with room for the text.
+## Metres of board the view from straight above shows from top to bottom.
 const MAP_SPAN := 46.0
+## The view's lens (degrees): long, so from above it reads as a map.
+const LENS := 30.0
+## The least the view looks down (degrees), so the pointer always finds ground.
+const LOWEST := 22.0
+## The handle that raises the chosen point stands this far above it (px).
+const HANDLE := 40.0
 ## The automatic way is shown as dots this close to it (metres).
 const DOT_FIT := 0.7
 
 var world: XoriaWorld
 var rig: XoriaCameraRig
-var map: Camera3D
+## The one view of the lands: from straight above, or turned and tilted.
+var view: Camera3D
+var _round := 0.0
+var _down := 90.0
+var _away := 86.0
+var _middle := Vector3.ZERO
+var _map_button: Button
+var _3d_button: Button
+var _title: Label
+## The pieces that only show once both lands are chosen.
+var _picked_only: Array[Control] = []
+var _undo_button: Button
+var _resets: Array[Button] = []
+## What the held mouse button does: turns the view, or raises the chosen point
+## (moving a point is `drag`).
+var _turning := false
+var _lifting := false
+var _press_at := Vector2.ZERO
+var _moved := false
+## Screen y and height when a raise began, and the height a moved point is at.
+var _lift_from := Vector2.ZERO
+var _drag_y := 0.0
+## The flight as it stands.
+var _path: XoriaFlightPath
+var _picture: Control
+var _tilting := false
 ## Where the routes are saved; tests point it elsewhere.
 var save_path := XoriaFlightRoutes.PATH
 
@@ -26,10 +57,40 @@ var from := -1
 var to := -1
 var dots := PackedVector2Array()
 var drag := -1
+## The dot whose height, tilt and speed the sliders change, or -1.
+var selected := -1
+## Height, tilt and speed for each dot (see XoriaFlightRoutes.tweaks).
+var tune := PackedVector3Array()
 var flying := false
 var _track := PackedVector2Array()
-var _undo: Array[PackedVector2Array] = []
-var _before := PackedVector2Array()
+## Earlier states of this flight, each [points, settings].
+var _undo: Array[Array] = []
+var _before: Array = []
+var _dot_box: VBoxContainer
+var _dot_title: Label
+var _sliders: Array[HSlider] = []
+var _values: Array[Label] = []
+var _preview: SubViewportContainer
+var _eye: Camera3D
+
+## Name, lowest, highest, step and the words at either end of each slider, in
+## the order of a tune.
+const SETTINGS := [["Height", 0.5, 15.0, 0.1, "Low", "High"],
+	["Camera", -70.0, 30.0, 1.0, "Down", "Up"],
+	["Speed", 0.3, 3.0, 0.1, "Slow", "Fast"]]
+const ACCENT := Color(1, 0.78, 0.2)
+const INK := Color(0.08, 0.09, 0.12, 0.9)
+## Button pictures, drawn here so the editor needs no files: SVG paths in a
+## 24 by 24 square.
+const ICONS := {
+	"map": "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15",
+	"cube": "M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10",
+	"play": "M7 4l13 8-13 8z",
+	"undo": "M9 5L4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-3",
+	"reset": "M4 12a8 8 0 1 0 3-6 M7 1v5h5",
+	"lands": "M4 7h14l-4-4 M20 17H6l4 4",
+	"trash": "M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6",
+}
 
 var _draw: Control
 var _hint: Label
@@ -44,12 +105,11 @@ func _ready() -> void:
 	rig.world = world
 	rig.arrived.connect(_on_arrived)
 	add_child(rig)
-	map = Camera3D.new()
-	map.projection = Camera3D.PROJECTION_ORTHOGONAL
-	map.size = MAP_SPAN
-	map.far = 300.0
-	add_child(map)
-	map.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 90, 0))
+	view = Camera3D.new()
+	view.fov = LENS
+	view.far = 800.0
+	add_child(view)
+	_aim()
 	_build_ui()
 	_show_map()
 
@@ -63,76 +123,402 @@ func _build_ui() -> void:
 	_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_draw.draw.connect(_paint)
 	layer.add_child(_draw)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(12, 12)
-	layer.add_child(panel)
-	var column := VBoxContainer.new()
-	panel.add_child(column)
-	_hint = Label.new()
-	_hint.custom_minimum_size.x = 260
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_hint)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = _look()
+	layer.add_child(root)
+
+	# Three small pieces along the top: where the flight goes, how to look at
+	# it, and what to do with it.
+	var where := _card(root, Control.PRESET_TOP_LEFT, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_END)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", 19)
+	where.add_child(_title)
+
+	var views := _card(root, Control.PRESET_CENTER_TOP, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
+	var choice := HBoxContainer.new()
+	views.add_child(choice)
+	_map_button = _button(choice, "From above", set_3d.bind(false), "map")
+	_3d_button = _button(choice, "At an angle", set_3d.bind(true), "cube")
+	for b: Button in [_map_button, _3d_button]:
+		b.toggle_mode = true
+
+	var actions := _card(root, Control.PRESET_TOP_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
 	_bar = HBoxContainer.new()
-	column.add_child(_bar)
-	for item: Array in [["Fly", fly], ["Undo", undo], ["Automatic", automatic], ["Other lands", restart]]:
-		var button := Button.new()
-		button.text = item[0]
-		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(item[1])
-		_bar.add_child(button)
+	_bar.add_theme_constant_override("separation", 8)
+	actions.add_child(_bar)
+	var go := _button(_bar, "Watch it fly", fly, "play", Color.BLACK)
+	go.add_theme_stylebox_override("normal", _box(ACCENT, 8))
+	go.add_theme_stylebox_override("hover", _box(ACCENT.lightened(0.25), 8))
+	go.add_theme_color_override("font_color", Color.BLACK)
+	go.add_theme_color_override("font_hover_color", Color.BLACK)
+	# Pictures alone for the rest; hovering names them.
+	_undo_button = _button(_bar, "", undo, "undo")
+	_undo_button.tooltip_text = "Undo"
+	_button(_bar, "", automatic, "reset").tooltip_text = "Start this path over"
+	_button(_bar, "", restart, "lands").tooltip_text = "Choose other lands"
+	for card: Control in [views, actions]:
+		_picked_only.append(card)
+
+	# Along the bottom: one line saying what the mouse does now.
+	var foot := _card(root, Control.PRESET_CENTER_BOTTOM, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN)
+	_hint = Label.new()
+	foot.add_child(_hint)
+
+	_build_dot_box(root)
+	_build_preview(root)
+
+
+static func _box(colour: Color, round_by: int, margin: int = 10) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = colour
+	box.set_corner_radius_all(round_by)
+	box.set_content_margin_all(margin)
+	return box
+
+
+static func _look() -> Theme:
+	var theme := Theme.new()
+	theme.default_font_size = 16
+	theme.set_stylebox("panel", "PanelContainer", _box(INK, 14, 12))
+	var plain := Color(1, 1, 1, 0.1)
+	theme.set_stylebox("normal", "Button", _box(plain, 8))
+	theme.set_stylebox("hover", "Button", _box(Color(1, 1, 1, 0.22), 8))
+	theme.set_stylebox("pressed", "Button", _box(Color(1, 1, 1, 0.38), 8))
+	theme.set_stylebox("disabled", "Button", _box(Color(1, 1, 1, 0.03), 8))
+	theme.set_stylebox("hover_pressed", "Button", _box(Color(1, 1, 1, 0.38), 8))
+	theme.set_constant("h_separation", "Button", 6)
+	return theme
+
+
+## A rounded panel held to one edge or corner of the window, 12 px in.
+func _card(root: Control, preset: Control.LayoutPreset, grow_x: Control.GrowDirection,
+		grow_y: Control.GrowDirection) -> PanelContainer:
+	var panel := PanelContainer.new()
+	root.add_child(panel)
+	panel.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, 12)
+	panel.grow_horizontal = grow_x
+	panel.grow_vertical = grow_y
+	return panel
+
+
+static func _icon(name_of: String, colour: Color) -> Texture2D:
+	var ink := "#" + colour.to_html(false)
+	var image := Image.new()
+	image.load_svg_from_string(('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
+		+ '<path d="%s" fill="%s" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+		% [ICONS[name_of], ink if name_of == "play" else "none", ink])
+	return ImageTexture.create_from_image(image)
+
+
+func _button(parent: Control, text: String, action: Callable, icon := "",
+		colour := Color.WHITE) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(40, 40)
+	if icon:
+		button.icon = _icon(icon, colour)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if text.is_empty() \
+			else HORIZONTAL_ALIGNMENT_LEFT
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+## The chosen point's card: three sliders, each with words at its ends.
+func _build_dot_box(root: Control) -> void:
+	var card := _card(root, Control.PRESET_BOTTOM_LEFT, Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BEGIN)
+	_dot_box = VBoxContainer.new()
+	_dot_box.custom_minimum_size.x = 300
+	_dot_box.add_theme_constant_override("separation", 6)
+	card.add_child(_dot_box)
+	_dot_box.visibility_changed.connect(func() -> void: card.visible = _dot_box.visible)
+	_dot_title = Label.new()
+	_dot_title.add_theme_font_size_override("font_size", 19)
+	_dot_box.add_child(_dot_title)
+	for i in SETTINGS.size():
+		var head := HBoxContainer.new()
+		_dot_box.add_child(head)
+		var value := Label.new()
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(value)
+		_values.append(value)
+		var auto := _button(head, "Auto", reset_setting.bind(i))
+		auto.custom_minimum_size = Vector2(52, 30)
+		_resets.append(auto)
+		var row := HBoxContainer.new()
+		_dot_box.add_child(row)
+		for end in 2:
+			var word := Label.new()
+			word.text = SETTINGS[i][4 + end]
+			word.custom_minimum_size.x = 44
+			word.modulate.a = 0.6
+			row.add_child(word)
+		var slider := HSlider.new()
+		slider.min_value = SETTINGS[i][1]
+		slider.max_value = SETTINGS[i][2]
+		slider.step = SETTINGS[i][3]
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.focus_mode = Control.FOCUS_NONE
+		slider.scrollable = false
+		slider.drag_started.connect(_remember)
+		slider.value_changed.connect(set_setting.bind(i))
+		slider.drag_ended.connect(func(_changed: bool) -> void: _save())
+		row.add_child(slider)
+		row.move_child(slider, 1)
+		_sliders.append(slider)
+	_button(_dot_box, "Delete this point", func() -> void: delete_dot(selected), "trash")
+
+
+## What the drone sees at the chosen dot; dragging it tilts the camera.
+func _build_preview(root: Control) -> void:
+	var card := _card(root, Control.PRESET_BOTTOM_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN)
+	_picture = card
+	var column := VBoxContainer.new()
+	card.add_child(column)
+	var caption := Label.new()
+	caption.text = "From this point. Drag to look up or down."
+	caption.add_theme_font_size_override("font_size", 14)
+	column.add_child(caption)
+	_preview = SubViewportContainer.new()
+	_preview.custom_minimum_size = Vector2(360, 202)
+	_preview.stretch = true
+	_preview.mouse_default_cursor_shape = Control.CURSOR_VSIZE
+	_preview.gui_input.connect(_tilt_input)
+	column.add_child(_preview)
+	var view := SubViewport.new()
+	view.gui_disable_input = true
+	_preview.add_child(view)
+	_eye = Camera3D.new()
+	_eye.near = 0.1
+	_eye.far = 800.0
+	view.add_child(_eye)
+
+
+## Dragging the picture pulls the scenery with it: down looks up.
+func _tilt_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button and button.button_index == MOUSE_BUTTON_LEFT:
+		if button.pressed:
+			_tilting = true
+			_remember()
+		elif _tilting:
+			_tilting = false
+			if _state() == _undo.back():
+				_undo.pop_back()
+			_save()
+	var motion := event as InputEventMouseMotion
+	if motion and _tilting and selected >= 0:
+		var now: float = _sliders[1].value
+		set_setting(clampf(now + motion.relative.y * 0.4, SETTINGS[1][1], SETTINGS[1][2]), 1)
+
+
+func _show_dot() -> void:
+	var shown := selected >= 0 and selected < dots.size() and to >= 0 and not flying
+	_dot_box.visible = shown
+	_picture.visible = shown
+	if not shown:
+		return
+	var path := rig.flight_path(rig.land_pose(from), rig.land_pose(to))
+	var places := path.dot_places
+	# Not drawn yet: the dot's place is the nearest on the drone's own way.
+	var s := places[selected] if selected < places.size() \
+		else float(_nearest(dots[selected])) / maxi(_track.size() - 1, 1)
+	var t := path.time_at(s)
+	var xf := path.frame(t)
+	var board := world.board.global_transform
+	_eye.fov = rig.vfov
+	_eye.global_transform = Transform3D(board.basis.orthonormalized() * xf.basis, board * xf.origin)
+	_dot_title.text = "Point %d of %d" % [selected + 1, dots.size()]
+	var now := [xf.origin.y - world.terrain.height_at(xf.origin.x, xf.origin.z),
+		-rad_to_deg(asin(clampf(xf.basis.z.y, -1.0, 1.0))), 1.0]
+	for i in SETTINGS.size():
+		var own: bool = tune[selected][i] <= XoriaFlightRoutes.AUTO if i < 2 \
+			else is_equal_approx(tune[selected][i], 1.0)
+		var value: float = now[i] if own else tune[selected][i]
+		_sliders[i].set_value_no_signal(value)
+		_values[i].text = "%s: %s" % [SETTINGS[i][0], _in_words(i, value)]
+		_resets[i].disabled = own
+
+
+static func _in_words(which: int, value: float) -> String:
+	if which == 0:
+		return "%.1f m off the ground" % value
+	if which == 1:
+		if absf(value) < 0.5:
+			return "level"
+		return "%d° %s" % [roundi(absf(value)), "down" if value < 0.0 else "up"]
+	if is_equal_approx(value, 1.0):
+		return "normal"
+	return "%.1f times %s" % [value, "as fast"]
+
+
+## Gives one of the chosen dot's settings back to the drone.
+func reset_setting(which: int) -> void:
+	if selected < 0:
+		return
+	_remember()
+	var t := tune[selected]
+	t[which] = 1.0 if which == 2 else XoriaFlightRoutes.AUTO
+	tune[selected] = t
+	_apply_tune()
+	_save()
+
+
+## Sets height (0), tilt (1) or speed (2) at the chosen dot.
+func set_setting(value: float, which: int) -> void:
+	if selected < 0:
+		return
+	var t := tune[selected]
+	t[which] = value
+	tune[selected] = t
+	_apply_tune()
+
+
+func reset_dot() -> void:
+	if selected < 0:
+		return
+	_remember()
+	tune[selected] = Vector3(XoriaFlightRoutes.AUTO, XoriaFlightRoutes.AUTO, 1.0)
+	_apply_tune()
+	_save()
+
+
+func _apply_tune() -> void:
+	rig.routes.set_route(from, to, dots, tune)
+	_rebuild()
+	_say()
+
+
+func _state() -> Array:
+	var k := XoriaFlightRoutes.key(from, to)
+	return [rig.routes.routes.get(k, PackedVector2Array()).duplicate(),
+		rig.routes.tweaks.get(k, PackedVector3Array()).duplicate()]
+
+
+func _remember() -> void:
+	_undo.append(_state())
+
+
+## The two ready-made views: straight down on the whole board, or at an angle
+## on the chosen flight. From either the view can be turned at will.
+func set_3d(on: bool) -> void:
+	_round = 0.0
+	_down = 90.0
+	_away = MAP_SPAN * 0.5 / tan(deg_to_rad(LENS) * 0.5)
+	_middle = Vector3.ZERO
+	if on and to >= 0:
+		var a := G.land_center(from)
+		var b := G.land_center(to)
+		_down = 40.0
+		_middle = (a + b) * 0.5
+		_away = (a.distance_to(b) * 0.7 + 18.0) * 2.6
+	_aim()
+	_say()
+
+
+func _aim() -> void:
+	var turn := Basis(Vector3.UP, deg_to_rad(_round)) * Basis(Vector3.RIGHT, deg_to_rad(-_down))
+	var board := world.board.global_transform
+	view.global_transform = Transform3D(board.basis.orthonormalized() * turn,
+		board * (_middle + turn.z * _away))
+	if _draw:
+		_draw.queue_redraw()
+
+
+## Turns the view round the lands and tilts it (degrees).
+func turn_view(round_by: float, down_by: float) -> void:
+	_round = wrapf(_round + round_by, -180.0, 180.0)
+	_down = clampf(_down + down_by, LOWEST, 90.0)
+	_aim()
+	_say()
+
+
+## Comes nearer (less than 1) or goes further, holding the ground under `at`.
+func zoom_view(by: float, at: Vector2) -> void:
+	var under := to_ground(at)
+	var held := Vector3(under.x, 0.0, under.y)
+	var away := clampf(_away * by, 25.0, 170.0)
+	_middle = held + (_middle - held) * (away / _away)
+	_middle = _middle.clamp(Vector3(-18, 0, -18), Vector3(18, 0, 18))
+	_away = away
+	_aim()
 
 
 func _say() -> void:
-	_bar.visible = to >= 0 and not flying
-	if flying:
-		_hint.text = "Flying. Click to come back to the map."
-	elif from < 0:
-		_hint.text = "Click the land the drone leaves from."
+	_show_dot()
+	for card in _picked_only:
+		card.visible = to >= 0 and not flying
+	var above := _down >= 89.5 and is_zero_approx(_round)
+	_map_button.set_pressed_no_signal(above)
+	_3d_button.set_pressed_no_signal(not above)
+	_undo_button.disabled = _undo.is_empty()
+	_title.get_parent().visible = not flying
+	if from < 0:
+		_title.text = "Step 1: click the land to fly from"
 	elif to < 0:
-		_hint.text = "Now click the land it flies to."
+		_title.text = "Step 2: click the land to fly to"
 	else:
-		var mine := rig.routes.routes.has(XoriaFlightRoutes.key(from, to))
-		var back := rig.routes.routes.has(XoriaFlightRoutes.key(to, from))
-		var whose := "your route (saved)" if mine else \
-			("your route back, reversed" if back else "the drone's own way")
-		_hint.text = "This is %s.\nDrag the line or a dot to change it. Right-click a dot to remove it.\n" \
-			% whose + "The line starts and ends where each land is viewed from."
+		_title.text = "%s to %s" % [_name(from), _name(to)]
+	if flying:
+		_hint.text = "Click anywhere to stop and go back."
+	elif to < 0:
+		_hint.text = "Drag to turn the view. Scroll to zoom."
+	else:
+		_hint.text = "Drag the line to bend it. Drag anywhere else to turn. Scroll to zoom. Click a point for more."
+	_hint.get_parent().visible = selected < 0 or flying or to < 0
 	_draw.queue_redraw()
+
+
+static func _name(land: int) -> String:
+	return str(XoriaLandArt.LANDS[land]).capitalize()
 
 
 func restart() -> void:
 	from = -1
 	to = -1
+	selected = -1
 	dots.clear()
 	_track.clear()
+	_path = null
 	_undo.clear()
-	_say()
+	view.make_current()
+	set_3d(false)
 
 
 ## Shows the route from one land to another, ready to change.
 func pick(a: int, b: int) -> void:
 	from = a
 	to = b
+	selected = -1
 	_undo.clear()
 	_load()
 
 
 func _load() -> void:
 	dots = rig.routes.route(from, to)
+	tune = rig.routes.tweak(from, to)
 	_rebuild()
 	if dots.is_empty():
 		dots = _simplify(_track, DOT_FIT)
+		for i in dots.size():
+			tune.append(Vector3(XoriaFlightRoutes.AUTO, XoriaFlightRoutes.AUTO, 1.0))
+	selected = mini(selected, dots.size() - 1)
 	_say()
 
 
 func _rebuild() -> void:
-	_track = rig.flight_path(rig.land_pose(from), rig.land_pose(to))._track_points.duplicate()
+	_path = rig.flight_path(rig.land_pose(from), rig.land_pose(to))
+	_track = _path._track_points
 	_draw.queue_redraw()
 
 
 ## Keeps the dots as this flight's route and saves.
 func _keep() -> void:
-	rig.routes.set_route(from, to, dots)
+	rig.routes.set_route(from, to, dots, tune)
 	_save()
 	_rebuild()
 	_say()
@@ -147,14 +533,16 @@ func _save() -> void:
 func undo() -> void:
 	if _undo.is_empty():
 		return
-	rig.routes.set_route(from, to, _undo.pop_back())
+	var was: Array = _undo.pop_back()
+	rig.routes.set_route(from, to, was[0], was[1])
 	_save()
 	_load()
 
 
 ## Forgets the drawn route: the drone finds its own way again.
 func automatic() -> void:
-	_undo.append(rig.routes.routes.get(XoriaFlightRoutes.key(from, to), PackedVector2Array()))
+	_remember()
+	selected = -1
 	rig.routes.set_route(from, to, PackedVector2Array())
 	rig.routes.set_route(to, from, PackedVector2Array())
 	_save()
@@ -181,84 +569,178 @@ func _on_arrived() -> void:
 
 func _show_map() -> void:
 	flying = false
-	map.make_current()
+	view.make_current()
 	_say()
 
 
-func to_screen(p: Vector2) -> Vector2:
-	return map.unproject_position(Vector3(p.x, 0.0, p.y))
+## Where a place (board x, z, at height y) shows on screen.
+func to_screen(p: Vector2, y: float = 0.0) -> Vector2:
+	return view.unproject_position(world.board.global_transform * Vector3(p.x, y, p.y))
 
 
-func to_ground(at: Vector2) -> Vector2:
-	var p := map.project_ray_origin(at)
+## The place at height y that shows at `at`.
+func to_ground(at: Vector2, y: float = 0.0) -> Vector2:
+	var back := world.board.global_transform.affine_inverse()
+	var origin := back * view.project_ray_origin(at)
+	var dir := back.basis * view.project_ray_normal(at)
+	var p := origin + dir * ((y - origin.y) / minf(dir.y, -0.01))
 	return Vector2(p.x, p.z).clamp(Vector2.ONE * -23.0, Vector2.ONE * 23.0)
 
 
+## How far along the way (0 to 1) a point of the route lies.
+func _place(i: int) -> float:
+	if i < _path.dot_places.size():
+		return _path.dot_places[i]
+	return float(_nearest(dots[i])) / maxi(_track.size() - 1, 1)
+
+
+## A point where the drone passes it, up in the air.
+func _in_air(i: int) -> Vector3:
+	return _path.frame(_path.time_at(_place(i))).origin
+
+
+func _on_screen(p: Vector3) -> Vector2:
+	return to_screen(Vector2(p.x, p.z), p.y)
+
+
+## Where point i is taken hold of on screen.
+func dot_on_screen(i: int) -> Vector2:
+	return _on_screen(_in_air(i))
+
+
+## The handle that raises the chosen point.
+func handle_on_screen() -> Vector2:
+	return dot_on_screen(selected) + Vector2(0.0, -HANDLE)
+
+
+## A button let go anywhere ends a drag, also over a panel.
+func _input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
+		release()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and flying:
-		rig.skip_flight()
-		_show_map()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			press(event.position)
+	var button := event as InputEventMouseButton
+	var motion := event as InputEventMouseMotion
+	if flying:
+		if button and button.pressed:
+			rig.skip_flight()
+			_show_map()
+	elif button and button.pressed:
+		match button.button_index:
+			MOUSE_BUTTON_LEFT:
+				press(button.position)
+			MOUSE_BUTTON_RIGHT:
+				remove_at(button.position)
+			MOUSE_BUTTON_WHEEL_UP:
+				zoom_view(0.9, button.position)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				zoom_view(1.1, button.position)
+	elif motion and (_turning or _lifting or drag >= 0):
+		if motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			drag_to(motion.position, motion.relative)
 		else:
-			release()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT \
-			and event.pressed:
-		remove_at(event.position)
-	elif event is InputEventMouseMotion and drag >= 0:
-		drag_to(event.position)
+			release() # let go where no release reached us
+	elif event is InputEventMagnifyGesture:
+		zoom_view(1.0 / event.factor, event.position)
+	elif event is InputEventPanGesture:
+		zoom_view(1.0 + event.delta.y * 0.03, event.position)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_Z \
 			and event.is_command_or_control_pressed():
 		undo()
 
 
+## Takes hold of whatever is under the pointer: the raise handle, a point, the
+## line (which makes a new point), or else the view itself.
 func press(at: Vector2) -> void:
+	_press_at = at
+	_moved = false
 	if to < 0:
-		var land := G.land_at_point(Vector3(to_ground(at).x, 0.0, to_ground(at).y))
-		if land < 0 or land == from:
-			return
-		if from < 0:
-			from = land
-			_say()
-		else:
-			pick(from, land)
+		_turning = true
 		return
-	_before = rig.routes.routes.get(XoriaFlightRoutes.key(from, to), PackedVector2Array())
+	_before = _state()
+	if selected >= 0 and handle_on_screen().distance_to(at) < GRAB:
+		_lifting = true
+		_lift_from = Vector2(at.y, _sliders[0].value)
+		return
 	drag = _dot_at(at)
 	if drag < 0:
 		var spot := _segment_at(at)
-		if spot >= 0:
-			dots.insert(spot, to_ground(at))
-			drag = spot
-			_keep()
+		if spot.is_empty():
+			_turning = true
+			return
+		drag = spot[0]
+		dots.insert(drag, spot[1])
+		tune.insert(drag, Vector3(XoriaFlightRoutes.AUTO, XoriaFlightRoutes.AUTO, 1.0))
+		_drag_y = spot[2]
+		selected = drag
+		_keep()
+	else:
+		selected = drag
+		_drag_y = _in_air(drag).y
+		_say()
 
 
-func drag_to(at: Vector2) -> void:
-	if drag < 0:
+func drag_to(at: Vector2, by: Vector2 = Vector2.ZERO) -> void:
+	# A shaky click is still a click.
+	_moved = _moved or at.distance_to(_press_at) > 4.0
+	if not _moved:
 		return
-	dots[drag] = to_ground(at)
-	rig.routes.set_route(from, to, dots)
-	_rebuild()
+	if _turning:
+		turn_view(-by.x * 0.35, by.y * 0.3)
+	elif _lifting:
+		# As far as the point would move on screen, at its distance.
+		var away := view.global_position.distance_to(world.board.global_transform * _in_air(selected))
+		var metres := 2.0 * away * tan(deg_to_rad(LENS) * 0.5) / get_viewport().get_visible_rect().size.y
+		set_setting(clampf(_lift_from.y + (_lift_from.x - at.y) * metres,
+			SETTINGS[0][1], SETTINGS[0][2]), 0)
+	elif drag >= 0:
+		dots[drag] = to_ground(at, _drag_y)
+		rig.routes.set_route(from, to, dots, tune)
+		_rebuild()
 
 
 func release() -> void:
-	if drag < 0:
+	if _turning:
+		_turning = false
+		if to < 0 and not _moved:
+			_choose_land(_press_at)
+		return
+	if drag < 0 and not _lifting:
 		return
 	drag = -1
+	_lifting = false
 	if rig.routes.routes.has(XoriaFlightRoutes.key(from, to)):
-		if rig.routes.route(from, to) != _before:
+		if _state() != _before:
 			_undo.append(_before)
-		_save()
+			_save()
 	_say()
 
 
-func remove_at(at: Vector2) -> void:
-	var i := _dot_at(at)
-	if to < 0 or i < 0 or dots.size() <= 1:
+func _choose_land(at: Vector2) -> void:
+	var under := to_ground(at)
+	var land := G.land_at_point(Vector3(under.x, 0.0, under.y))
+	if land < 0 or land == from:
 		return
-	_undo.append(rig.routes.routes.get(XoriaFlightRoutes.key(from, to), PackedVector2Array()))
+	if from < 0:
+		from = land
+		_say()
+	else:
+		pick(from, land)
+
+
+func remove_at(at: Vector2) -> void:
+	delete_dot(_dot_at(at))
+
+
+func delete_dot(i: int) -> void:
+	if to < 0 or i < 0 or i >= dots.size() or dots.size() <= 1:
+		return
+	_remember()
 	dots.remove_at(i)
+	tune.remove_at(i)
+	selected = -1
 	_keep()
 
 
@@ -266,29 +748,32 @@ func _dot_at(at: Vector2) -> int:
 	var best := -1
 	var near := GRAB
 	for i in dots.size():
-		var d := to_screen(dots[i]).distance_to(at)
+		var d := dot_on_screen(i).distance_to(at)
 		if d < near:
 			near = d
 			best = i
 	return best
 
 
-## Where in the list of dots a new one goes for a press on the line, or -1.
-func _segment_at(at: Vector2) -> int:
+## The new point a press on the line makes: [where in the list, where on the
+## ground, how high the drone is there], or empty if the line is not there.
+func _segment_at(at: Vector2) -> Array:
 	var hit := -1
 	var near := GRAB
-	for i in range(1, _track.size()):
-		var on := Geometry2D.get_closest_point_to_segment(at, to_screen(_track[i - 1]), to_screen(_track[i]))
+	var air := _path.points
+	for i in range(1, air.size()):
+		var on := Geometry2D.get_closest_point_to_segment(at, _on_screen(air[i - 1]), _on_screen(air[i]))
 		if on.distance_to(at) < near:
 			near = on.distance_to(at)
 			hit = i
 	if hit < 0:
-		return -1
-	# Before the first dot that lies further along the line.
-	for k in dots.size():
-		if _nearest(dots[k]) >= hit:
-			return k
-	return dots.size()
+		return []
+	var s := _path.along_at(float(hit) / (air.size() - 1))
+	# Before the first point that lies further along.
+	var k := 0
+	while k < dots.size() and _place(k) < s:
+		k += 1
+	return [k, _track[roundi(s * (_track.size() - 1))], air[hit].y]
 
 
 func _nearest(p: Vector2) -> int:
@@ -333,37 +818,51 @@ func _paint() -> void:
 		return
 	var font := _draw.get_theme_default_font()
 	for land in 9:
-		var c := G.land_center(land)
+		var c := Vector2(G.land_center(land).x, G.land_center(land).z)
 		var half := G.LAND_SIZE * 0.5
-		var a := to_screen(Vector2(c.x - half, c.z - half))
-		var b := to_screen(Vector2(c.x + half, c.z + half))
+		var corners := PackedVector2Array()
+		for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
+			corners.append(to_screen(c + k * half))
 		var chosen := land == from or land == to
-		_draw.draw_rect(Rect2(a, b - a), Color(1, 1, 1, 0.9 if chosen else 0.25), false,
-			4.0 if chosen else 1.0)
+		_draw.draw_polyline(corners, Color(1, 1, 1, 0.9 if chosen else 0.25), 4.0 if chosen else 1.0, true)
 		if chosen:
-			_draw.draw_string_outline(font, a + Vector2(8, 24), "From" if land == from else "To",
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Color.BLACK)
-			_draw.draw_string(font, a + Vector2(8, 24), "From" if land == from else "To",
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
-	if _track.size() < 2:
+			var word := "From" if land == from else "To"
+			var mid := to_screen(c) - Vector2(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x * 0.5, 0)
+			_draw.draw_string_outline(font, mid, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 8, Color.BLACK)
+			_draw.draw_string(font, mid, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
+	if to < 0 or _path == null:
 		return
+	var air := _path.points
 	var points := PackedVector2Array()
-	for p in _track:
-		points.append(to_screen(p))
+	for p in air:
+		points.append(_on_screen(p))
+	# Posts down to the ground show the height, once the view is tilted.
+	if _down < 85.0:
+		for i in range(0, air.size(), 12):
+			var foot := to_screen(Vector2(air[i].x, air[i].z), world.terrain.height_at(air[i].x, air[i].z))
+			_draw.draw_line(points[i], foot, Color(1, 0.85, 0.2, 0.7), 2.0, true)
+			_draw.draw_circle(foot, 3.0, Color(1, 0.85, 0.2, 0.7))
 	_draw.draw_polyline(points, Color(0, 0, 0, 0.7), 9.0, true)
-	_draw.draw_polyline(points, Color(1, 0.85, 0.2), 5.0, true)
+	_draw.draw_polyline(points, ACCENT, 5.0, true)
 	# Arrowheads show which way it flies.
 	for i in range(points.size() / 6, points.size() - 4, points.size() / 4):
 		var ahead := (points[i + 3] - points[i]).normalized()
 		var side := ahead.orthogonal()
 		_draw.draw_colored_polygon(PackedVector2Array([points[i] + ahead * 14.0,
-			points[i] + side * 10.0, points[i] - side * 10.0]), Color(1, 0.85, 0.2))
-	# It starts and ends where each land is looked at from, south of it.
-	for end: Array in [[points[0], from], [points[points.size() - 1], to]]:
-		var c := G.land_center(end[1])
-		_draw.draw_dashed_line(end[0], to_screen(Vector2(c.x, c.z)), Color(1, 1, 1, 0.8), 2.0, 8.0)
-		_draw.draw_circle(end[0], 9.0, Color.BLACK)
-		_draw.draw_circle(end[0], 6.0, Color(1, 0.85, 0.2))
-	for p in dots:
-		_draw.draw_circle(to_screen(p), 11.0, Color.BLACK)
-		_draw.draw_circle(to_screen(p), 8.0, Color.WHITE)
+			points[i] + side * 10.0, points[i] - side * 10.0]), ACCENT)
+	for end: Vector2 in [points[0], points[points.size() - 1]]:
+		_draw.draw_circle(end, 9.0, Color.BLACK)
+		_draw.draw_circle(end, 6.0, ACCENT)
+	for i in dots.size():
+		var at := dot_on_screen(i)
+		_draw.draw_circle(at, 11.0, Color.BLACK)
+		_draw.draw_circle(at, 8.0, Color(1, 0.4, 0.1) if i == selected else Color.WHITE)
+	if selected >= 0 and selected < dots.size():
+		# The handle above the chosen point: drag it to raise or lower.
+		var grip := handle_on_screen()
+		_draw.draw_line(dot_on_screen(selected) + Vector2(0, -11), grip, Color.WHITE, 3.0, true)
+		_draw.draw_circle(grip, 13.0, Color.BLACK)
+		_draw.draw_circle(grip, 11.0, Color.WHITE)
+		for way: float in [-1.0, 1.0]:
+			_draw.draw_colored_polygon(PackedVector2Array([grip + Vector2(0, way * 8.0),
+				grip + Vector2(-5, way * 2.0), grip + Vector2(5, way * 2.0)]), Color.BLACK)

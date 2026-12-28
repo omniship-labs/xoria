@@ -130,6 +130,14 @@ var turn_sky := TURN_SKY
 ## By what share of its time this flight has turned back to north: a sideways one
 ## faces its way to the end, one straight back south turns by south_turned.
 var _turned := 1.0
+## The heights, tilts and speeds set for dots on a drawn route: how much is
+## added to the height (metres) and the tilt (radians) at each step of the
+## flight's time, how far along the track the drone is at each step (empty: as
+## travel), and where along it (0 to 1) each dot lies.
+var _lift := PackedFloat32Array()
+var _tilt := PackedFloat32Array()
+var _paced := PackedFloat32Array()
+var dot_places := PackedFloat32Array()
 ## The land, only while the path is worked out.
 var _terrain: XoriaTerrainHeights
 ## The gaze on the low part (radians) at each step of the flight's time.
@@ -147,7 +155,8 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		turn_limit: float = TURN_LIMIT,
 		look: float = LOOK_PITCH, low_share: float = LOW_SHARE,
 		sky: float = SKY, steepest: float = STEEPEST, south_turned: float = SOUTH_TURNED,
-		turn_sky: float = TURN_SKY, vfov: float = 50.0, aspect: float = 16.0 / 9.0) -> XoriaFlightPath:
+		turn_sky: float = TURN_SKY, vfov: float = 50.0, aspect: float = 16.0 / 9.0,
+		tweaks: PackedVector3Array = PackedVector3Array()) -> XoriaFlightPath:
 	var path := XoriaFlightPath.new()
 	path.turn_limit = turn_limit
 	path.look = look
@@ -169,19 +178,28 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	ctrl.append(Vector2(b.x, b.z))
 	var line := _resample_2d(_track(ctrl), SPACING)
 	var track := line
+	if terrain and route.is_empty():
+		track = _between_things(line, terrain)
+	# Speeds first: they decide where the drone is when.
+	var tuned := not route.is_empty() and tweaks.size() == route.size()
+	if tuned:
+		path._place_dots(track, route)
+		path._set_pace(tweaks)
 	if terrain:
-		if route.is_empty():
-			track = _between_things(line, terrain)
-		path._follow = _follow_land(track, terrain, path._low, eye, clearance, radius, climb, seconds)
+		path._follow = path._follow_land(track, terrain, path._low, eye, clearance, radius, climb, seconds)
 	path._track_points = track
+	if tuned:
+		path._set_lift(tweaks, terrain, clearance, radius)
 	for i in STEPS + 1:
-		var g := _ground_at(track, float(i) / STEPS)
+		var g := path._ground_at(track, float(i) / STEPS)
 		path.points.append(Vector3(g.x, path._height(float(i) / STEPS), g.y))
 	path._measure()
 	path._headings(track, not route.is_empty())
 	var tan_v := tan(deg_to_rad(vfov) * 0.5)
 	path._keep_off_the_void(tan_v, aspect)
 	path._look_over_land(tan_v, aspect)
+	if tuned:
+		path._set_tilt(tweaks)
 	path._terrain = null
 	return path
 
@@ -195,12 +213,145 @@ func _height(t: float) -> float:
 		var i := mini(floori(step), STEPS - 1)
 		low = lerpf(_follow[i], _follow[i + 1], step - i)
 	return low + (_h_from - low) * (1.0 - _smoother(t / DIP_SHARE)) \
-		+ (_h_to - low) * _smoother((t - 1.0 + DIP_SHARE) / DIP_SHARE)
+		+ (_h_to - low) * _smoother((t - 1.0 + DIP_SHARE) / DIP_SHARE) + _sample(_lift, t)
+
+
+## The value at time t of a list with one value per step (0 if empty).
+static func _sample(values: PackedFloat32Array, t: float) -> float:
+	if values.is_empty():
+		return 0.0
+	var step := clampf(t, 0.0, 1.0) * STEPS
+	var i := mini(floori(step), STEPS - 1)
+	return lerpf(values[i], values[i + 1], step - i)
+
+
+## How far along the track (0 to 1) this flight is at time t.
+func along_at(t: float) -> float:
+	return travel(t) if _paced.is_empty() else _sample(_paced, t)
+
+
+## When (0 to 1) this flight is at s of its way along the track.
+func time_at(s: float) -> float:
+	var lo := 0.0
+	var hi := 1.0
+	for i in 20:
+		var mid := (lo + hi) * 0.5
+		if along_at(mid) < s:
+			lo = mid
+		else:
+			hi = mid
+	return (lo + hi) * 0.5
+
+
+## Where along the track each dot of a drawn route lies, in order.
+func _place_dots(track: PackedVector2Array, route: PackedVector3Array) -> void:
+	var from := 0
+	for p in route:
+		var at := Vector2(p.x, p.z)
+		var best := from
+		for i in range(from, track.size()):
+			if track[i].distance_squared_to(at) < track[best].distance_squared_to(at):
+				best = i
+		from = best
+		dot_places.append(float(best) / (track.size() - 1))
+
+
+## The change at s along the way from the changes asked for at some places: none
+## at either end, and an easy blend from one to the next.
+static func _blend(places: PackedVector2Array, s: float) -> float:
+	var last := Vector2.ZERO
+	for p in places:
+		if s < p.x:
+			return lerpf(last.y, p.y, smoothstep(last.x, p.x, s))
+		last = p
+	return lerpf(last.y, 0.0, smoothstep(last.x, 1.0, s)) if last.x < 1.0 else last.y
+
+
+## The share of its time a flight with these speeds takes against one without:
+## slowing one stretch makes the flight longer rather than the rest faster.
+static func time_share(places: PackedFloat32Array, tweaks: PackedVector3Array) -> float:
+	var keys := _speed_keys(places, tweaks)
+	if keys.is_empty():
+		return 1.0
+	var sum := 0.0
+	for i in 100:
+		sum += 1.0 / maxf(1.0 + _blend(keys, (i + 0.5) / 100.0), 0.1)
+	return sum / 100.0
+
+
+static func _speed_keys(places: PackedFloat32Array, tweaks: PackedVector3Array) -> PackedVector2Array:
+	var keys := PackedVector2Array()
+	for i in mini(places.size(), tweaks.size()):
+		if not is_equal_approx(tweaks[i].z, 1.0):
+			keys.append(Vector2(places[i], tweaks[i].z - 1.0))
+	return keys
+
+
+func _set_pace(tweaks: PackedVector3Array) -> void:
+	var keys := _speed_keys(dot_places, tweaks)
+	if keys.is_empty():
+		return
+	# The drone's own pace, sped up or slowed where asked; then the whole is
+	# scaled, more than once, until it ends exactly at the end.
+	var scale := 1.0
+	for pass_i in 8:
+		_paced = PackedFloat32Array([0.0])
+		var s := 0.0
+		for i in STEPS:
+			var step := travel(float(i + 1) / STEPS) - travel(float(i) / STEPS)
+			s += step * scale * maxf(1.0 + _blend(keys, s), 0.1)
+			_paced.append(s)
+		scale /= maxf(s, 0.001)
+	var total := _paced[STEPS]
+	for i in _paced.size():
+		_paced[i] /= total
+
+
+## Height over the ground, where set for a dot: never down into anything.
+func _set_lift(tweaks: PackedVector3Array, terrain: XoriaTerrainHeights,
+		clearance: float, radius: float) -> void:
+	var keys := PackedVector2Array()
+	for i in dot_places.size():
+		if tweaks[i].x > XoriaFlightRoutes.AUTO:
+			var t := time_at(dot_places[i])
+			var g := _ground_at(_track_points, t)
+			var ground := terrain.height_at(g.x, g.y) if terrain else 0.0
+			keys.append(Vector2(dot_places[i], ground + tweaks[i].x - _height(t)))
+	if keys.is_empty():
+		return
+	var lift := PackedFloat32Array()
+	for i in STEPS + 1:
+		var t := float(i) / STEPS
+		var add := _blend(keys, along_at(t))
+		if add < 0.0 and terrain:
+			var g := _ground_at(_track_points, t)
+			var auto := _height(t)
+			var floor_y := terrain.highest_near(g.x, g.y, radius) + clearance
+			add = maxf(add, minf(floor_y, auto) - auto)
+		lift.append(add)
+	_lift = lift
+
+
+## The tilt, where set for a dot.
+func _set_tilt(tweaks: PackedVector3Array) -> void:
+	var keys := PackedVector2Array()
+	for i in dot_places.size():
+		if tweaks[i].y > XoriaFlightRoutes.AUTO:
+			var t := time_at(dot_places[i])
+			# basis.z points back: looking down, it points up.
+			var own := -asin(clampf(frame(t).basis.z.y, -1.0, 1.0))
+			keys.append(Vector2(dot_places[i], deg_to_rad(tweaks[i].y) - own))
+	if keys.is_empty():
+		return
+	var tilt := PackedFloat32Array()
+	for i in STEPS + 1:
+		tilt.append(_blend(keys, along_at(float(i) / STEPS)))
+	_tilt = tilt
 
 
 ## Where on the ground track the drone is at time t (0 to 1).
-static func _ground_at(track: PackedVector2Array, t: float) -> Vector2:
-	var at := travel(t) * (track.size() - 1)
+func _ground_at(track: PackedVector2Array, t: float) -> Vector2:
+	var at := along_at(t) * (track.size() - 1)
 	var i := clampi(floori(at), 0, track.size() - 2)
 	return track[i].lerp(track[i + 1], at - i)
 
@@ -276,12 +427,13 @@ func frame(t: float) -> Transform3D:
 	var i := mini(floori(step), STEPS - 1)
 	var gaze := lerpf(_gaze[i], _gaze[i + 1], step - i)
 	var pitch := lerpf(lerpf(_pitch_from, _pitch_to, _smoother(t)), gaze, dip)
+	pitch += _sample(_tilt, t)
 	return Transform3D(Basis(Vector3.UP, _yaw_at(t)) * Basis(Vector3.RIGHT, pitch), pos)
 
 
 ## How far round the view is turned at time t (0 to 1), in radians.
 func _yaw_at(t: float) -> float:
-	var at := travel(t) * (_yaw.size() - 1)
+	var at := along_at(t) * (_yaw.size() - 1)
 	var j := clampi(floori(at), 0, _yaw.size() - 2)
 	var yaw := lerpf(_yaw[j], _yaw[j + 1], at - j)
 	return yaw * _smoother(t / TURN_SHARE) * _smoother((_turned - t) / TURN_SHARE)
@@ -559,7 +711,7 @@ static func _resample_2d(pts: PackedVector2Array, step: float) -> PackedVector2A
 ## over whatever stands within `radius` (`clearance` above it, and at least eye
 ## height over the ground), rising with it and sinking back after it at up to
 ## `climb` metres a second, rounded over ROUND_SECONDS.
-static func _follow_land(track: PackedVector2Array, terrain: XoriaTerrainHeights, low: float,
+func _follow_land(track: PackedVector2Array, terrain: XoriaTerrainHeights, low: float,
 		eye: float, clearance: float, radius: float, climb: float,
 		seconds: float) -> PackedFloat32Array:
 	var n := STEPS + 1
