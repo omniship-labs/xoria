@@ -325,13 +325,23 @@ var paced := XoriaPhoneTier.finds_its_pace()
 var world_pace := XoriaPace.new()
 var menu_pace := XoriaPace.new()
 var _last_frame_usec := 0
+## Whether nobody can see the window: minimised, on another desktop, or all
+## behind other windows. A phone and a browser stop a hidden game themselves.
+## Tests stand in for it.
+var window_hidden := func() -> bool: return DisplayServer.get_name() != "headless" \
+		and not DisplayServer.window_can_draw()
+var _was_hidden := false
 
 
 ## As many frames as the phone holds, or 30 with the battery saver. A phone's
-## browser has a set rate, twice as high over the still world.
+## browser has a set rate, twice as high over the still world. Nearly none while
+## the window is hidden.
 func set_frame_cap() -> void:
 	if screens.performance_check.running:
 		return  # it draws flat out, and puts the cap back
+	if _was_hidden:
+		Engine.max_fps = XoriaPhoneTier.HIDDEN_FPS
+		return
 	Engine.max_fps = XoriaPhoneTier.frame_cap(settings.battery_saver)
 	if settings.battery_saver:
 		return
@@ -350,7 +360,13 @@ func _keep_pace() -> void:
 	var now := Time.get_ticks_usec()
 	var took := (now - _last_frame_usec) / 1e6
 	_last_frame_usec = now
-	if not paced or settings.battery_saver or holding_3d or boot_cover != null \
+	# The launch gets ready at full speed, seen or not.
+	var hidden: bool = window_hidden.call() and not holding_3d and boot_cover == null
+	if hidden != _was_hidden:
+		_was_hidden = hidden
+		set_frame_cap()
+		return
+	if hidden or not paced or settings.battery_saver or holding_3d or boot_cover != null \
 			or screens.performance_check.running:
 		return
 	var pace := _pace()

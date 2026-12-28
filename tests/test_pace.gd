@@ -109,3 +109,25 @@ func test_the_battery_saver_tones_it_down() -> void:
 	main.set_frame_cap()
 	assert_eq(Engine.max_fps, 30)
 	Engine.max_fps = 0
+
+
+func test_a_hidden_window_nearly_stops() -> void:
+	var main: Node = (load("res://game/main.tscn") as PackedScene).instantiate()
+	main.settings_path = "user://test_pace.cfg"
+	main.ask_name = false
+	main.ask_rules = false
+	add_child_autofree(main)
+	await wait_until(func() -> bool: return main.boot_cover == null and not main.holding_3d, 10)
+	assert_false(main.window_hidden.call(), "a test run without a window is not hidden")
+	main.settings.battery_saver = false
+	main.set_frame_cap()
+	var before := Engine.max_fps
+	main.window_hidden = func() -> bool: return true
+	main._keep_pace()
+	assert_eq(Engine.max_fps, XoriaPhoneTier.HIDDEN_FPS)
+	main.set_frame_cap()  # a setting or a menu leaves it be
+	assert_eq(Engine.max_fps, XoriaPhoneTier.HIDDEN_FPS)
+	main.window_hidden = func() -> bool: return false
+	main._keep_pace()
+	assert_eq(Engine.max_fps, before, "full speed as soon as it shows")
+	Engine.max_fps = 0
