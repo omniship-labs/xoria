@@ -18,6 +18,24 @@ const AUTO := -1000.0
 @export var tweaks: Dictionary = {}
 
 
+## Land number -> how its playing view is moved from the automatic one:
+## Vector4(east, south (metres), distance (times), tilt (degrees, more is
+## further down)). Relative, so it holds on every screen shape.
+@export var views: Dictionary = {}
+const PLAIN_VIEW := Vector4(0.0, 0.0, 1.0, 0.0)
+
+
+func view_of(land: int) -> Vector4:
+	return views.get(land, PLAIN_VIEW)
+
+
+func set_view(land: int, change: Vector4) -> void:
+	if change.is_equal_approx(PLAIN_VIEW):
+		views.erase(land)
+	else:
+		views[land] = change
+
+
 static func load_saved() -> XoriaFlightRoutes:
 	if ResourceLoader.exists(PATH):
 		var saved := load(PATH) as XoriaFlightRoutes

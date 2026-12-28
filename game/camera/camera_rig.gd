@@ -281,7 +281,8 @@ func land_pose(l: int) -> Dictionary:
 	var corners := land_corners(l)
 	# Worked out once per land and screen shape: a turn asks for it more than
 	# once, and on a tall screen the search below takes many tries.
-	var asked := [corners, land_pitch(l), vfov, aspect(), bottom_share(), top_share()]
+	var change := routes.view_of(l) if routes else XoriaFlightRoutes.PLAIN_VIEW
+	var asked := [corners, land_pitch(l), vfov, aspect(), bottom_share(), top_share(), change]
 	if _land_poses.has(l) and _land_poses[l][0] == asked:
 		return (_land_poses[l][1] as Dictionary).duplicate()
 	var pitch_deg := land_pitch(l)
@@ -294,6 +295,10 @@ func land_pose(l: int) -> Dictionary:
 		pitch_deg = maxf(pitch_deg - 2.5, STEEPEST_PLAY_PITCH)
 		pose = M.fit_points(corners, vfov, aspect(), 1.06, bottom_share(), top_share(), pitch_deg)
 	pose["land"] = l
+	# Moved by hand in the flight editor, if at all.
+	pose["target"] += Vector3(change.x, 0.0, change.y)
+	pose["distance"] *= change.z
+	pose["pitch"] = clampf(pose["pitch"] - change.w, -88.0, -10.0)
 	_land_poses[l] = [asked, pose.duplicate()]
 	return pose
 
