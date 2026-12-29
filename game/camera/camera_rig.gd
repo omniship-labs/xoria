@@ -1252,7 +1252,8 @@ func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
 		world.terrain if world else null, eye_height, drone_clearance, drone_radius,
 		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share,
 		flight_sky, flight_steepest, flight_turned_back, flight_turn_sky, vfov, aspect(),
-		flight_tweaks(from, to))
+		flight_tweaks(from, to), _flight_book(from, to).aim(from.get("land", 0), to.get("land", 0)),
+		flight_legs(from, to))
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing
@@ -1316,15 +1317,29 @@ func _speed_stretch(from: Dictionary, to: Dictionary) -> float:
 	length = maxf(length + Vector2(last.x, last.z).distance_to(Vector2(b.x, b.z)), 0.001)
 	for i in places.size():
 		places[i] /= length
-	return XoriaFlightPath.time_share(places, flight_tweaks(from, to))
+	return XoriaFlightPath.time_share(places, flight_legs(from, to))
 
 
-## The height, tilt and speed set for each point of flight_route.
+## The height and tilt set for each point of flight_route.
 func flight_tweaks(from: Dictionary, to: Dictionary) -> PackedVector3Array:
-	if routes and from.has("land") and to.has("land"):
-		return routes.for_flight(aspect() < 1.0, from["land"], to["land"]) \
-			.tweak(from["land"], to["land"])
+	if from.has("land") and to.has("land"):
+		return _flight_book(from, to).tweak(from["land"], to["land"])
 	return PackedVector3Array()
+
+
+## The speed and turning set for each stretch of flight_route.
+func flight_legs(from: Dictionary, to: Dictionary) -> PackedVector3Array:
+	if from.has("land") and to.has("land"):
+		return _flight_book(from, to).leg(from["land"], to["land"])
+	return PackedVector3Array()
+
+
+## Where this flight's route is read on this screen (empty if not a flight
+## between lands).
+func _flight_book(from: Dictionary, to: Dictionary) -> XoriaFlightRoutes:
+	if routes and from.has("land") and to.has("land"):
+		return routes.for_flight(aspect() < 1.0, from["land"], to["land"])
+	return XoriaFlightRoutes.new()
 
 
 ## A drawn route longer than the straight way takes longer, so the drone does

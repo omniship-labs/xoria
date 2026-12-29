@@ -13,9 +13,21 @@ const AUTO := -1000.0
 ## own spots are not listed.
 @export var routes: Dictionary = {}
 ## "from>to" -> one Vector3 for each point of the route: the height over the
-## ground there (metres), the tilt (degrees, below level is negative) and the
-## speed (1 is the drone's own). AUTO leaves height or tilt to the drone.
+## ground there (metres) and the tilt (degrees, below level is negative). AUTO
+## leaves either to the drone. (The third number was a speed; see legs.)
 @export var tweaks: Dictionary = {}
+## "from>to" -> for each point of the route, the place on the ground (x, z) the
+## camera looks at as it passes, or NO_AIM to look the way it flies.
+@export var aims: Dictionary = {}
+## "from>to" -> one Vector3 for each stretch (one more than there are points):
+## its speed (1 is the drone's own), how it turns (a TURN_ value) and whether it
+## turns the other way round (1).
+@export var legs: Dictionary = {}
+const NO_AIM := Vector2(AUTO, AUTO)
+const PLAIN_LEG := Vector3(1.0, 0.0, 0.0)
+## Turns with the path, or from the heading at the start of the stretch to the
+## one at its end: early in the stretch, all along it, or late.
+enum { TURN_PATH, TURN_EARLY, TURN_STEADY, TURN_LATE }
 
 
 ## Land number -> how its playing view is moved from the automatic one:
@@ -88,9 +100,9 @@ func route(from: int, to: int) -> PackedVector2Array:
 	return back
 
 
-## The height, tilt and speed at each point of route(from, to).
+## The height and tilt at each point of route(from, to).
 func tweak(from: int, to: int) -> PackedVector3Array:
-	var back := not routes.has(key(from, to))
+	var back := _is_back(from, to)
 	var k := key(to, from) if back else key(from, to)
 	var out: PackedVector3Array = tweaks.get(k, PackedVector3Array()).duplicate()
 	var size: int = routes.get(k, PackedVector2Array()).size()
@@ -102,11 +114,55 @@ func tweak(from: int, to: int) -> PackedVector3Array:
 	return out
 
 
+## Where the camera looks from each point of route(from, to).
+func aim(from: int, to: int) -> PackedVector2Array:
+	var back := _is_back(from, to)
+	var k := key(to, from) if back else key(from, to)
+	var out: PackedVector2Array = aims.get(k, PackedVector2Array()).duplicate()
+	var size: int = routes.get(k, PackedVector2Array()).size()
+	while out.size() < size:
+		out.append(NO_AIM)
+	out.resize(size)
+	if back:
+		out.reverse()
+	return out
+
+
+## The speed and turning of each stretch of route(from, to), one more than its
+## points; empty if there is no route.
+func leg(from: int, to: int) -> PackedVector3Array:
+	var back := _is_back(from, to)
+	var k := key(to, from) if back else key(from, to)
+	var size: int = routes.get(k, PackedVector2Array()).size()
+	var out: PackedVector3Array = legs.get(k, PackedVector3Array()).duplicate()
+	if size == 0:
+		return PackedVector3Array()
+	# A route saved with a speed at each point keeps it on the stretch before.
+	if out.is_empty():
+		for t: Vector3 in tweaks.get(k, PackedVector3Array()):
+			out.append(Vector3(t.z, 0.0, 0.0))
+	while out.size() < size + 1:
+		out.append(PLAIN_LEG)
+	out.resize(size + 1)
+	if back:
+		out.reverse()
+	return out
+
+
+func _is_back(from: int, to: int) -> bool:
+	return not routes.has(key(from, to))
+
+
 func set_route(from: int, to: int, points: PackedVector2Array,
-		settings: PackedVector3Array = PackedVector3Array()) -> void:
+		settings: PackedVector3Array = PackedVector3Array(),
+		looks: PackedVector2Array = PackedVector2Array(),
+		stretches: PackedVector3Array = PackedVector3Array()) -> void:
+	var k := key(from, to)
 	if points.is_empty():
-		routes.erase(key(from, to))
-		tweaks.erase(key(from, to))
+		for book: Dictionary in [routes, tweaks, aims, legs]:
+			book.erase(k)
 	else:
-		routes[key(from, to)] = points.duplicate()
-		tweaks[key(from, to)] = settings.duplicate()
+		routes[k] = points.duplicate()
+		tweaks[k] = settings.duplicate()
+		aims[k] = looks.duplicate()
+		legs[k] = stretches.duplicate()

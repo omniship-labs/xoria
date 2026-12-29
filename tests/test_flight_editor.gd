@@ -108,21 +108,148 @@ func test_a_dot_sets_height_and_tilt() -> void:
 	assert_eq(back[0].x, 9.0, "the way back keeps it")
 
 
-func test_a_slow_dot_makes_a_longer_flight_and_a_slower_drone_there() -> void:
+## A point on the line, on screen, s of the way through the flight's time.
+func on_line(t: float) -> Vector2:
+	var p: Vector3 = flight_between(3, 5).points[roundi(t * XoriaFlightPath.STEPS)]
+	return editor.to_screen(Vector2(p.x, p.z), p.y)
+
+
+## Metres a second at s of the way, on a flight of `seconds`.
+func pace_at(s: float) -> float:
+	var rig: XoriaCameraRig = editor.rig
+	var path := flight_between(3, 5)
+	var t := path.time_at(s)
+	return (path.along_at(t + 0.01) - path.along_at(t - 0.01)) * path.length \
+		/ rig.flight_length(rig.land_pose(3), rig.land_pose(5))
+
+
+## How far the camera's heading is from facing `spot` at time t (degrees).
+func off_target(path: XoriaFlightPath, t: float, spot: Vector2) -> float:
+	var xf := path.frame(t)
+	var to := spot - Vector2(xf.origin.x, xf.origin.z)
+	var ahead := -xf.basis.z
+	return absf(rad_to_deg(Vector2(ahead.x, ahead.z).angle_to(to)))
+
+
+func heading(path: XoriaFlightPath, t: float) -> Vector3:
+	var ahead := -path.frame(t).basis.z
+	return Vector3(ahead.x, 0.0, ahead.z).normalized()
+
+
+func test_a_slow_stretch_is_slow_between_its_points_only() -> void:
 	one_dot()
 	var rig: XoriaCameraRig = editor.rig
 	var seconds := rig.flight_length(rig.land_pose(3), rig.land_pose(5))
-	var path := flight_between(3, 5)
-	var t := path.time_at(path.dot_places[0])
-	var pace := (path.along_at(t + 0.01) - path.along_at(t - 0.01)) * path.length / seconds
+	var dot := flight_between(3, 5).dot_places[0]
+	var before := pace_at(dot * 0.5)
+	var after := pace_at((dot + 1.0) * 0.5)
+	click(on_line(0.75))
+	assert_eq([editor.leg, editor.selected], [1, -1], "a click on the line picks the stretch")
+	assert_eq(editor.dots.size(), 1, "and adds no point")
 	editor.set_setting(0.4, 2)
-	var slow_seconds := rig.flight_length(rig.land_pose(3), rig.land_pose(5))
-	assert_gt(slow_seconds, seconds + 0.5)
-	path = flight_between(3, 5)
-	t = path.time_at(path.dot_places[0])
-	var slow := (path.along_at(t + 0.01) - path.along_at(t - 0.01)) * path.length / slow_seconds
-	assert_lt(slow, pace * 0.65)
-	assert_almost_eq(path.along_at(1.0), 1.0, 0.001)
+	assert_gt(rig.flight_length(rig.land_pose(3), rig.land_pose(5)), seconds + 0.3)
+	dot = flight_between(3, 5).dot_places[0]
+	assert_lt(pace_at((dot + 1.0) * 0.5), after * 0.65)
+	assert_almost_eq(pace_at(dot * 0.5), before, before * 0.15, "the other stretch keeps its pace")
+	assert_almost_eq(flight_between(3, 5).along_at(1.0), 1.0, 0.001)
+	assert_almost_eq(rig.routes.leg(5, 3)[0].x, 0.4, 0.001, "the way back keeps it")
+	editor.reset_setting(2)
+	assert_almost_eq(rig.flight_length(rig.land_pose(3), rig.land_pose(5)), seconds, 0.01)
+
+
+func test_bending_a_stretch_keeps_its_settings_on_both_halves() -> void:
+	one_dot()
+	editor.selected = -1
+	editor.leg = 1
+	editor.set_setting(2.0, 2)
+	pull(on_line(0.75), on_line(0.75) + Vector2(0, -40))
+	assert_eq(editor.dots.size(), 2)
+	assert_eq([editor.stretches[1].x, editor.stretches[2].x], [2.0, 2.0])
+	editor.delete_dot(1)
+	assert_eq(editor.stretches.size(), 2)
+
+
+func test_the_camera_looks_at_the_target_from_a_point() -> void:
+	one_dot()
+	var start := heading(flight_between(3, 5), 0.0)
+	var end := heading(flight_between(3, 5), 1.0)
+	var spot := Vector2(-8.0, -6.0)
+	pull(editor.aim_on_screen(), editor.to_screen(spot, editor.world.terrain.height_at(spot.x, spot.y)))
+	assert_almost_eq(editor.looks[0], spot, Vector2.ONE * 0.6)
+	var path := flight_between(3, 5)
+	assert_lt(off_target(path, path.time_at(path.dot_places[0]), editor.looks[0]), 3.0)
+	assert_almost_eq(heading(path, 0.0), start, Vector3.ONE * 0.01, "still starts on the play view")
+	assert_almost_eq(heading(path, 1.0), end, Vector3.ONE * 0.01, "and ends on it")
+	assert_eq(editor.rig.routes.aim(5, 3)[0], editor.looks[0], "the way back keeps it")
+	editor.undo()
+	assert_eq(editor.rig.routes.aim(3, 5)[0], XoriaFlightRoutes.NO_AIM)
+
+
+func test_a_stretch_turns_early_late_or_the_other_way() -> void:
+	one_dot()
+	editor.aim_at(Vector2(-10.0, 6.0))
+	editor.selected = -1
+	editor.leg = 0
+	var dot := flight_between(3, 5).dot_places[0]
+	var t := flight_between(3, 5).time_at(dot) * 0.5
+	var at_point := flight_between(3, 5).time_at(dot)
+	editor.set_turning(XoriaFlightRoutes.TURN_EARLY)
+	var early := heading(flight_between(3, 5), t)
+	assert_almost_eq(early, heading(flight_between(3, 5), at_point), Vector3.ONE * 0.05,
+		"turned by half way")
+	editor.set_turning(XoriaFlightRoutes.TURN_LATE)
+	assert_almost_eq(heading(flight_between(3, 5), t), heading(flight_between(3, 5), 0.0),
+		Vector3.ONE * 0.05, "not yet turning half way")
+	editor.set_turning(XoriaFlightRoutes.TURN_STEADY)
+	var short := heading(flight_between(3, 5), t)
+	editor.turn_other_way()
+	var path := flight_between(3, 5)
+	assert_gt(rad_to_deg(heading(path, t).angle_to(short)), 90.0, "goes round the other side")
+	assert_lt(off_target(path, at_point, Vector2(-10.0, 6.0)), 3.0, "and arrives facing the same")
+	assert_almost_eq(heading(path, 1.0), Vector3.FORWARD, Vector3.ONE * 0.01)
+
+
+func test_the_timeline_shows_the_flight_at_its_real_speed() -> void:
+	one_dot()
+	var rig: XoriaCameraRig = editor.rig
+	var seconds := rig.flight_length(rig.land_pose(3), rig.land_pose(5))
+	editor.scrub(0.5)
+	assert_true(editor._picture.visible)
+	var board: Transform3D = editor.world.board.global_transform
+	assert_almost_eq(editor._eye.global_position,
+		board * flight_between(3, 5).frame(0.5).origin, Vector3.ONE * 0.01)
+	editor.scrub(0.0)
+	editor.toggle_play()
+	editor._process(1.0)
+	assert_almost_eq(editor.at_time, 1.0 / seconds, 0.001)
+	editor._process(100.0)
+	assert_false(editor.playing, "stops at the end")
+
+
+func test_a_bend_is_looked_into() -> void:
+	for side: float in [-1.0, 1.0]:
+		editor.rig.routes.set_route(3, 5, PackedVector2Array([Vector2(-6.0, 6.0),
+			Vector2(0.0, 6.0 + side * 6.0), Vector2(6.0, 6.0)]))
+		var path := flight_between(3, 5)
+		var s := path.dot_places[1]
+		var t := path.time_at(s)
+		var a := path.points[roundi((t - 0.03) * XoriaFlightPath.STEPS)]
+		var b := path.points[roundi(t * XoriaFlightPath.STEPS)]
+		var c := path.points[roundi((t + 0.03) * XoriaFlightPath.STEPS)]
+		var going := Vector2(c.x - a.x, c.z - a.z)
+		var turns := Vector2(b.x - a.x, b.z - a.z).angle_to(Vector2(c.x - b.x, c.z - b.z))
+		var ahead := -path.frame(t).basis.z
+		var looks := going.angle_to(Vector2(ahead.x, ahead.z))
+		assert_gt(looks * signf(turns), deg_to_rad(5.0), "looks into the bend")
+
+
+func test_the_timeline_marks_the_points() -> void:
+	one_dot()
+	editor.selected = -1
+	editor.choose_at_time(0)
+	var path := flight_between(3, 5)
+	assert_eq(editor.selected, 0)
+	assert_almost_eq(editor.at_time, path.time_at(path.dot_places[0]), 0.001)
 
 
 func test_reset_and_undo_give_the_dot_back_to_the_drone() -> void:
