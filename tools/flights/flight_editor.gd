@@ -68,6 +68,8 @@ var _picture: Control
 ## The mode that adjusts where the camera ends up for each land.
 var views: Control
 var _views_button: Button
+var _flights_button: Button
+var _look_card: Control
 var _tilting := false
 ## Where the routes are saved; tests point it elsewhere.
 var save_path := XoriaFlightRoutes.PATH
@@ -278,13 +280,23 @@ func _build_ui() -> void:
 	_title.add_theme_font_size_override("font_size", 19)
 	where.add_child(_title)
 
+	# What is being changed: the flights, or where the camera stops to play.
+	var jobs := _card(root, Control.PRESET_CENTER_TOP, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
+	var job := HBoxContainer.new()
+	jobs.add_child(job)
+	_flights_button = _button(job, "Flights", show_views.bind(false), "lands")
+	_views_button = _button(job, "Playing views", show_views.bind(true), "eye")
+
+	# How to look at the map while changing a flight.
 	var switcher := _card(root, Control.PRESET_CENTER_TOP, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
+	switcher.offset_top = 82.0
+	switcher.offset_bottom = 82.0
+	_look_card = switcher
 	var choice := HBoxContainer.new()
 	switcher.add_child(choice)
 	_map_button = _button(choice, "From above", set_3d.bind(false), "map")
 	_3d_button = _button(choice, "At an angle", set_3d.bind(true), "cube")
-	_views_button = _button(choice, "Playing views", show_views.bind(true), "eye")
-	for b: Button in [_map_button, _3d_button, _views_button]:
+	for b: Button in [_map_button, _3d_button, _flights_button, _views_button]:
 		b.toggle_mode = true
 
 	var actions := _card(root, Control.PRESET_TOP_RIGHT, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_END)
@@ -479,15 +491,60 @@ func _build_timeline(root: Control) -> void:
 	_time_slider = HSlider.new()
 	_time_slider.max_value = 1.0
 	_time_slider.step = 0.001
-	_time_slider.custom_minimum_size.x = 300
+	_time_slider.custom_minimum_size = Vector2(360, 28)
 	_time_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_time_slider.focus_mode = Control.FOCUS_NONE
 	_time_slider.scrollable = false
 	_time_slider.value_changed.connect(scrub)
+	_time_slider.draw.connect(_paint_marks)
+	_time_slider.gui_input.connect(_mark_input)
 	row.add_child(_time_slider)
 	_time_label = Label.new()
 	_time_label.custom_minimum_size.x = 92
 	row.add_child(_time_label)
+
+
+## Where point i is on the timeline, in the slider's own space.
+func mark_on_timeline(i: int) -> Vector2:
+	var half := _time_slider.get_theme_icon("grabber").get_width() * 0.5
+	return Vector2(lerpf(half, _time_slider.size.x - half, _path.time_at(_place(i))),
+		_time_slider.size.y * 0.5)
+
+
+## The points, numbered, where the drone passes them in time.
+func _paint_marks() -> void:
+	if to < 0 or _path == null:
+		return
+	var font := _time_slider.get_theme_default_font()
+	for i in dots.size():
+		var at := mark_on_timeline(i)
+		_time_slider.draw_circle(at, 9.0, Color.BLACK)
+		_time_slider.draw_circle(at, 7.5, Color(1, 0.4, 0.1) if i == selected else Color.WHITE)
+		var number := str(i + 1)
+		var wide := font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		_time_slider.draw_string(font, at + Vector2(-wide * 0.5, 4.0), number,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.BLACK)
+
+
+## A click on a point's mark goes to that moment and chooses the point.
+func _mark_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if not button or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT \
+			or to < 0 or _path == null:
+		return
+	for i in dots.size():
+		if absf(mark_on_timeline(i).x - button.position.x) < 9.0:
+			choose_at_time(i)
+			_time_slider.accept_event()
+			return
+
+
+## Chooses point i and shows the moment the drone passes it.
+func choose_at_time(i: int) -> void:
+	selected = i
+	leg = -1
+	playing = false
+	_show_time(_path.time_at(_place(i)))
 
 
 ## Shows the flight as it is t of the way through its time (0 to 1).
@@ -592,6 +649,7 @@ func _show_cards() -> void:
 		return
 	_seconds = rig.flight_length(rig.land_pose(from), rig.land_pose(to))
 	_time_slider.set_value_no_signal(at_time)
+	_time_slider.queue_redraw()
 	_time_label.text = "%.1f of %.1f s" % [at_time * _seconds, _seconds]
 	_play_button.icon = _icon("pause" if playing else "play", Color.WHITE)
 	_play_button.tooltip_text = "Pause" if playing else "Play at real speed"
@@ -814,6 +872,9 @@ func _say() -> void:
 	_show_cards()
 	var looking := views != null and views.visible
 	_views_button.set_pressed_no_signal(looking)
+	_flights_button.set_pressed_no_signal(not looking)
+	_views_button.get_parent().get_parent().visible = not flying
+	_look_card.visible = not looking and not flying
 	for card in _picked_only:
 		card.visible = to >= 0 and not flying
 	var above := _down >= 89.5 and is_zero_approx(_round)

@@ -226,6 +226,32 @@ func test_the_timeline_shows_the_flight_at_its_real_speed() -> void:
 	assert_false(editor.playing, "stops at the end")
 
 
+func test_a_bend_is_looked_into() -> void:
+	for side: float in [-1.0, 1.0]:
+		editor.rig.routes.set_route(3, 5, PackedVector2Array([Vector2(-6.0, 6.0),
+			Vector2(0.0, 6.0 + side * 6.0), Vector2(6.0, 6.0)]))
+		var path := flight_between(3, 5)
+		var s := path.dot_places[1]
+		var t := path.time_at(s)
+		var a := path.points[roundi((t - 0.03) * XoriaFlightPath.STEPS)]
+		var b := path.points[roundi(t * XoriaFlightPath.STEPS)]
+		var c := path.points[roundi((t + 0.03) * XoriaFlightPath.STEPS)]
+		var going := Vector2(c.x - a.x, c.z - a.z)
+		var turns := Vector2(b.x - a.x, b.z - a.z).angle_to(Vector2(c.x - b.x, c.z - b.z))
+		var ahead := -path.frame(t).basis.z
+		var looks := going.angle_to(Vector2(ahead.x, ahead.z))
+		assert_gt(looks * signf(turns), deg_to_rad(5.0), "looks into the bend")
+
+
+func test_the_timeline_marks_the_points() -> void:
+	one_dot()
+	editor.selected = -1
+	editor.choose_at_time(0)
+	var path := flight_between(3, 5)
+	assert_eq(editor.selected, 0)
+	assert_almost_eq(editor.at_time, path.time_at(path.dot_places[0]), 0.001)
+
+
 func test_reset_and_undo_give_the_dot_back_to_the_drone() -> void:
 	one_dot()
 	var own := at_dot()

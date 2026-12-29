@@ -94,7 +94,7 @@ const ROUND_PASSES := 3
 const CLEAR_SPARE := 0.05
 ## And a little further round, for what shows only between two steps (metres).
 const LOOK_SPARE := 0.2
-## How far either side the heading looks along a curved track, in metres.
+## How far the heading looks along a curved track, in metres.
 const HEADING_REACH := 3.0
 ## A change of speed between two stretches eases in over this share of the way
 ## either side of the point between them.
@@ -719,7 +719,8 @@ func _measure() -> void:
 
 
 ## The heading at each point: the way the track runs there (looking
-## HEADING_REACH either side, so a bend turns the view softly), at most
+## HEADING_REACH either side, so a bend turns the view softly), or on a drawn
+## route toward where it is that far on, so every bend is looked into; at most
 ## turn_limit from north. A way that runs back south turns through the side it
 ## leans to, and never flips from one side to the other on a bend.
 ## A drawn route (any_way) may double back, so there each heading carries on
@@ -736,7 +737,13 @@ func _headings(track: PackedVector2Array, any_way: bool = false) -> void:
 	_yaw = PackedFloat32Array()
 	_yaw.resize(n)
 	for i in n:
-		var d := track[mini(i + reach, n - 1)] - track[maxi(i - reach, 0)]
+		# A drawn route looks toward where it is heading; the drone's own way,
+		# which only weaves round things, along where it is.
+		var ends := Vector2i(mini(i + reach, n - 1), maxi(i - reach, 0))
+		if any_way:
+			var at := mini(i, maxi(n - 1 - reach, 0))
+			ends = Vector2i(mini(at + reach, n - 1), at)
+		var d := track[ends.x] - track[ends.y]
 		var here := whole
 		if d.length() > 0.0001:
 			var near := _yaw[i - 1] if any_way and i > 0 else whole
