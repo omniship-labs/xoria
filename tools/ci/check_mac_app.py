@@ -10,12 +10,13 @@ Exits 1 with one line per problem when the app would be refused:
 
 - Info.plist names the bundle ID (dev.omniship.xoria unless --bundle-id
   says another; nothing else here is specific to Xoria), a whole-number build
-  number, a games category and the local network line (nearby play).
+  number and a games category.
 - The program is a universal binary (Apple silicon and Intel).
 - The icon has the 1024 px size the App Store asks for.
-- The ad-hoc signature carries the App Sandbox, network client and server
-  (online and nearby play, serving the web build to a friend) and nothing a
-  store build must not have (debugging).
+- The ad-hoc signature carries the App Sandbox and network client (online
+  play) and nothing a store build must not have: debugging, or network
+  server. This build takes no incoming connections, and App Review turned
+  down 1.0.0 for asking to (28 Dec 2026).
 - With --game-center, the Game Center add-on's Mac library (GameCenterKit,
   fetched by tools/ci/fetch_game_center.sh) is in Contents/Frameworks; when
   it is there, with or without the flag, it is universal.
@@ -37,9 +38,11 @@ BUNDLE_ID = "dev.omniship.xoria"
 REQUIRED_ENTITLEMENTS = (
     "com.apple.security.app-sandbox",
     "com.apple.security.network.client",
+)
+FORBIDDEN_ENTITLEMENTS = (
+    "com.apple.security.get-task-allow",
     "com.apple.security.network.server",
 )
-FORBIDDEN_ENTITLEMENTS = ("com.apple.security.get-task-allow",)
 # Only for Godot's ad-hoc signature (see the top of this file).
 AD_HOC_ONLY_ENTITLEMENTS = ("com.apple.security.cs.disable-library-validation",)
 # The release library of the Game Center add-on, as Godot copies it.
@@ -113,8 +116,6 @@ def check(folder: Path, bundle_id: str = BUNDLE_ID, game_center: bool = False):
         problems.append(f"Build number {info.get('CFBundleVersion')!r} is not a merge count (stamped by build-xoria.yml)")
     if not str(info.get("LSApplicationCategoryType", "")).startswith("public.app-category."):
         problems.append("No app category (LSApplicationCategoryType)")
-    if not info.get("NSLocalNetworkUsageDescription"):
-        problems.append("No local network line (NSLocalNetworkUsageDescription) for nearby play")
 
     exe = app / "Contents" / "MacOS" / str(info.get("CFBundleExecutable", ""))
     if not exe.is_file():

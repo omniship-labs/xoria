@@ -50,6 +50,10 @@ var transport: XoriaTransport
 ## How this device reaches friends far away: the relay. Tests put a relay with
 ## a fake socket here before _ready (with a fake near link in transport).
 var far_transport: XoriaTransport
+## True in a build that reaches friends only through the relay: the Mac App
+## Store one, whose sandbox lets nothing connect to it (Technical design,
+## Nearby play). It opens no port. The export preset sets the feature.
+var relay_only := OS.has_feature("relay_only")
 ## Where nearby games in progress are kept (tests point it elsewhere).
 var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 ## Friends close by, invites and saved nearby games.
@@ -1286,6 +1290,8 @@ func _setup_nearby() -> void:
 			var socket := XoriaSocketTransport.new()
 			socket.url = from_app
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
+		elif relay_only:
+			transport = XoriaTransport.new()
 		elif native.available():
 			# Phones and tablets: the same Wi-Fi, and Bluetooth for two with no
 			# shared network (or none at all).
@@ -1322,6 +1328,8 @@ func _setup_nearby() -> void:
 		lobby.ask_first_found()
 		_nearby_first = true
 	var scr := screens.nearby
+	if relay_only:
+		scr.empty_label.text = scr.NOBODY_ONLINE
 	scr.back_pressed.connect(func() -> void:
 		_set_visible_nearby(false)
 		screens.show_screen(screens.new_game))
