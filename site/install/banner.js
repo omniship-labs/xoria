@@ -105,6 +105,40 @@
     }
   }
 
+  // The invite in the page's address ("?join=KQ7RMP&from=Sunny%20Cloud"), or
+  // null: only a real code, and the name as it came.
+  function inviteIn(search) {
+    var code = /[?&]join=([0-9A-Za-z]{6})(?=&|$)/.exec(search || '');
+    if (!code) return null;
+    var from = /[?&]from=([^&#]{1,200})/.exec(search);
+    return { join: code[1], query: 'join=' + code[1] + (from ? '&from=' + encodeURIComponent(decode(from[1])) : '') };
+  }
+
+  function decode(text) {
+    try { return decodeURIComponent(text.replace(/\+/g, ' ')); } catch (e) { return ''; }
+  }
+
+  // The same offer on an invite: a way into the app for someone who has it.
+  // On phones the link itself opens the app; this is for computers, which
+  // have no such links, and for Android browsers inside other apps, which
+  // keep the link to themselves. Both ways carry the invite along.
+  function withInvite(offer, device, links, invite) {
+    if (!invite) return offer;
+    var href = '';
+    if (device === 'mac' || device === 'windows' || device === 'linux') {
+      href = 'xoria://invite?' + invite.query;
+    } else if (device === 'android' && links.appId) {
+      href = 'intent://xoria.omniship.dev/?' + invite.query + '#Intent;scheme=https;package=' + links.appId + ';end';
+    }
+    if (!href) return offer;
+    return {
+      device: device,
+      title: 'Have the app?',
+      line: 'Join your friend there',
+      actions: [{ label: 'Open', href: href, stay: true }].concat(offer ? offer.actions : [])
+    };
+  }
+
   // Whether to keep the banner away: closed before, already inside an
   // installed app, or asked not to by the page address.
   function shouldHide(env) {
@@ -119,7 +153,7 @@
     return /^https?:/.test(href || '') && !/\/releases\/download\//.test(href);
   }
 
-  var api = { opensAway: opensAway, pickDevice: pickDevice, isIpad: isIpad, isSafari: isSafari, offerFor: offerFor, shouldHide: shouldHide, storeLinks: storeLinks };
+  var api = { opensAway: opensAway, pickDevice: pickDevice, isIpad: isIpad, isSafari: isSafari, offerFor: offerFor, shouldHide: shouldHide, storeLinks: storeLinks, inviteIn: inviteIn, withInvite: withInvite };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
     return;
@@ -129,6 +163,8 @@
 
   var script = document.currentScript;
   var place = (script && script.getAttribute('data-place')) || 'about';
+  // Read now: the game takes the invite off the address once it starts.
+  var invite = place === 'game' ? inviteIn(window.location.search) : null;
   var base = script ? script.src.replace(/[^/]*$/, '') : '/about/install/';
 
   function readClosed() {
@@ -141,7 +177,7 @@
 
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
     window.navigator.standalone === true;
-  if (shouldHide({ closed: readClosed(), standalone: standalone, search: window.location.search })) return;
+  if (shouldHide({ closed: !invite && readClosed(), standalone: standalone, search: window.location.search })) return;
 
   var CSS = [
     '.xo-app{position:fixed;z-index:2147483000;box-sizing:border-box;display:flex;align-items:center;gap:10px;',
@@ -197,14 +233,14 @@
       var kids = a.small ? [el('small', {}, [a.small]), a.label] : [a.label];
       var attrs = { 'class': 'xo-go' + (a.badge ? ' xo-badge' : ''), href: a.href, rel: 'noopener' };
       // Links that leave the site open in a new tab; downloads stay put.
-      if (opensAway(a.href)) attrs.target = '_blank';
+      if (!a.stay && opensAway(a.href)) attrs.target = '_blank';
       box.appendChild(el('a', attrs, kids));
     });
     var close = el('button', { type: 'button', 'class': 'xo-close', 'aria-label': 'Not now' });
     close.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">' +
       '<path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
     close.addEventListener('click', function () {
-      rememberClosed();
+      if (!invite) rememberClosed();
       box.setAttribute('data-hidden', '');
       setTimeout(function () { box.remove(); }, 400);
     });
@@ -225,6 +261,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (links) {
         var offer = links && offerFor(device, links, { ipad: ipad, safari: isSafari(nav.userAgent) });
+        if (links) offer = withInvite(offer, device, links, invite);
         if (offer) setTimeout(function () { render(offer); }, SHOW_DELAY_MS[place] || 1000);
       })
       .catch(function () { /* no banner */ });

@@ -13,6 +13,8 @@ Phone builds come from CI. Android needs no account; iPhone builds go to TestFli
 2. When Android asks, allow installs from that app (your browser or Files).
 3. Tap Install.
 
+The game's own Android code (`addons/xoria_native/android`: the share sheet, and invite links that open the app) is compiled by Godot's Gradle build, which both Android presets use. To export one by hand, install the build template first (Project, Install Android Build Template).
+
 Until a release key is added as the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets, every build is signed with its own throwaway key. Android then refuses to install a new build over an old one: uninstall Xoria first.
 
 ## Android through Google Play
@@ -75,7 +77,7 @@ Set up once, by the Apple Developer account holder:
 
 The certificates run out after a year: make new ones, export them the same way and replace both secrets. The profile follows by itself, since the job makes a new one for the new certificate.
 
-The App Store build takes no incoming connections (App Review turned down 1.0.0 for asking to, 28 Dec 2026), so it plays a friend on another device only through the relay: by invite link or 6-letter code, with internet. The Mac download from the website still finds friends on the same Wi-Fi; neither has Bluetooth, whose native code is iPhone only. Game Center works on the Mac too (see Game Center below). How the Mac build plays is only known once someone has installed it from TestFlight.
+The App Store build takes no incoming connections (App Review turned down 1.0.0 for asking to, 28 Dec 2026), so it plays a friend on another device only through the relay: by invite link or 6-letter code, with internet. The Mac download from the website still finds friends on the same Wi-Fi; neither has Bluetooth, whose native code is for phones, Windows and Linux. Game Center works on the Mac too (see Game Center below). How the Mac build plays is only known once someone has installed it from TestFlight.
 
 ## iPhone from Xcode
 
@@ -121,9 +123,19 @@ Set up once, by the Apple Developer account holder, on developer.apple.com under
 
 Until then the nightly's TestFlight upload fails at signing. Building from Xcode with a Personal Team: if Xcode can't sign the App Groups capability, remove it under Signing & Capabilities from both the Xoria and XoriaWidgets targets (or delete the XoriaWidgets target); the game works without widgets.
 
+## Invite links on phones
+
+An invite link opens the installed app, on iPhone, iPad and Android; without the app it opens the web game. Android decides when the app is installed, by checking `https://xoria.omniship.dev/.well-known/assetlinks.json` against the app's signature:
+
+- A build signed with a throwaway key (pull requests) never passes that check. To try links with one: Settings, Apps, Xoria, Open by default, Add link, tick `xoria.omniship.dev`.
+- A phone that had Xoria before that file was on the site may need the app installed again, or a day or so, until Android checks again.
+- `adb shell pm get-app-links dev.omniship.xoria` says `verified` once it has passed.
+
+On a computer the link opens the web page, which offers **Open** beside the download for someone who has the app. The app has to have been started once, so the computer knows about it. On Windows the entry is `HKEY_CURRENT_USER\Software\Classes\xoria`, on Linux `~/.local/share/applications/dev.omniship.xoria.links.desktop`; deleting it undoes it.
+
 ## What CI checks
 
-- The Android APK and the Xcode project are exported on Linux for every pull request, and the Play bundle when something the Android build depends on changed.
+- The Android APK (with Gradle, so the native Android code is compiled) and the Xcode project are exported on Linux for every pull request, and the Play bundle when something the Android build depends on changed. `tools/ci/check_android_native.sh` checks that the native code is in both.
 - When a pull request changes the iPhone build, a macOS runner compiles the Xcode project for iPhone, unsigned, with the widget extension added. Main doesn't repeat it: every nightly compiles the project for TestFlight.
 - How it feels on a real phone is only known once someone has played it there.
 
@@ -178,9 +190,14 @@ These tools are part of the game, in every build. A change that adds something t
 ## Nearby play on phones
 
 - Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
-- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Have a code?) working.
-- Finding friends by broadcast on iPhone also needs Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, iPhones find each other over Bluetooth, or join by code.
-- Bluetooth (iPhone and iPad): the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
+- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the game code (Have a code?) and Bluetooth.
+- iPhone and iPad find friends on the same Wi-Fi by Bonjour (`_xoria._udp`, in `NSBonjourServices` in the iOS preset), and Android phones and computers find them the same way. That needs no permission from Apple. Both devices need Play online open.
+- Some networks keep devices apart (guest Wi-Fi in hotels and cafés, often): then only the game code works, or Bluetooth.
+- To see whether an iPhone shows up, on a Mac on the same Wi-Fi: `dns-sd -B _xoria._udp`.
+- On Android 17, apps that target it (API 37) have to ask before they use the local network. Xoria targets Android 16 (API 36), so nothing is asked; raising the target means adding that question.
+- Bluetooth on Android: the first time the Play online screen opens, Android 12 and later ask to "find, connect to, and determine the relative position of nearby devices", Android's own words for Bluetooth. Xoria tells Android it never uses this for the player's location. Saying no leaves Wi-Fi, the code and online play. Android 11 and earlier aren't asked and have no Bluetooth play, because there it would take the location permission.
+- Bluetooth on iPhone and iPad: the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
+- Bluetooth on Windows and Linux: `xoria-bluetooth`, in the same zip, does it, so keep it beside the game. Nothing is asked. The computer's Bluetooth has to be on, and the phone needs Play online open. Pairing the two in the system settings isn't needed.
 - Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
 
 ## Game Center (iPhone, iPad and Mac)

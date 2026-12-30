@@ -1,16 +1,21 @@
 class_name XoriaNativeBridge
 extends RefCounted
-## The game's line to the app's own native code on iPhone and iPad
-## (addons/xoria_native): the share sheet, invite links that open the app, and
-## Bluetooth for nearby play. Godot has no way to call that code, so the native
-## side listens on a TCP socket on the phone itself (127.0.0.1) and puts the
-## port and a one-time token in the XORIA_NATIVE environment variable. This
-## side connects, says hello with the token, and both send one JSON object per
-## line. The list of messages is at the top of
-## addons/xoria_native/ios/XoriaNative.swift.
+## The game's line to the app's own native code (addons/xoria_native): the
+## share sheet, invite links that open the app, and Bluetooth for nearby play.
+## Both sides send one JSON object per line; the
+## messages are listed at the top of ios/XoriaNative.swift and
+## android/XoriaNative.kt.
 ##
-## Everywhere else (desktop, Android, the web, tests) the variable is missing
-## and nothing connects: available() is false and every feature is off.
+## On iPhone and iPad Godot has no way to call that code, so the native side
+## listens on a TCP socket on the phone itself (127.0.0.1) and puts the port
+## and a one-time token in the XORIA_NATIVE environment variable. This side
+## connects and says hello with the token.
+##
+## On Android the native side is an engine singleton, XoriaNative: send() hands
+## it a line, and take() returns the lines it has for the game.
+##
+## Everywhere else (desktop, the web, tests) there is neither, and nothing
+## connects: available() is false and every feature is off.
 ##
 ## Call poll() every frame; the signals fire from inside it.
 
@@ -24,6 +29,8 @@ signal message(op: String, msg: Dictionary)
 
 const ENV := "XORIA_NATIVE"
 const HOST := "127.0.0.1"
+## The native side's name on Android.
+const SINGLETON := "XoriaNative"
 ## How long to wait before trying to connect again.
 const RETRY_MS := 1000
 ## Messages waiting for the connection; older ones are dropped past this.
@@ -33,12 +40,17 @@ const MAX_LINE := 1 << 20
 
 ## Reads the environment variable. Tests swap in their own.
 var read_env: Callable = func() -> String: return OS.get_environment(ENV)
+## Finds the native side on Android, or null. Tests swap in their own.
+var find_plugin: Callable = func() -> Object:
+	return Engine.get_singleton(SINGLETON) if Engine.has_singleton(SINGLETON) else null
 ## Milliseconds now. Tests swap in their own clock.
 var clock: Callable = Time.get_ticks_msec
 
 ## What the native side offers once ready: "share", "links", "ble".
 var features := PackedStringArray()
 
+var _plugin: Object
+var _looked_for_plugin := false
 var _tcp: StreamPeerTCP
 var _token := ""
 var _greeted := false
@@ -48,9 +60,16 @@ var _line := PackedByteArray()
 var _queue: Array[Dictionary] = []
 
 
-## True when this build has the native side (an iPhone or iPad build).
+## True when this build has the native side (a phone or tablet app).
 func available() -> bool:
-	return not parse_env(read_env.call()).is_empty()
+	return _android() != null or not parse_env(read_env.call()).is_empty()
+
+
+func _android() -> Object:
+	if not _looked_for_plugin:
+		_looked_for_plugin = true
+		_plugin = find_plugin.call()
+	return _plugin
 
 
 ## True once the native side said it has feature.
@@ -87,6 +106,9 @@ func send(msg: Dictionary) -> bool:
 
 
 func poll() -> void:
+	if _android() != null:
+		_poll_android()
+		return
 	if _tcp == null:
 		var now: int = clock.call()
 		if now < _next_try:
@@ -106,6 +128,17 @@ func poll() -> void:
 			_read()
 		_:
 			_drop()
+
+
+func _poll_android() -> void:
+	if not _greeted:
+		_greeted = true
+		_write({"op": "hello"})
+	var said := str(_plugin.call("take"))
+	if said.is_empty():
+		return
+	for line in said.split("\n", false):
+		_on_line(line)
 
 
 func close() -> void:
@@ -134,6 +167,9 @@ func _drop() -> void:
 
 
 func _write(msg: Dictionary) -> bool:
+	if _android() != null:
+		_plugin.call("send", JSON.stringify(msg))
+		return true
 	if _tcp == null or _tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
 		return false
 	var bytes := (JSON.stringify(msg) + "\n").to_utf8_buffer()

@@ -96,6 +96,11 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if XoriaAppLinks.wanted() and app_links.hand_over(XoriaAppLinks.started_with()):
+		# A link opened a second copy: the one already open has taken it.
+		set_process(false)
+		get_tree().quit()
+		return
 	if eases:
 		easing.load_from(settings_path.get_basename() + "_ease.cfg")
 	XoriaPhoneTier.eased = easing.step
@@ -259,6 +264,7 @@ func _process(delta: float) -> void:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
+	app_links.poll()
 	if widget_feed:
 		widget_feed.poll()
 	if turn_pings:
@@ -1287,11 +1293,18 @@ func _setup_nearby() -> void:
 		elif relay_only:
 			transport = XoriaTransport.new()
 		elif native.available():
-			# iPhone and iPad: the same Wi-Fi, and Bluetooth for phones with
-			# no shared network (or none at all).
-			transport = XoriaMultiTransport.new(XoriaEnetTransport.new(), XoriaBleTransport.new(native))
+			# Phones and tablets: the same Wi-Fi, and Bluetooth for two with no
+			# shared network (or none at all).
+			var wifi := XoriaEnetTransport.new()
+			if OS.has_feature("ios"):
+				wifi.finder = XoriaNativeLanFinder.new(native)
+			transport = XoriaMultiTransport.new(wifi, XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
+			# Windows and Linux: Bluetooth too, to a phone close by.
+			var radio := XoriaBluetoothHelper.new()
+			if radio.available():
+				transport = XoriaMultiTransport.new(transport, XoriaBleTransport.new(radio))
 		if far_transport == null:
 			far_transport = XoriaRelayTransport.new()
 	# Friends far away come through the relay; close by first when both work.
@@ -1378,6 +1391,7 @@ func _setup_nearby() -> void:
 
 
 func _exit_tree() -> void:
+	app_links.close()
 	if transport:
 		transport.close()
 	# Gone before the first frame (a test, say): give the viewport its 3D back.
@@ -1609,10 +1623,12 @@ var share := XoriaShare.new():
 ## it carries the game on this device (Go online). Invite sent shows only once
 ## the sheet says the link went.
 var _sharing := {}
-## The app's native code on iPhone and iPad (addons/xoria_native): the share
+## The app's native code on phones and tablets (addons/xoria_native): the share
 ## sheet, invite links that open the app, and Bluetooth. Elsewhere it has
 ## nothing to connect to and stays quiet.
 var native := XoriaNativeBridge.new()
+## Links that open the app on a computer.
+var app_links := XoriaAppLinks.new()
 ## Notifications on iPhone and iPad (Online play, Reminders): the push
 ## address for the relay. Made with the relay.
 var push_notes: XoriaPushNotes
@@ -1639,6 +1655,12 @@ func _setup_far() -> void:
 	if not share.finished.is_connected(_on_share_finished):
 		share.finished.connect(_on_share_finished)
 	native.link_opened.connect(_on_native_link)
+	app_links.opened.connect(func(url: String) -> void:
+		_on_native_link(url)
+		DisplayServer.window_move_to_foreground())
+	if XoriaAppLinks.wanted():
+		app_links.listen()
+		XoriaAppLinks.register()
 	native.message.connect(func(op: String, msg: Dictionary) -> void:
 		if op == "fold":
 			XoriaLayoutFit.set_native_fold(msg)
@@ -1930,7 +1952,7 @@ func _open_widget_link() -> void:
 				screens.nearby.continue_pressed.emit(game_id)
 
 
-## An invite link opened the app on iPhone or iPad (it was closed, or open in
+## An invite link opened the app on a phone or tablet (it was closed, or open in
 ## the background): the friend's banner shows as on the web, at once when the
 ## title has been shown, else once it is.
 func _on_native_link(url: String) -> void:
