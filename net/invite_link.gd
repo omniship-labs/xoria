@@ -6,7 +6,8 @@ extends RefCounted
 ## before anything connects. The web game reads its own address; the phone
 ## and tablet apps get the link from their native code (XoriaNativeBridge's
 ## link_opened) once the system opens them with it (universal links on iPhone
-## and iPad, app links on Android).
+## and iPad, app links on Android), and the apps for computers from the web
+## game's "Open the app" (XoriaAppLinks).
 
 const BASE := "https://xoria.omniship.dev/"
 
@@ -59,4 +60,4 @@ static func opened_with() -> String:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--join="):
 			return BASE + "?join=" + arg.trim_prefix("--join=")
-	return ""
+	return XoriaAppLinks.started_with()

@@ -131,6 +131,8 @@ An invite link opens the installed app, on iPhone, iPad and Android; without the
 - A phone that had Xoria before that file was on the site may need the app installed again, or a day or so, until Android checks again.
 - `adb shell pm get-app-links dev.omniship.xoria` says `verified` once it has passed.
 
+On a computer the link opens the web page, which offers **Open** beside the download for someone who has the app. The app has to have been started once, so the computer knows about it. On Windows the entry is `HKEY_CURRENT_USER\Software\Classes\xoria`, on Linux `~/.local/share/applications/dev.omniship.xoria.links.desktop`; deleting it undoes it.
+
 ## What CI checks
 
 - The Android APK (with Gradle, so the native Android code is compiled) and the Xcode project are exported on Linux for every pull request, and the Play bundle when something the Android build depends on changed. `tools/ci/check_android_native.sh` checks that the native code is in both.
