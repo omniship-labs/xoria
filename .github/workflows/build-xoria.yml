@@ -26,9 +26,12 @@
 # passes them. Without them a throwaway key is made for that one build, so a
 # phone has to uninstall the old build before it can install the next one.
 #
+# Both Android presets use Godot's Gradle build (from its Android build
+# template), which compiles Xoria's own Android code into the app
+# (addons/xoria_native/android_export.gd).
+#
 # Google Play: with play-bundle, the "Android Play" preset also builds an
-# Android App Bundle (Gradle build, from Godot's Android build template) into
-# a second artifact, xoria-<channel>-play, kept off the Releases page. It is
+# Android App Bundle into a second artifact, xoria-<channel>-play, kept off the Releases page. It is
 # signed with the same key, which Google Play treats as the upload key, and
 # the android-signing output says which key that was (google-play.yml uploads
 # only a bundle signed with the release key). It alone carries Google Play
@@ -75,7 +78,7 @@ on:
         type: string
         default: all
       play-bundle:
-        description: Also build the Android App Bundle for Google Play (a Gradle build, a few minutes longer).
+        description: Also build the Android App Bundle for Google Play (a few minutes longer).
         required: false
         type: boolean
         default: false
@@ -190,17 +193,14 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          PLAY_BUNDLE: ${{ inputs.play-bundle }}
         run: |
           # The runner image ships JDK 17 and the Android SDK; add the SDK
-          # parts the APK export uses (platform-tools, build-tools 35.0.1).
-          # The Play bundle's Gradle build also needs Godot 4.8's compile SDK
-          # and build tools (36 and 36.1.0, from its Android build template).
+          # parts Godot's export looks for (platform-tools, build-tools
+          # 35.0.1) and those its Gradle build uses (Godot 4.8's compile SDK
+          # and build tools, 36 and 36.1.0, from its Android build template).
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
-          PACKAGES=("platform-tools" "build-tools;35.0.1" "platforms;android-35")
-          if [ "$PLAY_BUNDLE" = "true" ]; then
-            PACKAGES+=("build-tools;36.1.0" "platforms;android-36")
-          fi
+          PACKAGES=("platform-tools" "build-tools;35.0.1" "platforms;android-35"
+            "build-tools;36.1.0" "platforms;android-36")
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
             "${PACKAGES[@]}" > /dev/null
           KEYSTORE="$RUNNER_TEMP/xoria-android.keystore"
@@ -223,8 +223,8 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Cache Gradle (Play bundle)
-        if: inputs.play-bundle && (inputs.targets == 'all' || inputs.targets == 'phones')
+      - name: Cache Gradle (Android)
+        if: inputs.targets == 'all' || inputs.targets == 'phones'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -288,9 +288,9 @@ jobs:
           # it writes there.
           mkdir -p build/web build/macos build/macos-appstore build/windows build/linux build/android build/ios
           touch build/.gdignore
-          export_one() {
+          export_one() { # preset, file, more options for godot
             echo "::group::Export $1"
-            godot --headless --path . --export-release "$1" "$2"
+            godot --headless --path . "${@:3}" --export-release "$1" "$2"
             echo "::endgroup::"
             test -e "$2" || { echo "::error::Export $1 produced no $2"; exit 1; }
           }
@@ -315,11 +315,13 @@ jobs:
             export_one Linux build/linux/Xoria.x86_64
           fi
           if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "phones" ]; then
-            export_one Android build/android/Xoria.apk
+            # Both Android exports are Gradle builds: this one installs the
+            # build template (android/, ignored by git). Xoria's own Android
+            # code goes in at export (addons/xoria_native/android_export.gd).
+            export_one Android build/android/Xoria.apk --install-android-build-template
+            bash tools/ci/check_android_native.sh build/android/Xoria.apk
             if [ "$PLAY_BUNDLE" = "true" ]; then
-              # Google Play takes only App Bundles, which need Godot's Gradle
-              # build: install the build template (android/, ignored by git)
-              # and export the "Android Play" preset in the same run.
+              # Google Play takes only App Bundles: the "Android Play" preset.
               # Google Play Games (pinned by tag and checksum, see
               # tools/ci/fetch_play_games.sh) goes in for this export only.
               echo "::group::Google Play Games plugin"
@@ -333,6 +335,7 @@ jobs:
               rm -rf addons/play_games
               bash tools/ci/check_play_games.sh build/android/Xoria.aab \
                 "$(sed -n 's/^const GAME_ID := "\(.*\)"$/\1/p' net/play_games_ids.gd)"
+              bash tools/ci/check_android_native.sh build/android/Xoria.aab
             fi
             # The Game Center add-on (pinned by tag and checksum, see
             # tools/ci/fetch_game_center.sh) goes in only for the two Apple

@@ -63,6 +63,9 @@ jobs:
       - name: Website tests (install banner)
         run: node --test tests/web/*.test.mjs
 
+      - name: Android native code tests
+        run: bash tests/android/run.sh
+
       - name: Relay tests (online play)
         working-directory: server/relay
         run: |
