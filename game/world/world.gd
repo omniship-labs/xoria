@@ -604,6 +604,43 @@ func _build_island() -> void:
 	add_child(rock)
 
 
+# --- Mist placed by hand -------------------------------------------------------
+
+var mist_spots: XoriaMistSpots
+
+
+## The banks of mist to show (XoriaMistSpots), made when first asked for.
+func show_mist(spots: PackedVector4Array, instant: bool = false) -> void:
+	if mist_spots == null:
+		if spots.is_empty():
+			return
+		mist_spots = XoriaMistSpots.new()
+		mist_spots.world = self
+		effects.add_child(mist_spots)
+	mist_spots.show_spots(spots, instant)
+
+
+var mist_around: XoriaMistAround
+
+
+## Mists everything round a land (XoriaMistAround), made when first asked for.
+func show_mist_around(land: int, thickness: float, radius: float,
+		instant: bool = false) -> void:
+	if mist_around == null:
+		if land < 0 or thickness <= 0.0:
+			return
+		mist_around = XoriaMistAround.new()
+		mist_around.world = self
+		effects.add_child(mist_around)
+	mist_around.show_around(land, thickness, radius, instant)
+
+
+## The colour of the air in this light.
+func haze_colour() -> Color:
+	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	return env_node.environment.fog_light_color if env_node else Color(0.86, 0.86, 0.88)
+
+
 # --- Land signals ------------------------------------------------------------
 
 ## A wall of light round every land's edge, one mesh per land, lit only on the

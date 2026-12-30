@@ -184,6 +184,7 @@ func run(world: XoriaWorld, rig: XoriaCameraRig, living: Array[Node]) -> void:
 		rig.view_land(before.land, true)
 	else:
 		rig.view_world(true)
+	rig.settle_mist()
 	running = false
 	_bar.visible = false
 	if results.is_empty():

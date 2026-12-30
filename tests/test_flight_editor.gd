@@ -356,6 +356,56 @@ func test_a_playing_view_is_moved_saved_and_flown_to() -> void:
 	assert_true(editor.view.current)
 
 
+func test_mist_is_placed_saved_and_shown_in_its_playing_view() -> void:
+	var rig: XoriaCameraRig = editor.rig
+	editor.show_views(true)
+	editor.views.open(3)
+	var views: Control = editor.views
+	views.add_mist()
+	assert_eq(views.spots().size(), 1)
+	var at: Vector2 = views.spot_on_screen(0)
+	var size: Vector2 = editor.get_viewport().get_visible_rect().size
+	assert_almost_eq(at, size * 0.5, size * 0.1, "lands in the middle of the view")
+	var before: Vector4 = views.spots()[0]
+	views.drag_mist(at + Vector2(120, 0))
+	assert_gt(views.spots()[0].x, before.x + 0.3)
+	views.set_mist_part(4.0, 2)
+	assert_eq(views.spots()[0].z, 4.0)
+	assert_eq(editor.world.mist_spots.spots, views.spots())
+	assert_eq(rig.mist_spots(), views.spots(), "the game shows it on this land")
+	rig.view_land(5, true)
+	assert_eq(rig.mist_spots().size(), 0, "and not on another")
+	rig.view_land(3, true)
+	editor._save()
+	var saved := ResourceLoader.load(SAVE, "", ResourceLoader.CACHE_MODE_IGNORE) as XoriaFlightRoutes
+	assert_eq(saved.mist_of(3), views.spots())
+	views.remove_mist()
+	assert_eq(views.spots().size(), 0)
+	views.undo()
+	assert_eq(views.spots().size(), 1)
+
+
+func test_mist_lies_round_the_land_in_play() -> void:
+	var rig: XoriaCameraRig = editor.rig
+	editor.show_views(true)
+	editor.views.open(3)
+	assert_eq([editor.world.mist_around.land, rig.surround_mist()], [3, rig.routes.surround])
+	editor.views.set_surround(0.0)
+	assert_eq(editor.world.mist_around.land, -1)
+	assert_eq(editor.world.mist_around.get_child_count(), 0)
+	editor.views.set_surround(0.8)
+	editor.views.set_radius(3.0)
+	assert_eq(editor.world.mist_around.radius, 3.0)
+	editor._save()
+	var saved := ResourceLoader.load(SAVE, "", ResourceLoader.CACHE_MODE_IGNORE) as XoriaFlightRoutes
+	assert_almost_eq(saved.surround, 0.8, 0.001)
+	editor.show_views(false)
+	assert_eq(rig.surround_mist(), 0.0, "none over the editor's map")
+	rig.camera.make_current()
+	rig.view_world(true)
+	assert_eq(rig.surround_mist(), 0.0, "nor over the whole world")
+
+
 func test_phones_have_their_own_paths_and_views() -> void:
 	var wide: XoriaCameraRig = editor.rig
 	editor.pick(3, 5)

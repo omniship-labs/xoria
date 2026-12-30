@@ -800,6 +800,32 @@ func _update_weather() -> void:
 	if world != null and world.is_inside_tree():
 		world.weather.set_active(weather_land())
 		world.detail.set_active(detail_land())
+		world.show_mist(mist_spots())
+		world.show_mist_around(land, surround_mist(), routes.surround_radius if routes else 0.0)
+
+
+## Brings the mist to what this view calls for at once, with no fading.
+func settle_mist() -> void:
+	if world != null and routes != null and world.is_inside_tree():
+		world.show_mist(mist_spots(), true)
+		world.show_mist_around(land, surround_mist(), routes.surround_radius, true)
+
+
+## The mist placed over the land in play; none anywhere else, nor while another
+## camera is looked through (the flight editor's map).
+func mist_spots() -> PackedVector4Array:
+	if _in_play_view():
+		return routes.mist_of(land)
+	return PackedVector4Array()
+
+
+## How thick the mist round the land in play is; none anywhere else.
+func surround_mist() -> float:
+	return routes.surround if _in_play_view() else 0.0
+
+
+func _in_play_view() -> bool:
+	return routes != null and view == View.PLAY and land >= 0 and camera.current
 
 
 ## The land that keeps all its small props now (XoriaLandDetail).
