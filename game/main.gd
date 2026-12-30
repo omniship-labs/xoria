@@ -1295,6 +1295,10 @@ func _setup_nearby() -> void:
 			transport = XoriaMultiTransport.new(wifi, XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
+			# Windows and Linux: Bluetooth too, to a phone close by.
+			var radio := XoriaBluetoothHelper.new()
+			if radio.available():
+				transport = XoriaMultiTransport.new(transport, XoriaBleTransport.new(radio))
 		if far_transport == null:
 			far_transport = XoriaRelayTransport.new()
 	# Friends far away come through the relay; close by first when both work.
