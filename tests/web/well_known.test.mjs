@@ -53,6 +53,19 @@ test('a malformed fingerprint in the list is skipped, not written', () => {
   assert.deepEqual(links[0].target.sha256_cert_fingerprints, [Array(32).fill('EF').join(':')]);
 });
 
+test('the site lists every certificate the Android app is signed with', () => {
+  const certs = readFileSync(join(SCRIPT, '../android_certs.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+  assert.ok(certs.length >= 4, 'the upload key, and Google Play\'s three');
+  for (const cert of certs) assert.match(cert, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  // As pages.yml runs it, with nothing set.
+  const site = mkdtempSync(join(tmpdir(), 'wk-'));
+  const env = { ...process.env, ANDROID_CERT_SHA256: '', APPLE_TEAM_ID: '' };
+  execFileSync('python3', [SCRIPT, site], { env, cwd: join(SCRIPT, '../../..') });
+  const links = JSON.parse(readFileSync(join(site, '.well-known/assetlinks.json'), 'utf8'));
+  assert.deepEqual(links[0].target.sha256_cert_fingerprints, certs);
+  assert.deepEqual(links[0].relation, ['delegate_permission/common.handle_all_urls']);
+});
+
 test('the Team ID from CI wins over the placeholder in the presets', () => {
   const out = run('XORIATEAM0', '', ' fghij67890 ');
   const aasa = JSON.parse(readFileSync(join(out, 'apple-app-site-association'), 'utf8'));

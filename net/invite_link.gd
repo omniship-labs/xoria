@@ -3,10 +3,10 @@ extends RefCounted
 ## Invite links for friends far away (issue #328):
 ## https://xoria.omniship.dev/?join=KQ7RMP&from=Sunny%20Cloud. The code is
 ## the relay code; from is the inviter's name, shown on the friend's banner
-## before anything connects. The web game reads its own address; the iPhone
-## and iPad app gets the link from its native code (XoriaNativeBridge's
-## link_opened) once iOS opens it with the link (universal links). Android app
-## links still need the release key and a native plugin.
+## before anything connects. The web game reads its own address; the phone
+## and tablet apps get the link from their native code (XoriaNativeBridge's
+## link_opened) once the system opens them with it (universal links on iPhone
+## and iPad, app links on Android).
 
 const BASE := "https://xoria.omniship.dev/"
 

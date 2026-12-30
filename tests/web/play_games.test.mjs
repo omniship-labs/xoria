@@ -75,6 +75,31 @@ test('only the Play bundle is built with the plugin, and it is checked', () => {
   assert.ok(read('.gitignore').includes('/addons/play_games/'), 'the library is never committed');
 });
 
+test('every Android build is checked for our own native code', () => {
+  const build = read('.github/workflows/build-xoria.yml');
+  for (const app of ['build/android/Xoria.apk', 'build/android/Xoria.aab']) {
+    assert.ok(build.includes(`bash tools/ci/check_android_native.sh ${app}`), app);
+  }
+  assert.ok(build.includes('export_one Android build/android/Xoria.apk --install-android-build-template'));
+  const files = {
+    'classes.dex': 'Ldev/omniship/xoria/XoriaNative;',
+    // An APK keeps its manifest's text as UTF-16.
+    'AndroidManifest.xml': [...'org.godotengine.plugin.v2.XoriaNative xoria.omniship.dev'].join('\0'),
+  };
+  const check = (changes) => run('bash', [join(root, 'tools/ci/check_android_native.sh'), zip({ ...files, ...changes })]);
+  const good = check({});
+  assert.equal(good.code, 0, good.out);
+  for (const [changes, says] of [
+    [{ 'classes.dex': 'x' }, 'no native Android code'],
+    [{ 'AndroidManifest.xml': 'xoria.omniship.dev' }, 'in its manifest'],
+    [{ 'AndroidManifest.xml': 'org.godotengine.plugin.v2.XoriaNative' }, 'no invite links'],
+  ]) {
+    const bad = check(changes);
+    assert.equal(bad.code, 1, says);
+    assert.ok(bad.out.includes(says), bad.out);
+  }
+});
+
 test('the bundle check wants the plugin, the game id and no advertising ID', () => {
   const id = read('net/play_games_ids.gd').match(/^const GAME_ID := "(\d+)"$/m)[1];
   const manifest = 'org.godotengine.plugin.v2.GodotPlayGameServices com.google.android.gms.games.APP_ID';

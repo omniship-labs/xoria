@@ -10,11 +10,11 @@
   builds use), else a real one in export_presets.cfg
   (application/app_store_team_id); the placeholder writes nothing.
 - .well-known/assetlinks.json: Android opens the same links in the app (app
-  links). Needs the signing key's SHA-256 fingerprint in the
-  ANDROID_CERT_SHA256 environment variable (a repository variable); none
-  writes nothing. Several fingerprints, separated by commas, cover both the
-  release key (the APK on the Releases page) and Google Play's app signing key
-  (installs from Google Play, shown in Play Console under App integrity).
+  links). Lists the SHA-256 fingerprints of the certificates the app is signed
+  with: those in android_certs.txt beside this script (the APK on the Releases
+  page, and Google Play's own keys), and any in the ANDROID_CERT_SHA256
+  environment variable (a repository variable, separated by commas). None
+  writes nothing.
 
 Without these files the links open the web game, which joins by itself.
 """
@@ -26,6 +26,7 @@ import sys
 APP_ID = "dev.omniship.xoria"
 CLIP_ID = APP_ID + ".Clip"
 PLACEHOLDER_TEAM = "XORIATEAM0"
+CERTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android_certs.txt")
 
 
 def clean_team(raw: str) -> str:
@@ -77,12 +78,20 @@ def clean_fingerprints(raw: str) -> list:
     return found
 
 
-def main(site: str, presets_path: str = "export_presets.cfg") -> list:
+def read_certs(path: str) -> str:
+    """The fingerprints in android_certs.txt, without its comments."""
+    if not path:
+        return ""
+    with open(path, encoding="utf-8") as f:
+        return "\n".join(line.split("#", 1)[0] for line in f)
+
+
+def main(site: str, presets_path: str = "export_presets.cfg", certs_path: str = "") -> list:
     written = []
     out = os.path.join(site, ".well-known")
     with open(presets_path, encoding="utf-8") as f:
         team = team_id(f.read(), os.environ.get("APPLE_TEAM_ID", ""))
-    finger = clean_fingerprints(os.environ.get("ANDROID_CERT_SHA256", ""))
+    finger = clean_fingerprints(read_certs(certs_path) + "\n" + os.environ.get("ANDROID_CERT_SHA256", ""))
     if team or finger:
         os.makedirs(out, exist_ok=True)
     if team:
@@ -100,4 +109,4 @@ def main(site: str, presets_path: str = "export_presets.cfg") -> list:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "_site")
+    main(sys.argv[1] if len(sys.argv) > 1 else "_site", certs_path=CERTS)
