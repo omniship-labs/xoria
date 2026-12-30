@@ -54,7 +54,7 @@ const SMALLEST_WATER := 16
 
 ## Plants, light and spray: a villager walks through them.
 const SOFT := ["land_sway", "jungle_sway", "meadow_sway", "bush_grow", "rainbow",
-	"ripple", "surf", "land_signals", "land_curtain", "ground_mist", "mist_spot", "light_shafts",
+	"ripple", "surf", "land_signals", "land_curtain", "ground_mist", "mist_spot", "mist_around", "light_shafts",
 	"rope_swing", "falling_water", "koi"]
 const WATER := ["still_water", "sea_water"]
 const SOFT_NAMES := ["fern", "tufts", "needles", "glow", "aurora"]

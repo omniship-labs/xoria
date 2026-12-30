@@ -9,8 +9,11 @@ const SLIDERS := [["Tilt", -25.0, 25.0, 1.0, "Flatter", "Steeper"],
 	["Distance", 0.5, 1.8, 0.01, "Near", "Far"]]
 ## The furthest the view can be moved from the automatic one (metres).
 const REACH := 8.0
-## Name, smallest and largest of a bank of mist's sliders.
-const MIST := [["Mist size", 0.5, 7.0], ["Mist thickness", 0.15, 1.0]]
+## The same for the mist round the land, and for a bank of mist's own.
+const AROUND := ["Mist around", 0.0, 1.0, 0.05, "None", "Thick"]
+const RADIUS := ["Clear radius", -1.0, 8.0, 0.25, "Small", "Big"]
+const MIST := [["Spot size", 0.5, 7.0, 0.05, "Small", "Big"],
+	["Spot thickness", 0.15, 1.0, 0.05, "Thin", "Thick"]]
 const NEW_MIST := Vector2(2.5, 0.7)
 
 var editor: Node
@@ -23,6 +26,10 @@ var _moving_spot := false
 var _mist_box: VBoxContainer
 var _mist_values: Array[Label] = []
 var _mist_sliders: Array[HSlider] = []
+var _around_label: Label
+var _around: HSlider
+var _radius_label: Label
+var _radius: HSlider
 var _card: PanelContainer
 var _values: Array[Label] = []
 var _sliders: Array[HSlider] = []
@@ -43,52 +50,29 @@ func _ready() -> void:
 		var value := Label.new()
 		column.add_child(value)
 		_values.append(value)
-		var row := HBoxContainer.new()
-		column.add_child(row)
-		var low := Label.new()
-		low.text = SLIDERS[i][4]
-		low.modulate.a = 0.6
-		row.add_child(low)
-		var slider := HSlider.new()
-		slider.min_value = SLIDERS[i][1]
-		slider.max_value = SLIDERS[i][2]
-		slider.step = SLIDERS[i][3]
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slider.focus_mode = Control.FOCUS_NONE
-		slider.scrollable = false
-		slider.drag_started.connect(_remember)
-		slider.value_changed.connect(set_part.bind(3 if i == 0 else 2))
-		slider.drag_ended.connect(func(_changed: bool) -> void: editor._save())
-		row.add_child(slider)
-		_sliders.append(slider)
-		var high := Label.new()
-		high.text = SLIDERS[i][5]
-		high.modulate.a = 0.6
-		row.add_child(high)
-	editor._button(column, "Add mist", add_mist, "mist")
+		_sliders.append(_slider(column, SLIDERS[i], set_part.bind(3 if i == 0 else 2), true))
+	column.add_child(HSeparator.new())
+	_around_label = Label.new()
+	column.add_child(_around_label)
+	_around = _slider(column, AROUND, set_surround)
+	_radius_label = Label.new()
+	column.add_child(_radius_label)
+	_radius = _slider(column, RADIUS, set_radius)
+	_wide(editor._button(column, "Add a mist spot", add_mist, "mist"))
 	_mist_box = VBoxContainer.new()
 	column.add_child(_mist_box)
 	for i in MIST.size():
 		var value := Label.new()
 		_mist_box.add_child(value)
 		_mist_values.append(value)
-		var slider := HSlider.new()
-		slider.min_value = MIST[i][1]
-		slider.max_value = MIST[i][2]
-		slider.step = 0.05
-		slider.focus_mode = Control.FOCUS_NONE
-		slider.scrollable = false
-		slider.drag_started.connect(_remember)
-		slider.value_changed.connect(set_mist_part.bind(2 + i))
-		slider.drag_ended.connect(func(_changed: bool) -> void: editor._save())
-		_mist_box.add_child(slider)
-		_mist_sliders.append(slider)
-	editor._button(_mist_box, "Remove this mist", remove_mist, "trash")
+		_mist_sliders.append(_slider(_mist_box, MIST[i], set_mist_part.bind(2 + i), true))
+	_wide(editor._button(_mist_box, "Remove this spot", remove_mist, "trash"))
+	column.add_child(HSeparator.new())
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
-	editor._button(buttons, "Undo", undo, "undo")
-	editor._button(buttons, "Automatic", automatic, "reset")
+	for b: Button in [editor._button(buttons, "Undo", undo, "undo"),
+			editor._button(buttons, "Automatic", automatic, "reset")]:
+		_wide(b)
 	# One button a land, laid out as the board is.
 	var card: PanelContainer = editor._card(self, Control.PRESET_BOTTOM_RIGHT,
 		Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BEGIN)
@@ -101,6 +85,42 @@ func _ready() -> void:
 		button.add_theme_font_size_override("font_size", 13)
 	visibility_changed.connect(_show)
 	draw.connect(_paint)
+
+
+## A slider between two words. The words take the same room on every row, so
+## all the sliders line up.
+func _slider(parent: Control, what: Array, action: Callable, undoable := false) -> HSlider:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var slider := HSlider.new()
+	for end in 2:
+		var word := Label.new()
+		word.text = what[4 + end]
+		word.custom_minimum_size.x = 64
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if end == 0 \
+			else HORIZONTAL_ALIGNMENT_RIGHT
+		word.modulate.a = 0.6
+		row.add_child(word)
+	slider.min_value = what[1]
+	slider.max_value = what[2]
+	slider.step = what[3]
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.scrollable = false
+	if undoable:
+		slider.drag_started.connect(_remember)
+	slider.value_changed.connect(action)
+	slider.drag_ended.connect(func(_changed: bool) -> void: editor._save())
+	row.add_child(slider)
+	row.move_child(slider, 1)
+	return slider
+
+
+## Buttons as wide as their place, picture and words together at the left.
+static func _wide(button: Button) -> void:
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 ## Looks at a land the way the game will.
@@ -122,6 +142,7 @@ func change() -> Vector4:
 func _look() -> void:
 	editor.rig.view_land(land, true)
 	editor.world.show_mist(spots(), true)
+	_show_around()
 
 
 func spots() -> PackedVector4Array:
@@ -135,6 +156,13 @@ func _show() -> void:
 		(_grid.get_child(l) as Button).set_pressed_no_signal(l == land)
 	if land < 0:
 		return
+	var thick: float = editor.rig.routes.surround
+	_around.set_value_no_signal(thick)
+	_around_label.text = "Mist around every land: %s" % ("none" if thick <= 0.0
+		else "%d%%" % roundi(thick * 100.0))
+	var clear: float = editor.rig.routes.surround_radius
+	_radius.set_value_no_signal(clear)
+	_radius_label.text = "Mist starts %.1f m past the land" % clear
 	var mist := spots()
 	_mist_box.visible = spot >= 0 and spot < mist.size()
 	_card.reset_size()
@@ -192,6 +220,29 @@ func _write_mist(mist: PackedVector4Array) -> void:
 	editor.rig.routes.set_mist(land, mist)
 	editor.world.show_mist(mist, true)
 	_show()
+
+
+## How thick the mist round the land in play is, the same for every land.
+func set_surround(value: float) -> void:
+	if land < 0:
+		return
+	editor.rig.routes.surround = value
+	_show_around()
+	_show()
+
+
+## How far from the land the mist round it starts, the same for every land.
+func set_radius(value: float) -> void:
+	if land < 0:
+		return
+	editor.rig.routes.surround_radius = value
+	_show_around()
+	_show()
+
+
+func _show_around() -> void:
+	var routes: XoriaFlightRoutes = editor.rig.routes
+	editor.world.show_mist_around(land, routes.surround, routes.surround_radius, true)
 
 
 ## A new bank of mist in the middle of what the camera sees.

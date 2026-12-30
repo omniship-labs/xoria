@@ -40,6 +40,10 @@ const REVERSE := 2
 ## Land number -> the banks of mist over its playing view: (east, south, radius
 ## in metres, thickness 0 to 1) each, for every screen shape.
 @export var mist: Dictionary = {}
+## How thick the mist lies round the land in play (0 is none, 1 thickest).
+@export var surround := 0.6
+## How much further than the land itself stays clear of it (metres).
+@export var surround_radius := 1.0
 const PLAIN_VIEW := Vector4(0.0, 0.0, 1.0, 0.0)
 ## What upright screens (phones) have of their own, on top of the rest: a path
 ## or a view not drawn here is the same as on a wide screen.

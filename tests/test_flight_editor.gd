@@ -385,6 +385,27 @@ func test_mist_is_placed_saved_and_shown_in_its_playing_view() -> void:
 	assert_eq(views.spots().size(), 1)
 
 
+func test_mist_lies_round_the_land_in_play() -> void:
+	var rig: XoriaCameraRig = editor.rig
+	editor.show_views(true)
+	editor.views.open(3)
+	assert_eq([editor.world.mist_around.land, rig.surround_mist()], [3, rig.routes.surround])
+	editor.views.set_surround(0.0)
+	assert_eq(editor.world.mist_around.land, -1)
+	assert_eq(editor.world.mist_around.get_child_count(), 0)
+	editor.views.set_surround(0.8)
+	editor.views.set_radius(3.0)
+	assert_eq(editor.world.mist_around.radius, 3.0)
+	editor._save()
+	var saved := ResourceLoader.load(SAVE, "", ResourceLoader.CACHE_MODE_IGNORE) as XoriaFlightRoutes
+	assert_almost_eq(saved.surround, 0.8, 0.001)
+	editor.show_views(false)
+	assert_eq(rig.surround_mist(), 0.0, "none over the editor's map")
+	rig.camera.make_current()
+	rig.view_world(true)
+	assert_eq(rig.surround_mist(), 0.0, "nor over the whole world")
+
+
 func test_phones_have_their_own_paths_and_views() -> void:
 	var wide: XoriaCameraRig = editor.rig
 	editor.pick(3, 5)
