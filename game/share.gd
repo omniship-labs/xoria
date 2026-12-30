@@ -3,9 +3,8 @@ extends RefCounted
 ## Sends an invite link (issue #326): the phone's share sheet where the app has
 ## one, the browser's own share on the web, and Copy link everywhere else.
 ##
-## On iPhone and iPad the sheet is the app's own native code
-## (addons/xoria_native), reached through XoriaNativeBridge. Android has no
-## native code yet, so it copies the link like a desktop does. In a browser,
+## On phones and tablets the app's own native code (addons/xoria_native) opens
+## the sheet, reached through XoriaNativeBridge. In a browser,
 ## navigator.share opens the sheet; where it is missing or refused, the link is
 ## copied there instead.
 

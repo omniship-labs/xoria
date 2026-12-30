@@ -14,6 +14,9 @@
 //                    ble_stop                 stop advertising and scanning
 //                    ble_close                also drop every Bluetooth link
 //                    ble_send {link, data}    base64 bytes to one link
+//                    lan_start {name, port}   show this phone on the Wi-Fi
+//                                             and look for others (nearby play)
+//                    lan_stop                 stop both
 //                    push_check               say whether notifications are on
 //                    push_ask                 ask the player (iOS asks once)
 //                    widgets {snapshot}       what the widgets show (game/widget_feed.gd)
@@ -26,6 +29,8 @@
 //                    ble_state {state}        on, off, unauthorized, ...
 //                    ble_up / ble_down {link} a Bluetooth link opened / closed
 //                    ble_data {link, data}    base64 bytes from one link
+//                    lan_found / lan_lost {ip}  another iPhone or iPad on the
+//                                             Wi-Fi opened / left nearby play
 //                    push_state {state}       allowed, denied or undecided
 //                    push_token {token, sandbox}  this device's push address
 //                    live_token {game, token, sandbox}  where Apple reaches
@@ -34,11 +39,12 @@
 //                                             folding iPhone, in screen pixels,
 //                                             and whether it is half open
 //
+// The Bluetooth is in XoriaBle.swift, which the export puts after this file.
+//
 // Nothing here knows the game's messages: Bluetooth carries whole byte
 // strings, and the game says hello on each link (net/ble_transport.gd).
 
 import ActivityKit
-import CoreBluetooth
 import Foundation
 import ObjectiveC
 import UIKit
@@ -70,6 +76,7 @@ final class XoriaNative: NSObject {
 	/// An invite link that arrived before the game connected.
 	private var pendingLink: String?
 	lazy var ble = XoriaBle(native: self)
+	lazy var lan = XoriaLan(native: self)
 	lazy var push = XoriaPush(native: self)
 	lazy var live = XoriaLive(native: self)
 
@@ -245,7 +252,7 @@ final class XoriaNative: NSObject {
 				return
 			}
 			greeted = true
-			var features = ["share", "links", "ble", "push"]
+			var features = ["share", "links", "ble", "lan", "push"]
 			if XoriaWidgetStore.available() {
 				features.append("widgets")
 			}
@@ -270,6 +277,10 @@ final class XoriaNative: NSObject {
 			ble.stop()
 		case "ble_close":
 			ble.close()
+		case "lan_start":
+			lan.start(name: message["name"] as? String ?? "", port: message["port"] as? Int ?? 0)
+		case "lan_stop":
+			lan.stop()
 		case "push_check":
 			push.check(ask: false)
 		case "push_ask":
@@ -817,380 +828,138 @@ final class XoriaPush: NSObject {
 	}
 }
 
-// MARK: - Bluetooth for nearby play
+// MARK: - The same Wi-Fi for nearby play
 
-/// Each phone is both a Bluetooth peripheral (it advertises Xoria's service,
-/// named "X" and the game's short token) and a central (it scans for the
-/// service). Of two phones, the one with the smaller token connects, so a
-/// pair has one link. A central writes to the inbox characteristic; a
-/// peripheral notifies on the outbox one. Each chunk starts with one byte, 1
-/// when more of the same message follows and 0 on its last chunk, so a
-/// message of any length goes over in pieces that fit the link.
-final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDelegate, CBPeripheralDelegate {
-	static let service = CBUUID(string: "8F3A1C20-6B5E-4D7A-9C41-2E7B0D5A6F10")
-	static let inboxUUID = CBUUID(string: "8F3A1C21-6B5E-4D7A-9C41-2E7B0D5A6F10")
-	static let outboxUUID = CBUUID(string: "8F3A1C22-6B5E-4D7A-9C41-2E7B0D5A6F10")
-	/// A message longer than this (put together from its chunks) is dropped.
-	static let maxMessage = 64 * 1024
+/// Finding friends on the same Wi-Fi. iOS lets only apps with a permission
+/// that Apple grants one by one send or hear a broadcast, which is how the
+/// other apps look for each other. Bonjour needs no such permission: this
+/// phone registers a service named after the game's short token, and iOS
+/// itself answers whoever asks the network for it (net/lan_finder.gd). It
+/// also looks for the same service on other iPhones and iPads, and tells the
+/// game their addresses. The game does all the talking from there
+/// (net/enet_transport.gd): nothing is sent or received here.
+final class XoriaLan: NSObject, NetServiceDelegate, NetServiceBrowserDelegate {
+	/// Also in the app's NSBonjourServices, without which iOS finds nothing.
+	static let type = "_xoria._udp."
 
 	private weak var native: XoriaNative?
-	private var central: CBCentralManager?
-	private var peripheralManager: CBPeripheralManager?
-	private var outbox: CBMutableCharacteristic?
-	private var serviceAdded = false
-	private var token = ""
-	/// Advertising and scanning are wanted (the game's nearby screen is open).
-	private var wanted = false
-	private var lastState = ""
-
-	/// Links where this phone is the central: the other phone, its inbox once
-	/// found, and chunks waiting to be written.
-	private var peripherals: [UUID: CBPeripheral] = [:]
-	private var inboxes: [UUID: CBCharacteristic] = [:]
-	private var writeQueue: [UUID: [Data]] = [:]
-	private var writing: Set<UUID> = []
-	/// Links where this phone is the peripheral: the central that subscribed.
-	private var centrals: [UUID: CBCentral] = [:]
-	private var notifyQueue: [(UUID, Data)] = []
-	/// Chunks of a message still coming, by link.
-	private var partial: [UUID: Data] = [:]
-	private var up: Set<UUID> = []
+	private var name = ""
+	private var port: Int32 = 0
+	private var mine: NetService?
+	private var browser: NetServiceBrowser?
+	/// Services found, kept while iOS looks up where they are.
+	private var others: [NetService] = []
+	/// Where each one is: its name -> addresses.
+	private var places: [String: Set<String>] = [:]
 
 	init(native: XoriaNative) {
 		self.native = native
+		super.init()
+		// iOS drops the service and the search while the app is away, and
+		// neither works until the player has allowed the local network.
+		NotificationCenter.default.addObserver(self, selector: #selector(cameBack),
+			name: UIApplication.didBecomeActiveNotification, object: nil)
 	}
 
-	func start(token: String) {
-		self.token = String(token.prefix(16))
-		wanted = !self.token.isEmpty
-		// The first use asks for Bluetooth (NSBluetoothAlwaysUsageDescription).
-		if central == nil {
-			central = CBCentralManager(delegate: self, queue: .main)
+	func start(name: String, port: Int) {
+		stop()
+		guard !name.isEmpty, port > 0, port <= 65535 else {
+			return
 		}
-		if peripheralManager == nil {
-			peripheralManager = CBPeripheralManager(delegate: self, queue: .main)
-		}
-		startRadios()
+		self.name = String(name.prefix(40))
+		self.port = Int32(port)
+		open()
 	}
 
 	func stop() {
-		wanted = false
-		central?.stopScan()
-		peripheralManager?.stopAdvertising()
+		shut()
+		name = ""
 	}
 
-	func close() {
-		stop()
-		for p in peripherals.values {
-			central?.cancelPeripheralConnection(p)
-		}
-		for id in Array(up) {
-			linkDown(id)
-		}
-		peripherals.removeAll()
-		inboxes.removeAll()
-		centrals.removeAll()
-	}
-
-	/// Tells a game that just connected where Bluetooth stands.
-	func announce() {
-		if !lastState.isEmpty {
-			native?.send(["op": "ble_state", "state": lastState])
-		}
-		for id in up {
-			native?.send(["op": "ble_up", "link": id.uuidString])
+	@objc private func cameBack() {
+		if !name.isEmpty {
+			shut()
+			open()
 		}
 	}
 
-	func send(_ data: Data, to link: String) {
-		guard let id = UUID(uuidString: link) else {
+	private func open() {
+		let service = NetService(domain: "local.", type: XoriaLan.type, name: name, port: port)
+		service.delegate = self
+		service.publish()
+		mine = service
+		let search = NetServiceBrowser()
+		search.delegate = self
+		search.searchForServices(ofType: XoriaLan.type, inDomain: "local.")
+		browser = search
+	}
+
+	private func shut() {
+		mine?.delegate = nil
+		mine?.stop()
+		mine = nil
+		browser?.delegate = nil
+		browser?.stop()
+		browser = nil
+		for service in others {
+			service.delegate = nil
+			service.stop()
+		}
+		others.removeAll()
+		for one in Array(places.keys) {
+			lost(one)
+		}
+	}
+
+	private func lost(_ service: String) {
+		guard let gone = places.removeValue(forKey: service) else {
 			return
 		}
-		if let p = peripherals[id], inboxes[id] != nil {
-			let size = max(20, p.maximumWriteValueLength(for: .withResponse)) - 1
-			writeQueue[id, default: []].append(contentsOf: XoriaBle.chunks(data, size))
-			pumpWrites(id)
-		} else if let c = centrals[id] {
-			let size = max(20, c.maximumUpdateValueLength) - 1
-			for chunk in XoriaBle.chunks(data, size) {
-				notifyQueue.append((id, chunk))
-			}
-			pumpNotify()
+		for ip in gone where !places.values.contains(where: { $0.contains(ip) }) {
+			native?.send(["op": "lan_lost", "ip": ip])
 		}
 	}
 
-	static func chunks(_ data: Data, _ size: Int) -> [Data] {
-		var out: [Data] = []
-		var start = data.startIndex
-		repeat {
-			let end = min(data.endIndex, start + size)
-			var chunk = Data([UInt8(end < data.endIndex ? 1 : 0)])
-			chunk.append(data.subdata(in: start..<end))
-			out.append(chunk)
-			start = end
-		} while start < data.endIndex
-		return out
-	}
-
-	private func startRadios() {
-		guard wanted else {
+	func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
+		// iOS adds a number to our own name when another device has it.
+		if service.name == (mine?.name ?? name) {
 			return
 		}
-		if let c = central, c.state == .poweredOn, !c.isScanning {
-			c.scanForPeripherals(withServices: [XoriaBle.service],
-				options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
-		}
-		if let pm = peripheralManager, pm.state == .poweredOn {
-			if !serviceAdded {
-				let inbox = CBMutableCharacteristic(type: XoriaBle.inboxUUID, properties: [.write],
-					value: nil, permissions: [.writeable])
-				let out = CBMutableCharacteristic(type: XoriaBle.outboxUUID, properties: [.notify],
-					value: nil, permissions: [.readable])
-				let svc = CBMutableService(type: XoriaBle.service, primary: true)
-				svc.characteristics = [inbox, out]
-				outbox = out
-				serviceAdded = true
-				pm.add(svc)
-				return // advertises once the service is added
-			}
-			if !pm.isAdvertising {
-				pm.startAdvertising([
-					CBAdvertisementDataServiceUUIDsKey: [XoriaBle.service],
-					CBAdvertisementDataLocalNameKey: "X" + token,
-				])
-			}
-		}
+		others.append(service)
+		service.delegate = self
+		service.resolve(withTimeout: 10)
 	}
 
-	private func report(_ state: CBManagerState) {
-		var text: String
-		switch state {
-		case .poweredOn: text = "on"
-		case .poweredOff: text = "off"
-		case .unauthorized: text = "unauthorized"
-		case .unsupported: text = "unsupported"
-		case .resetting: text = "resetting"
-		default: text = "unknown"
-		}
-		if CBManager.authorization == .denied || CBManager.authorization == .restricted {
-			text = "unauthorized"
-		}
-		if text != lastState {
-			lastState = text
-			native?.send(["op": "ble_state", "state": text])
-		}
+	func netServiceBrowser(_ browser: NetServiceBrowser, didRemove service: NetService, moreComing: Bool) {
+		others.removeAll(where: { $0.name == service.name })
+		lost(service.name)
 	}
 
-	private func linkUp(_ id: UUID) {
-		if up.insert(id).inserted {
-			native?.send(["op": "ble_up", "link": id.uuidString])
-		}
-	}
-
-	private func linkDown(_ id: UUID) {
-		partial.removeValue(forKey: id)
-		writeQueue.removeValue(forKey: id)
-		writing.remove(id)
-		notifyQueue.removeAll(where: { $0.0 == id })
-		if up.remove(id) != nil {
-			native?.send(["op": "ble_down", "link": id.uuidString])
-		}
-	}
-
-	private func forgetPeripheral(_ id: UUID) {
-		peripherals.removeValue(forKey: id)
-		inboxes.removeValue(forKey: id)
-		linkDown(id)
-	}
-
-	private func received(_ chunk: Data, from id: UUID) {
-		guard let more = chunk.first else {
-			return
-		}
-		var message = partial[id] ?? Data()
-		message.append(chunk.dropFirst())
-		if message.count > XoriaBle.maxMessage {
-			partial.removeValue(forKey: id)
-			return
-		}
-		if more != 0 {
-			partial[id] = message
-			return
-		}
-		partial.removeValue(forKey: id)
-		native?.send(["op": "ble_data", "link": id.uuidString, "data": message.base64EncodedString()])
-	}
-
-	private func pumpWrites(_ id: UUID) {
-		guard !writing.contains(id), var queue = writeQueue[id], !queue.isEmpty,
-			let p = peripherals[id], let inbox = inboxes[id]
-		else {
-			return
-		}
-		let chunk = queue.removeFirst()
-		writeQueue[id] = queue
-		writing.insert(id)
-		p.writeValue(chunk, for: inbox, type: .withResponse)
-	}
-
-	private func pumpNotify() {
-		guard let pm = peripheralManager, let out = outbox else {
-			notifyQueue.removeAll()
-			return
-		}
-		while let (id, chunk) = notifyQueue.first {
-			guard let c = centrals[id] else {
-				notifyQueue.removeFirst()
+	func netServiceDidResolveAddress(_ sender: NetService) {
+		for data in sender.addresses ?? [] {
+			guard let ip = XoriaLan.address(data) else {
 				continue
 			}
-			if !pm.updateValue(chunk, for: out, onSubscribedCentrals: [c]) {
-				return // peripheralManagerIsReady(toUpdateSubscribers:) carries on
-			}
-			notifyQueue.removeFirst()
-		}
-	}
-
-	// MARK: Central: finding and connecting to other phones
-
-	func centralManagerDidUpdateState(_ c: CBCentralManager) {
-		report(c.state)
-		if c.state == .poweredOn {
-			startRadios()
-		} else {
-			for id in Array(peripherals.keys) {
-				forgetPeripheral(id)
+			if places[sender.name, default: []].insert(ip).inserted {
+				native?.send(["op": "lan_found", "ip": ip])
 			}
 		}
 	}
 
-	func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
-		advertisementData: [String: Any], rssi RSSI: NSNumber)
-	{
-		guard wanted, peripherals[p.identifier] == nil,
-			let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String, name.hasPrefix("X")
-		else {
-			return
+	/// The IPv4 address in a sockaddr, or nil for any other kind.
+	static func address(_ data: Data) -> String? {
+		guard data.count >= MemoryLayout<sockaddr_in>.size else {
+			return nil
 		}
-		let theirs = String(name.dropFirst())
-		// The phone with the smaller token connects; the other one waits.
-		guard !theirs.isEmpty, token < theirs else {
-			return
+		var place = data.withUnsafeBytes { $0.loadUnaligned(as: sockaddr_in.self) }
+		guard Int32(place.sin_family) == AF_INET else {
+			return nil
 		}
-		peripherals[p.identifier] = p
-		p.delegate = self
-		c.connect(p, options: nil)
-	}
-
-	func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
-		p.discoverServices([XoriaBle.service])
-	}
-
-	func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
-		forgetPeripheral(p.identifier)
-	}
-
-	func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-		forgetPeripheral(p.identifier)
-	}
-
-	func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
-		guard error == nil, let svc = p.services?.first(where: { $0.uuid == XoriaBle.service }) else {
-			central?.cancelPeripheralConnection(p)
-			return
+		var text = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+		guard inet_ntop(AF_INET, &place.sin_addr, &text, socklen_t(INET_ADDRSTRLEN)) != nil else {
+			return nil
 		}
-		p.discoverCharacteristics([XoriaBle.inboxUUID, XoriaBle.outboxUUID], for: svc)
-	}
-
-	func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor svc: CBService, error: Error?) {
-		guard error == nil, let chars = svc.characteristics,
-			let inbox = chars.first(where: { $0.uuid == XoriaBle.inboxUUID }),
-			let out = chars.first(where: { $0.uuid == XoriaBle.outboxUUID })
-		else {
-			central?.cancelPeripheralConnection(p)
-			return
-		}
-		inboxes[p.identifier] = inbox
-		p.setNotifyValue(true, for: out)
-	}
-
-	func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor ch: CBCharacteristic, error: Error?) {
-		if error == nil && ch.isNotifying {
-			linkUp(p.identifier)
-		} else {
-			central?.cancelPeripheralConnection(p)
-		}
-	}
-
-	func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
-		guard error == nil, ch.uuid == XoriaBle.outboxUUID, let value = ch.value else {
-			return
-		}
-		received(value, from: p.identifier)
-	}
-
-	func peripheral(_ p: CBPeripheral, didWriteValueFor ch: CBCharacteristic, error: Error?) {
-		writing.remove(p.identifier)
-		if error != nil {
-			central?.cancelPeripheralConnection(p)
-			return
-		}
-		pumpWrites(p.identifier)
-	}
-
-	// MARK: Peripheral: being found and connected to
-
-	func peripheralManagerDidUpdateState(_ pm: CBPeripheralManager) {
-		report(pm.state)
-		if pm.state == .poweredOn {
-			startRadios()
-		} else {
-			// Bluetooth went off: the service has to be added again.
-			serviceAdded = false
-			outbox = nil
-			for id in Array(centrals.keys) {
-				centrals.removeValue(forKey: id)
-				linkDown(id)
-			}
-		}
-	}
-
-	func peripheralManager(_ pm: CBPeripheralManager, didAdd service: CBService, error: Error?) {
-		if error != nil {
-			serviceAdded = false
-			return
-		}
-		startRadios()
-	}
-
-	func peripheralManager(_ pm: CBPeripheralManager, central: CBCentral, didSubscribeTo ch: CBCharacteristic) {
-		guard ch.uuid == XoriaBle.outboxUUID else {
-			return
-		}
-		centrals[central.identifier] = central
-		linkUp(central.identifier)
-	}
-
-	func peripheralManager(_ pm: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom ch: CBCharacteristic) {
-		guard ch.uuid == XoriaBle.outboxUUID else {
-			return
-		}
-		centrals.removeValue(forKey: central.identifier)
-		linkDown(central.identifier)
-	}
-
-	func peripheralManager(_ pm: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
-		for request in requests where request.characteristic.uuid == XoriaBle.inboxUUID {
-			if let value = request.value {
-				received(value, from: request.central.identifier)
-			}
-		}
-		if let first = requests.first {
-			pm.respond(to: first, withResult: .success)
-		}
-	}
-
-	func peripheralManagerIsReady(toUpdateSubscribers pm: CBPeripheralManager) {
-		pumpNotify()
+		return String(cString: text)
 	}
 }
 

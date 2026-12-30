@@ -2,7 +2,7 @@ class_name XoriaBleTransport
 extends XoriaTransport
 ## Bluetooth for nearby play (issue #67): two phones find each other with no
 ## Wi-Fi and no internet. The radio work is native code (the XoriaBle class in
-## addons/xoria_native/ios/XoriaNative.swift) reached through
+## addons/xoria_native, ios/XoriaBle.swift and android/XoriaBle.kt) reached through
 ## XoriaNativeBridge; this side only sees links open and close and whole
 ## messages arrive, and speaks the same messages as every other transport.
 ##
@@ -12,8 +12,11 @@ extends XoriaTransport
 ## says hello on it (player id and name); a friend shows up when their hello
 ## arrives and is lost when the last link to them closes.
 ##
-## On iPhone and iPad only for now: Android needs its own native plugin, and a
-## browser can't be found over Bluetooth (it could only look for others).
+## On iPhone, iPad and Android 12 or later (android/XoriaBle.kt), in any
+## pairing, and on computers (XoriaBluetoothHelper). A Mac plays with any of
+## them. Windows and Linux only connect, so they play with phones, tablets and
+## Macs but don't find each other this way. A browser can't be found over
+## Bluetooth (it could only look for others).
 
 const M = preload("res://net/messages.gd")
 const MAX_PACKET := 16384
@@ -111,6 +114,10 @@ func _on_event(e: Dictionary) -> void:
 			_send_on(link, M.hello(player_id, str(info.get("name", ""))))
 		"ble_down":
 			_link_closed(link)
+		"ble_gone":
+			# The native side stopped, and its links with it.
+			for each: String in _links.keys():
+				_link_closed(each)
 		"ble_data":
 			if _links.has(link) and typeof(e.get("data")) == TYPE_STRING:
 				_on_packet(link, Marshalls.base64_to_raw(e["data"]))

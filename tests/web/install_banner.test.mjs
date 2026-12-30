@@ -134,3 +134,30 @@ test('buttons that leave the site open in a new tab; downloads and our own pages
   assert.equal(banner.opensAway('https://github.com/omniship-labs/xoria/releases/download/v1/x.zip'), false);
   assert.equal(banner.opensAway('/about/testing/android/'), false);
 });
+
+test('an invite offers the app to someone who has it, on computers and Android', () => {
+  const invite = banner.inviteIn('?join=KQ7RMP&from=Sunny%20Cloud');
+  assert.deepEqual(invite, { join: 'KQ7RMP', query: 'join=KQ7RMP&from=Sunny%20Cloud' });
+  for (const d of ['mac', 'windows', 'linux']) {
+    const offer = banner.withInvite(banner.offerFor(d, withDownloads), d, withDownloads, invite);
+    assert.equal(offer.actions[0].href, 'xoria://invite?join=KQ7RMP&from=Sunny%20Cloud', d);
+    assert.equal(offer.actions[1].href, withDownloads.downloads[d], 'and the download beside it');
+    assert.equal(banner.withInvite(null, d, withDownloads, invite).actions.length, 1, 'without one too');
+  }
+  const android = banner.withInvite(null, 'android', links, invite).actions[0].href;
+  assert.equal(android, 'intent://xoria.omniship.dev/?join=KQ7RMP&from=Sunny%20Cloud#Intent;scheme=https;package=dev.omniship.xoria;end');
+  // On iPhone and iPad the link itself opens the app.
+  assert.equal(banner.withInvite(null, 'ios', links, invite), null);
+  const plain = banner.offerFor('mac', withDownloads);
+  assert.equal(banner.withInvite(plain, 'mac', withDownloads, null), plain, 'no invite, no change');
+});
+
+test('only a real invite counts, and nothing else gets into the link', () => {
+  for (const search of ['', '?log', '?join=', '?join=ABC', '?join=KQ7RMP9', '?xjoin=KQ7RMP', '?join=KQ7R%22']) {
+    assert.equal(banner.inviteIn(search), null, search);
+  }
+  assert.equal(banner.inviteIn('?log&join=KQ7RMP').query, 'join=KQ7RMP');
+  const odd = banner.inviteIn('?join=KQ7RMP&from=a;end%23Intent"<b>+c').query;
+  assert.equal(odd, 'join=KQ7RMP&from=a%3Bend%23Intent%22%3Cb%3E%20c');
+  assert.equal(banner.inviteIn('?join=KQ7RMP&from=%E0%A4%A').query, 'join=KQ7RMP&from=');
+});

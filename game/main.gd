@@ -50,6 +50,13 @@ var transport: XoriaTransport
 ## How this device reaches friends far away: the relay. Tests put a relay with
 ## a fake socket here before _ready (with a fake near link in transport).
 var far_transport: XoriaTransport
+## True in a build that opens no port and so has no close-by play over Wi-Fi:
+## the Mac App Store one, whose sandbox lets nothing connect to it (Technical
+## design, Nearby play). It reaches friends through the relay, and close by over
+## Bluetooth. The export preset sets the feature.
+var relay_only := OS.has_feature("relay_only")
+## Bluetooth on a computer. Made in _setup_nearby; tests put their own here.
+var radio: XoriaBluetoothHelper
 ## Where nearby games in progress are kept (tests point it elsewhere).
 var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 ## Friends close by, invites and saved nearby games.
@@ -92,6 +99,11 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if XoriaAppLinks.wanted() and app_links.hand_over(XoriaAppLinks.started_with()):
+		# A link opened a second copy: the one already open has taken it.
+		set_process(false)
+		get_tree().quit()
+		return
 	if eases:
 		easing.load_from(settings_path.get_basename() + "_ease.cfg")
 	XoriaPhoneTier.eased = easing.step
@@ -255,6 +267,7 @@ func _process(delta: float) -> void:
 			_sky_wait = SKY_STEP
 			apply_theme()
 	native.poll()
+	app_links.poll()
 	if widget_feed:
 		widget_feed.poll()
 	if turn_pings:
@@ -1274,18 +1287,29 @@ static func _reaches(link: XoriaTransport, far: XoriaTransport) -> bool:
 func _setup_nearby() -> void:
 	var from_app := ""
 	if transport == null:
+		if radio == null and not OS.has_feature("web") and not native.available():
+			radio = XoriaBluetoothHelper.new()
 		if OS.has_feature("web"):
 			# A browser can't reach UDP: it plays only with the app it came from.
 			from_app = XoriaSocketTransport.url_for_page()
 			var socket := XoriaSocketTransport.new()
 			socket.url = from_app
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
+		elif relay_only:
+			transport = XoriaTransport.new()
 		elif native.available():
-			# iPhone and iPad: the same Wi-Fi, and Bluetooth for phones with
-			# no shared network (or none at all).
-			transport = XoriaMultiTransport.new(XoriaEnetTransport.new(), XoriaBleTransport.new(native))
+			# Phones and tablets: the same Wi-Fi, and Bluetooth for two with no
+			# shared network (or none at all).
+			var wifi := XoriaEnetTransport.new()
+			if OS.has_feature("ios"):
+				wifi.finder = XoriaNativeLanFinder.new(native)
+			transport = XoriaMultiTransport.new(wifi, XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
+		# Computers: Bluetooth too, through the program beside the game.
+		if radio != null and radio.available():
+			var ble := XoriaBleTransport.new(radio)
+			transport = ble if relay_only else XoriaMultiTransport.new(transport, ble)
 		if far_transport == null:
 			far_transport = XoriaRelayTransport.new()
 	# Friends far away come through the relay; close by first when both work.
@@ -1309,6 +1333,8 @@ func _setup_nearby() -> void:
 		lobby.ask_first_found()
 		_nearby_first = true
 	var scr := screens.nearby
+	if relay_only and not (radio != null and radio.available()):
+		scr.empty_label.text = scr.NOBODY_ONLINE
 	scr.back_pressed.connect(func() -> void:
 		_set_visible_nearby(false)
 		screens.show_screen(screens.new_game))
@@ -1370,6 +1396,7 @@ func _setup_nearby() -> void:
 
 
 func _exit_tree() -> void:
+	app_links.close()
 	if transport:
 		transport.close()
 	# Gone before the first frame (a test, say): give the viewport its 3D back.
@@ -1601,10 +1628,12 @@ var share := XoriaShare.new():
 ## it carries the game on this device (Go online). Invite sent shows only once
 ## the sheet says the link went.
 var _sharing := {}
-## The app's native code on iPhone and iPad (addons/xoria_native): the share
+## The app's native code on phones and tablets (addons/xoria_native): the share
 ## sheet, invite links that open the app, and Bluetooth. Elsewhere it has
 ## nothing to connect to and stays quiet.
 var native := XoriaNativeBridge.new()
+## Links that open the app on a computer.
+var app_links := XoriaAppLinks.new()
 ## Notifications on iPhone and iPad (Online play, Reminders): the push
 ## address for the relay. Made with the relay.
 var push_notes: XoriaPushNotes
@@ -1631,6 +1660,13 @@ func _setup_far() -> void:
 	if not share.finished.is_connected(_on_share_finished):
 		share.finished.connect(_on_share_finished)
 	native.link_opened.connect(_on_native_link)
+	app_links.opened.connect(func(url: String) -> void:
+		_on_native_link(url)
+		DisplayServer.window_move_to_foreground())
+	if XoriaAppLinks.wanted():
+		if not relay_only:
+			app_links.listen()
+		XoriaAppLinks.register()
 	native.message.connect(func(op: String, msg: Dictionary) -> void:
 		if op == "fold":
 			XoriaLayoutFit.set_native_fold(msg)
@@ -1922,7 +1958,7 @@ func _open_widget_link() -> void:
 				screens.nearby.continue_pressed.emit(game_id)
 
 
-## An invite link opened the app on iPhone or iPad (it was closed, or open in
+## An invite link opened the app on a phone or tablet (it was closed, or open in
 ## the background): the friend's banner shows as on the web, at once when the
 ## title has been shown, else once it is.
 func _on_native_link(url: String) -> void:

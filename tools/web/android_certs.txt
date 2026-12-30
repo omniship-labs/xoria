@@ -1,0 +1,16 @@
+# SHA-256 fingerprints of the certificates that sign the Android app, one a
+# line. tools/web/write_well_known.py puts them in the site's assetlinks.json,
+# which is how Android knows that invite links may open the app. They are
+# public: every copy of the app carries its own.
+#
+# Google Play signs its copies with keys of its own (Play Console, Protected
+# with Play, Manage Play app signing). When that page shows a new key, add its
+# line here and keep the old ones, which older phones and installs still use.
+
+# The upload key: the APK on the Releases page
+9F:0C:C4:F3:56:68:6A:2C:4E:06:E3:C9:80:82:33:C0:AC:2E:2E:71:03:C5:8E:41:41:FD:08:7F:41:36:A8:A3
+# Google Play, the key in use, and its post-quantum twin
+D9:0B:E7:1A:7C:D2:AB:ED:09:AF:65:DC:6E:0C:C9:82:CB:78:6B:E9:AC:EB:97:16:84:27:E9:BD:97:61:B5:9B
+89:CE:06:50:F9:4E:B7:ED:9F:4C:BD:EB:A8:55:F2:1F:8C:13:B5:C0:C0:D8:89:25:D6:D6:36:E6:5D:BA:FF:11
+# Google Play, the first key (25 Dec 2026)
+FA:70:4E:0D:B4:76:BA:5E:6A:3B:12:AA:BD:B2:A9:9B:81:6F:05:58:55:8E:B6:69:77:12:E6:45:D5:9C:E3:A3

@@ -63,12 +63,65 @@ jobs:
       - name: Website tests (install banner)
         run: node --test tests/web/*.test.mjs
 
+      - name: Android native code tests
+        run: bash tests/android/run.sh
+
       - name: Relay tests (online play)
         working-directory: server/relay
         run: |
           npm ci --ignore-scripts
           npm run check
           npm test
+
+  # The program behind Bluetooth play on Windows and Linux (native/bluetooth):
+  # its own tests, a run against a pretend phone, and both builds the way
+  # build-xoria.yml makes them. No runner has a Bluetooth radio.
+  bluetooth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install what it builds and runs with
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc-mingw-w64-x86-64 libdbus-1-dev pkg-config \
+            dbus python3-dbus python3-gi
+
+      - name: Its own tests
+        run: cargo test --locked --manifest-path native/bluetooth/Cargo.toml
+
+      - name: Build for Windows and Linux
+        run: |
+          mkdir -p out/windows out/linux
+          bash tools/ci/build_bluetooth.sh windows out/windows
+          bash tools/ci/build_bluetooth.sh linux out/linux
+
+      - name: Play against a pretend phone
+        run: python3 tests/bluetooth/run.py out/linux/xoria-bluetooth
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: xoria-bluetooth-windows
+          path: out/windows/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # That it starts on a real Windows, calls the game and stops with it.
+  bluetooth-windows:
+    needs: bluetooth
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: xoria-bluetooth-windows
+          path: out
+
+      - name: Start it as the game does
+        run: python tests/bluetooth/run.py out/xoria-bluetooth.exe --start
 
   # XoriaKit, the rules in Swift for the native surfaces (native/XoriaKit):
   # its tests replay the shared rules cases the GUT suite checks against the

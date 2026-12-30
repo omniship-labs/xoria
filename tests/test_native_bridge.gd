@@ -1,8 +1,9 @@
 extends GutTest
-## The line to the app's native code on iPhone and iPad (net/native_bridge.gd):
+## The line to the app's native code (net/native_bridge.gd). On iPhone and iPad
 ## it finds the native side through XORIA_NATIVE, says hello with the token,
-## and swaps one JSON object per line. A TCPServer here stands in for the
-## native side (addons/xoria_native/ios/XoriaNative.swift).
+## and swaps one JSON object per line; a TCPServer here stands in for that side
+## (addons/xoria_native/ios/XoriaNative.swift). On Android it is an engine
+## singleton, which AndroidSide stands in for (android/XoriaNative.kt).
 
 const TOKEN := "0123456789abcdef"
 
@@ -142,3 +143,57 @@ func test_it_connects_again_when_the_native_side_drops_it() -> void:
 	now += XoriaNativeBridge.RETRY_MS
 	assert_true(_run(func() -> bool: return got.size() >= 1), "it comes back and says hello again")
 	assert_eq(got[0]["op"], "hello")
+
+
+## Stands in for the XoriaNative singleton of the Android app.
+class AndroidSide:
+	extends RefCounted
+	var got: Array = []
+	var waiting := PackedStringArray()
+
+	func send(line: String) -> void:
+		got.append(JSON.parse_string(line))
+
+	func take() -> String:
+		var text := "\n".join(waiting)
+		waiting.clear()
+		return text
+
+
+func _android_bridge(side: AndroidSide) -> XoriaNativeBridge:
+	var b := XoriaNativeBridge.new()
+	b.read_env = func() -> String: return ""
+	b.find_plugin = func() -> Object: return side
+	return b
+
+
+func test_android_speaks_through_the_engine_singleton() -> void:
+	var side := AndroidSide.new()
+	var b := _android_bridge(side)
+	watch_signals(b)
+	assert_true(b.available())
+	assert_true(b.send({"op": "share", "text": "hi", "url": "u"}), "kept until it is ready")
+	b.poll()
+	assert_eq(side.got, [{"op": "hello"}])
+	side.waiting.append('{"op":"ready","features":["share","links"]}')
+	side.waiting.append('{"op":"link","url":"https://xoria.omniship.dev/?join=KQ7RMP"}')
+	b.poll()
+	assert_true(b.has("links"))
+	assert_false(b.has("ble"))
+	assert_eq(side.got.size(), 2)
+	assert_eq(side.got[1], {"op": "share", "text": "hi", "url": "u"})
+	assert_signal_emitted_with_parameters(b, "link_opened", ["https://xoria.omniship.dev/?join=KQ7RMP"])
+	side.waiting.append('{"op":"shared","done":true}')
+	b.poll()
+	assert_signal_emitted_with_parameters(b, "message", ["shared", {"op": "shared", "done": true}])
+	b.poll()
+	assert_eq(side.got.size(), 2, "hello only once")
+
+
+func test_no_native_side_on_other_builds() -> void:
+	var b := XoriaNativeBridge.new()
+	b.read_env = func() -> String: return ""
+	assert_false(b.available())
+	assert_false(b.send({"op": "share"}))
+	b.poll()
+	assert_false(b.is_ready())

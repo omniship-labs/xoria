@@ -3,7 +3,7 @@ extends EditorExportPlugin
 ## Puts Xoria's native iPhone code into the exported Xcode project, with no
 ## prebuilt library. Godot's Xcode template already compiles a Swift file
 ## (dummy.swift, empty) and a C++ file (dummy.cpp): the Swift code from
-## ios/XoriaNative.swift takes dummy.swift's place once the project is
+## ios/XoriaNative.swift and ios/XoriaBle.swift takes dummy.swift's place once the project is
 ## written, and a few lines of C++ start it as the app loads. Xcode compiles
 ## both with the rest of the app, so the Mac check in CI catches a mistake.
 ##
@@ -11,7 +11,6 @@ extends EditorExportPlugin
 ## (net/native_bridge.gd): the share sheet, invite links that open the app,
 ## and Bluetooth for nearby play.
 
-const SWIFT := "res://addons/xoria_native/ios/XoriaNative.swift"
 const Xcode = preload("res://addons/xoria_native/xcode_project.gd")
 
 ## Starts the Swift side as the app loads, before UIKit connects the scene,
@@ -57,7 +56,7 @@ func _export_end() -> void:
 		return
 	var path := _path
 	_path = ""
-	if not Xcode.write_swift(path, FileAccess.get_file_as_string(SWIFT)):
+	if not Xcode.write_swift(path, Xcode.native_code()):
 		push_error("Xoria native: the native code didn't go into the Xcode project at %s" % path)
 	if not Xcode.allow_windows(path):
 		push_error("Xoria native: no Info.plist in the Xcode project at %s" % path)

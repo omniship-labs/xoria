@@ -183,7 +183,7 @@ jobs:
             Web build: xoria-*-web.zip below. Once published, it is playable at https://xoria.omniship.dev/
 
             ${{ needs.testflight.outputs.signed == 'true' && 'macOS: signed and notarized by Apple, so it opens like any other app.' || 'macOS: unsigned, so right-click Xoria and choose Open the first time.' }}
-            Windows: unsigned, so choose More info, then Run anyway.
+            Windows: unzip it and keep the files together (xoria-bluetooth is what finds friends over Bluetooth). It is unsigned, so choose More info, then Run anyway.
             Android: install xoria-*-android.apk on the phone (allow installs from this source when asked).
             iPhone: unzip xoria-*-ios-xcode.zip on a Mac and follow docs/phones.md to install it from Xcode.
           files: dist/*
