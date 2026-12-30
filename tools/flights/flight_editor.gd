@@ -109,6 +109,7 @@ var _leg_box: VBoxContainer
 var _leg_title: Label
 var _turn_buttons: Array[Button] = []
 var _other_way: Button
+var _reverse: Button
 ## The timeline: how far through the flight (0 to 1) is shown, and whether it
 ## is running.
 var at_time := 0.0
@@ -428,6 +429,8 @@ func _build_leg_box(root: Control) -> void:
 		_turn_buttons.append(b)
 	_other_way = _button(_leg_box, "Turn the other way round", func() -> void: turn_other_way())
 	_other_way.toggle_mode = true
+	_reverse = _button(_leg_box, "Fly in reverse", func() -> void: fly_in_reverse())
+	_reverse.toggle_mode = true
 
 
 ## A card at the bottom left: [its column, its title].
@@ -682,7 +685,8 @@ func _show_cards() -> void:
 		_show_setting(2, now.x, is_equal_approx(now.x, 1.0))
 		for mode in _turn_buttons.size():
 			_turn_buttons[mode].set_pressed_no_signal(int(now.y) == mode)
-		_other_way.set_pressed_no_signal(now.z > 0.5)
+		_other_way.set_pressed_no_signal(int(now.z) & XoriaFlightRoutes.OTHER_WAY != 0)
+		_reverse.set_pressed_no_signal(int(now.z) & XoriaFlightRoutes.REVERSE != 0)
 
 
 func _show_setting(i: int, value: float, own: bool) -> void:
@@ -762,11 +766,20 @@ func set_turning(mode: int) -> void:
 
 
 func turn_other_way() -> void:
+	_flip(XoriaFlightRoutes.OTHER_WAY)
+
+
+## Backs along the chosen stretch, or faces forward again.
+func fly_in_reverse() -> void:
+	_flip(XoriaFlightRoutes.REVERSE)
+
+
+func _flip(flag: int) -> void:
 	if leg < 0:
 		return
 	_remember()
 	var l := stretches[leg]
-	l.z = 0.0 if l.z > 0.5 else 1.0
+	l.z = int(l.z) ^ flag
 	stretches[leg] = l
 	_apply_tune()
 	_save()

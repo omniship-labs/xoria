@@ -209,6 +209,25 @@ func test_a_stretch_turns_early_late_or_the_other_way() -> void:
 	assert_almost_eq(heading(path, 1.0), Vector3.FORWARD, Vector3.ONE * 0.01)
 
 
+func test_a_stretch_can_be_flown_in_reverse() -> void:
+	editor.rig.routes.set_route(3, 5, PackedVector2Array([Vector2(-6.0, 6.0), Vector2(6.0, 6.0)]))
+	editor.pick(3, 5)
+	editor.leg = 1
+	var path := flight_between(3, 5)
+	var mid := path.time_at((path.dot_places[0] + path.dot_places[1]) * 0.5)
+	var ahead := heading(path, mid)
+	editor.fly_in_reverse()
+	path = flight_between(3, 5)
+	assert_almost_eq(heading(path, mid), -ahead, Vector3.ONE * 0.05, "faces back")
+	assert_almost_eq(heading(path, 0.0), Vector3.FORWARD, Vector3.ONE * 0.01)
+	assert_almost_eq(heading(path, 1.0), Vector3.FORWARD, Vector3.ONE * 0.01)
+	editor.turn_other_way()
+	assert_eq(int(editor.stretches[1].z), 3, "both at once")
+	editor.turn_other_way()
+	editor.fly_in_reverse()
+	assert_almost_eq(heading(flight_between(3, 5), mid), ahead, Vector3.ONE * 0.01)
+
+
 func test_the_timeline_shows_the_flight_at_its_real_speed() -> void:
 	one_dot()
 	var rig: XoriaCameraRig = editor.rig
