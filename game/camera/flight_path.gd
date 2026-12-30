@@ -99,6 +99,8 @@ const HEADING_REACH := 3.0
 ## A change of speed between two stretches eases in over this share of the way
 ## either side of the point between them.
 const SPEED_EASE := 0.04
+## And swinging round into or out of reverse takes this share either side.
+const SWING_EASE := 0.1
 
 ## The way, one point per step of the flight's time.
 var points := PackedVector3Array()
@@ -143,6 +145,8 @@ var _paced := PackedFloat32Array()
 ## The heading at each step of the flight's time where the camera is aimed or
 ## its turning chosen (empty: as the path runs).
 var _turns := PackedFloat32Array()
+## How much the camera is aimed at a target at each step (empty: not at all).
+var _aimed := PackedFloat32Array()
 var dot_places := PackedFloat32Array()
 ## The land, only while the path is worked out.
 var _terrain: XoriaTerrainHeights
@@ -209,6 +213,7 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	if tuned:
 		path._set_aim(aims)
 		path._set_turning(legs)
+		path._set_reverse(legs)
 		path._set_tilt(tweaks)
 	path._terrain = null
 	return path
@@ -358,7 +363,8 @@ func _set_aim(aims: PackedVector2Array) -> void:
 		off[i] = off[i + 1] + wrapf(off[i] - off[i + 1], -PI, PI)
 	var turns := PackedFloat32Array()
 	for i in STEPS + 1:
-		turns.append(base[i] + off[i] * _blend(keys, along_at(float(i) / STEPS)))
+		_aimed.append(_blend(keys, along_at(float(i) / STEPS)))
+		turns.append(base[i] + off[i] * _aimed[i])
 	_turns = turns
 
 
@@ -369,7 +375,7 @@ func _set_turning(legs: PackedVector3Array) -> void:
 		return
 	for k in legs.size():
 		var mode := int(legs[k].y)
-		var other := legs[k].z > 0.5
+		var other := int(legs[k].z) & XoriaFlightRoutes.OTHER_WAY != 0
 		if mode == XoriaFlightRoutes.TURN_PATH and not other:
 			continue
 		if _turns.is_empty():
@@ -396,6 +402,35 @@ func _set_turning(legs: PackedVector3Array) -> void:
 			elif mode == XoriaFlightRoutes.TURN_LATE:
 				u = clampf(u * 2.0 - 1.0, 0.0, 1.0)
 			_turns[i] = start + by * _smoother(u)
+
+
+## On the stretches flown in reverse the camera faces back the way it came,
+## swinging round as the drone passes the points at their ends. A target aimed
+## at still wins.
+func _set_reverse(legs: PackedVector3Array) -> void:
+	if legs.size() != dot_places.size() + 1:
+		return
+	var back := PackedInt32Array()
+	for k in legs.size():
+		if int(legs[k].z) & XoriaFlightRoutes.REVERSE != 0:
+			back.append(k)
+	if back.is_empty():
+		return
+	var turns := PackedFloat32Array()
+	for i in STEPS + 1:
+		var s := along_at(float(i) / STEPS)
+		var share := 0.0
+		for k in back:
+			# Away from a play view it starts and ends facing north, as ever.
+			var on := smoothstep(dot_places[k - 1] - SWING_EASE, dot_places[k - 1] + SWING_EASE, s) \
+				if k > 0 else smoothstep(0.0, 2.0 * SWING_EASE, s)
+			var off := smoothstep(dot_places[k] - SWING_EASE, dot_places[k] + SWING_EASE, s) \
+				if k < dot_places.size() else smoothstep(1.0 - 2.0 * SWING_EASE, 1.0, s)
+			share += maxf(on - off, 0.0)
+		if not _aimed.is_empty():
+			share *= 1.0 - _aimed[i]
+		turns.append(_yaw_at(float(i) / STEPS) + PI * share)
+	_turns = turns
 
 
 ## Height over the ground, where set for a dot: never down into anything.

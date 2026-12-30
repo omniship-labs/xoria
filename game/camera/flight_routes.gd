@@ -20,14 +20,17 @@ const AUTO := -1000.0
 ## camera looks at as it passes, or NO_AIM to look the way it flies.
 @export var aims: Dictionary = {}
 ## "from>to" -> one Vector3 for each stretch (one more than there are points):
-## its speed (1 is the drone's own), how it turns (a TURN_ value) and whether it
-## turns the other way round (1).
+## its speed (1 is the drone's own), how it turns (a TURN_ value) and the sum of
+## OTHER_WAY and REVERSE where set.
 @export var legs: Dictionary = {}
 const NO_AIM := Vector2(AUTO, AUTO)
 const PLAIN_LEG := Vector3(1.0, 0.0, 0.0)
 ## Turns with the path, or from the heading at the start of the stretch to the
 ## one at its end: early in the stretch, all along it, or late.
 enum { TURN_PATH, TURN_EARLY, TURN_STEADY, TURN_LATE }
+## Turns the other way round; flies backwards, facing where it came from.
+const OTHER_WAY := 1
+const REVERSE := 2
 
 
 ## Land number -> how its playing view is moved from the automatic one:
