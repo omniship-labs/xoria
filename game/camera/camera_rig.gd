@@ -804,6 +804,13 @@ func _update_weather() -> void:
 		world.show_mist_around(land, surround_mist(), routes.surround_radius if routes else 0.0)
 
 
+## Brings the mist to what this view calls for at once, with no fading.
+func settle_mist() -> void:
+	if world != null and routes != null and world.is_inside_tree():
+		world.show_mist(mist_spots(), true)
+		world.show_mist_around(land, surround_mist(), routes.surround_radius, true)
+
+
 ## The mist placed over the land in play; none anywhere else, nor while another
 ## camera is looked through (the flight editor's map).
 func mist_spots() -> PackedVector4Array:
