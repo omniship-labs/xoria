@@ -9,6 +9,7 @@
 # from    how many seconds into the shot this scene starts
 # beats   how long it lasts; a beat of the music is 0.714 seconds
 # words   what is on screen; *stars* make words amber; leave it out for none
+# blend   seconds to melt from the scene before into this one; leave it out for a cut
 # keep    true carries the words on from the scene before
 # at      where the words sit, 0 top to 1 bottom (default: near the bottom)
 # tall    settings that differ in upright videos, such as { at = 0.86 }
@@ -71,88 +72,103 @@ tall = { at = 0.87 }
 
 [[ad]]
 shot = "snow"
-beats = 1
+beats = 2
+blend = 0.35
 words = "Nine lands, and each one *is its own game.*"
 
 [[ad]]
 shot = "jungle"
-beats = 1
+beats = 2
+blend = 0.35
 keep = true
 
 [[ad]]
 shot = "rust"
-beats = 1
+beats = 2
+blend = 0.35
 keep = true
 
 [[ad]]
 shot = "blossom"
-beats = 1
+beats = 2
+blend = 0.35
 keep = true
 
 [[ad]]
 shot = "turn"
 beats = 3
+blend = 0.35
 words = "But there's *a twist:*"
 sound = [["snowy_ridge/snow_place_cross_a.ogg", 0.95, 1.6]]
 
 [[ad]]
-shot = "turn"
-from = 3.6
-beats = 4
-tall = { shot = "glide", from = 0 }
+shot = "flight"
+from = 0.7
+beats = 5
+blend = 0.3
+tall = { shot = "glide", from = 0.7 }
 words = "the square you pick *is the land they play next.*"
 
 [[ad]]
 shot = "turn"
 from = 8.2
 beats = 3
+blend = 0.3
 words = "So every move can help them, *or trap them.*"
 sound = [["cliff_falls/cliff_place_ring_a.ogg", 0.75, 1.6]]
 
 [[ad]]
 shot = "win"
-beats = 3
+beats = 4
+blend = 0.3
 words = "Win a land, *and it's yours.*"
 sound = [["snowy_ridge/snow_place_cross_c.ogg", 0.35, 1.5], ["snowy_ridge/snow_win.ogg", 0.8, 1.1]]
 
 [[ad]]
 shot = "island"
-beats = 4
+beats = 6
 words = "Win three in a row, *and you win the world.*"
 tall = { at = 0.87 }
 music = ["win.ogg", 0, 2.3]
 
+# From here the tune plays its last eight bars, so it ends with the video.
 [[ad]]
 shot = "fly"
-beats = 2
+beats = 3
+blend = 0.35
 words = "Then stay a while. *Fly, walk and swim through it all.*"
-music = ["whole_world.ogg", 34.286, 1.5]
+music = ["whole_world.ogg", 17.143, 1.5]
 
 [[ad]]
 shot = "walk"
-beats = 2
+beats = 3
+blend = 0.35
 keep = true
 
 [[ad]]
 shot = "swim"
-beats = 2
+beats = 3
+blend = 0.35
 keep = true
 
 [[ad]]
 shot = "devices"
-beats = 3
+beats = 6
+blend = 0.35
 words = "Play on your own, *or with friends anywhere.*"
 
 [[ad]]
 shot = "end"
-from = 2.143
-beats = 5
+from = 4.286
+beats = 9
+blend = 0.5
 title = "Play free today"
 badges = true
 small = "Also on Windows, Linux and in your browser"
 
 # --- The store version. Apple's rules: 15 to 30 seconds, the real game only,
-# no prices, no other stores or devices. --------------------------------------
+# no prices, no other stores or devices. It tells less than the ad, so that
+# nothing has to hurry. --------------------------------------------------------
 
 [[store]]
 shot = "play_win"
@@ -170,60 +186,49 @@ sound = [["pirate_cove/cove_win.ogg", 0.1, 1.1]]
 
 [[store]]
 shot = "climb"
-from = 4.286
-beats = 3
-words = "But here, *that win…*"
-
-[[store]]
-shot = "climb"
-from = 6.429
+from = 6.0
 beats = 4
-words = "…is just one square *on a bigger board.*"
+blend = 0.35
+words = "But here, that win is just one square *on a bigger board.*"
 tall = { at = 0.87 }
 
 [[store]]
 shot = "snow"
-beats = 1
+beats = 2
+blend = 0.35
 words = "Nine lands, and each one *is its own game.*"
 
 [[store]]
 shot = "jungle"
-beats = 1
-keep = true
-
-[[store]]
-shot = "rust"
-beats = 1
+beats = 2
+blend = 0.35
 keep = true
 
 [[store]]
 shot = "blossom"
-beats = 1
+beats = 2
+blend = 0.35
 keep = true
 
 [[store]]
 shot = "play_turn"
 beats = 3
+blend = 0.35
 words = "But there's *a twist:*"
 sound = [["snowy_ridge/snow_place_cross_a.ogg", 0.95, 1.6]]
 
 [[store]]
-shot = "play_turn"
-from = 3.6
-beats = 4
+shot = "play_flight"
+from = 0.7
+beats = 5
+blend = 0.3
 words = "the square you pick *is the land they play next.*"
-
-[[store]]
-shot = "play_turn"
-from = 8.2
-beats = 3
-words = "So every move can help them, *or trap them.*"
-sound = [["cliff_falls/cliff_place_ring_a.ogg", 0.75, 1.6]]
 
 [[store]]
 shot = "play_land"
 from = 0.4
 beats = 3
+blend = 0.3
 words = "Win a land, *and it's yours.*"
 sound = [["cliff_falls/cliff_place_ring_c.ogg", 0.35, 1.5], ["cliff_falls/cliff_win.ogg", 0.8, 1.1]]
 
@@ -240,18 +245,15 @@ beats = 1.75
 
 [[store]]
 shot = "fly"
-beats = 1
-words = "Then stay a while. *Fly, walk and swim through it all.*"
-music = ["whole_world.ogg", 34.286, 1.5]
+beats = 2
+blend = 0.35
+words = "Then stay a while. *Fly and walk through it all.*"
+music = ["whole_world.ogg", 27.143, 1.5]
 
 [[store]]
 shot = "walk"
-beats = 1
-keep = true
-
-[[store]]
-shot = "swim"
-beats = 1
+beats = 2
+blend = 0.35
 keep = true
 
 [[store]]
@@ -261,5 +263,5 @@ words = "Play on your own, *or with friends anywhere.*"
 
 [[store]]
 shot = "end"
-from = 2.143
-beats = 2
+beats = 4
+blend = 0.35

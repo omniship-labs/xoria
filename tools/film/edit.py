@@ -193,6 +193,17 @@ def clip_for(out, film, shot):
     raise SystemExit(f"{shot} has not been filmed for {film[0]}: build.py film --shape {film[0]} --only {shot}")
 
 
+def footage(size, scene, first, frames):
+    """The steps that turn a clip into this scene's picture, from one frame on."""
+    chain = (f"trim=start_frame={first}:end_frame={first + frames},setpts=PTS-STARTPTS,"
+             f"tpad=stop_mode=clone:stop_duration=1,trim=end_frame={frames},"
+             f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]},setsar=1,"
+             f"eq=saturation=1.13:contrast=1.05,fps={FPS},settb=AVTB,format=yuv420p")
+    if scene["shot"] == "devices":
+        chain += ",gblur=sigma=16,eq=brightness=-0.1"
+    return chain
+
+
 def overlays(size, scene, begins, ends, plain):
     """[picture, starts, slides up from, fades out] for one scene."""
     if plain:
@@ -230,18 +241,21 @@ def make(name, video, scenes, plain, out):
         beat += scene["beats"]
         scene["frames"] = round(beat * BEAT * FPS) - scene["start"]
     for i, scene in enumerate(scenes):
-        shot = "end" if scene["shot"] == "devices" else scene["shot"]
         length = scene["frames"] / FPS
-        first = round(scene.get("from", 0) * FPS)
-        chain = (f"trim=start_frame={first}:end_frame={first + scene['frames']},setpts=PTS-STARTPTS,"
-                 f"tpad=stop_mode=clone:stop_duration=1,trim=end_frame={scene['frames']},"
-                 f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]},setsar=1,"
-                 "eq=saturation=1.13:contrast=1.05")
-        if scene["shot"] == "devices":
-            chain += ",gblur=sigma=16,eq=brightness=-0.1"
+        scene["first"] = round(scene.get("from", 0) * FPS)
+        scene["clip"] = clip_for(out, video["film"], "end" if scene["shot"] == "devices" else scene["shot"])
         ends = not (i + 1 < len(scenes) and scenes[i + 1].get("keep"))
-        inputs, graph, last = ["-i", clip_for(out, video["film"], shot)], [f"[0:v]{chain}[v0]"], "v0"
-        for n, (im, at, slide, fades) in enumerate(overlays(size, scene, not scene.get("keep"), ends, plain), 1):
+        inputs, last = ["-i", scene["clip"]], "v0"
+        graph = [f"[0:v]{footage(size, scene, scene['first'], scene['frames'])}[v0]"]
+        if i and scene.get("blend"):
+            # The scene before runs on for a moment and melts into this one.
+            old, count = scenes[i - 1], round(scene["blend"] * FPS)
+            inputs += ["-i", old["clip"]]
+            graph += [f"[1:v]{footage(size, old, old['first'] + old['frames'], count)}[old]",
+                      f"[old][v0]xfade=duration={scene['blend']}:offset=0[mix]"]
+            last = "mix"
+        films = len(inputs) // 2
+        for n, (im, at, slide, fades) in enumerate(overlays(size, scene, not scene.get("keep"), ends, plain), films):
             picture = work / f"{i:02}-{n}.png"
             im.save(picture)
             inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{length:.4f}", "-i", picture]
@@ -278,8 +292,12 @@ def sound(scenes, total, wav):
 
     def add(file, begin, skip, loud, end=None):
         nonlocal n
-        inputs.extend(["-ss", skip, "-i", file])
-        chain = f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume={loud}"
+        inputs.extend(["-i", file])
+        chain = f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,"
+        if end is not None:
+            # Tunes start again when they run out, as they do in the game.
+            chain += f"aloop=loop=-1:size=2000000000,atrim=start={skip},asetpts=PTS-STARTPTS,"
+        chain += f"volume={loud}"
         if end is not None:
             chain += f",atrim=end={end - begin + 0.4:.3f},afade=t=in:d=0.08,afade=t=out:st={end - begin:.3f}:d=0.4"
         graph.append(chain + f",adelay={round(begin * 1000)}:all=1[a{n}]")
