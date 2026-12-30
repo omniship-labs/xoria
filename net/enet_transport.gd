@@ -5,6 +5,11 @@ extends XoriaTransport
 ## while it advertises, and friends talk over Godot's ENet. Players never see
 ## any of this, only names.
 ##
+## An iPhone can neither send nor hear a broadcast (XoriaLanFinder says why),
+## so the same beacon also goes straight to each device known to have Xoria
+## open: those the finder found, and those whose own beacon was heard. One side
+## finding the other is enough for both to show up.
+##
 ## A friend is lost when their beacon stops for LOST_MS. A message to a friend
 ## opens an ENet link to the address their beacon came from, if none is open,
 ## and waits in a queue until it connects. Each link starts with a hello, so
@@ -26,6 +31,11 @@ const LOST_MS := 4500
 const CONNECT_TIMEOUT_MS := 6000
 const MAX_PEERS := 16
 const MAX_PACKET := 16384
+
+## A device's beacons go straight to it for this long after it was last heard.
+const DIRECT_MS := 15000
+## And to this many devices at most.
+const MAX_DIRECT := 32
 
 ## Where beacons go: the broadcast address and port. Tests point this at
 ## another transport on the same machine.
@@ -49,6 +59,8 @@ var player_id := ""
 var info := {}
 var advertising := false
 
+## Finds devices that can't hear a broadcast. Null finds none.
+var finder := XoriaLanFinder.new()
 ## Serves the web build to a friend without the app, and their browser's
 ## WebSocket. Tests swap in their own.
 var web := XoriaWebHost.new()
@@ -57,6 +69,8 @@ var _sockets := {}
 var _udp: PacketPeerUDP
 var _host: ENetConnection
 var _next_beacon := 0
+## Devices beacons go straight to: "address port" -> until when.
+var _direct := {}
 ## Friends heard: id -> {"name", "ip", "port", "seen"}.
 var _friends := {}
 ## Open links: id -> ENetPacketPeer (connected and hello sent).
@@ -74,10 +88,16 @@ func advertise(p_player_id: String, p_info: Dictionary) -> void:
 	advertising = true
 	_open()
 	_next_beacon = 0
+	if finder:
+		# The name says nothing about the player or the device.
+		finder.start("Xoria " + XoriaBleTransport.token_for(player_id))
 
 
 func stop_advertising() -> void:
 	advertising = false
+	_direct.clear()
+	if finder:
+		finder.stop()
 
 
 ## Opens the sockets once. Returns false if they can't be opened.
@@ -172,6 +192,9 @@ func poll() -> void:
 	if _host == null:
 		return
 	var now: int = clock.call()
+	if advertising and finder:
+		for ip in finder.poll(now):
+			_beacon_straight_to(ip, DISCOVERY_PORT, now)
 	if advertising and now >= _next_beacon:
 		_next_beacon = now + BEACON_EVERY_MS
 		_beacon()
@@ -195,7 +218,7 @@ func poll() -> void:
 
 
 func close() -> void:
-	advertising = false
+	stop_advertising()
 	for ws in _sockets:
 		(ws as WebSocketPeer).close()
 	_sockets.clear()
@@ -224,6 +247,26 @@ func _beacon() -> void:
 	for t in beacon_targets:
 		_udp.set_dest_address(t[0], t[1])
 		_udp.put_packet(bytes)
+	var now: int = clock.call()
+	for key: String in _direct.keys():
+		if now > int(_direct[key]):
+			_direct.erase(key)
+			continue
+		_udp.set_dest_address(key.get_slice(" ", 0), int(key.get_slice(" ", 1)))
+		_udp.put_packet(bytes)
+
+
+## Beacons go straight to this device too from now on, the first at once.
+func _beacon_straight_to(ip: String, port: int, now: int) -> void:
+	if beacon_targets.has([ip, port]):
+		return # it gets them already
+	var key := "%s %d" % [ip, port]
+	if not _direct.has(key):
+		if _direct.size() >= MAX_DIRECT:
+			return
+		_next_beacon = 0
+		XoriaNetLog.add("a device close by has the game open")
+	_direct[key] = now + DIRECT_MS
 
 
 func _read_beacons(now: int) -> void:
@@ -232,6 +275,7 @@ func _read_beacons(now: int) -> void:
 	while _udp.get_available_packet_count() > 0:
 		var bytes := _udp.get_packet()
 		var ip := _udp.get_packet_ip()
+		var from_port := _udp.get_packet_port()
 		if bytes.size() > MAX_PACKET:
 			continue
 		var json := JSON.new()
@@ -247,6 +291,9 @@ func _read_beacons(now: int) -> void:
 		var port := int(b["port"])
 		if port <= 0 or port > 65535:
 			continue
+		# They may not hear our broadcasts, so answer where they are.
+		if advertising:
+			_beacon_straight_to(ip, from_port, now)
 		var was: Variant = _friends.get(id)
 		_friends[id] = {"name": b["name"], "ip": ip, "port": port, "seen": now,
 			"linked": was != null and was.get("linked", false), "protocol": int(b["protocol"])}

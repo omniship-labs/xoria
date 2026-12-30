@@ -188,8 +188,11 @@ These tools are part of the game, in every build. A change that adds something t
 ## Nearby play on phones
 
 - Android: the app asks for network access and Wi-Fi multicast (so it hears friends' beacons); none of these show a prompt.
-- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the code join (Have a code?) working.
-- Finding friends by broadcast on iPhone also needs Apple's multicast networking entitlement, which the account holder requests from Apple. Until it is granted, iPhones find each other over Bluetooth, or join by code.
+- iPhone: the first time the app looks for friends, iOS asks to find devices on the local network, with the line "Xoria looks for friends close by, so you can play together." Saying no leaves the game code (Have a code?) and Bluetooth.
+- iPhone and iPad find friends on the same Wi-Fi by Bonjour (`_xoria._udp`, in `NSBonjourServices` in the iOS preset), and Android phones and computers find them the same way. That needs no permission from Apple. Both devices need Play online open.
+- Some networks keep devices apart (guest Wi-Fi in hotels and cafés, often): then only the game code works, or Bluetooth.
+- To see whether an iPhone shows up, on a Mac on the same Wi-Fi: `dns-sd -B _xoria._udp`.
+- On Android 17, apps that target it (API 37) have to ask before they use the local network. Xoria targets Android 16 (API 36), so nothing is asked; raising the target means adding that question.
 - Bluetooth (iPhone and iPad): the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
 - Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
 

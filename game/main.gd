@@ -1283,7 +1283,10 @@ func _setup_nearby() -> void:
 		elif native.available():
 			# iPhone and iPad: the same Wi-Fi, and Bluetooth for phones with
 			# no shared network (or none at all).
-			transport = XoriaMultiTransport.new(XoriaEnetTransport.new(), XoriaBleTransport.new(native))
+			var wifi := XoriaEnetTransport.new()
+			if OS.has_feature("ios"):
+				wifi.finder = XoriaNativeLanFinder.new(native)
+			transport = XoriaMultiTransport.new(wifi, XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
 		if far_transport == null:
