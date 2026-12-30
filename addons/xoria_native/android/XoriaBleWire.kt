@@ -2,7 +2,7 @@ package dev.omniship.xoria
 
 /**
  * How messages go over Bluetooth, the same as on the iPhone (XoriaBle in
- * ios/XoriaNative.swift). Nothing here needs Android, so
+ * ios/XoriaBle.swift). Nothing here needs Android, so
  * tests/android/run.sh can test it.
  */
 object XoriaBleWire {

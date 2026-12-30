@@ -5,7 +5,6 @@ extends GutTest
 ## in CI's Mac check; these check what can be checked without a Mac.
 
 const Xcode = preload("res://addons/xoria_native/xcode_project.gd")
-const SWIFT := "res://addons/xoria_native/ios/XoriaNative.swift"
 const DIR := "user://test_native_export"
 
 
@@ -36,7 +35,7 @@ func _project() -> String:
 
 func test_the_swift_code_takes_the_place_of_dummy_swift() -> void:
 	var root := _project()
-	var src := FileAccess.get_file_as_string(SWIFT)
+	var src := Xcode.native_code()
 	assert_true(Xcode.write_swift(root.path_join("Xoria.ipa"), src))
 	assert_eq(FileAccess.get_file_as_string(root.path_join("Xoria/dummy.swift")), src)
 
@@ -44,7 +43,7 @@ func test_the_swift_code_takes_the_place_of_dummy_swift() -> void:
 func test_nothing_is_written_without_a_project_or_the_right_code() -> void:
 	var root := _project()
 	assert_false(Xcode.write_swift(root.path_join("Xoria.ipa"), "import Foundation\n"), "not the native code")
-	assert_false(Xcode.write_swift(root.path_join("nowhere/Xoria.ipa"), FileAccess.get_file_as_string(SWIFT)))
+	assert_false(Xcode.write_swift(root.path_join("nowhere/Xoria.ipa"), Xcode.native_code()))
 	assert_eq(Xcode.find_dummy_swift(root.path_join("nowhere/Xoria.ipa")), "")
 
 
@@ -63,7 +62,7 @@ func test_the_ipad_app_may_live_in_a_window() -> void:
 
 
 func test_the_swift_code_is_started_and_marked() -> void:
-	var src := FileAccess.get_file_as_string(SWIFT)
+	var src := Xcode.native_code()
 	assert_string_contains(src, Xcode.MARK)
 	assert_string_contains(src, "@_cdecl(\"xoria_native_start\")", "dummy.cpp calls this name")
 	assert_string_contains(src, "\"%s\"" % XoriaNativeBridge.ENV, "the variable the game reads")
@@ -72,7 +71,7 @@ func test_the_swift_code_is_started_and_marked() -> void:
 
 
 func test_both_sides_speak_the_same_messages() -> void:
-	var src := FileAccess.get_file_as_string(SWIFT)
+	var src := Xcode.native_code()
 	for op in ["hello", "ready", "link", "share", "shared", "ble_start", "ble_stop", "ble_close",
 			"ble_send", "ble_state", "ble_up", "ble_down", "ble_data"]:
 		assert_string_contains(src, "\"%s\"" % op, op)
@@ -124,9 +123,24 @@ func test_the_app_and_its_widgets_share_one_app_group() -> void:
 
 ## iOS kills an app that has not closed within 5 s and calls it a crash.
 func test_the_app_closes_well_within_the_time_ios_gives() -> void:
-	var src := FileAccess.get_file_as_string(SWIFT)
+	var src := Xcode.native_code()
 	assert_string_contains(src, "XoriaQuickExit.hook(cls)")
 	assert_string_contains(src, "applicationWillTerminate:")
 	var found := RegEx.create_from_string("static let grace = ([0-9.]+)").search(src)
 	assert_not_null(found)
 	assert_between(found.get_string(1).to_float(), 0.5, 3.0)
+
+
+func test_the_mac_plays_over_bluetooth_with_the_iphones_code() -> void:
+	var program := FileAccess.get_file_as_string("res://native/bluetooth/mac/main.swift")
+	for op in ["hello", "ready", "ble_start", "ble_stop", "ble_close", "ble_send"]:
+		assert_string_contains(program, "\"%s\"" % op, op)
+	assert_string_contains(program, "\"%s\"" % XoriaBluetoothHelper.HELPER_ENV)
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load("res://export_presets.cfg"), OK)
+	for section in cfg.get_sections():
+		if cfg.get_value(section, "name", "") == "macOS":
+			assert_string_contains(str(cfg.get_value(section + ".options", "application/additional_plist_content")),
+				"NSBluetoothAlwaysUsageDescription", "macOS stops an app that uses Bluetooth without saying why")
+			return
+	fail_test("no macOS preset")

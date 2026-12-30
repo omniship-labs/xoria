@@ -1301,7 +1301,7 @@ func _setup_nearby() -> void:
 			transport = XoriaMultiTransport.new(wifi, XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
-			# Windows and Linux: Bluetooth too, to a phone close by.
+			# Computers: Bluetooth too, through the program beside the game.
 			var radio := XoriaBluetoothHelper.new()
 			if radio.available():
 				transport = XoriaMultiTransport.new(transport, XoriaBleTransport.new(radio))

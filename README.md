@@ -60,7 +60,7 @@ Work is planned as play modes, each a [milestone](https://github.com/omniship-la
 | M1 Local play on one device | Built |
 | M2 Against the computer | Built: all five opponents, Mirrow included |
 | M3 Explore and photo mode | Built, still being polished |
-| M4 Nearby play | Built, with Bluetooth on iPhone, iPad, Android, Windows and Linux; to be tested on more real devices |
+| M4 Nearby play | Built, with Bluetooth on iPhone, iPad, Android, Windows, Mac and Linux; to be tested on more real devices |
 | M6 Online play | Built: friends far away through the relay server, invite links and achievements. Still to come on Android: turn alerts |
 | M5 Headsets | After the first release: Meta Quest, then Apple Vision Pro |
 
