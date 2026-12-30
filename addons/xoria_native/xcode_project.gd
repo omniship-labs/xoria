@@ -6,6 +6,13 @@ extends RefCounted
 ## In the native code (and so in the written dummy.swift), so CI can check the
 ## code went in.
 const MARK := "XoriaNative bridge"
+## The native code, in the order it goes into the one file Xcode compiles.
+const SWIFT: Array[String] = ["res://addons/xoria_native/ios/XoriaNative.swift",
+	"res://addons/xoria_native/ios/XoriaBle.swift"]
+
+
+static func native_code() -> String:
+	return "\n".join(SWIFT.map(func(path: String) -> String: return FileAccess.get_file_as_string(path)))
 
 
 ## Writes src over the project's dummy.swift. False when there is no project

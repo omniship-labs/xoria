@@ -123,6 +123,18 @@ test('mac-notarize signs only with every secret, and always cleans up', () => {
   assert.ok(body.indexOf('-macos-signed') < body.indexOf('echo "signed=true"'), 'marked signed only after the upload');
 });
 
+test('the Mac download gets its Bluetooth program before it is signed', () => {
+  const body = read('.github/actions/mac-notarize/action.yml');
+  const added = body.indexOf('build_bluetooth.sh mac "$APP/Contents/MacOS"');
+  assert.ok(added > body.indexOf('name: Unpack the Mac app'));
+  assert.ok(added < body.indexOf('macos_developer_id.sh sign'));
+  // The script signs the other programs in the app too, or Apple refuses it.
+  assert.ok(read('tools/ci/macos_developer_id.sh').includes('-path "$app/Contents/MacOS/*" -type f ! -name "$main"'));
+  // What it builds from is on the signing machine.
+  const checkout = read('.github/workflows/testflight.yml');
+  for (const dir of ['native/bluetooth', 'addons/xoria_native/ios']) assert.ok(checkout.includes(`            ${dir}\n`), dir);
+});
+
 test('docs/signing.md names every secret the workflow reads', () => {
   const doc = read('docs/signing.md');
   for (const secret of SECRETS) {

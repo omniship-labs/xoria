@@ -62,7 +62,7 @@ func test_both_sides_speak_the_same_messages() -> void:
 
 func test_bluetooth_is_the_same_on_android_and_iphone() -> void:
 	# An iPhone and an Android phone meet only if these agree to the letter.
-	var swift := _read("res://addons/xoria_native/ios/XoriaNative.swift")
+	var swift := _read("res://addons/xoria_native/ios/XoriaBle.swift")
 	var wire := _read(SOURCES.path_join("XoriaBleWire.kt"))
 	var ble := _read(SOURCES.path_join("XoriaBle.kt"))
 	var ids := {"service": "SERVICE", "inboxUUID": "INBOX", "outboxUUID": "OUTBOX"}

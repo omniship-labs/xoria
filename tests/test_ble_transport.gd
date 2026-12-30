@@ -2,7 +2,7 @@ extends GutTest
 ## Bluetooth for nearby play (issue #67, net/ble_transport.gd). The radio is
 ## native code, so a fake bridge stands in for it here: two phones' bridges
 ## are wired so that what one sends on a link arrives on the other's link,
-## the way XoriaBle in addons/xoria_native/ios/XoriaNative.swift passes whole
+## the way XoriaBle in addons/xoria_native/ios/XoriaBle.swift passes whole
 ## messages on.
 
 const M = preload("res://net/messages.gd")

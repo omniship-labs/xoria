@@ -104,6 +104,13 @@ runs:
           echo "APP=$APP"
         } >> "$GITHUB_ENV"
 
+    # Bluetooth play: a small program beside the game, which only a Mac can
+    # build. In before signing, so Apple's check covers it too.
+    - name: Add the Bluetooth program
+      if: steps.secrets.outputs.ready == 'true'
+      shell: bash -e {0}
+      run: bash tools/ci/build_bluetooth.sh mac "$APP/Contents/MacOS"
+
     - name: Set up the signing keychain
       if: steps.secrets.outputs.ready == 'true'
       env:
