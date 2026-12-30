@@ -138,6 +138,7 @@ const ICONS := {
 	"cube": "M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10",
 	"play": "M7 4l13 8-13 8z",
 	"pause": "M8 4v16 M16 4v16",
+	"mist": "M3 8h13 M6 12h15 M3 16h12",
 	"undo": "M9 5L4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-3",
 	"reset": "M4 12a8 8 0 1 0 3-6 M7 1v5h5",
 	"lands": "M4 7h14l-4-4 M20 17H6l4 4",
@@ -939,6 +940,7 @@ func show_views(on: bool) -> void:
 		return
 	views.visible = on
 	views.land = -1
+	views.spot = -1
 	if on:
 		selected = -1
 		leg = -1

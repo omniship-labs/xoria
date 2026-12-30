@@ -800,6 +800,14 @@ func _update_weather() -> void:
 	if world != null and world.is_inside_tree():
 		world.weather.set_active(weather_land())
 		world.detail.set_active(detail_land())
+		world.show_mist(mist_spots())
+
+
+## The mist placed over the land in play; none anywhere else.
+func mist_spots() -> PackedVector4Array:
+	if routes and view == View.PLAY and land >= 0:
+		return routes.mist_of(land)
+	return PackedVector4Array()
 
 
 ## The land that keeps all its small props now (XoriaLandDetail).

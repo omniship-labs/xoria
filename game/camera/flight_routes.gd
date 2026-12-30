@@ -37,6 +37,9 @@ const REVERSE := 2
 ## Vector4(east, south (metres), distance (times), tilt (degrees, more is
 ## further down)). Relative, so it holds on every screen shape.
 @export var views: Dictionary = {}
+## Land number -> the banks of mist over its playing view: (east, south, radius
+## in metres, thickness 0 to 1) each, for every screen shape.
+@export var mist: Dictionary = {}
 const PLAIN_VIEW := Vector4(0.0, 0.0, 1.0, 0.0)
 ## What upright screens (phones) have of their own, on top of the rest: a path
 ## or a view not drawn here is the same as on a wide screen.
@@ -79,6 +82,17 @@ func set_view(land: int, change: Vector4) -> void:
 		views.erase(land)
 	else:
 		views[land] = change
+
+
+func mist_of(land: int) -> PackedVector4Array:
+	return mist.get(land, PackedVector4Array()).duplicate()
+
+
+func set_mist(land: int, spots: PackedVector4Array) -> void:
+	if spots.is_empty():
+		mist.erase(land)
+	else:
+		mist[land] = spots.duplicate()
 
 
 static func load_saved() -> XoriaFlightRoutes:
