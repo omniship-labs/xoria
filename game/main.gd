@@ -1281,8 +1281,8 @@ func _setup_nearby() -> void:
 			socket.url = from_app
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
 		elif native.available():
-			# iPhone and iPad: the same Wi-Fi, and Bluetooth for phones with
-			# no shared network (or none at all).
+			# Phones and tablets: the same Wi-Fi, and Bluetooth for two with no
+			# shared network (or none at all).
 			var wifi := XoriaEnetTransport.new()
 			if OS.has_feature("ios"):
 				wifi.finder = XoriaNativeLanFinder.new(native)
@@ -1604,7 +1604,7 @@ var share := XoriaShare.new():
 ## it carries the game on this device (Go online). Invite sent shows only once
 ## the sheet says the link went.
 var _sharing := {}
-## The app's native code on iPhone and iPad (addons/xoria_native): the share
+## The app's native code on phones and tablets (addons/xoria_native): the share
 ## sheet, invite links that open the app, and Bluetooth. Elsewhere it has
 ## nothing to connect to and stays quiet.
 var native := XoriaNativeBridge.new()
@@ -1925,7 +1925,7 @@ func _open_widget_link() -> void:
 				screens.nearby.continue_pressed.emit(game_id)
 
 
-## An invite link opened the app on iPhone or iPad (it was closed, or open in
+## An invite link opened the app on a phone or tablet (it was closed, or open in
 ## the background): the friend's banner shows as on the web, at once when the
 ## title has been shown, else once it is.
 func _on_native_link(url: String) -> void:

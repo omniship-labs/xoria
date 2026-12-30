@@ -1,8 +1,8 @@
 class_name XoriaNativeBridge
 extends RefCounted
 ## The game's line to the app's own native code (addons/xoria_native): the
-## share sheet, invite links that open the app and, on iPhone and iPad,
-## Bluetooth for nearby play. Both sides send one JSON object per line; the
+## share sheet, invite links that open the app, and Bluetooth for nearby play.
+## Both sides send one JSON object per line; the
 ## messages are listed at the top of ios/XoriaNative.swift and
 ## android/XoriaNative.kt.
 ##

@@ -81,10 +81,11 @@ test('every Android build is checked for our own native code', () => {
     assert.ok(build.includes(`bash tools/ci/check_android_native.sh ${app}`), app);
   }
   assert.ok(build.includes('export_one Android build/android/Xoria.apk --install-android-build-template'));
+  const MANIFEST = 'org.godotengine.plugin.v2.XoriaNative xoria.omniship.dev android.permission.BLUETOOTH_SCAN';
   const files = {
-    'classes.dex': 'Ldev/omniship/xoria/XoriaNative;',
+    'classes.dex': 'Ldev/omniship/xoria/XoriaNative; Ldev/omniship/xoria/XoriaBle;',
     // An APK keeps its manifest's text as UTF-16.
-    'AndroidManifest.xml': [...'org.godotengine.plugin.v2.XoriaNative xoria.omniship.dev'].join('\0'),
+    'AndroidManifest.xml': [...MANIFEST].join('\0'),
   };
   const check = (changes) => run('bash', [join(root, 'tools/ci/check_android_native.sh'), zip({ ...files, ...changes })]);
   const good = check({});
@@ -93,6 +94,8 @@ test('every Android build is checked for our own native code', () => {
     [{ 'classes.dex': 'x' }, 'no native Android code'],
     [{ 'AndroidManifest.xml': 'xoria.omniship.dev' }, 'in its manifest'],
     [{ 'AndroidManifest.xml': 'org.godotengine.plugin.v2.XoriaNative' }, 'no invite links'],
+    [{ 'classes.dex': 'Ldev/omniship/xoria/XoriaNative;' }, 'no Bluetooth code'],
+    [{ 'AndroidManifest.xml': `${MANIFEST} android.permission.ACCESS_FINE_LOCATION` }, "player's location"],
   ]) {
     const bad = check(changes);
     assert.equal(bad.code, 1, says);

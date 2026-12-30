@@ -7,13 +7,25 @@ extends EditorExportPlugin
 ## (export_plugin.gd).
 ##
 ## The game reaches this code as the engine singleton "XoriaNative"
-## (net/native_bridge.gd): the share sheet and invite links that open the app.
+## (net/native_bridge.gd): the share sheet, invite links that open the app and
+## Bluetooth for nearby play.
 
 const SOURCES := "res://addons/xoria_native/android"
 ## Where Godot 4.8's Android build template keeps the app's own code.
 const TARGET := "res://android/build/src/main/java/dev/omniship/xoria"
 ## Godot starts every class named this way in the manifest.
 const APPLICATION := "<meta-data android:name=\"org.godotengine.plugin.v2.XoriaNative\" android:value=\"dev.omniship.xoria.XoriaNative\" />\n"
+## Bluetooth (android/XoriaBle.kt). From Android 12 on the player is asked once,
+## as "nearby devices"; neverForLocation keeps the player's location out of it.
+## Earlier Androids can't scan without the location, so there the game leaves
+## Bluetooth alone and asks for nothing. Not required: a phone without
+## Bluetooth still gets the game.
+const PERMISSIONS := """<uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+<uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+"""
 ## Invite links (https://xoria.omniship.dev/?join=...). With autoVerify Android
 ## checks the site's /.well-known/assetlinks.json (tools/web/write_well_known.py)
 ## and then opens them in the app without asking. Only the front page: the About
@@ -59,6 +71,10 @@ static func copy_sources(from: String, to: String) -> int:
 		f.close()
 		copied += 1
 	return copied
+
+
+func _get_android_manifest_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
+	return PERMISSIONS if _wanted() else ""
 
 
 func _get_android_manifest_application_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:

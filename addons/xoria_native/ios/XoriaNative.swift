@@ -836,12 +836,17 @@ final class XoriaPush: NSObject {
 /// peripheral notifies on the outbox one. Each chunk starts with one byte, 1
 /// when more of the same message follows and 0 on its last chunk, so a
 /// message of any length goes over in pieces that fit the link.
+///
+/// Android phones speak the same way (android/XoriaBle.kt), but can't choose
+/// the name they advertise, so theirs is in the service's data.
 final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDelegate, CBPeripheralDelegate {
 	static let service = CBUUID(string: "8F3A1C20-6B5E-4D7A-9C41-2E7B0D5A6F10")
 	static let inboxUUID = CBUUID(string: "8F3A1C21-6B5E-4D7A-9C41-2E7B0D5A6F10")
 	static let outboxUUID = CBUUID(string: "8F3A1C22-6B5E-4D7A-9C41-2E7B0D5A6F10")
 	/// A message longer than this (put together from its chunks) is dropped.
 	static let maxMessage = 64 * 1024
+	/// The longest value Bluetooth allows, whatever the link can carry.
+	static let maxValue = 512
 
 	private weak var native: XoriaNative?
 	private var central: CBCentralManager?
@@ -856,6 +861,9 @@ final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDel
 	/// Links where this phone is the central: the other phone, its inbox once
 	/// found, and chunks waiting to be written.
 	private var peripherals: [UUID: CBPeripheral] = [:]
+	/// Their tokens. An Android phone goes by a new id every few minutes, so
+	/// this says whether there is a link to it already.
+	private var tokens: [UUID: String] = [:]
 	private var inboxes: [UUID: CBCharacteristic] = [:]
 	private var writeQueue: [UUID: [Data]] = [:]
 	private var writing: Set<UUID> = []
@@ -898,6 +906,7 @@ final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDel
 			linkDown(id)
 		}
 		peripherals.removeAll()
+		tokens.removeAll()
 		inboxes.removeAll()
 		centrals.removeAll()
 	}
@@ -917,11 +926,11 @@ final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDel
 			return
 		}
 		if let p = peripherals[id], inboxes[id] != nil {
-			let size = max(20, p.maximumWriteValueLength(for: .withResponse)) - 1
+			let size = min(XoriaBle.maxValue, max(20, p.maximumWriteValueLength(for: .withResponse))) - 1
 			writeQueue[id, default: []].append(contentsOf: XoriaBle.chunks(data, size))
 			pumpWrites(id)
 		} else if let c = centrals[id] {
-			let size = max(20, c.maximumUpdateValueLength) - 1
+			let size = min(XoriaBle.maxValue, max(20, c.maximumUpdateValueLength)) - 1
 			for chunk in XoriaBle.chunks(data, size) {
 				notifyQueue.append((id, chunk))
 			}
@@ -1009,6 +1018,7 @@ final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDel
 
 	private func forgetPeripheral(_ id: UUID) {
 		peripherals.removeValue(forKey: id)
+		tokens.removeValue(forKey: id)
 		inboxes.removeValue(forKey: id)
 		linkDown(id)
 	}
@@ -1076,19 +1086,32 @@ final class XoriaBle: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDel
 	func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
 		advertisementData: [String: Any], rssi RSSI: NSNumber)
 	{
-		guard wanted, peripherals[p.identifier] == nil,
-			let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String, name.hasPrefix("X")
-		else {
+		guard wanted, peripherals[p.identifier] == nil else {
 			return
 		}
-		let theirs = String(name.dropFirst())
+		let theirs = XoriaBle.token(advertisementData)
 		// The phone with the smaller token connects; the other one waits.
-		guard !theirs.isEmpty, token < theirs else {
+		guard !theirs.isEmpty, token < theirs, !tokens.values.contains(theirs) else {
 			return
 		}
 		peripherals[p.identifier] = p
+		tokens[p.identifier] = theirs
 		p.delegate = self
 		c.connect(p, options: nil)
+	}
+
+	/// The other phone's token: in the service's data from an Android phone,
+	/// in the name from an iPhone ("X" and the token, cut short to what fits).
+	static func token(_ advertised: [String: Any]) -> String {
+		if let data = advertised[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data],
+			let raw = data[XoriaBle.service], let text = String(data: raw, encoding: .ascii)
+		{
+			return text
+		}
+		guard let name = advertised[CBAdvertisementDataLocalNameKey] as? String, name.hasPrefix("X") else {
+			return ""
+		}
+		return String(name.dropFirst())
 	}
 
 	func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
