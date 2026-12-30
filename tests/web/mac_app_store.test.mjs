@@ -83,6 +83,7 @@ function icns(types) {
 const GOOD_ENTITLEMENTS = [
   'com.apple.security.app-sandbox',
   'com.apple.security.network.client',
+  'com.apple.security.device.bluetooth',
   'com.apple.security.files.pictures.read-write',
 ];
 
@@ -93,6 +94,7 @@ function bundle({
   bundleId = 'dev.omniship.xoria',
   cpus = [ARM64, X86_64],
   entitlements = GOOD_ENTITLEMENTS,
+  bluetooth = true,
   icon = ['ic10', 'ic09'],
   gameCenterCpus = [ARM64, X86_64],
 } = {}) {
@@ -108,6 +110,7 @@ function bundle({
 <key>CFBundleVersion</key><string>${version}</string>
 <key>CFBundleIconFile</key><string>icon.icns</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.board-games</string>
+${bluetooth ? '<key>NSBluetoothAlwaysUsageDescription</key><string>Xoria finds friends.</string>' : ''}
 </dict></plist>`);
   writeFileSync(join(contents, 'MacOS', 'Xoria- Ultimate Tic Tac Toe'), program(cpus, entitlements));
   writeFileSync(join(contents, 'Resources', 'icon.icns'), icns(icon));
@@ -138,6 +141,8 @@ test('a sandboxed universal app passes and its entitlements are kept for signing
 for (const [what, options, message] of [
   ['an unstamped build number', { version: '1.0.0' }, 'not a merge count'],
   ['another bundle ID', { bundleId: 'com.example.game' }, 'Bundle ID'],
+  ['no Bluetooth line', { bluetooth: false }, 'NSBluetoothAlwaysUsageDescription'],
+  ['no Bluetooth', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('device.bluetooth')) }, 'device.bluetooth'],
   ['an Apple silicon only program', { cpus: [ARM64] }, 'universal binary'],
   ['no 1024 px icon', { icon: ['ic09', 'ic08'] }, '1024 px'],
   ['no sandbox', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('app-sandbox')) }, 'app-sandbox'],
@@ -252,9 +257,11 @@ test('the macOS App Store preset is sandboxed with only what the game uses', () 
   // reaches friends through the relay, so nothing connects to it.
   assert.equal(opts['codesign/entitlements/app_sandbox/network_server'], 'false', 'no incoming connections');
   assert.equal(opts['codesign/entitlements/app_sandbox/files_pictures'], '2', 'photo mode saves to Pictures');
-  assert.equal(opts['codesign/entitlements/app_sandbox/device_bluetooth'], 'false', 'no Bluetooth code on the Mac');
+  assert.equal(opts['codesign/entitlements/app_sandbox/device_bluetooth'], 'true', 'friends close by');
   assert.equal(opts['notarization/notarization'], '0', 'the App Store needs no notarization');
-  assert.ok(!opts['application/additional_plist_content'].includes('NSLocalNetworkUsageDescription'), 'relay only');
+  assert.ok(!opts['application/additional_plist_content'].includes('NSLocalNetworkUsageDescription'), 'nothing on the local network');
+  assert.ok(opts['application/additional_plist_content'].includes('NSBluetoothAlwaysUsageDescription'));
+  assert.ok(opts['application/additional_plist_content'].includes('<string>xoria</string>'), 'invite links open it');
   // build-xoria.yml stamps these lines, as for the phones.
   assert.ok('application/version' in opts && 'application/short_version' in opts);
 });
@@ -439,4 +446,16 @@ test('folder access entitlements use the keys App Store Connect accepts', () => 
   const swap = sign.indexOf('com.apple.security.assets.');
   const signApp = sign.indexOf('--entitlements "$ent" "$app"');
   assert.ok(swap > 0 && swap < signApp, 'the keys are swapped before the app is signed');
+});
+
+test('the Bluetooth program goes into the store app before it is signed, in the app\'s own sandbox', () => {
+  const action = read('.github/actions/testflight-mac/action.yml');
+  const added = action.indexOf('build_bluetooth.sh mac');
+  assert.ok(added > action.indexOf('name: Unpack and check the Mac app'));
+  assert.ok(added !== -1 && added < action.indexOf('macos_app_store.sh sign'));
+  const script = read('tools/ci/macos_app_store.sh');
+  assert.ok(script.indexOf('sandboxed_helper.entitlements') < script.indexOf('--entitlements "$ent" "$app"'), 'before the app itself');
+  // Apple takes exactly these two on a program that runs in its app's sandbox.
+  const keys = [...read('tools/ci/sandboxed_helper.entitlements').matchAll(/<key>(.*?)<\/key>/g)].map((m) => m[1]);
+  assert.deepEqual(keys, ['com.apple.security.app-sandbox', 'com.apple.security.inherit']);
 });

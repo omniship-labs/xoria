@@ -521,9 +521,11 @@ jobs:
       - name: Build for iPhone, unsigned
         run: bash tools/ci/ios_xcode.sh build-unsigned ios
 
-      # The Mac download gets this program when it is signed (mac-notarize).
+      # Both Mac apps get this program when they are signed (mac-notarize and
+      # testflight-mac). The second run is inside a sandbox like the App Store's.
       - name: Build the Mac's Bluetooth program and start it as the game does
         run: |
           mkdir mac
           bash tools/ci/build_bluetooth.sh mac mac
-          python3 tests/bluetooth/run.py mac/xoria-bluetooth --start
+          python3 tests/bluetooth/run.py mac/xoria-bluetooth --start --pipe
+          bash tests/bluetooth/mac_sandbox.sh mac/xoria-bluetooth

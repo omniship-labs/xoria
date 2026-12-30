@@ -3,8 +3,10 @@
 checks what it says.
 
     python3 tests/bluetooth/run.py <the program>            with a fake phone (Linux)
-    python3 tests/bluetooth/run.py <the program> --start    only that it starts, calls
+    python3 tests/bluetooth/run.py <the program> --start    only that it starts, answers
                                                             and stops (Windows too)
+    python3 tests/bluetooth/run.py <the program> --start --pipe   the same through its
+                                                            input and output (Mac)
 
 The fake phone needs python3-dbus, python3-gi and dbus-daemon.
 """
@@ -16,6 +18,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,8 +59,30 @@ class Game:
         assert self.program.wait(timeout=10) == 0, self.program.returncode
 
 
-def start_only(program):
-    game = Game(program, dict(os.environ))
+class PipedGame(Game):
+    """The same on the Mac: through the program's input and output."""
+
+    def __init__(self, program):
+        self.program = subprocess.Popen(program, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.lines = self.program.stdout
+        # Readline has no time limit of its own.
+        limit = threading.Timer(20, self.program.kill)
+        limit.daemon = True
+        limit.start()
+        self.say(op="hello")
+        assert self.hear() == {"op": "ready", "features": ["ble"]}
+
+    def say(self, **msg):
+        self.program.stdin.write((json.dumps(msg) + "\n").encode())
+        self.program.stdin.flush()
+
+    def leave(self):
+        self.program.stdin.close()
+        assert self.program.wait(timeout=10) == 0, self.program.returncode
+
+
+def start_only(program, piped):
+    game = PipedGame(program) if piped else Game(program, dict(os.environ))
     game.say(op="ble_start", token="000000000000")
     said = game.hear()
     print("Bluetooth here:", said)
@@ -118,7 +143,7 @@ def talk(game):
 if __name__ == "__main__":
     program = os.path.abspath(sys.argv[1])
     if "--start" in sys.argv:
-        start_only(program)
+        start_only(program, "--pipe" in sys.argv)
     else:
         for each in ["android", "iphone", "renamed"]:
             with_phone(program, each)

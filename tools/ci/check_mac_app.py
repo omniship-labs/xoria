@@ -10,11 +10,11 @@ Exits 1 with one line per problem when the app would be refused:
 
 - Info.plist names the bundle ID (dev.omniship.xoria unless --bundle-id
   says another; nothing else here is specific to Xoria), a whole-number build
-  number and a games category.
+  number, a games category and the line macOS shows when it asks for Bluetooth.
 - The program is a universal binary (Apple silicon and Intel).
 - The icon has the 1024 px size the App Store asks for.
-- The ad-hoc signature carries the App Sandbox and network client (online
-  play) and nothing a store build must not have: debugging, or network
+- The ad-hoc signature carries the App Sandbox, network client (online play)
+  and Bluetooth (friends close by), and nothing a store build must not have: debugging, or network
   server. This build takes no incoming connections, and App Review turned
   down 1.0.0 for asking to (28 Dec 2026).
 - With --game-center, the Game Center add-on's Mac library (GameCenterKit,
@@ -38,6 +38,7 @@ BUNDLE_ID = "dev.omniship.xoria"
 REQUIRED_ENTITLEMENTS = (
     "com.apple.security.app-sandbox",
     "com.apple.security.network.client",
+    "com.apple.security.device.bluetooth",
 )
 FORBIDDEN_ENTITLEMENTS = (
     "com.apple.security.get-task-allow",
@@ -116,6 +117,8 @@ def check(folder: Path, bundle_id: str = BUNDLE_ID, game_center: bool = False):
         problems.append(f"Build number {info.get('CFBundleVersion')!r} is not a merge count (stamped by build-xoria.yml)")
     if not str(info.get("LSApplicationCategoryType", "")).startswith("public.app-category."):
         problems.append("No app category (LSApplicationCategoryType)")
+    if not info.get("NSBluetoothAlwaysUsageDescription"):
+        problems.append("No Bluetooth line (NSBluetoothAlwaysUsageDescription) for nearby play")
 
     exe = app / "Contents" / "MacOS" / str(info.get("CFBundleExecutable", ""))
     if not exe.is_file():
