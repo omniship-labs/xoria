@@ -13,10 +13,17 @@ package dev.omniship.xoria
 // From the game:
 //   {"op":"hello"}                       the game is up
 //   {"op":"share","text":..,"url":..}    open the share sheet
+//   {"op":"ble_start","token":..}        advertise and scan (nearby play)
+//   {"op":"ble_stop"}                    stop both
+//   {"op":"ble_close"}                   also drop every Bluetooth link
+//   {"op":"ble_send","link":..,"data":..}  base64 bytes to one link
 // To the game:
 //   {"op":"ready","features":[..]}       the answer to hello
 //   {"op":"link","url":..}               an invite link opened the app
 //   {"op":"shared","done":true|false}    an app was picked in the sheet, or not
+//   {"op":"ble_state","state":..}        on, off, unauthorized or unsupported
+//   {"op":"ble_up"|"ble_down","link":..}  a Bluetooth link opened / closed
+//   {"op":"ble_data","link":..,"data":..}  base64 bytes from one link
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -40,6 +47,7 @@ import org.json.JSONObject
 class XoriaNative(godot: Godot) : GodotPlugin(godot) {
 	private val outbox = XoriaOutbox()
 	private val main = Handler(Looper.getMainLooper())
+	private val ble = XoriaBle({ activity }, ::say)
 	private var greeted = false
 
 	/** An invite link that arrived before the game said hello. */
@@ -78,11 +86,17 @@ class XoriaNative(godot: Godot) : GodotPlugin(godot) {
 		when (message.optString("op")) {
 			"hello" -> {
 				greeted = true
-				say("ready", "features" to JSONArray(listOf("share", "links")))
+				val features = listOf("share", "links") + if (ble.available()) listOf("ble") else emptyList()
+				say("ready", "features" to JSONArray(features))
 				pendingLink?.let { say("link", "url" to it) }
 				pendingLink = null
+				ble.announce()
 			}
 			"share" -> share(message.optString("text"), message.optString("url"))
+			"ble_start" -> ble.start(message.optString("token"))
+			"ble_stop" -> ble.stop()
+			"ble_close" -> ble.close()
+			"ble_send" -> ble.send(message.optString("link"), message.optString("data"))
 		}
 	}
 
@@ -96,10 +110,17 @@ class XoriaNative(godot: Godot) : GodotPlugin(godot) {
 	/** Android hands a link to an app that is already open just before this. */
 	override fun onMainResume() {
 		readLink(activity?.intent)
+		ble.resumed()
+	}
+
+	override fun onMainRequestPermissionsResult(requestCode: Int, permissions: Array<out String>?,
+		grantResults: IntArray?) {
+		ble.permissionAnswered(requestCode)
 	}
 
 	override fun onMainDestroy() {
 		forgetPicked()
+		ble.destroy()
 	}
 
 	/** Passes on the link the app was opened with, once. */

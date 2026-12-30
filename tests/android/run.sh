@@ -8,5 +8,5 @@ code=addons/xoria_native/android
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 "${KOTLINC:-kotlinc}" -nowarn -include-runtime -d "$out/test.jar" \
-  "$code/XoriaOutbox.kt" "$code/XoriaLinks.kt" tests/android/XoriaNativeTest.kt
+  "$code/XoriaOutbox.kt" "$code/XoriaLinks.kt" "$code/XoriaBleWire.kt" tests/android/XoriaNativeTest.kt
 java -cp "$out/test.jar" XoriaNativeTestKt

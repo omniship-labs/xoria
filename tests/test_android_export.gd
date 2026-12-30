@@ -52,12 +52,40 @@ func test_the_manifest_starts_the_class_the_game_looks_for() -> void:
 
 func test_both_sides_speak_the_same_messages() -> void:
 	var src := _read(SOURCES.path_join("XoriaNative.kt"))
-	for op in ["hello", "ready", "link", "share", "shared"]:
+	for op in ["hello", "ready", "link", "share", "shared", "ble_start", "ble_stop", "ble_close", "ble_send"]:
 		assert_string_contains(src, "\"%s\"" % op, op)
 	for key in ["\"features\"", "\"url\"", "\"text\"", "\"done\""]:
 		assert_string_contains(src, key)
 	for method in ["fun send(line: String)", "fun take(): String"]:
 		assert_string_contains(src, "@UsedByGodot\n\t" + method)
+
+
+func test_bluetooth_is_the_same_on_android_and_iphone() -> void:
+	# An iPhone and an Android phone meet only if these agree to the letter.
+	var swift := _read("res://addons/xoria_native/ios/XoriaNative.swift")
+	var wire := _read(SOURCES.path_join("XoriaBleWire.kt"))
+	var ble := _read(SOURCES.path_join("XoriaBle.kt"))
+	var ids := {"service": "SERVICE", "inboxUUID": "INBOX", "outboxUUID": "OUTBOX"}
+	for name: String in ids:
+		var found := RegEx.create_from_string("static let %s = CBUUID\\(string: \"([0-9A-F-]+)\"" % name).search(swift)
+		assert_not_null(found, name)
+		assert_string_contains(wire, "const val %s = \"%s\"" % [ids[name], found.get_string(1)])
+	assert_string_contains(swift, "static let maxMessage = 64 * 1024")
+	assert_string_contains(wire, "const val MAX_MESSAGE = 64 * 1024")
+	assert_string_contains(swift, "static let maxValue = 512")
+	assert_string_contains(wire, "const val MAX_VALUE = 512")
+	for op in ["ble_state", "ble_up", "ble_down", "ble_data"]:
+		assert_string_contains(ble, "\"%s\"" % op, op)
+		assert_string_contains(swift, "\"%s\"" % op, op)
+	assert_string_contains(ble, "TOKEN_LENGTH = %d" % XoriaBleTransport.token_for("aaaa0001").length(),
+		"the whole token fits in the advert")
+
+
+func test_bluetooth_never_asks_where_the_player_is() -> void:
+	var asks := _const("PERMISSIONS")
+	assert_string_contains(asks, "BLUETOOTH_SCAN\" android:usesPermissionFlags=\"neverForLocation\"")
+	assert_false(asks.contains("LOCATION\""))
+	assert_eq(asks.count("android:required=\"false\""), 2, "a phone without Bluetooth can still install it")
 
 
 func test_an_invite_link_opens_the_app() -> void:

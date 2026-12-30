@@ -193,7 +193,8 @@ These tools are part of the game, in every build. A change that adds something t
 - Some networks keep devices apart (guest Wi-Fi in hotels and cafés, often): then only the game code works, or Bluetooth.
 - To see whether an iPhone shows up, on a Mac on the same Wi-Fi: `dns-sd -B _xoria._udp`.
 - On Android 17, apps that target it (API 37) have to ask before they use the local network. Xoria targets Android 16 (API 36), so nothing is asked; raising the target means adding that question.
-- Bluetooth (iPhone and iPad): the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
+- Bluetooth on Android: the first time the Play online screen opens, Android 12 and later ask to "find, connect to, and determine the relative position of nearby devices", Android's own words for Bluetooth. Xoria tells Android it never uses this for the player's location. Saying no leaves Wi-Fi, the code and online play. Android 11 and earlier aren't asked and have no Bluetooth play, because there it would take the location permission.
+- Bluetooth on iPhone and iPad: the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
 - Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
 
 ## Game Center (iPhone, iPad and Mac)

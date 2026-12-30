@@ -23,4 +23,14 @@ need() { # text, file, what is missing
 need "Ldev/omniship/xoria/XoriaNative;" code.txt "native Android code"
 need "org.godotengine.plugin.v2.XoriaNative" manifest.txt "native Android code in its manifest"
 need "xoria.omniship.dev" manifest.txt "invite links in its manifest"
+need "Ldev/omniship/xoria/XoriaBle;" code.txt "Bluetooth code"
+need "android.permission.BLUETOOTH_SCAN" manifest.txt "Bluetooth in its manifest"
+# Scanning without neverForLocation, or for an older Android, means asking
+# where the player is.
+for never in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do
+  if grep -a -q -F "android.permission.$never" "$work/manifest.txt"; then
+    echo "::error::$(basename "$app") asks for the player's location ($never)"
+    exit 1
+  fi
+done
 echo "$(basename "$app") carries Xoria's native code."
