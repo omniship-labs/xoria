@@ -1,13 +1,17 @@
 class_name XoriaBluetoothHelper
 extends XoriaNativeBridge
-## Bluetooth on Windows, Linux and the Mac. Godot can't reach the radio there, so a
-## small program beside the game does (native/bluetooth, put there by
+## Bluetooth on Windows, Linux and the Mac. Godot can't reach the radio there,
+## so a small program beside the game does (native/bluetooth, put there by
 ## tools/ci/build_bluetooth.sh). It speaks the same lines as the phones' native
 ## code, so XoriaBleTransport works with either.
 ##
 ## The program starts when Bluetooth is first asked for (the Play online
-## screen opens) and ends by itself when the game does. It calls the game, on
-## this computer only, and has to know the one-time token it was started with.
+## screen opens) and ends by itself when the game does.
+##
+## On Windows and Linux it calls the game over a socket, on this computer only,
+## and has to know the one-time token it was started with. On the Mac the two
+## talk through the program's own input and output: the Mac App Store app may
+## not listen on a socket, not even for a program of its own.
 
 const PROGRAM := "xoria-bluetooth"
 const HELPER_ENV := "XORIA_BLUETOOTH"
@@ -15,9 +19,16 @@ const HELPER_ENV := "XORIA_BLUETOOTH"
 const CALL_MS := 10000
 ## Starts that came to nothing before Bluetooth is left alone for this run.
 const MAX_FAILS := 3
+## How often to look whether a program on a pipe still runs: a pipe doesn't say.
+const LOOK_MS := 1000
+## The most that goes into a pipe at once. Up to this much goes in whole or not
+## at all, so a full pipe never cuts a line in two.
+const PIPE_CHUNK := 512
 
 ## Where the program is. Tests point it somewhere else.
 var program := beside(OS.get_executable_path())
+## Talks through the program's input and output, not over a socket.
+var piped := OS.has_feature("macos")
 ## Starts the program at path; returns its process id, or -1. Tests swap in
 ## their own.
 var start_program: Callable = func(path: String) -> int:
@@ -31,6 +42,10 @@ var _fails := 0
 var _call_by := 0
 ## Something was asked for: until then the program isn't started.
 var _asked := false
+## A program on a pipe: OS.execute_with_pipe()'s answer, and what waits to go in.
+var _pipe := {}
+var _out := PackedByteArray()
+var _next_look := 0
 
 
 ## The program's path in the folder the game itself is in.
@@ -60,13 +75,66 @@ func send(msg: Dictionary) -> bool:
 func poll() -> void:
 	if not _asked:
 		return
-	super()
+	if piped:
+		_poll_pipe()
+	else:
+		super()
 
 
 func close() -> void:
 	_asked = false
 	super()
 	_hang_up()
+
+
+func _poll_pipe() -> void:
+	var now: int = clock.call()
+	if _pipe.is_empty():
+		if now < _next_try or not available():
+			return
+		_next_try = now + RETRY_MS
+		_pipe = OS.execute_with_pipe(program, PackedStringArray(), false)
+		if _pipe.is_empty():
+			_fails += 1
+			return
+		_call_by = now + CALL_MS
+		_next_look = now + LOOK_MS
+		_write({"op": "hello"})
+	_flush()
+	var stdio: FileAccess = _pipe["stdio"]
+	var waiting := stdio.get_length()
+	if waiting > 0:
+		_take(stdio.get_buffer(waiting))
+	if _pipe.is_empty() or now < _next_look:
+		return
+	_next_look = now + LOOK_MS
+	if not OS.is_process_running(_pipe["pid"]) or (not _ready and now > _call_by):
+		_drop()
+
+
+func _write(msg: Dictionary) -> bool:
+	if not piped:
+		return super(msg)
+	if _pipe.is_empty():
+		return false
+	_out.append_array((JSON.stringify(msg) + "\n").to_utf8_buffer())
+	_flush()
+	return true
+
+
+func _hung_up() -> bool:
+	return _pipe.is_empty() if piped else super()
+
+
+## Puts what waits into the pipe, as far as it has room.
+func _flush() -> void:
+	var sent := 0
+	while sent < _out.size():
+		var chunk := _out.slice(sent, sent + PIPE_CHUNK)
+		if not (_pipe["stdio"] as FileAccess).store_buffer(chunk):
+			break
+		sent += chunk.size()
+	_out = _out.slice(sent)
 
 
 func _connect() -> void:
@@ -143,7 +211,15 @@ func _hang_up() -> void:
 
 
 func _drop() -> void:
-	var stopped := _tcp != null and _asked
+	var stopped := (_tcp != null or not _pipe.is_empty()) and _asked
+	if not _pipe.is_empty():
+		# The program ends when its input closes; one that hangs is stopped.
+		var pid: int = _pipe["pid"]
+		(_pipe["stdio"] as FileAccess).close()
+		_pipe = {}
+		_out.clear()
+		if stopped and OS.is_process_running(pid):
+			OS.kill(pid)
 	super()
 	if stopped:
 		# The program died, and every link with it. poll() starts it again.

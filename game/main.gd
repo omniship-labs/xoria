@@ -50,6 +50,13 @@ var transport: XoriaTransport
 ## How this device reaches friends far away: the relay. Tests put a relay with
 ## a fake socket here before _ready (with a fake near link in transport).
 var far_transport: XoriaTransport
+## True in a build that opens no port and so has no close-by play over Wi-Fi:
+## the Mac App Store one, whose sandbox lets nothing connect to it (Technical
+## design, Nearby play). It reaches friends through the relay, and close by over
+## Bluetooth. The export preset sets the feature.
+var relay_only := OS.has_feature("relay_only")
+## Bluetooth on a computer. Made in _setup_nearby; tests put their own here.
+var radio: XoriaBluetoothHelper
 ## Where nearby games in progress are kept (tests point it elsewhere).
 var nearby_games_path := XoriaNearbyGames.DEFAULT_PATH
 ## Friends close by, invites and saved nearby games.
@@ -1280,12 +1287,16 @@ static func _reaches(link: XoriaTransport, far: XoriaTransport) -> bool:
 func _setup_nearby() -> void:
 	var from_app := ""
 	if transport == null:
+		if radio == null and not OS.has_feature("web") and not native.available():
+			radio = XoriaBluetoothHelper.new()
 		if OS.has_feature("web"):
 			# A browser can't reach UDP: it plays only with the app it came from.
 			from_app = XoriaSocketTransport.url_for_page()
 			var socket := XoriaSocketTransport.new()
 			socket.url = from_app
 			transport = socket if not from_app.is_empty() else XoriaTransport.new()
+		elif relay_only:
+			transport = XoriaTransport.new()
 		elif native.available():
 			# Phones and tablets: the same Wi-Fi, and Bluetooth for two with no
 			# shared network (or none at all).
@@ -1295,10 +1306,10 @@ func _setup_nearby() -> void:
 			transport = XoriaMultiTransport.new(wifi, XoriaBleTransport.new(native))
 		else:
 			transport = XoriaEnetTransport.new()
-			# Computers: Bluetooth too, through the program beside the game.
-			var radio := XoriaBluetoothHelper.new()
-			if radio.available():
-				transport = XoriaMultiTransport.new(transport, XoriaBleTransport.new(radio))
+		# Computers: Bluetooth too, through the program beside the game.
+		if radio != null and radio.available():
+			var ble := XoriaBleTransport.new(radio)
+			transport = ble if relay_only else XoriaMultiTransport.new(transport, ble)
 		if far_transport == null:
 			far_transport = XoriaRelayTransport.new()
 	# Friends far away come through the relay; close by first when both work.
@@ -1322,6 +1333,8 @@ func _setup_nearby() -> void:
 		lobby.ask_first_found()
 		_nearby_first = true
 	var scr := screens.nearby
+	if relay_only and not (radio != null and radio.available()):
+		scr.empty_label.text = scr.NOBODY_ONLINE
 	scr.back_pressed.connect(func() -> void:
 		_set_visible_nearby(false)
 		screens.show_screen(screens.new_game))
@@ -1651,7 +1664,8 @@ func _setup_far() -> void:
 		_on_native_link(url)
 		DisplayServer.window_move_to_foreground())
 	if XoriaAppLinks.wanted():
-		app_links.listen()
+		if not relay_only:
+			app_links.listen()
 		XoriaAppLinks.register()
 	native.message.connect(func(op: String, msg: Dictionary) -> void:
 		if op == "fold":

@@ -79,7 +79,8 @@ func before_each() -> void:
 func after_each() -> void:
 	ble.close()
 	bridge.close()
-	DirAccess.remove_absolute(PROGRAM)
+	for left in ["", ".starts", ".heard", ".ended"]:
+		DirAccess.remove_absolute(PROGRAM + left)
 
 
 func _run(pred: Callable, tries: int = 200) -> bool:
@@ -174,3 +175,82 @@ func test_no_program_no_bluetooth() -> void:
 	assert_eq(starts, 0)
 	assert_eq(XoriaBluetoothHelper.beside("/games/xoria/Xoria.x86_64").get_basename(),
 		"/games/xoria/xoria-bluetooth")
+
+
+## A program on a pipe, as on the Mac: a shell script that answers as the real
+## one does and keeps what it hears.
+const SCRIPT := """#!/bin/sh
+echo started >> "$0.starts"
+while IFS= read -r line; do
+	printf '%s\\n' "$line" >> "$0.heard"
+	case "$line" in
+		*'"hello"'*) echo '{"op":"ready","features":["ble"]}' ;;
+		*'"ble_start"'*) echo '{"op":"ble_state","state":"on"}'; echo '{"op":"ble_up","link":"c1"}'; echo '{"op":"ble_data","link":"c1","data":"HELLO"}' ;;
+		*die*) exit 1 ;;
+	esac
+done
+echo ended >> "$0.ended"
+"""
+
+
+func _on_a_pipe() -> String:
+	var path := ProjectSettings.globalize_path(PROGRAM)
+	for left in [".starts", ".heard", ".ended"]:
+		DirAccess.remove_absolute(path + left)
+	var f := FileAccess.open(PROGRAM, FileAccess.WRITE)
+	f.store_string(SCRIPT.replace("HELLO", _hello("p-phone", "Ada")))
+	f.close()
+	FileAccess.set_unix_permissions(PROGRAM, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER)
+	bridge.program = path
+	bridge.piped = true
+	return path
+
+
+func _lines(path: String) -> PackedStringArray:
+	return FileAccess.get_file_as_string(path).split("\n", false) if FileAccess.file_exists(path) else PackedStringArray()
+
+
+func test_on_the_mac_they_talk_without_a_socket() -> void:
+	var path := _on_a_pipe()
+	ble.advertise("p-computer", {"name": "Desk"})
+	assert_true(_run(func() -> bool: return ble.peers().has("p-phone"), 1000))
+	assert_null(bridge._server, "nothing listens")
+	assert_eq(starts, 0)
+	# Longer than a pipe takes at once: every line arrives whole, in order.
+	var long := "x".repeat(8000)
+	for i in 40:
+		bridge.send({"op": "ble_send", "link": "c1", "data": "%d %s" % [i, long]})
+	var sent := func() -> Array:
+		return Array(_lines(path + ".heard")).map(func(l: String) -> Variant: return JSON.parse_string(l)) \
+			.filter(func(m: Variant) -> bool: return m is Dictionary and str(m.get("data", "")).ends_with(long)) \
+			.map(func(m: Dictionary) -> int: return int(str(m["data"]).get_slice(" ", 0)))
+	assert_true(_run(func() -> bool: return bridge._out.is_empty(), 2000))
+	assert_true(_run(func() -> bool: return sent.call().size() == 40, 200))
+	assert_eq(sent.call(), range(40))
+	# The program ends when the game lets go of it.
+	ble.close()
+	bridge.close()
+	assert_true(_run(func() -> bool: return FileAccess.file_exists(path + ".ended"), 1000))
+
+
+func test_on_the_mac_a_program_that_dies_is_started_again() -> void:
+	var path := _on_a_pipe()
+	watch_signals(ble)
+	ble.advertise("p-computer", {"name": "Desk"})
+	assert_true(_run(func() -> bool: return ble.peers().has("p-phone"), 1000))
+	bridge.send({"op": "die"})
+	assert_true(_run(func() -> bool:
+		now += 20
+		return _lines(path + ".starts").size() == 2 and ble.peers().has("p-phone"), 1000))
+	assert_signal_emitted_with_parameters(ble, "peer_lost", ["p-phone"])
+	for i in 2:
+		bridge.send({"op": "die"})
+		_run(func() -> bool:
+			now += 20
+			return not bridge.is_ready(), 1000)
+		_run(func() -> bool:
+			now += 20
+			return bridge.is_ready(), 300)
+	assert_false(bridge.available(), "left alone after three times")
+	ble.close()
+	bridge.close()

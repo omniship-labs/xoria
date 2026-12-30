@@ -269,6 +269,8 @@ func _add_remind(row: HBoxContainer, friend_id: String, friend_name: String) -> 
 
 
 const NOBODY := "No games yet. Invite a friend, or have them open Play online next to you."
+## The same in a build that only reaches friends through an invite or a code.
+const NOBODY_ONLINE := "No games yet. Invite a friend to start one."
 
 
 ## The line under a friend who is away: when the game was last played, so

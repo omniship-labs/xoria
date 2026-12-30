@@ -83,7 +83,7 @@ function icns(types) {
 const GOOD_ENTITLEMENTS = [
   'com.apple.security.app-sandbox',
   'com.apple.security.network.client',
-  'com.apple.security.network.server',
+  'com.apple.security.device.bluetooth',
   'com.apple.security.files.pictures.read-write',
 ];
 
@@ -92,9 +92,9 @@ const GAME_CENTER_LIBRARY = 'libgamecenter.macos.template_release.universal.dyli
 function bundle({
   version = '600333',
   bundleId = 'dev.omniship.xoria',
-  localNetwork = true,
   cpus = [ARM64, X86_64],
   entitlements = GOOD_ENTITLEMENTS,
+  bluetooth = true,
   icon = ['ic10', 'ic09'],
   gameCenterCpus = [ARM64, X86_64],
 } = {}) {
@@ -102,7 +102,6 @@ function bundle({
   const contents = join(dir, 'Xoria- Ultimate Tic Tac Toe.app', 'Contents');
   mkdirSync(join(contents, 'MacOS'), { recursive: true });
   mkdirSync(join(contents, 'Resources'), { recursive: true });
-  const net = localNetwork ? '<key>NSLocalNetworkUsageDescription</key><string>Xoria looks for friends.</string>' : '';
   writeFileSync(join(contents, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -111,7 +110,7 @@ function bundle({
 <key>CFBundleVersion</key><string>${version}</string>
 <key>CFBundleIconFile</key><string>icon.icns</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.board-games</string>
-${net}
+${bluetooth ? '<key>NSBluetoothAlwaysUsageDescription</key><string>Xoria finds friends.</string>' : ''}
 </dict></plist>`);
   writeFileSync(join(contents, 'MacOS', 'Xoria- Ultimate Tic Tac Toe'), program(cpus, entitlements));
   writeFileSync(join(contents, 'Resources', 'icon.icns'), icns(icon));
@@ -142,11 +141,13 @@ test('a sandboxed universal app passes and its entitlements are kept for signing
 for (const [what, options, message] of [
   ['an unstamped build number', { version: '1.0.0' }, 'not a merge count'],
   ['another bundle ID', { bundleId: 'com.example.game' }, 'Bundle ID'],
-  ['no local network line', { localNetwork: false }, 'NSLocalNetworkUsageDescription'],
+  ['no Bluetooth line', { bluetooth: false }, 'NSBluetoothAlwaysUsageDescription'],
+  ['no Bluetooth', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('device.bluetooth')) }, 'device.bluetooth'],
   ['an Apple silicon only program', { cpus: [ARM64] }, 'universal binary'],
   ['no 1024 px icon', { icon: ['ic09', 'ic08'] }, '1024 px'],
   ['no sandbox', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('app-sandbox')) }, 'app-sandbox'],
-  ['no network server', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('network.server')) }, 'network.server'],
+  ['no network client', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('network.client')) }, 'network.client'],
+  ['incoming connections', { entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.network.server'] }, 'network.server'],
   ['debugging left on', { entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.get-task-allow'] }, 'get-task-allow'],
   ['no signature', { entitlements: null }, 'no entitlements'],
   ['an Apple silicon only Game Center library', { gameCenterCpus: [ARM64] }, 'Game Center library is not universal'],
@@ -243,17 +244,24 @@ test('the add-on fetch insists on the Mac library as well as the iPhone one', ()
 });
 
 test('the macOS App Store preset is sandboxed with only what the game uses', () => {
-  const { opts } = preset('macOS App Store');
+  const { opts, text } = preset('macOS App Store');
+  const head = text.slice(text.indexOf('name="macOS App Store"')).split('.options]')[0];
+  assert.match(head, /^custom_features="relay_only"$/m, 'game/main.gd opens no port in this build');
+  assert.match(head, /^exclude_filter=".*xoria-web\.zip"$/m, 'no web build to serve');
   assert.equal(opts['application/bundle_identifier'], '"dev.omniship.xoria"');
   assert.equal(opts['binary_format/architecture'], '"universal"');
   assert.equal(opts['codesign/codesign'], '1', 'ad-hoc signed on Linux, so the entitlements are in the app');
   assert.equal(opts['codesign/entitlements/app_sandbox/enabled'], 'true');
   assert.equal(opts['codesign/entitlements/app_sandbox/network_client'], 'true', 'online play');
-  assert.equal(opts['codesign/entitlements/app_sandbox/network_server'], 'true', 'nearby play and the web build');
+  // App Review turned down 1.0.0 over this one (28 Dec 2026): the store build
+  // reaches friends through the relay, so nothing connects to it.
+  assert.equal(opts['codesign/entitlements/app_sandbox/network_server'], 'false', 'no incoming connections');
   assert.equal(opts['codesign/entitlements/app_sandbox/files_pictures'], '2', 'photo mode saves to Pictures');
-  assert.equal(opts['codesign/entitlements/app_sandbox/device_bluetooth'], 'false', 'no Bluetooth code on the Mac');
+  assert.equal(opts['codesign/entitlements/app_sandbox/device_bluetooth'], 'true', 'friends close by');
   assert.equal(opts['notarization/notarization'], '0', 'the App Store needs no notarization');
-  assert.ok(opts['application/additional_plist_content'].includes('NSLocalNetworkUsageDescription'));
+  assert.ok(!opts['application/additional_plist_content'].includes('NSLocalNetworkUsageDescription'), 'nothing on the local network');
+  assert.ok(opts['application/additional_plist_content'].includes('NSBluetoothAlwaysUsageDescription'));
+  assert.ok(opts['application/additional_plist_content'].includes('<string>xoria</string>'), 'invite links open it');
   // build-xoria.yml stamps these lines, as for the phones.
   assert.ok('application/version' in opts && 'application/short_version' in opts);
 });
@@ -438,4 +446,16 @@ test('folder access entitlements use the keys App Store Connect accepts', () => 
   const swap = sign.indexOf('com.apple.security.assets.');
   const signApp = sign.indexOf('--entitlements "$ent" "$app"');
   assert.ok(swap > 0 && swap < signApp, 'the keys are swapped before the app is signed');
+});
+
+test('the Bluetooth program goes into the store app before it is signed, in the app\'s own sandbox', () => {
+  const action = read('.github/actions/testflight-mac/action.yml');
+  const added = action.indexOf('build_bluetooth.sh mac');
+  assert.ok(added > action.indexOf('name: Unpack and check the Mac app'));
+  assert.ok(added !== -1 && added < action.indexOf('macos_app_store.sh sign'));
+  const script = read('tools/ci/macos_app_store.sh');
+  assert.ok(script.indexOf('sandboxed_helper.entitlements') < script.indexOf('--entitlements "$ent" "$app"'), 'before the app itself');
+  // Apple takes exactly these two on a program that runs in its app's sandbox.
+  const keys = [...read('tools/ci/sandboxed_helper.entitlements').matchAll(/<key>(.*?)<\/key>/g)].map((m) => m[1]);
+  assert.deepEqual(keys, ['com.apple.security.app-sandbox', 'com.apple.security.inherit']);
 });

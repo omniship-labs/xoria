@@ -182,19 +182,28 @@ func _read() -> void:
 		if got[0] != OK:
 			_drop()
 			return
-		var bytes: PackedByteArray = got[1]
-		for b in bytes:
-			if b == 10:
-				var text := _line.get_string_from_utf8()
-				_line.clear()
-				_on_line(text)
-				if _tcp == null:
-					return
-			else:
-				_line.append(b)
-				if _line.size() > MAX_LINE:
-					_drop()
-					return
+		_take(got[1])
+
+
+## Puts bytes from the native side together into lines.
+func _take(bytes: PackedByteArray) -> void:
+	for b in bytes:
+		if b == 10:
+			var text := _line.get_string_from_utf8()
+			_line.clear()
+			_on_line(text)
+			if _hung_up():
+				return
+		else:
+			_line.append(b)
+			if _line.size() > MAX_LINE:
+				_drop()
+				return
+
+
+## True once the line to the native side is gone.
+func _hung_up() -> bool:
+	return _tcp == null
 
 
 func _on_line(text: String) -> void:

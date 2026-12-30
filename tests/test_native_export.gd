@@ -135,12 +135,14 @@ func test_the_mac_plays_over_bluetooth_with_the_iphones_code() -> void:
 	var program := FileAccess.get_file_as_string("res://native/bluetooth/mac/main.swift")
 	for op in ["hello", "ready", "ble_start", "ble_stop", "ble_close", "ble_send"]:
 		assert_string_contains(program, "\"%s\"" % op, op)
-	assert_string_contains(program, "\"%s\"" % XoriaBluetoothHelper.HELPER_ENV)
+	assert_string_contains(program, "STDIN_FILENO", "the game talks to it on a pipe (XoriaBluetoothHelper.piped)")
+	assert_false(program.contains("SOCK_STREAM"), "the App Store app may not listen on a socket")
 	var cfg := ConfigFile.new()
 	assert_eq(cfg.load("res://export_presets.cfg"), OK)
+	var found := 0
 	for section in cfg.get_sections():
-		if cfg.get_value(section, "name", "") == "macOS":
+		if str(cfg.get_value(section, "name", "")).begins_with("macOS"):
+			found += 1
 			assert_string_contains(str(cfg.get_value(section + ".options", "application/additional_plist_content")),
 				"NSBluetoothAlwaysUsageDescription", "macOS stops an app that uses Bluetooth without saying why")
-			return
-	fail_test("no macOS preset")
+	assert_eq(found, 2, "the download and the App Store")

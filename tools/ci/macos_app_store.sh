@@ -102,7 +102,15 @@ case "$cmd" in
     [ -n "$app_identity" ] || die "No Apple Distribution certificate for team $team in the keychain"
     [ -n "$installer_identity" ] || die "No Mac Installer Distribution certificate for team $team in the keychain"
 
-    # Nested code first (libraries get no entitlements), then the app.
+    # Nested code first, then the app. Libraries get no entitlements; a helper
+    # program beside the app's own takes over the app's sandbox, and may ask
+    # for nothing else.
+    main="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$plist")"
+    find "$app/Contents/MacOS" -type f ! -name "$main" -print0 \
+      | while IFS= read -r -d '' helper; do
+          codesign --force --sign "$app_identity" --keychain "$keychain" \
+            --entitlements "$HERE/sandboxed_helper.entitlements" "$helper"
+        done
     if [ -d "$app/Contents/Frameworks" ]; then
       find "$app/Contents/Frameworks" -depth \( -name '*.dylib' -o -name '*.framework' \) -print0 \
         | while IFS= read -r -d '' nested; do

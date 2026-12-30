@@ -78,6 +78,12 @@ runs:
           bash tools/ci/macos_app_store.sh check mac "$BUNDLE_ID"
         fi
 
+    # Bluetooth play: a small program beside the game, which only a Mac can
+    # build. In before signing, so it is signed with the app.
+    - name: Add the Bluetooth program
+      shell: bash -e {0}
+      run: bash tools/ci/build_bluetooth.sh mac "$(ls -d mac/*.app)/Contents/MacOS"
+
     - name: Set up the signing keychain
       if: steps.secrets.outputs.ready == 'true'
       env:
