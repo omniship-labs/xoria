@@ -15,6 +15,9 @@
 # targets is phones) holding
 #   xoria-<version>-web.zip, -macos.zip, -windows-x86_64.zip, -linux-x86_64.zip,
 #   -android.apk, -ios-xcode.zip
+# The Windows and Linux zips also hold xoria-bluetooth, the small program
+# that does Bluetooth play there (native/bluetooth), and its libraries'
+# licences.
 #
 # iOS: the Xcode project is opened in Xcode on a Mac, which signs it with the
 # person's own Apple ID team and installs it on their iPhone (see
@@ -273,6 +276,14 @@ jobs:
             echo "::notice::No APPLE_TEAM_ID secret: pick your team in Xcode under Signing & Capabilities."
           fi
 
+      # The small Bluetooth program that goes beside the Windows and Linux
+      # games (tools/ci/build_bluetooth.sh).
+      - name: Set up for the Bluetooth program
+        if: inputs.targets == 'all'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc-mingw-w64-x86-64 libdbus-1-dev pkg-config
+
       - name: Import project
         run: godot --headless --import --path "$PROJECT_DIR" || true
 
@@ -313,6 +324,10 @@ jobs:
             export_one macOS build/macos/Xoria.zip
             export_one Windows build/windows/Xoria.exe
             export_one Linux build/linux/Xoria.x86_64
+            echo "::group::Bluetooth program"
+            bash tools/ci/build_bluetooth.sh windows build/windows
+            bash tools/ci/build_bluetooth.sh linux build/linux
+            echo "::endgroup::"
           fi
           if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "phones" ]; then
             # Both Android exports are Gradle builds: this one installs the
@@ -400,9 +415,9 @@ jobs:
           (cd build/web && zip -qr "../../dist/xoria-${VERSION}-web.zip" .)
           if [ "$TARGETS" = "all" ]; then
             cp build/macos/Xoria.zip "dist/xoria-${VERSION}-macos.zip"
-            (cd build/windows && zip -q "../../dist/xoria-${VERSION}-windows-x86_64.zip" Xoria.exe)
-            chmod +x build/linux/Xoria.x86_64
-            (cd build/linux && zip -q "../../dist/xoria-${VERSION}-linux-x86_64.zip" Xoria.x86_64)
+            (cd build/windows && zip -q "../../dist/xoria-${VERSION}-windows-x86_64.zip" Xoria.exe xoria-bluetooth*)
+            chmod +x build/linux/Xoria.x86_64 build/linux/xoria-bluetooth
+            (cd build/linux && zip -q "../../dist/xoria-${VERSION}-linux-x86_64.zip" Xoria.x86_64 xoria-bluetooth*)
           fi
           if [ "$TARGETS" = "all" ] || [ "$TARGETS" = "phones" ]; then
             cp build/android/Xoria.apk "dist/xoria-${VERSION}-android.apk"

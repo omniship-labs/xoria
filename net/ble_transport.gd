@@ -13,8 +13,10 @@ extends XoriaTransport
 ## arrives and is lost when the last link to them closes.
 ##
 ## On iPhone, iPad and Android 12 or later (android/XoriaBle.kt), in any
-## pairing. Not on computers yet, and a browser can't be found over Bluetooth
-## (it could only look for others).
+## pairing, and on Windows and Linux with any of those (XoriaBluetoothHelper): a
+## computer only connects, so two computers don't find each other this way. Not
+## on the Mac yet, and a browser can't be found over Bluetooth (it could only
+## look for others).
 
 const M = preload("res://net/messages.gd")
 const MAX_PACKET := 16384
@@ -112,6 +114,10 @@ func _on_event(e: Dictionary) -> void:
 			_send_on(link, M.hello(player_id, str(info.get("name", ""))))
 		"ble_down":
 			_link_closed(link)
+		"ble_gone":
+			# The native side stopped, and its links with it.
+			for each: String in _links.keys():
+				_link_closed(each)
 		"ble_data":
 			if _links.has(link) and typeof(e.get("data")) == TYPE_STRING:
 				_on_packet(link, Marshalls.base64_to_raw(e["data"]))
