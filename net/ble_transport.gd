@@ -2,7 +2,7 @@ class_name XoriaBleTransport
 extends XoriaTransport
 ## Bluetooth for nearby play (issue #67): two phones find each other with no
 ## Wi-Fi and no internet. The radio work is native code (the XoriaBle class in
-## addons/xoria_native, ios/XoriaNative.swift and android/XoriaBle.kt) reached through
+## addons/xoria_native, ios/XoriaBle.swift and android/XoriaBle.kt) reached through
 ## XoriaNativeBridge; this side only sees links open and close and whole
 ## messages arrive, and speaks the same messages as every other transport.
 ##
@@ -13,10 +13,10 @@ extends XoriaTransport
 ## arrives and is lost when the last link to them closes.
 ##
 ## On iPhone, iPad and Android 12 or later (android/XoriaBle.kt), in any
-## pairing, and on Windows and Linux with any of those (XoriaBluetoothHelper): a
-## computer only connects, so two computers don't find each other this way. Not
-## on the Mac yet, and a browser can't be found over Bluetooth (it could only
-## look for others).
+## pairing, and on computers (XoriaBluetoothHelper). A Mac plays with any of
+## them. Windows and Linux only connect, so they play with phones, tablets and
+## Macs but don't find each other this way. A browser can't be found over
+## Bluetooth (it could only look for others).
 
 const M = preload("res://net/messages.gd")
 const MAX_PACKET := 16384

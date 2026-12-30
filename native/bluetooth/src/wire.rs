@@ -1,5 +1,5 @@
 //! How messages go over Bluetooth, the same as on the phones (XoriaBle in
-//! addons/xoria_native/ios/XoriaNative.swift and android/XoriaBleWire.kt).
+//! addons/xoria_native/ios/XoriaBle.swift and android/XoriaBleWire.kt).
 //! Nothing here touches a radio.
 
 use uuid::Uuid;

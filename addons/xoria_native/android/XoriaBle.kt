@@ -38,7 +38,7 @@ import java.util.UUID
 
 /**
  * Bluetooth for nearby play, speaking with the iPhone's (XoriaBle in
- * ios/XoriaNative.swift) and with other Android phones. Each phone advertises
+ * ios/XoriaBle.swift) and with other Android phones. Each phone advertises
  * Xoria's service and scans for it at once; of two phones, the one with the
  * smaller token connects. That one writes to the inbox characteristic, the
  * other notifies on the outbox one, in chunks (XoriaBleWire).

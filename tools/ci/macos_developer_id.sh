@@ -39,9 +39,11 @@ case "$cmd" in
 
     sign=(codesign --force --timestamp --options runtime --sign "$identity" --keychain "$keychain")
 
-    # Nested code first, deepest first (libraries get no entitlements), then
-    # the app itself.
-    find "$app/Contents" -depth \( -name '*.dylib' -o -name '*.framework' \) -print0 \
+    # Nested code first, deepest first (libraries and helper programs get no
+    # entitlements), then the app itself.
+    main="$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")"
+    find "$app/Contents" -depth \( -name '*.dylib' -o -name '*.framework' \
+      -o -path "$app/Contents/MacOS/*" -type f ! -name "$main" \) -print0 \
       | while IFS= read -r -d '' nested; do
           "${sign[@]}" "$nested"
         done

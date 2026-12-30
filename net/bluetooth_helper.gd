@@ -1,6 +1,6 @@
 class_name XoriaBluetoothHelper
 extends XoriaNativeBridge
-## Bluetooth on Windows and Linux. Godot can't reach the radio there, so a
+## Bluetooth on Windows, Linux and the Mac. Godot can't reach the radio there, so a
 ## small program beside the game does (native/bluetooth, put there by
 ## tools/ci/build_bluetooth.sh). It speaks the same lines as the phones' native
 ## code, so XoriaBleTransport works with either.

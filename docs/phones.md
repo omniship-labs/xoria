@@ -77,7 +77,7 @@ Set up once, by the Apple Developer account holder:
 
 The certificates run out after a year: make new ones, export them the same way and replace both secrets. The profile follows by itself, since the job makes a new one for the new certificate.
 
-Not on the Mac yet: nearby play over Bluetooth (the native code is for phones, Windows and Linux). Game Center works on the Mac too (see Game Center below). Nearby play over Wi-Fi, the code join and online play work. How the Mac build plays is only known once someone has installed it from TestFlight.
+Not in this version yet: nearby play over Bluetooth (the Mac download from the Releases page has it). Game Center works on the Mac too (see Game Center below). Nearby play over Wi-Fi, the code join and online play work. How the Mac build plays is only known once someone has installed it from TestFlight.
 
 ## iPhone from Xcode
 
@@ -197,7 +197,8 @@ These tools are part of the game, in every build. A change that adds something t
 - On Android 17, apps that target it (API 37) have to ask before they use the local network. Xoria targets Android 16 (API 36), so nothing is asked; raising the target means adding that question.
 - Bluetooth on Android: the first time the Play online screen opens, Android 12 and later ask to "find, connect to, and determine the relative position of nearby devices", Android's own words for Bluetooth. Xoria tells Android it never uses this for the player's location. Saying no leaves Wi-Fi, the code and online play. Android 11 and earlier aren't asked and have no Bluetooth play, because there it would take the location permission.
 - Bluetooth on iPhone and iPad: the first time the Play online screen opens, iOS asks to use Bluetooth, with the line "Xoria finds friends close by over Bluetooth, so you can play together without Wi-Fi." Saying no leaves Wi-Fi, the code and online play. Both phones need the screen open (iOS only lets an app in front use Bluetooth this way).
-- Bluetooth on Windows and Linux: `xoria-bluetooth`, in the same zip, does it, so keep it beside the game. Nothing is asked. The computer's Bluetooth has to be on, and the phone needs Play online open. Pairing the two in the system settings isn't needed.
+- Bluetooth on Windows and Linux: `xoria-bluetooth`, in the same zip, does it, so keep it beside the game. Nothing is asked. The computer's Bluetooth has to be on, and the other device needs Play online open. Pairing the two in the system settings isn't needed.
+- Bluetooth on the Mac (the signed download): the first time the Play online screen opens, macOS asks to use Bluetooth, with the iPhone's line. Saying no leaves Wi-Fi, the code and online play; it can be changed in System Settings, Privacy & Security, Bluetooth.
 - Invite links open the app (universal links) once the site serves `/.well-known/apple-app-site-association`, which the Pages deploy writes from the `APPLE_TEAM_ID` secret; Apple's servers can take a few hours to pick it up after the first deploy. Without the app, or before then, links open the web game.
 
 ## Game Center (iPhone, iPad and Mac)
