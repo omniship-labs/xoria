@@ -81,6 +81,21 @@ Nothing is used for tracking, ads or analytics. Game Center data stays with Appl
 - Publish the App Privacy answers above, content rights, price and availability, App Review contact.
 - Upload the screenshots and pick the build for review.
 
+## Mac: why it listens on the network
+
+The Mac app has `com.apple.security.network.server` because it takes incoming connections from a friend on the same network. Apple's automated check asked about it on 28 December 2026 (1.0.0, build 600359). It has to stay, since nearby play stops working without it, so the answer is to explain it. The code is in `net/enet_transport.gd` and `net/web_host.gd`.
+
+This goes in App Store Connect on the macOS version, under App Sandbox Information (key `com.apple.security.network.server`) and at the end of the App Review notes, and in the reply to App Review:
+
+> Xoria needs com.apple.security.network.server for playing with a friend on the same local network. The Mac accepts the incoming connection from the friend's device.
+>
+> When the player opens online play (Play > A friend > Online > Find a friend), the app listens on these ports:
+> - UDP 47863: finds other copies of Xoria on the network.
+> - UDP 47864: the game connection from a friend's app.
+> - TCP 47865 and 47866: a friend without the app can play in a web browser. Xoria serves its web version from the Mac and exchanges moves over a WebSocket.
+>
+> To see it on one Mac: open Xoria, go to Play > A friend > Online > Find a friend, and leave that screen open. Then open http://localhost:47865 in Safari on the same Mac. The page is served by the app.
+
 ## Writing rules for store text
 
 - Tell the story and the game, not small features (no "plays offline" or theme lists, no camera talk).

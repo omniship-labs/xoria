@@ -439,3 +439,21 @@ test('folder access entitlements use the keys App Store Connect accepts', () => 
   const signApp = sign.indexOf('--entitlements "$ent" "$app"');
   assert.ok(swap > 0 && swap < signApp, 'the keys are swapped before the app is signed');
 });
+
+test('the network server entitlement is explained to App Review, with the ports the game opens', () => {
+  // Apple's automated check asked what it is for on 28 Dec 2026 (1.0.0).
+  // The text sent to them has to keep matching the code.
+  const doc = read('docs/store/app-store.md');
+  const section = doc.split('\n## ').find((s) => s.startsWith('Mac: why it listens on the network'));
+  assert.ok(section?.includes('com.apple.security.network.server'));
+  const port = (file, name) => {
+    const found = read(file).match(new RegExp(`^const ${name} := (\\d+)$`, 'm'));
+    assert.ok(found, `${name} in ${file}`);
+    return Number(found[1]);
+  };
+  const http = port('net/web_host.gd', 'HTTP_PORT');
+  assert.ok(section.includes(`UDP ${port('net/enet_transport.gd', 'DISCOVERY_PORT')}:`), 'finding friends');
+  assert.ok(section.includes(`UDP ${port('net/enet_transport.gd', 'CODE_PORT')}:`), 'the game connection');
+  assert.ok(section.includes(`TCP ${http} and ${http + 1}:`), 'the web version and its WebSocket');
+  assert.ok(section.includes(`http://localhost:${http}`), 'the steps for the reviewer');
+});
