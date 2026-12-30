@@ -83,7 +83,6 @@ function icns(types) {
 const GOOD_ENTITLEMENTS = [
   'com.apple.security.app-sandbox',
   'com.apple.security.network.client',
-  'com.apple.security.network.server',
   'com.apple.security.files.pictures.read-write',
 ];
 
@@ -92,7 +91,6 @@ const GAME_CENTER_LIBRARY = 'libgamecenter.macos.template_release.universal.dyli
 function bundle({
   version = '600333',
   bundleId = 'dev.omniship.xoria',
-  localNetwork = true,
   cpus = [ARM64, X86_64],
   entitlements = GOOD_ENTITLEMENTS,
   icon = ['ic10', 'ic09'],
@@ -102,7 +100,6 @@ function bundle({
   const contents = join(dir, 'Xoria- Ultimate Tic Tac Toe.app', 'Contents');
   mkdirSync(join(contents, 'MacOS'), { recursive: true });
   mkdirSync(join(contents, 'Resources'), { recursive: true });
-  const net = localNetwork ? '<key>NSLocalNetworkUsageDescription</key><string>Xoria looks for friends.</string>' : '';
   writeFileSync(join(contents, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -111,7 +108,6 @@ function bundle({
 <key>CFBundleVersion</key><string>${version}</string>
 <key>CFBundleIconFile</key><string>icon.icns</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.board-games</string>
-${net}
 </dict></plist>`);
   writeFileSync(join(contents, 'MacOS', 'Xoria- Ultimate Tic Tac Toe'), program(cpus, entitlements));
   writeFileSync(join(contents, 'Resources', 'icon.icns'), icns(icon));
@@ -142,11 +138,11 @@ test('a sandboxed universal app passes and its entitlements are kept for signing
 for (const [what, options, message] of [
   ['an unstamped build number', { version: '1.0.0' }, 'not a merge count'],
   ['another bundle ID', { bundleId: 'com.example.game' }, 'Bundle ID'],
-  ['no local network line', { localNetwork: false }, 'NSLocalNetworkUsageDescription'],
   ['an Apple silicon only program', { cpus: [ARM64] }, 'universal binary'],
   ['no 1024 px icon', { icon: ['ic09', 'ic08'] }, '1024 px'],
   ['no sandbox', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('app-sandbox')) }, 'app-sandbox'],
-  ['no network server', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('network.server')) }, 'network.server'],
+  ['no network client', { entitlements: GOOD_ENTITLEMENTS.filter((k) => !k.endsWith('network.client')) }, 'network.client'],
+  ['incoming connections', { entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.network.server'] }, 'network.server'],
   ['debugging left on', { entitlements: [...GOOD_ENTITLEMENTS, 'com.apple.security.get-task-allow'] }, 'get-task-allow'],
   ['no signature', { entitlements: null }, 'no entitlements'],
   ['an Apple silicon only Game Center library', { gameCenterCpus: [ARM64] }, 'Game Center library is not universal'],
@@ -243,17 +239,22 @@ test('the add-on fetch insists on the Mac library as well as the iPhone one', ()
 });
 
 test('the macOS App Store preset is sandboxed with only what the game uses', () => {
-  const { opts } = preset('macOS App Store');
+  const { opts, text } = preset('macOS App Store');
+  const head = text.slice(text.indexOf('name="macOS App Store"')).split('.options]')[0];
+  assert.match(head, /^custom_features="relay_only"$/m, 'game/main.gd opens no port in this build');
+  assert.match(head, /^exclude_filter=".*xoria-web\.zip"$/m, 'no web build to serve');
   assert.equal(opts['application/bundle_identifier'], '"dev.omniship.xoria"');
   assert.equal(opts['binary_format/architecture'], '"universal"');
   assert.equal(opts['codesign/codesign'], '1', 'ad-hoc signed on Linux, so the entitlements are in the app');
   assert.equal(opts['codesign/entitlements/app_sandbox/enabled'], 'true');
   assert.equal(opts['codesign/entitlements/app_sandbox/network_client'], 'true', 'online play');
-  assert.equal(opts['codesign/entitlements/app_sandbox/network_server'], 'true', 'nearby play and the web build');
+  // App Review turned down 1.0.0 over this one (28 Dec 2026): the store build
+  // reaches friends through the relay, so nothing connects to it.
+  assert.equal(opts['codesign/entitlements/app_sandbox/network_server'], 'false', 'no incoming connections');
   assert.equal(opts['codesign/entitlements/app_sandbox/files_pictures'], '2', 'photo mode saves to Pictures');
   assert.equal(opts['codesign/entitlements/app_sandbox/device_bluetooth'], 'false', 'no Bluetooth code on the Mac');
   assert.equal(opts['notarization/notarization'], '0', 'the App Store needs no notarization');
-  assert.ok(opts['application/additional_plist_content'].includes('NSLocalNetworkUsageDescription'));
+  assert.ok(!opts['application/additional_plist_content'].includes('NSLocalNetworkUsageDescription'), 'relay only');
   // build-xoria.yml stamps these lines, as for the phones.
   assert.ok('application/version' in opts && 'application/short_version' in opts);
 });
@@ -438,22 +439,4 @@ test('folder access entitlements use the keys App Store Connect accepts', () => 
   const swap = sign.indexOf('com.apple.security.assets.');
   const signApp = sign.indexOf('--entitlements "$ent" "$app"');
   assert.ok(swap > 0 && swap < signApp, 'the keys are swapped before the app is signed');
-});
-
-test('the network server entitlement is explained to App Review, with the ports the game opens', () => {
-  // Apple's automated check asked what it is for on 28 Dec 2026 (1.0.0).
-  // The text sent to them has to keep matching the code.
-  const doc = read('docs/store/app-store.md');
-  const section = doc.split('\n## ').find((s) => s.startsWith('Mac: why it listens on the network'));
-  assert.ok(section?.includes('com.apple.security.network.server'));
-  const port = (file, name) => {
-    const found = read(file).match(new RegExp(`^const ${name} := (\\d+)$`, 'm'));
-    assert.ok(found, `${name} in ${file}`);
-    return Number(found[1]);
-  };
-  const http = port('net/web_host.gd', 'HTTP_PORT');
-  assert.ok(section.includes(`UDP ${port('net/enet_transport.gd', 'DISCOVERY_PORT')}:`), 'finding friends');
-  assert.ok(section.includes(`UDP ${port('net/enet_transport.gd', 'CODE_PORT')}:`), 'the game connection');
-  assert.ok(section.includes(`TCP ${http} and ${http + 1}:`), 'the web version and its WebSocket');
-  assert.ok(section.includes(`http://localhost:${http}`), 'the steps for the reviewer');
 });

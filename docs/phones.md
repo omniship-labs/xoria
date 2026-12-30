@@ -55,7 +55,7 @@ Every build of main shows the same version, such as `1.0.1 (600364)`: the websit
 
 The same nightly and stable runs also send the Mac app to TestFlight (`testflight.yml`, on the same Mac machine), once the iPhone secrets above and the two below are set. Testers install Apple's TestFlight app on their Mac (macOS 13 or later on Apple silicon, 11 or later on Intel) and see Xoria there beside the iPhone build.
 
-The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may use the network as a client and a server (online play, nearby play, and serving the web build to a friend) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Godot names the Pictures access `com.apple.security.files.pictures.*`, which App Store Connect refuses, so the signing step swaps it for Apple's `com.apple.security.assets.pictures.*` (and the same for Music and Movies). Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
+The Mac build is the same app sandboxed for the Mac App Store (the "macOS App Store" export preset): it may make outgoing connections (online play, through the relay) and write to the Pictures folder (photo mode). Godot exports it on Linux with an ad-hoc signature; a Mac runner signs it for the store, wraps it in an installer package and uploads it. Godot names the Pictures access `com.apple.security.files.pictures.*`, which App Store Connect refuses, so the signing step swaps it for Apple's `com.apple.security.assets.pictures.*` (and the same for Music and Movies). Without the secrets the job only checks the unsigned app (`tools/ci/check_mac_app.py`).
 
 The two secrets belong to the Apple team, not to Xoria, so they can be organization secrets that every app of the team uses. The app's own Mac App Store provisioning profile needs no secret: fastlane (already on GitHub's Mac runners) fetches it with the App Store Connect API key, and makes one on the first run when none fits. The profile carries the App ID's capabilities, so it includes Game Center (on for the App ID already, for the iPhone build); the signing step stops if it doesn't. The scripts take the bundle ID and app name from the job's `env`, so another Godot app can use the same job.
 
@@ -75,7 +75,7 @@ Set up once, by the Apple Developer account holder:
 
 The certificates run out after a year: make new ones, export them the same way and replace both secrets. The profile follows by itself, since the job makes a new one for the new certificate.
 
-Not on the Mac yet: nearby play over Bluetooth (the native code is iPhone only). Game Center works on the Mac too (see Game Center below). Nearby play over Wi-Fi, the code join and online play work. How the Mac build plays is only known once someone has installed it from TestFlight.
+The App Store build takes no incoming connections (App Review turned down 1.0.0 for asking to, 28 Dec 2026), so it plays a friend on another device only through the relay: by invite link or 6-letter code, with internet. The Mac download from the website still finds friends on the same Wi-Fi; neither has Bluetooth, whose native code is iPhone only. Game Center works on the Mac too (see Game Center below). How the Mac build plays is only known once someone has installed it from TestFlight.
 
 ## iPhone from Xcode
 
