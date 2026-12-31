@@ -145,8 +145,10 @@ var _paced := PackedFloat32Array()
 ## The heading at each step of the flight's time where the camera is aimed or
 ## its turning chosen (empty: as the path runs).
 var _turns := PackedFloat32Array()
-## How much the camera is aimed at a target at each step (empty: not at all).
-var _aimed := PackedFloat32Array()
+## Which stretches are flown in reverse (empty: none), and the whole turns the
+## headings have gone round by the end of such a flight.
+var _backward := PackedByteArray()
+var _home := 0.0
 var dot_places := PackedFloat32Array()
 ## The land, only while the path is worked out.
 var _terrain: XoriaTerrainHeights
@@ -197,6 +199,7 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	if tuned:
 		path._place_dots(track, route)
 		path._set_pace(legs)
+		path._mark_reverse(legs)
 	if terrain:
 		path._follow = path._follow_land(track, terrain, path._low, eye, clearance, radius, climb, seconds)
 	path._track_points = track
@@ -209,11 +212,11 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	path._headings(track, not route.is_empty())
 	var tan_v := tan(deg_to_rad(vfov) * 0.5)
 	path._keep_off_the_void(tan_v, aspect)
+	path._face_back(track)
 	path._look_over_land(tan_v, aspect)
 	if tuned:
 		path._set_aim(aims)
 		path._set_turning(legs)
-		path._set_reverse(legs)
 		path._set_tilt(tweaks)
 	path._terrain = null
 	return path
@@ -363,8 +366,7 @@ func _set_aim(aims: PackedVector2Array) -> void:
 		off[i] = off[i + 1] + wrapf(off[i] - off[i + 1], -PI, PI)
 	var turns := PackedFloat32Array()
 	for i in STEPS + 1:
-		_aimed.append(_blend(keys, along_at(float(i) / STEPS)))
-		turns.append(base[i] + off[i] * _aimed[i])
+		turns.append(base[i] + off[i] * _blend(keys, along_at(float(i) / STEPS)))
 	_turns = turns
 
 
@@ -402,35 +404,6 @@ func _set_turning(legs: PackedVector3Array) -> void:
 			elif mode == XoriaFlightRoutes.TURN_LATE:
 				u = clampf(u * 2.0 - 1.0, 0.0, 1.0)
 			_turns[i] = start + by * _smoother(u)
-
-
-## On the stretches flown in reverse the camera faces back the way it came,
-## swinging round as the drone passes the points at their ends. A target aimed
-## at still wins.
-func _set_reverse(legs: PackedVector3Array) -> void:
-	if legs.size() != dot_places.size() + 1:
-		return
-	var back := PackedInt32Array()
-	for k in legs.size():
-		if int(legs[k].z) & XoriaFlightRoutes.REVERSE != 0:
-			back.append(k)
-	if back.is_empty():
-		return
-	var turns := PackedFloat32Array()
-	for i in STEPS + 1:
-		var s := along_at(float(i) / STEPS)
-		var share := 0.0
-		for k in back:
-			# Away from a play view it starts and ends facing north, as ever.
-			var on := smoothstep(dot_places[k - 1] - SWING_EASE, dot_places[k - 1] + SWING_EASE, s) \
-				if k > 0 else smoothstep(0.0, 2.0 * SWING_EASE, s)
-			var off := smoothstep(dot_places[k] - SWING_EASE, dot_places[k] + SWING_EASE, s) \
-				if k < dot_places.size() else smoothstep(1.0 - 2.0 * SWING_EASE, 1.0, s)
-			share += maxf(on - off, 0.0)
-		if not _aimed.is_empty():
-			share *= 1.0 - _aimed[i]
-		turns.append(_yaw_at(float(i) / STEPS) + PI * share)
-	_turns = turns
 
 
 ## Height over the ground, where set for a dot: never down into anything.
@@ -564,7 +537,7 @@ func _yaw_at(t: float) -> float:
 	var at := along_at(t) * (_yaw.size() - 1)
 	var j := clampi(floori(at), 0, _yaw.size() - 2)
 	var yaw := lerpf(_yaw[j], _yaw[j + 1], at - j)
-	return yaw * _smoother(t / TURN_SHARE) * _smoother((_turned - t) / TURN_SHARE)
+	return lerpf(_home, yaw * _smoother(t / TURN_SHARE), _smoother((_turned - t) / TURN_SHARE))
 
 
 ## How far a view turned by yaw looks back south: 0 north, 1 straight south.
@@ -772,19 +745,109 @@ func _headings(track: PackedVector2Array, any_way: bool = false) -> void:
 	_yaw = PackedFloat32Array()
 	_yaw.resize(n)
 	for i in n:
-		# A drawn route looks toward where it is heading; the drone's own way,
-		# which only weaves round things, along where it is.
-		var ends := Vector2i(mini(i + reach, n - 1), maxi(i - reach, 0))
-		if any_way:
-			var at := mini(i, maxi(n - 1 - reach, 0))
-			ends = Vector2i(mini(at + reach, n - 1), at)
-		var d := track[ends.x] - track[ends.y]
+		var d := _way_at(track, i, any_way)
 		var here := whole
 		if d.length() > 0.0001:
 			var near := _yaw[i - 1] if any_way and i > 0 else whole
 			here = near + wrapf(heading_of(d) - near, -PI, PI)
 		_yaw[i] = clampf(here, -limit, limit) if limit < PI else here
 	_yaw = _box_blur(_yaw, roundi(HEADING_REACH / SPACING / 3.0))
+
+
+## Which way the drone is heading at point i of the track. A drawn route looks
+## toward where it is heading; the drone's own way, which only weaves round
+## things, along where it is.
+func _way_at(track: PackedVector2Array, i: int, any_way: bool) -> Vector2:
+	var n := track.size()
+	var reach := maxi(1, roundi(HEADING_REACH / SPACING))
+	var lo := 0
+	var hi := n - 1
+	# With a stretch in reverse, each looks along itself only, never past a
+	# point where the route turns back.
+	if not _backward.is_empty():
+		for place in dot_places:
+			var at := roundi(place * (n - 1))
+			if at < i:
+				lo = at
+			else:
+				hi = at
+				break
+	if not any_way:
+		return track[mini(i + reach, hi)] - track[maxi(i - reach, lo)]
+	var from := clampi(i, lo, maxi(hi - reach, lo))
+	return track[mini(from + reach, hi)] - track[from]
+
+
+## On the stretches flown in reverse, faces back the way the drone came. It
+## swings round gently between a stretch flown forward and one in reverse; where
+## the route doubles back there it already faces the right way and only backs
+## up, with no turn at all.
+func _face_back(track: PackedVector2Array) -> void:
+	if _backward.is_empty():
+		return
+	var n := _yaw.size()
+	var blur := roundi(HEADING_REACH / SPACING / 3.0)
+	var back := PackedByteArray()
+	var stretch := 0
+	var forward := _yaw.duplicate()
+	for i in n:
+		while stretch < dot_places.size() and i > roundi(dot_places[stretch] * (n - 1)):
+			stretch += 1
+		back.append(_backward[stretch])
+		var near := _yaw[i - 1] if i > 0 else 0.0
+		var h := forward[i]
+		if back[i] == 1:
+			var d := -_way_at(track, i, true)
+			h = heading_of(d) if d.length() > 0.0001 else near
+		var here := near + wrapf(h - near, -PI, PI)
+		# Where it has to swing into or out of reverse it goes round by the
+		# north, where the lands are, not by the empty south.
+		if (i == 0 or back[i] != back[i - 1]) and absf(here - near) > PI * 0.5:
+			here = wrapf(h, -PI, PI)
+		_yaw[i] = here
+	var half := roundi(SWING_EASE * n)
+	for k in range(1, n):
+		if back[k] == back[k - 1]:
+			continue
+		var lo := maxi(k - half, 0)
+		var hi := mini(k + half, n - 1)
+		var from := _yaw[lo]
+		var to := _yaw[hi]
+		if absf(to - from) > PI * 0.5:
+			for i in range(lo, hi):
+				_yaw[i] = lerpf(from, to, _smoother(float(i - lo) / (hi - lo)))
+	_yaw = _box_blur(_yaw, blur)
+	var last := _yaw[n - 1]
+	_home = last - wrapf(last, -PI, PI) if absf(last) > PI + 0.01 else 0.0
+
+
+## Notes which stretches are flown in reverse, facing where the drone came from.
+func _mark_reverse(legs: PackedVector3Array) -> void:
+	if legs.size() != dot_places.size() + 1:
+		return
+	var back := PackedByteArray()
+	for l in legs:
+		back.append(1 if int(l.z) & XoriaFlightRoutes.REVERSE != 0 else 0)
+	if back.has(1):
+		_backward = back
+
+
+## Between a stretch flown forward and one in reverse, swings round gently. Where
+## the route doubles back there the drone already faces the right way and only
+## backs up, with no turn at all.
+func _swing_round(starts: PackedInt32Array) -> void:
+	var n := _yaw.size()
+	var half := roundi(SWING_EASE * n)
+	for k in range(1, starts.size() - 1):
+		if _backward[k] == _backward[k - 1]:
+			continue
+		var lo := maxi(starts[k] - half, 0)
+		var hi := mini(starts[k] + half, n - 1)
+		var from := _yaw[lo]
+		var to := _yaw[hi]
+		if hi > lo and absf(to - from) > PI * 0.5:
+			for i in range(lo, hi):
+				_yaw[i] = lerpf(from, to, _smoother(float(i - lo) / (hi - lo)))
 
 
 ## The heading (radians about up) that faces along d on the ground. Facing -z

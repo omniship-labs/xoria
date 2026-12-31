@@ -228,6 +228,49 @@ func test_a_stretch_can_be_flown_in_reverse() -> void:
 	assert_almost_eq(heading(flight_between(3, 5), mid), ahead, Vector3.ONE * 0.01)
 
 
+## How far round in all the camera turns over a flight (degrees).
+func turned(path: XoriaFlightPath) -> float:
+	var sum := 0.0
+	for i in XoriaFlightPath.STEPS:
+		sum += rad_to_deg(heading(path, float(i) / XoriaFlightPath.STEPS).angle_to(
+			heading(path, float(i + 1) / XoriaFlightPath.STEPS)))
+	return sum
+
+
+func reverse_all() -> void:
+	for k in editor.stretches.size():
+		editor.leg = k
+		editor.fly_in_reverse()
+
+
+func test_backing_south_never_turns_round() -> void:
+	editor.pick(1, 7)
+	var forward := turned(flight_between(1, 7))
+	reverse_all()
+	var path := flight_between(1, 7)
+	assert_lt(turned(path), 30.0, "it was %d flying forward" % forward)
+	for i in 11:
+		assert_gt(heading(path, i / 10.0).dot(Vector3.FORWARD), 0.95, "faces north all the way")
+
+
+## A turn round is only ever a half turn, where the drone goes into or out of
+## reverse: never a spin.
+func test_reverse_never_spins() -> void:
+	for pair: Array in [[1, 7], [3, 5], [0, 8]]:
+		editor.restart()
+		editor.pick(pair[0], pair[1])
+		var forward := turned(flight_between(pair[0], pair[1]))
+		for k in editor.stretches.size():
+			editor.leg = k
+			editor.fly_in_reverse()
+			var changes := 2 if k > 0 and k < editor.stretches.size() - 1 else 1
+			assert_lt(turned(flight_between(pair[0], pair[1])), forward + 190.0 * changes,
+				"%s with stretch %d in reverse" % [pair, k])
+			editor.fly_in_reverse()
+		reverse_all()
+		assert_lt(turned(flight_between(pair[0], pair[1])), forward + 30.0, "%s all in reverse" % [pair])
+
+
 func test_the_timeline_shows_the_flight_at_its_real_speed() -> void:
 	one_dot()
 	var rig: XoriaCameraRig = editor.rig
@@ -404,6 +447,23 @@ func test_mist_lies_round_the_land_in_play() -> void:
 	rig.camera.make_current()
 	rig.view_world(true)
 	assert_eq(rig.surround_mist(), 0.0, "nor over the whole world")
+
+
+func test_the_mist_comes_in_where_a_flight_ends() -> void:
+	var rig: XoriaCameraRig = editor.rig
+	editor.pick(1, 7)
+	editor.scrub(0.5)
+	assert_eq(rig.surround_mist(), 0.0, "none on the way")
+	editor.scrub(1.0)
+	assert_eq(rig.surround_mist(), rig.routes.surround)
+	assert_eq(editor.view.cull_mask & XoriaLandShade.MIST_LAYER, 0, "the map stays clear")
+	editor.scrub(0.9)
+	assert_eq(rig.surround_mist(), 0.0)
+	editor.fly()
+	assert_eq(rig.surround_mist(), 0.0, "none while flying")
+	rig.skip_flight()
+	rig.advance_flight(30.0)
+	assert_eq(rig.surround_mist(), rig.routes.surround, "it comes in on arrival")
 
 
 func test_phones_have_their_own_paths_and_views() -> void:

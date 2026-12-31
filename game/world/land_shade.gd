@@ -68,6 +68,9 @@ const LIFT := 0.04
 ## The render layer for things the shade must leave alone (the land's mist,
 ## spray and rainbows, the play signals): only that layer, so decals skip it.
 const KEEP_OUT_LAYER := 1 << 19
+## The mist that guides the eye to the land in play: shade keeps off it too, and
+## a camera can leave it out (the flight editor's map).
+const MIST_LAYER := 1 << 18
 ## The shade's colour: a cool blue-violet, as the lands' shadows are painted
 ## (Art bible), and how strongly it shows at its deepest.
 const TINT := Color(0.13, 0.15, 0.27)
@@ -360,7 +363,7 @@ static func add_decals(node: Node3D, baked: XoriaBakedShade, land: int) -> int:
 		# The bands' boxes meet edge to edge: no fading at their tops and feet.
 		decal.upper_fade = 0.0
 		decal.lower_fade = 0.0
-		decal.cull_mask = 0xFFFFF & ~KEEP_OUT_LAYER
+		decal.cull_mask = 0xFFFFF & ~(KEEP_OUT_LAYER | MIST_LAYER)
 		node.add_child(decal)
 		added += 1
 	return added
