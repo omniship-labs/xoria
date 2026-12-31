@@ -801,31 +801,42 @@ func _update_weather() -> void:
 		world.weather.set_active(weather_land())
 		world.detail.set_active(detail_land())
 		world.show_mist(mist_spots())
-		world.show_mist_around(land, surround_mist(), routes.surround_radius if routes else 0.0)
+		world.show_mist_around(_mist_land(), surround_mist(), routes.surround_radius if routes else 0.0)
 
 
 ## Brings the mist to what this view calls for at once, with no fading.
 func settle_mist() -> void:
 	if world != null and routes != null and world.is_inside_tree():
 		world.show_mist(mist_spots(), true)
-		world.show_mist_around(land, surround_mist(), routes.surround_radius, true)
+		world.show_mist_around(_mist_land(), surround_mist(), routes.surround_radius, true)
 
 
-## The mist placed over the land in play; none anywhere else, nor while another
-## camera is looked through (the flight editor's map).
+## A land to show the mist of although another camera is looked through (the
+## flight editor's picture at the end of a flight); -1 for none.
+var arrival_land := -1
+
+
+## The mist placed over the land in play, once the camera has got there; none
+## anywhere else, nor while another camera is looked through (the flight
+## editor's map).
 func mist_spots() -> PackedVector4Array:
-	if _in_play_view():
-		return routes.mist_of(land)
-	return PackedVector4Array()
+	var l := _mist_land()
+	return routes.mist_of(l) if l >= 0 else PackedVector4Array()
 
 
 ## How thick the mist round the land in play is; none anywhere else.
 func surround_mist() -> float:
-	return routes.surround if _in_play_view() else 0.0
+	return routes.surround if _mist_land() >= 0 else 0.0
 
 
-func _in_play_view() -> bool:
-	return routes != null and view == View.PLAY and land >= 0 and camera.current
+## Whose mist to show (-1: none). On the way to a land there is none: it comes
+## in when the flight ends.
+func _mist_land() -> int:
+	if routes == null:
+		return -1
+	if arrival_land >= 0:
+		return arrival_land
+	return land if view == View.PLAY and camera.current and not _flying else -1
 
 
 ## The land that keeps all its small props now (XoriaLandDetail).

@@ -66,7 +66,7 @@ func _build() -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = mat
-	node.layers = XoriaLandShade.KEEP_OUT_LAYER
+	node.layers = XoriaLandShade.MIST_LAYER
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# It covers the picture wherever the camera stands.
 	node.extra_cull_margin = 16384.0

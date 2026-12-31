@@ -63,7 +63,7 @@ func _build() -> void:
 			var puff := MeshInstance3D.new()
 			puff.mesh = mesh
 			puff.material_override = mat
-			puff.layers = XoriaLandShade.KEEP_OUT_LAYER
+			puff.layers = XoriaLandShade.MIST_LAYER
 			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# The shader turns the quad to the camera, so its box is a ball.
 			puff.custom_aabb = AABB(Vector3.ONE * -size * 2.0, Vector3.ONE * size * 4.0)

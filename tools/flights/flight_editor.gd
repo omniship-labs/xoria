@@ -162,6 +162,8 @@ func _ready() -> void:
 	view = Camera3D.new()
 	view.fov = LENS
 	view.far = 800.0
+	# The map stays clear while the picture shows the mist a flight ends in.
+	view.cull_mask &= ~XoriaLandShade.MIST_LAYER
 	add_child(view)
 	_aim()
 	_build_ui()
@@ -508,6 +510,13 @@ func _build_timeline(root: Control) -> void:
 	row.add_child(_time_label)
 
 
+## When (0 to 1) the drone is halfway along stretch k: where its arrow sits.
+func arrow_time(k: int) -> float:
+	var s0 := _place(k - 1) if k > 0 else 0.0
+	var s1 := _place(k) if k < dots.size() else 1.0
+	return _path.time_at((s0 + s1) * 0.5)
+
+
 ## Where point i is on the timeline, in the slider's own space.
 func mark_on_timeline(i: int) -> Vector2:
 	var half := _time_slider.get_theme_icon("grabber").get_width() * 0.5
@@ -650,7 +659,10 @@ func _show_cards() -> void:
 	_picture.visible = ready and (_dot_box.visible or _scrubbed)
 	if not ready:
 		playing = false
+		rig.arrival_land = -1
 		return
+	# The mist comes in where the flight ends, as in the game.
+	rig.arrival_land = to if _scrubbed and at_time >= 1.0 else -1
 	_seconds = rig.flight_length(rig.land_pose(from), rig.land_pose(to))
 	_time_slider.set_value_no_signal(at_time)
 	_time_slider.queue_redraw()
@@ -1414,12 +1426,18 @@ func _paint() -> void:
 				chosen.append(points[i])
 		if chosen.size() > 1:
 			_draw.draw_polyline(chosen, Color.WHITE, 7.0, true)
-	# Arrowheads show which way it flies.
-	for i in range(points.size() / 6, points.size() - 4, points.size() / 4):
-		var ahead := (points[i + 3] - points[i]).normalized()
+	# An arrowhead on each stretch shows which way it flies; in reverse it
+	# points back, the way the drone faces, and is blue.
+	for k in stretches.size():
+		var i := clampi(roundi(arrow_time(k) * (points.size() - 1)), 0, points.size() - 4)
+		var back := int(stretches[k].z) & XoriaFlightRoutes.REVERSE != 0
+		var ahead := (points[i + 3] - points[i]).normalized() * (-1.0 if back else 1.0)
 		var side := ahead.orthogonal()
-		_draw.draw_colored_polygon(PackedVector2Array([points[i] + ahead * 14.0,
-			points[i] + side * 10.0, points[i] - side * 10.0]), ACCENT)
+		var head := PackedVector2Array([points[i] + ahead * 14.0,
+			points[i] + side * 10.0, points[i] - side * 10.0])
+		_draw.draw_colored_polygon(head, AIMED if back else ACCENT)
+		head.append(head[0])
+		_draw.draw_polyline(head, Color.BLACK, 1.5, true)
 	for end: Vector2 in [points[0], points[points.size() - 1]]:
 		_draw.draw_circle(end, 9.0, Color.BLACK)
 		_draw.draw_circle(end, 6.0, ACCENT)
