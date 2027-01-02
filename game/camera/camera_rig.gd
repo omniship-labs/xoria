@@ -1246,6 +1246,9 @@ func _apply_free() -> void:
 	# Behind someone on foot it keeps only XoriaExploreWalk.LENS from walls,
 	# however high up they are.
 	var near := WALK_NEAR if walking else clampf(free.position.y * 0.1, 0.1, 0.3)
+	if near > 0.1 and not walking and world and world.room and not free.off_island() \
+			and world.room.gap_round(free.position, near) < near:
+		near = 0.1  # right beside a tree's crown or a tower, or under something
 	camera.near = near * board_xf.basis.get_scale().x
 	# Keep the pose in step, so a flight from here starts where the drone is.
 	_pose_land = -1
