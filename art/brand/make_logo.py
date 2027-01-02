@@ -187,11 +187,12 @@ def layered_icon():
         return {"linear-gradient": [icon_color(top), icon_color(bottom)],
                 "orientation": {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 1}}}
 
-    def layer(name, d, color, mono):
+    def layer(name, d, color, on_dark, mono):
         # The clear and tinted looks keep only lightness, so the two marks get their own there.
         files[f"{name}.svg"] = svg(1024, 1024, f'<path fill="{color}" d="{d}"/>', name)
         return {"name": name, "image-name": f"{name}.svg", "glass": True,
                 "fill-specializations": [{"value": solid(color)},
+                                         {"appearance": "dark", "value": solid(on_dark)},
                                          {"appearance": "tinted", "value": solid(mono)}]}
 
     def group(name, one):
@@ -201,10 +202,10 @@ def layered_icon():
 
     files = {}
     # Front to back, as Icon Composer lists them.
-    groups = [group("Cross", layer("2-cross", cross_outline(412, 612, 212, 104), CROSS, "#ffffff")),
-              group("Ring", layer("1-ring", ring_outline(600, 424, 236, 128), RING, "#b4b4b4"))]
-    return {"fill-specializations": [{"value": ground("#3a2c20", "#15100b")},
-                                     {"appearance": "dark", "value": ground("#211912", "#0b0806")}],
+    groups = [group("Cross", layer("2-cross", cross_outline(412, 612, 212, 104), CROSS_DEEP, CROSS, "#ffffff")),
+              group("Ring", layer("1-ring", ring_outline(600, 424, 236, 128), RING_DEEP, RING, "#b4b4b4"))]
+    return {"fill-specializations": [{"value": ground("#fffaf2", "#f1e3cd")},
+                                     {"appearance": "dark", "value": ground("#2b2118", "#120e0a")}],
             "groups": groups,
             "supported-platforms": {"squares": "shared"}}, files
 
