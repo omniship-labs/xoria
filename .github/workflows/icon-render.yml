@@ -22,7 +22,7 @@ jobs:
         run: |
           T=$(find "$(xcode-select -p)/../Applications" -name ictool -type f | head -1)
           mkdir -p "render/$OS"; echo "$T" > "render/$OS/tool.txt"
-          for v in on off flat; do for r in Default Dark; do
+          for v in sharp; do for r in Default Dark ClearLight ClearDark TintedLight TintedDark; do
             "$T" variants/$v.icon --export-image --output-file "render/$OS/$v-$r.png" --platform iOS --rendition $r --width 512 --height 512 --scale 1
           done; done
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
