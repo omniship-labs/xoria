@@ -29,9 +29,13 @@ var _radii := PackedFloat32Array()
 var _swell := PackedFloat32Array()
 ## The swell's clock, in seconds; the world advances it (issue #55).
 var swell_time := 0.0
+## How far something has tipped each raft on top of the swell, along x and z (the
+## drone's wind, XoriaDroneTouch). Taps, marks and people follow it too.
+var tips := PackedVector2Array()
 
 
 func _init() -> void:
+	tips.resize(81)
 	_poses.resize(81)
 	_radii.resize(81)
 	_swell.resize(81)
@@ -108,7 +112,12 @@ static func relative_transform(node: Node3D, ancestor: Node) -> Transform3D:
 ## Where a field is now: its resting pose, moved by the swell if it rides it.
 func pose(move: int) -> Transform3D:
 	if _swell[move] > 0.0:
-		return XoriaSwell.motion(_poses[move].origin, swell_time, _swell[move]) * _poses[move]
+		var at := _poses[move].origin
+		var rides := XoriaSwell.motion(at, swell_time, _swell[move])
+		if tips[move] != Vector2.ZERO:
+			var tip := Basis(Quaternion(Vector3.UP, Vector3(tips[move].x, 1.0, tips[move].y).normalized()))
+			rides = rides * Transform3D(tip, at - tip * at)
+		return rides * _poses[move]
 	return _poses[move]
 
 

@@ -58,6 +58,14 @@ xoria_drone={
 "type": "vec4",
 "value": Vector4(0, -1000, 0, 0)
 }
+xoria_drone_push={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
+xoria_drone_trail={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
 xoria_mark_push={
 "type": "vec4",
 "value": Vector4(0, -1000, 0, 0)

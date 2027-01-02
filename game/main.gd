@@ -90,6 +90,8 @@ var explore_controls := XoriaExploreControls.new()
 var walk := XoriaExploreWalk.new()
 ## The waves the drone, people and animals make in the water.
 var waves := XoriaWaterWaves.new()
+## What the drone brushes, blows up and startles as it flies low.
+var touch := XoriaDroneTouch.new()
 var walk_controls := XoriaWalkControls.new()
 ## Where photos go; empty means this device's usual place (tests set it).
 var photo_dir_override := ""
@@ -305,6 +307,7 @@ func apply_settings() -> void:
 	animals.reduced_motion = settings.reduced_motion
 	walk.reduced_motion = settings.reduced_motion
 	waves.reduced_motion = settings.reduced_motion
+	touch.reduced_motion = settings.reduced_motion
 	walk.water_moves = not settings.reduced_motion
 	screens.hud.map.reduced_motion = settings.reduced_motion
 	screens.rules.set_still(settings.reduced_motion)
@@ -785,6 +788,11 @@ func _setup_waves() -> void:
 	waves.villagers = villagers
 	waves.walk = walk
 	add_child(waves)
+	touch.world = world
+	touch.rig = rig
+	touch.waves = waves
+	touch.animals = animals
+	world.board.add_child(touch)
 
 
 ## Explore's Walk: the drone's camera glides down behind one of the people, and

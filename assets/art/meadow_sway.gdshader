@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
 #include "res://assets/art/wind.gdshaderinc"
+#include "res://assets/art/drone_touch.gdshaderinc"
 
 uniform float sway = 0.3; // metres a point a metre up would move in a full gust
 uniform float sheen = 0.35; // how much a gust pales the tips
@@ -28,6 +29,7 @@ void vertex() {
 	float reach = 1.0 - smoothstep(1.2, 2.6, length(away));
 	away.y = 0.0;
 	push += normalize(away + vec3(1e-4, 0.0, 0.0)) * xoria_mark_push.w * reach * min(lift * 3.0, 1.0);
+	push += drone_touch(world, min(lift * 0.9, 0.4));
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * push;
 }
 

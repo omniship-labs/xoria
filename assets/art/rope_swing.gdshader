@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
 #include "res://assets/art/wind.gdshaderinc"
+#include "res://assets/art/drone_touch.gdshaderinc"
 
 uniform float swing = 0.22; // metres the middle moves in a full gust
 
@@ -18,6 +19,7 @@ void vertex() {
 	vec3 push = WIND_DIR * gust * swing * give;
 	push.y -= abs(gust) * 0.06 * give; // the sag deepens as it swings
 	push.y += sin(TIME * 2.4 + dot(world, vec3(0.7, 0.0, 0.9))) * 0.025 * give;
+	push += drone_touch(world, 0.14 * give);
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * push;
 }
 

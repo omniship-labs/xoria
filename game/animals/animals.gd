@@ -318,6 +318,19 @@ func on_mark(mv: int) -> void:
 				b.stay(Act.FLOAT if _swims(b) else Act.START, b.rng.randf_range(1.5, 3.0), at)
 
 
+## The drone rushes by: the shy run, flocks scatter and the rest look up. False if
+## it takes no notice (up on its perch, asleep or busy with something else).
+func startle(i: int, at: Vector2) -> bool:
+	var b := brains[i]
+	if not _at_ease(i):
+		return false
+	if b.kind.get("temper", Temper.CALM) == Temper.SHY:
+		_run(i, at)
+	else:
+		b.stay(Act.FLOAT if _swims(b) else Act.LOOK, b.rng.randf_range(1.0, 2.0), at)
+	return true
+
+
 ## Runs to the furthest spot it can get to in a straight line from a fright.
 func _run(i: int, fright: Vector2) -> void:
 	var b := brains[i]

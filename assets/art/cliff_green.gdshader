@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
 #include "res://assets/art/wind.gdshaderinc"
+#include "res://assets/art/drone_touch.gdshaderinc"
 #include "res://assets/art/corner_colour.gdshaderinc"
 #define PAINTED_OWN_LIGHT
 #include "res://assets/art/painted_light.gdshaderinc"
@@ -15,6 +16,7 @@ void vertex() {
 	float gust = wind_gust(world, TIME);
 	float shiver = sin(TIME * (2.2 + UV.y) + UV.y * 40.0 + world.y * 2.0);
 	VERTEX += (WIND_DIR * (gust * 0.8 + shiver * 0.35) + vec3(0.0, shiver * 0.12, 0.0)) * UV.x;
+	VERTEX += drone_touch(world, min(UV.x * 2.0, 0.2));
 }
 
 void fragment() {
