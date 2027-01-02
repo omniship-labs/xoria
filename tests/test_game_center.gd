@@ -139,3 +139,35 @@ func test_the_corner_badge_follows_sign_in() -> void:
 	g.set_access_point(true)
 	g.set_access_point(false)
 	assert_eq(k.panels, ["badge:true", "badge:false"])
+
+
+func test_a_name_with_accents_or_emoji_arrives_whole() -> void:
+	var k := _signed_in_kit()
+	# The add-on reads the name's UTF-8 bytes as one character each.
+	k.display_name = _as_latin1("Zoë🌲")
+	var g := XoriaGameCenter.create(k)
+	g.start()
+	k.authenticated.emit(true, "")
+	assert_eq(g.player_name(), "Zoë🌲")
+
+
+func test_a_name_that_arrived_whole_is_left_alone() -> void:
+	for n: String in ["Alex", "Zoë", "é", "Ana 雪", ""]:
+		assert_eq(XoriaGameCenter.readable(n), n)
+
+
+func test_me_is_not_a_name() -> void:
+	var k := _signed_in_kit()
+	k.display_name = "Me"
+	var g := XoriaGameCenter.create(k)
+	g.start()
+	k.authenticated.emit(true, "")
+	assert_true(g.is_signed_in())
+	assert_eq(g.player_name(), "")
+
+
+func _as_latin1(text: String) -> String:
+	var out := ""
+	for b in text.to_utf8_buffer():
+		out += String.chr(b)
+	return out

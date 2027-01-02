@@ -27,6 +27,8 @@ signal panel_failed(panel: String, error: String)
 
 ## The name the add-on registers with Godot. Tests pass their own object.
 const SINGLETON := "GameCenterKit"
+## What Apple can call the local player in place of a name; no use to friends.
+const NOT_A_NAME := "Me"
 
 var _kit: Object = null
 var _signed_in := false
@@ -63,7 +65,7 @@ func is_signed_in() -> bool:
 	return _signed_in
 
 
-## The player's Game Center name, or "" when not signed in.
+## The player's Game Center name, or "" when not signed in or not known.
 func player_name() -> String:
 	return _name
 
@@ -114,8 +116,44 @@ func _on_authenticated(ok: bool, error: String) -> void:
 		sign_in_failed.emit(error if not error.is_empty() else "not signed in")
 		return
 	_signed_in = true
-	_name = str(_kit.player_display_name())
+	_name = readable(str(_kit.player_display_name()))
+	if _name == NOT_A_NAME:
+		_name = ""
 	signed_in.emit(_name)
+
+
+## The add-on hands over the name's UTF-8 bytes as one character each, so an
+## accent or emoji arrives as two to four wrong letters. Puts them back
+## together, and leaves a name that arrived whole as it is.
+static func readable(text: String) -> String:
+	var bytes := PackedByteArray()
+	for ch in text:
+		if ch.unicode_at(0) > 255:
+			return text
+		bytes.append(ch.unicode_at(0))
+	if not _is_utf8(bytes):
+		return text
+	return bytes.get_string_from_utf8()
+
+
+## Whether bytes are well-formed UTF-8 (Godot's own reader logs an error and
+## fills in a mark when they aren't).
+static func _is_utf8(bytes: PackedByteArray) -> bool:
+	var more := 0
+	for b in bytes:
+		if more > 0:
+			if b & 0xC0 != 0x80:
+				return false
+			more -= 1
+		elif b >= 0xC2 and b <= 0xDF:
+			more = 1
+		elif b & 0xF0 == 0xE0:
+			more = 2
+		elif b >= 0xF0 and b <= 0xF4:
+			more = 3
+		elif b >= 0x80:
+			return false
+	return more == 0
 
 
 func _on_reported(ok: bool, id: String, error: String) -> void:
