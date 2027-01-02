@@ -1,0 +1,181 @@
+# The camera shots for the ad and the store videos. One entry per scene, filmed
+# in the real game. Change one and refilm only that one:
+#
+#   python3 tools/film/build.py film --only climb
+#
+# Lands: 0 pine wood, 1 snowy ridge, 2 cliff falls, 3 rust wastes, 4 village
+# green, 5 pirate cove, 6 blossom hills, 7 jungle falls, 8 standing stones.
+# A move is land * 9 + field; fields count 0 to 8 from the top left.
+#
+# before   moves already on the board when the shot starts (cross goes first)
+# play     moves made during the shot: [seconds, move]
+# camera   [seconds, eye x, y, z, looks at x, y, z, field of view] for each point
+#          the camera passes, in metres from the middle of the board (x right,
+#          z towards the viewer, y up); or "play", "walk" or "new_game" for the
+#          game's own camera
+# tall     the same for upright pictures, when they need their own
+# hud      true shows the game's buttons and score
+# skip     seconds that pass before the shot starts
+# grid_at  when the golden grid round the nine lands starts to draw
+# dark     [from, to] seconds that are not filmed (the picture stays grey)
+
+[games]
+# One land about to be won, the first of the game.
+first = [14, 47, 23, 51, 58, 41, 45, 7, 70, 66, 34, 68, 53, 77]
+# Cross will send ring to a land where ring blocks a line.
+block = [1, 10, 9, 6, 58, 38, 22, 37, 14, 47, 20, 19, 12, 28, 16, 64]
+# A whole game, up to the win.
+whole = [49, 36, 4, 37, 17, 76, 40, 38, 24, 61, 67, 72, 1, 10, 12, 32, 47, 20, 25, 64, 11, 23, 51, 58, 7, 70, 65, 26, 79, 63, 14, 33, 62, 80, 69]
+
+[shots.climb]
+before = "first"
+play = [[2.4, 49]]
+land = 5
+clear_props = true
+seconds = 9.6
+grid_at = 6.9
+camera = [[0, 12, 9.4, 9.0, 12, 0.2, -0.4, 46], [4.6, 12, 7.0, 7.6, 12, 0.8, -0.4, 44], [7.6, 1.5, 34, 30, 0.6, 0, 1.5, 48], [9.6, 0, 37, 31, 0, 0, 1, 48]]
+tall = [[0, 12, 17.5, 13.0, 12, 0, -0.2, 56], [4.6, 12, 14.5, 11.5, 12, 0.8, -0.2, 54], [7.6, 1.5, 56, 41, 0.6, 0, 1, 62], [9.6, 0, 62, 43, 0, 0, 1, 65]]
+
+[shots.snow]
+before = "whole:20"
+land = 1
+seconds = 1.8
+camera = [[0, -4.6, 3.4, -4.6, 1, 2.4, -14, 48], [1.8, -3.6, 3.6, -5.2, 1.4, 2.5, -14, 48]]
+
+[shots.jungle]
+before = "whole:20"
+land = 7
+seconds = 1.8
+camera = [[0, -3.8, 2.6, 18.6, 2.4, 2.6, 9, 50], [1.8, -3.0, 3.2, 17.8, 2.8, 2.8, 9, 50]]
+
+[shots.rust]
+before = "whole:20"
+land = 3
+seconds = 1.8
+tall = [[0, -6.6, 6.0, 8.5, -12.6, 0.6, -2, 54], [1.8, -7.4, 5.8, 7.8, -12.9, 0.7, -2, 54]]
+camera = [[0, -6.4, 1.8, 5.2, -14, 1.6, -4, 48], [1.8, -7.4, 2.0, 4.6, -14.4, 1.7, -4, 48]]
+
+[shots.blossom]
+before = "whole:20"
+land = 6
+seconds = 1.8
+camera = [[0, -7.0, 2.2, 18.4, -14, 1.4, 9, 48], [1.8, -8.0, 2.0, 17.6, -14.4, 1.5, 9, 48]]
+
+[shots.turn]
+before = "block"
+play = [[0.9, 11], [8.9, 24]]
+dark = [[2.4, 3.4], [6.6, 8.0]]
+preview = 0.7
+seconds = 10.4
+camera = "play"
+
+# The whole flight between two lands, from take-off to landing.
+[shots.flight]
+before = "block"
+play = [[0.9, 11]]
+skip = 2.9
+seconds = 4.6
+camera = "play"
+
+# The same flight for upright pictures, where the game's own goes by a quieter way.
+[shots.glide]
+before = "block"
+land = 5
+seconds = 4.6
+camera = [[0, 1.6, 4.6, -1.5, 3.0, 2.2, -12, 58], [2.1, 4.6, 3.0, 0.6, 12, 1.6, -5.5, 58], [4.6, 10.6, 4.6, -1.6, 12.4, 4.2, -12.5, 58]]
+
+[shots.win]
+before = "whole:30"
+play = [[0.3, 14]]
+land = 1
+clear_props = true
+seconds = 3.0
+camera = [[0, 0.2, 9.0, -2.6, 0, 0.6, -12.6, 46], [3.0, 0.6, 7.4, -3.6, 0, 1.4, -12.6, 44]]
+tall = [[0, 0, 16.0, 0.6, 0, 0.6, -12.4, 60], [3.0, 0.4, 14.6, -0.6, 0, 1.2, -12.4, 58]]
+
+[shots.island]
+before = "whole"
+play = [[0.2, 55]]
+land = 4
+skip = 0.9
+seconds = 4.6
+camera = [[0, -9, 17, 28, -3, 0, 2, 46], [4.6, -2, 32, 35, 0, 0, -1, 48]]
+tall = [[0, -9, 34, 38, -2, 0, 1, 62], [4.6, -2, 54, 42, 0, 0, 1, 65]]
+
+[shots.fly]
+before = "whole:20"
+land = 7
+seconds = 2.5
+camera = [[0, -5.5, 7.0, 22, 2.5, 3.0, 9, 54], [2.5, 1.5, 5.0, 17, 5.0, 3.6, 7, 54]]
+
+[shots.walk]
+before = "whole:20"
+camera = "walk"
+from = [-16.5, 11.5]
+to = [-12.5, 8.5]
+turn = 25
+seconds = 2.5
+
+[shots.swim]
+before = "whole:20"
+camera = "walk"
+from = [-15.6, 14.1]
+to = [-11.6, 9.0]
+turn = 10
+seconds = 2.5
+
+[shots.end]
+before = "whole:20"
+land = 4
+seconds = 10.8
+camera = [[0, 3.2, 7.2, 13.6, 3, 3.6, -10, 48], [10.8, 2.2, 6.7, 11.6, 2.8, 3.8, -10, 46]]
+
+# With the game's buttons and score, for the stores.
+
+[shots.play_win]
+before = "first"
+play = [[1.7, 49]]
+preview = 0.9
+hud = true
+seconds = 4.5
+camera = "play"
+
+[shots.play_turn]
+before = "block"
+play = [[0.9, 11], [8.9, 24]]
+dark = [[2.4, 3.4], [6.6, 8.0]]
+preview = 0.7
+hud = true
+seconds = 10.4
+camera = "play"
+
+[shots.play_flight]
+before = "block"
+play = [[0.9, 11]]
+hud = true
+skip = 2.9
+seconds = 4.6
+camera = "play"
+
+[shots.play_land]
+before = "whole:27"
+play = [[0.7, 26]]
+preview = 0.6
+hud = true
+seconds = 2.6
+camera = "play"
+
+[shots.play_world]
+before = "whole"
+play = [[0.2, 55]]
+hud = true
+skip = 1.6
+seconds = 3.0
+camera = "play"
+
+[shots.new_game]
+hud = true
+camera = "new_game"
+friend_at = 0.7
+seconds = 1.6

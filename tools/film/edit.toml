@@ -1,0 +1,267 @@
+# The edit: which scenes, in what order, for how long, with which words.
+# Change anything here, then run
+#
+#   python3 tools/film/build.py edit
+#
+# Nothing is filmed again unless you change shots.toml.
+#
+# shot    a shot from shots.toml, or "devices" or "end"
+# from    how many seconds into the shot this scene starts
+# beats   how long it lasts; a beat of the music is 0.714 seconds
+# words   what is on screen; *stars* make words amber; leave it out for none
+# blend   seconds to melt from the scene before into this one; leave it out for a cut
+# keep    true carries the words on from the scene before
+# at      where the words sit, 0 top to 1 bottom (default: near the bottom)
+# tall    settings that differ in upright videos, such as { at = 0.86 }
+# sound   game sounds: [file in assets/audio, seconds into the scene, loudness]
+# music   the tune changes here: [file in assets/audio/music, seconds into the tune, loudness]
+# length  Apple allows 15 to 30 seconds for the App Store.
+
+[videos.ad-wide]
+size = [1920, 1080]
+film = ["wide"]
+scenes = "ad"
+
+[videos.ad-tall]
+size = [1080, 1920]
+film = ["tall"]
+scenes = "ad"
+
+[videos.app-store-iphone]
+size = [886, 1920]
+film = ["iphone", "tall"]
+scenes = "store"
+
+[videos.app-store-mac]
+size = [1920, 1080]
+film = ["wide"]
+scenes = "store"
+
+[videos.google-play]
+size = [1080, 1920]
+film = ["tall"]
+scenes = "store"
+
+# --- The launch ad. Goes out only once the game is in both stores. -----------
+
+[[ad]]
+shot = "climb"
+beats = 3
+words = "You know *tic-tac-toe.*"
+music = ["whole_world.ogg", 17.143, 1.5]
+
+[[ad]]
+shot = "climb"
+from = 2.143
+beats = 3
+words = "Get three in a row, *and you win.*"
+sound = [["pirate_cove/cove_place_cross_c.ogg", 0.3, 1.5], ["pirate_cove/cove_win.ogg", 0.8, 1.1]]
+
+[[ad]]
+shot = "climb"
+from = 4.286
+beats = 3
+words = "But here, *that win…*"
+
+[[ad]]
+shot = "climb"
+from = 6.429
+beats = 4
+words = "…is just one square *on a bigger board.*"
+tall = { at = 0.87 }
+
+[[ad]]
+shot = "snow"
+beats = 2
+blend = 0.35
+words = "Nine lands, and each one *is its own game.*"
+
+[[ad]]
+shot = "jungle"
+beats = 2
+blend = 0.35
+keep = true
+
+[[ad]]
+shot = "rust"
+beats = 2
+blend = 0.35
+keep = true
+
+[[ad]]
+shot = "blossom"
+beats = 2
+blend = 0.35
+keep = true
+
+[[ad]]
+shot = "turn"
+beats = 3
+blend = 0.35
+words = "But there's *a twist:*"
+sound = [["snowy_ridge/snow_place_cross_a.ogg", 0.95, 1.6]]
+
+[[ad]]
+shot = "flight"
+from = 0.7
+beats = 5
+blend = 0.3
+tall = { shot = "glide", from = 0.7 }
+words = "the square you pick *is the land they play next.*"
+
+[[ad]]
+shot = "turn"
+from = 8.2
+beats = 3
+blend = 0.3
+words = "So every move can help them, *or trap them.*"
+sound = [["cliff_falls/cliff_place_ring_a.ogg", 0.75, 1.6]]
+
+[[ad]]
+shot = "win"
+beats = 4
+blend = 0.3
+words = "Win a land, *and it's yours.*"
+sound = [["snowy_ridge/snow_place_cross_c.ogg", 0.35, 1.5], ["snowy_ridge/snow_win.ogg", 0.8, 1.1]]
+
+[[ad]]
+shot = "island"
+beats = 6
+words = "Win three in a row, *and you win the world.*"
+tall = { at = 0.87 }
+music = ["win.ogg", 0, 2.3]
+
+# From here the tune plays its last eight bars, so it ends with the video.
+[[ad]]
+shot = "fly"
+beats = 3
+blend = 0.35
+words = "Then stay a while. *Fly, walk and swim through it all.*"
+music = ["whole_world.ogg", 17.143, 1.5]
+
+[[ad]]
+shot = "walk"
+beats = 3
+blend = 0.35
+keep = true
+
+[[ad]]
+shot = "swim"
+beats = 3
+blend = 0.35
+keep = true
+
+[[ad]]
+shot = "devices"
+beats = 6
+blend = 0.35
+words = "Play on your own, *or with friends anywhere.*"
+
+[[ad]]
+shot = "end"
+from = 4.286
+beats = 9
+blend = 0.5
+title = "Play free today"
+badges = true
+small = "Also on Windows, Linux and in your browser"
+
+# --- The store version. Apple's rules: 15 to 30 seconds, the real game only,
+# no prices, no other stores or devices. It tells less than the ad, so that
+# nothing has to hurry. --------------------------------------------------------
+
+[[store]]
+shot = "play_win"
+beats = 3
+words = "You know *tic-tac-toe.*"
+music = ["whole_world.ogg", 17.143, 1.5]
+sound = [["pirate_cove/cove_place_cross_c.ogg", 1.75, 1.5]]
+
+[[store]]
+shot = "play_win"
+from = 2.143
+beats = 3
+words = "Get three in a row, *and you win.*"
+sound = [["pirate_cove/cove_win.ogg", 0.1, 1.1]]
+
+[[store]]
+shot = "climb"
+from = 6.0
+beats = 4
+blend = 0.35
+words = "But here, that win is just one square *on a bigger board.*"
+tall = { at = 0.87 }
+
+[[store]]
+shot = "snow"
+beats = 2
+blend = 0.35
+words = "Nine lands, and each one *is its own game.*"
+
+[[store]]
+shot = "jungle"
+beats = 2
+blend = 0.35
+keep = true
+
+[[store]]
+shot = "blossom"
+beats = 2
+blend = 0.35
+keep = true
+
+[[store]]
+shot = "play_turn"
+beats = 3
+blend = 0.35
+words = "But there's *a twist:*"
+sound = [["snowy_ridge/snow_place_cross_a.ogg", 0.95, 1.6]]
+
+[[store]]
+shot = "play_flight"
+from = 0.7
+beats = 5
+blend = 0.3
+words = "the square you pick *is the land they play next.*"
+
+[[store]]
+shot = "play_land"
+from = 0.4
+beats = 3
+blend = 0.3
+words = "Win a land, *and it's yours.*"
+sound = [["cliff_falls/cliff_place_ring_c.ogg", 0.35, 1.5], ["cliff_falls/cliff_win.ogg", 0.8, 1.1]]
+
+[[store]]
+shot = "play_world"
+beats = 2.25
+words = "Win three in a row, *and you win the world.*"
+music = ["win.ogg", 0, 2.3]
+
+[[store]]
+shot = "play_world"
+from = 1.607
+beats = 1.75
+
+[[store]]
+shot = "fly"
+beats = 2
+blend = 0.35
+words = "Then stay a while. *Fly and walk through it all.*"
+music = ["whole_world.ogg", 27.143, 1.5]
+
+[[store]]
+shot = "walk"
+beats = 2
+blend = 0.35
+keep = true
+
+[[store]]
+shot = "new_game"
+beats = 2
+words = "Play on your own, *or with friends anywhere.*"
+
+[[store]]
+shot = "end"
+beats = 4
+blend = 0.35
