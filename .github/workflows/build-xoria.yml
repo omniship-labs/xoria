@@ -527,6 +527,14 @@ jobs:
       - name: Compile the layered icon for the Mac app
         run: bash tools/ci/mac_icon.sh compile "$RUNNER_TEMP/mac-icon"
 
+      # The flat icon has the same name, so a build that left the layers out
+      # would still succeed.
+      - name: Check that the Mac app, the iPhone app and the App Clip carry its layers
+        run: |
+          APP=$(ls -d ~/Library/Developer/Xcode/DerivedData/Xoria-*/Build/Products/Release-iphoneos/Xoria.app)
+          bash tools/ci/mac_icon.sh check "$RUNNER_TEMP/mac-icon/Assets.car" \
+            "$APP/Assets.car" "$APP/AppClips/XoriaClip.app/Assets.car"
+
       # Both Mac apps get this program when they are signed (mac-notarize and
       # testflight-mac). The second run is inside a sandbox like the App Store's.
       - name: Build the Mac's Bluetooth program and start it as the game does

@@ -7,6 +7,9 @@
 #       Puts the compiled icon in the app and names it in its Info.plist.
 #   mac_icon.sh compile <folder>
 #       Only compiles it into <folder>, to check it.
+#   mac_icon.sh check <Assets.car>...
+#       Stops unless each compiled catalog (the iPhone app's and App Clip's
+#       too) holds the icon's layers and not only a flat picture.
 #
 # macOS 26 and later draw the layered icon. Older ones don't know the key and
 # keep the flat .icns Godot put in the app, which stays as it is.
@@ -44,8 +47,24 @@ case "${1:-}" in
     /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string $NAME" "$plist"
     echo "Added the layered icon to $app"
     ;;
+  check)
+    shift
+    [ $# -gt 0 ] || { echo "::error::No Assets.car to check"; exit 1; }
+    for car in "$@"; do
+      info="$(xcrun assetutil --info "$car")"
+      for svg in "$ICON"/Assets/*.svg; do
+        layer="$(basename "$svg" .svg)"
+        if ! grep -q "$layer" <<< "$info"; then
+          grep -E '"(AssetType|Name)"' <<< "$info" | sort | uniq -c
+          echo "::error::$car has no layer $layer of the layered icon"
+          exit 1
+        fi
+      done
+      echo "$car has the layered icon"
+    done
+    ;;
   *)
-    echo "usage: $0 add <App.app> | compile <folder>" >&2
+    echo "usage: $0 add <App.app> | compile <folder> | check <Assets.car>..." >&2
     exit 2
     ;;
 esac
