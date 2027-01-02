@@ -418,7 +418,7 @@ Thin blue smoke rises from the camp.
 
 **Assets:** the beached ship and its awning, ladders and washing lines; nine rafts with barrels in three wear stages; rope-and-plank walkways; the jetty; the lookout post, flag and rocks; palms in two sizes, dune grass, mangroves for the south seam; fishing huts and nets for the west seam; slate ledges and surf for the north seam; barrels, crates, lobster pots, oars, a ship's bell; gulls, a turtle, a crab, a fish shoal, a pelican.
 
-**For headsets and phones:** the water is one shader with two or three slow waves (the same function moves the rafts), caustics and glitter are Ultra only, spray is a light particle, and the underwater dive is a fog and tint change. Phones keep fewer gulls and no dive.
+**For headsets and phones:** the water is one shader with two or three slow waves (the same function moves the rafts), caustics and glitter are Ultra only, spray is a light particle, and the underwater dive is a fog and tint change. Phones keep fewer gulls, and the dive with fewer light shafts and less sea grass.
 
 ## Standing stones (bottom right)
 

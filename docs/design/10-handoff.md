@@ -188,6 +188,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 30 Dec | One exception to the row above: the Mac App Store build has no play over Wi-Fi. It no longer listens on the local network, so its sandbox drops the permission for incoming connections, which App Review questioned on 28 Dec. It reaches friends close by over Bluetooth, without internet, and everyone else through the relay by invite link or 6-letter code. Every other app keeps Wi-Fi as well |
 | 2 Jan | An unlocked achievement is announced once, not twice. Signed in to Game Center, the player sees Apple's banner, because the add-on can't turn it off; otherwise the game's own toast |
 | 2 Jan | The drone flies through the gaps between solid things, not only over them: under bridges, between trees and below their branches, under decks, in Explore and on flights between lands. Blossom Hills' two red bridges arch higher (0.48 m, was 0.24) so that there is room under them |
+| 2 Jan | The first flight of a game that crosses the pirate cove's bay dips under the water for a moment: muffled sound, light shafts, bubbles and a splash. Not with reduced motion or in headsets. The water there is to look realistic, from below and from above |
 
 ## Open questions
 

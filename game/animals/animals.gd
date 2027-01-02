@@ -45,6 +45,10 @@ const WHALE_ROUND := 26.0
 ## how long a chase goes on.
 const LOOKS_ROUND := Vector2(7.0, 18.0)
 const COMPANY := 4.5
+## How far to each side of its way the drone needs the water to itself under
+## it (metres, and the swimmer's own berth on top), and for how long (seconds).
+const DIVE_WIDE := 0.35
+const KEEPS_CLEAR := 9.0
 const CHASE_SECONDS := Vector2(3.5, 6.0)
 ## How near a villager an animal comes, on top of its own length.
 const PAT_REACH := 0.34
@@ -73,6 +77,9 @@ var _chases: Array[Dictionary] = []
 var _from := PackedVector3Array()
 var _over := PackedFloat32Array()
 var _clock := 0.0
+## The way the drone dives along, and until when nothing swims there.
+var _kept_clear := PackedVector2Array()
+var _clear_until := -1.0
 var reduced_motion := false:
 	set(v):
 		reduced_motion = v
@@ -156,6 +163,30 @@ func _swims(b: XoriaAnimalBrain) -> bool:
 
 func _walk() -> XoriaWalkMap:
 	return villagers.walk if villagers else null
+
+
+## Swimmers leave the way the drone is about to take under the water, and stay
+## off it for a while (XoriaCameraRig.dives).
+func make_way(way: PackedVector2Array) -> void:
+	_kept_clear = way
+	_clear_until = _clock + KEEPS_CLEAR
+	for i in brains.size():
+		var b := brains[i]
+		if _swims(b) and _on_the_way(b, b.position):
+			var near := way[0]
+			for p in way:
+				if p.distance_squared_to(b.position) < near.distance_squared_to(b.position):
+					near = p
+			_run(i, near)
+
+
+func _on_the_way(b: XoriaAnimalBrain, p: Vector2) -> bool:
+	if _clock > _clear_until:
+		return false
+	for at in _kept_clear:
+		if at.distance_to(p) < DIVE_WIDE + _berth(b):
+			return true
+	return false
 
 
 ## True when an animal may be at a spot in its land.
@@ -243,7 +274,7 @@ func _next_spot(i: int) -> Vector2:
 	var second := Vector2.INF
 	for k in 14:
 		var p := middle + Vector2.from_angle(b.rng.randf() * TAU) * b.rng.randf_range(0.5, WANDER)
-		if not is_free(b, p) or _crowded(b, p):
+		if not is_free(b, p) or _crowded(b, p) or (_swims(b) and _on_the_way(b, p)):
 			continue
 		if _clear_way(b, p):
 			if _suits(b, p):
@@ -338,7 +369,7 @@ func _run(i: int, fright: Vector2) -> void:
 	var far := b.position.distance_to(fright)
 	for k in 20:
 		var p := b.position + Vector2.from_angle(b.rng.randf() * TAU) * b.rng.randf_range(0.8, RUNS)
-		if p.distance_to(fright) > far and is_free(b, p) and _clear_way(b, p):
+		if p.distance_to(fright) > far and is_free(b, p) and _clear_way(b, p) and not (_swims(b) and _on_the_way(b, p)):
 			far = p.distance_to(fright)
 			best = p
 	if XoriaAnimalKinds.is_flock(b.kind_name):

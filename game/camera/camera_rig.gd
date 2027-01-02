@@ -10,6 +10,8 @@ extends Node3D
 
 signal arrived
 signal flight_started
+## A flight sets off that dips under the water along this way (board space, x and z).
+signal dives(way: PackedVector2Array)
 
 const G = preload("res://game/world/board_geometry.gd")
 const M = preload("res://game/camera/camera_math.gd")
@@ -139,6 +141,9 @@ var _flight_len := 2.0
 var _level := false
 ## The way a level flight takes, built when it starts.
 var _path: XoriaFlightPath
+## Set when a game starts: its first flight to cross the pirate cove's bay dips
+## under the water for a moment.
+var dip_next := false
 ## Easing out of a skipped flight: from this camera transform, over skip_seconds.
 var _skipping := false
 var _skip_t := 0.0
@@ -707,7 +712,14 @@ func _start_flight(pose: Dictionary) -> void:
 	_level = _is_level(_from, _to)
 	_path = null
 	if _level:
-		_path = flight_path(_from, _to)
+		if dip_next and world and world.sea:
+			_path = flight_path(_from, _to, world.sea)
+			if _path:
+				dip_next = false
+				_flight_len += XoriaFlightDive.SECONDS
+				dives.emit(_path.way_under())
+		if _path == null:
+			_path = flight_path(_from, _to)
 	_flying = true
 	_skipping = false
 	_flight_t = 0.0
@@ -723,14 +735,25 @@ func skip_flight() -> void:
 		_end_flight_state()
 		set_pose(_to)
 		arrived.emit()
-	elif world and world.room and world.room.at(_drone_at().x, _drone_at().z, _drone_at().y).y < XoriaDroneRoom.SKY:
-		# Under a bridge or a tree the short way up goes through it.
+	elif depth() > 0.0 or (world and world.room
+			and world.room.at(_drone_at().x, _drone_at().z, _drone_at().y).y < XoriaDroneRoom.SKY):
+		# Under water, a bridge or a tree the short way up goes through things.
 		_fade_to(_to, false)
 	elif not _skipping:
 		_skipping = true
 		_skip_t = 0.0
 		_skip_len = skip_seconds
 		_skip_from = _without_lift()
+
+
+## How far the drone is under the water on a flight that dips (metres; 0 over it),
+## and whether it is on one that has still to come up for good.
+func depth() -> float:
+	return maxf(XoriaSeaRoom.SURFACE - _drone_at().y, 0.0) if is_dipping() else 0.0
+
+
+func is_dipping() -> bool:
+	return _flying and _level and _path != null and _path.under != Vector2.ZERO
 
 
 ## Where the camera is, in board space.
@@ -1294,6 +1317,9 @@ func _apply_flight(t: float) -> void:
 	_lifted = 0.0 if walking else passers.lift(xf.origin, _flight_pace(t))
 	if _path:
 		_lifted = _path.room_for(_lifted, t)
+		if is_dipping():
+			# Whoever swims has been told to make way (dives), and the rest are up there.
+			_lifted *= smoothstep(XoriaSeaRoom.SURFACE - 0.3, XoriaSeaRoom.SURFACE + 0.5, xf.origin.y)
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * xf.basis,
 		board_xf * (xf.origin + Vector3.UP * _lifted))
 	# Low between things, near walls must not be cut open.
@@ -1342,13 +1368,14 @@ static func _pull_frame(from: Dictionary, to: Dictionary, k: float) -> Transform
 
 ## The way of a level flight between two play views, through flight_route,
 ## clear of the painted lands.
-func flight_path(from: Dictionary, to: Dictionary) -> XoriaFlightPath:
+## With a sea, the way that dips under its water, or null if this flight can't.
+func flight_path(from: Dictionary, to: Dictionary, sea: XoriaSeaRoom = null) -> XoriaFlightPath:
 	return XoriaFlightPath.build(from, to, flight_route(from, to),
 		world.terrain if world else null, eye_height, drone_clearance, drone_radius,
-		terrain_climb, flight_length(from, to), flight_turn, flight_look, flight_low_share,
+		terrain_climb, flight_length(from, to) + (XoriaFlightDive.SECONDS if sea else 0.0), flight_turn, flight_look, flight_low_share,
 		flight_sky, flight_steepest, flight_turned_back, flight_turn_sky, vfov, aspect(),
 		flight_tweaks(from, to), _flight_book(from, to).aim(from.get("land", 0), to.get("land", 0)),
-		flight_legs(from, to))
+		flight_legs(from, to), sea)
 
 
 ## How much of the flight's time goes to speeding up, and as much to slowing

@@ -195,7 +195,7 @@ func _under(at: Vector3) -> float:
 
 ## What it blows up from the ground, or from the water.
 func _blow(at: Vector3, high: float) -> void:
-	var blows := not reduced_motion and high < BLOWS_BELOW and _pace.length() > BLOWS_FROM \
+	var blows := not reduced_motion and rig.depth() <= 0.0 and high < BLOWS_BELOW and _pace.length() > BLOWS_FROM \
 		and maxf(absf(at.x), absf(at.z)) < XoriaTerrainHeights.EDGE - 1.0
 	var water := waves.surface_at(Vector2(at.x, at.z), 1) if blows and waves else NAN
 	var ground := world.room.at(at.x, at.z, at.y).x - XoriaDroneRoom.APART if world.room else 0.0
