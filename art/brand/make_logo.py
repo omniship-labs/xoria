@@ -178,7 +178,8 @@ def icon_color(hex_color):
 
 def layered_icon():
     """Icon Composer's file for the Apple app icon: the same marks in the same places as icon(), on
-    its 1024 canvas, with no rim, outline or shadow, which the system's glass adds itself.
+    its 1024 canvas. The marks are solid with sharp edges: glass on them draws a bevel, thick on
+    iOS 26. Only the icon's own rim is glass, which the system adds.
     Returns (icon.json, {layer file: svg})."""
     def solid(color):
         return {"solid": icon_color(color)}
@@ -190,15 +191,15 @@ def layered_icon():
     def layer(name, d, color, on_dark, mono):
         # The clear and tinted looks keep only lightness, so the two marks get their own there.
         files[f"{name}.svg"] = svg(1024, 1024, f'<path fill="{color}" d="{d}"/>', name)
-        return {"name": name, "image-name": f"{name}.svg", "glass": True,
+        return {"name": name, "image-name": f"{name}.svg", "glass": False,
                 "fill-specializations": [{"value": solid(color)},
                                          {"appearance": "dark", "value": solid(on_dark)},
                                          {"appearance": "tinted", "value": solid(mono)}]}
 
     def group(name, one):
-        return {"name": name, "layers": [one], "specular": True,
-                "shadow": {"kind": "neutral", "opacity": 0.5},
-                "translucency": {"enabled": True, "value": 0.25}}
+        return {"name": name, "layers": [one], "specular": False,
+                "shadow": {"kind": "none", "opacity": 0},
+                "translucency": {"enabled": False, "value": 0}}
 
     files = {}
     # Front to back, as Icon Composer lists them.

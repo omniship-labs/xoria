@@ -16,11 +16,13 @@ func test_every_layer_it_names_is_there() -> void:
 	var icon := JSON.parse_string(_read(ICON + "icon.json")) as Dictionary
 	var names: Array[String] = []
 	for group: Dictionary in icon.groups:
+		assert_false(group.specular, "no shine on the marks")
 		for layer: Dictionary in group.layers:
+			assert_false(layer.glass, "sharp edges, no bevel")
 			names.append(str(layer.name))
 			var art := _read(ICON + "Assets/" + str(layer["image-name"]))
 			assert_string_contains(art, "viewBox=\"0 0 1024 1024\"")
-			assert_false(art.contains("stroke"), "filled outlines, so the glass has one edge")
+			assert_false(art.contains("stroke"), "filled outlines")
 			var looks: Array = layer["fill-specializations"].map(
 				func(one: Dictionary) -> String: return one.get("appearance", ""))
 			assert_has(looks, "tinted", "%s has its own shade in the clear and tinted looks" % layer.name)
