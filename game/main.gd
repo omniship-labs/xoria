@@ -92,6 +92,8 @@ var walk := XoriaExploreWalk.new()
 var waves := XoriaWaterWaves.new()
 ## What the drone brushes, blows up and startles as it flies low.
 var touch := XoriaDroneTouch.new()
+## The dip under the cove's water, on a game's first flight across the bay.
+var under_water := XoriaUnderWater.new()
 var walk_controls := XoriaWalkControls.new()
 ## Where photos go; empty means this device's usual place (tests set it).
 var photo_dir_override := ""
@@ -793,6 +795,10 @@ func _setup_waves() -> void:
 	touch.waves = waves
 	touch.animals = animals
 	world.board.add_child(touch)
+	under_water.world = world
+	under_water.rig = rig
+	world.board.add_child(under_water)
+	rig.dives.connect(animals.make_way)
 
 
 ## Explore's Walk: the drone's camera glides down behind one of the people, and
@@ -958,6 +964,8 @@ func start_from_new_game(first_seat: int) -> void:
 
 func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 	_enter_play()
+	# A headset never has its view moved by itself.
+	rig.dip_next = not XoriaPostEffects.in_headset()
 	computer.new_game()
 	session.start(first_seat, toggles)
 

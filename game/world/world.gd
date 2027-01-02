@@ -54,6 +54,8 @@ var prop_fade := XoriaPropFade.new()
 var terrain := XoriaTerrainHeights.new()
 ## The gaps between the lands' things the drone fits through.
 var room: XoriaDroneRoom
+## And under the pirate cove's water.
+var sea: XoriaSeaRoom
 ## The island's outer ring and cliffs, for Explore's drone.
 var rim: XoriaRimShape
 ## Off to work the heights out from the lands at launch, as the bake tool does.
@@ -255,6 +257,7 @@ func _ready() -> void:
 	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
 		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
 	room = XoriaDroneRoom.load_baked()
+	sea = XoriaSeaRoom.load_baked()
 	terrain.room = room
 	_build_placeholder_lands()
 	# Now rather than at the first flight, where it would hold up a frame.

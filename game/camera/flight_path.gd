@@ -152,6 +152,12 @@ var _backward := PackedByteArray()
 var _home := 0.0
 var dot_places := PackedFloat32Array()
 ## The land, only while the path is worked out.
+## How soon the drone is down on the level part, and how late it leaves it.
+var _share := DIP_SHARE
+## When (0 to 1) it goes through the water's surface, in and out again, on a
+## flight that dips under (XoriaFlightDive); both 0 on any other.
+var under := Vector2.ZERO
+
 var _terrain: XoriaTerrainHeights
 ## Between things: the lowest and highest the middle of the drone may be at each
 ## step of the flight's time (empty: only over them).
@@ -180,7 +186,8 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		turn_sky: float = TURN_SKY, vfov: float = 50.0, aspect: float = 16.0 / 9.0,
 		tweaks: PackedVector3Array = PackedVector3Array(),
 		aims: PackedVector2Array = PackedVector2Array(),
-		legs: PackedVector3Array = PackedVector3Array()) -> XoriaFlightPath:
+		legs: PackedVector3Array = PackedVector3Array(),
+		sea: XoriaSeaRoom = null) -> XoriaFlightPath:
 	var path := XoriaFlightPath.new()
 	path.turn_limit = turn_limit
 	path.look = look
@@ -202,7 +209,13 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	ctrl.append(Vector2(b.x, b.z))
 	var line := _resample_2d(_track(ctrl), SPACING)
 	var track := line
-	if terrain and route.is_empty():
+	if sea:
+		if terrain == null or terrain.room == null or not route.is_empty():
+			return null
+		track = path._find_dive(line, terrain, sea, eye, clearance, climb, seconds)
+		if track.is_empty():
+			return null
+	elif terrain and route.is_empty():
 		track = _between_things(line, terrain)
 	# Speeds first: they decide where the drone is when.
 	var tuned := not route.is_empty() and tweaks.size() == route.size()
@@ -210,7 +223,7 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		path._place_dots(track, route)
 		path._set_pace(legs)
 		path._mark_reverse(legs)
-	if terrain:
+	if terrain and not sea:
 		if terrain.room:
 			path._go_through(track, route.is_empty(), eye, clearance, climb, seconds,
 				tweaks if tuned else PackedVector3Array())
@@ -229,6 +242,8 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 	path._keep_off_the_void(tan_v, aspect)
 	path._face_back(track)
 	path._look_over_land(tan_v, aspect)
+	if sea:
+		path._look_under_water()
 	if tuned:
 		path._set_aim(aims)
 		path._set_turning(legs)
@@ -245,8 +260,8 @@ func _height(t: float) -> float:
 		var step := clampf(t, 0.0, 1.0) * STEPS
 		var i := mini(floori(step), STEPS - 1)
 		low = lerpf(_follow[i], _follow[i + 1], step - i)
-	return low + (_h_from - low) * (1.0 - _smoother(t / DIP_SHARE)) \
-		+ (_h_to - low) * _smoother((t - 1.0 + DIP_SHARE) / DIP_SHARE) + _sample(_lift, t)
+	return low + (_h_from - low) * (1.0 - _smoother(t / _share)) \
+		+ (_h_to - low) * _smoother((t - 1.0 + _share) / _share) + _sample(_lift, t)
 
 
 ## The value at time t of a list with one value per step (0 if empty).
@@ -498,10 +513,20 @@ static func travel(t: float) -> float:
 
 ## The straight track led between the things in its way (the terrain's route),
 ## in soft curves that start and end on the straight track's own ends.
-static func _between_things(line: PackedVector2Array, terrain: XoriaTerrainHeights) \
-		-> PackedVector2Array:
+## With the two ends of a way through the sea (XoriaFlightDive) it goes by those.
+static func _between_things(line: PackedVector2Array, terrain: XoriaTerrainHeights,
+		through := PackedVector2Array()) -> PackedVector2Array:
 	var n := line.size()
-	var way := _resample_2d(terrain.route(line[0], line[n - 1]), SPACING)
+	var found := PackedVector2Array()
+	if through.is_empty():
+		found = terrain.route(line[0], line[n - 1])
+	else:
+		# Straight in and straight out: the bends come before and after.
+		var run := (through[1] - through[0]).normalized() * XoriaFlightDive.RUN
+		found = terrain.route(line[0], through[0] - run)
+		found.append_array(through)
+		found.append_array(terrain.route(through[1] + run, line[n - 1]))
+	var way := _resample_2d(found, SPACING)
 	var m := way.size()
 	var a := line[0]
 	var b := line[n - 1]
@@ -535,15 +560,15 @@ static func _between_things(line: PackedVector2Array, terrain: XoriaTerrainHeigh
 
 ## How far down into the level part the flight is at time t: 0 at either play
 ## view, 1 on the level part. The gaze goes with it.
-static func dip_at(t: float) -> float:
-	return _smoother(t / DIP_SHARE) * _smoother((1.0 - t) / DIP_SHARE)
+static func dip_at(t: float, share: float = DIP_SHARE) -> float:
+	return _smoother(t / share) * _smoother((1.0 - t) / share)
 
 
 ## The camera's transform in board space at time t (0 to 1).
 func frame(t: float) -> Transform3D:
 	var ground := _ground_at(_track_points, t)
 	var pos := Vector3(ground.x, _height(t), ground.y)
-	var dip := dip_at(t)
+	var dip := dip_at(t, _share)
 	var step := clampf(t, 0.0, 1.0) * STEPS
 	var i := mini(floori(step), STEPS - 1)
 	var gaze := lerpf(_gaze[i], _gaze[i + 1], step - i)
@@ -1055,6 +1080,121 @@ func _go_through(track: PackedVector2Array, own: bool, eye: float, clearance: fl
 				fits = false
 		if fits:
 			return
+
+
+## The track of a flight that dips under the cove's water on its way, and the
+## heights along it: the best way through the bay that it fits. Empty if none.
+func _find_dive(line: PackedVector2Array, terrain: XoriaTerrainHeights, sea: XoriaSeaRoom,
+		eye: float, clearance: float, climb: float, seconds: float) -> PackedVector2Array:
+	for way in XoriaFlightDive.ways(sea, line[0], line[line.size() - 1]):
+		var track := _between_things(line, terrain, way)
+		var into := _nearest(track, way[0], 0)
+		var out := _nearest(track, way[1], into)
+		var a := float(into) / (track.size() - 1)
+		var b := float(out) / (track.size() - 1)
+		var at := XoriaFlightDive.times(a, b)
+		_share = minf(at.x, 1.0 - at.y) - XoriaFlightDive.SPARE
+		_paced = XoriaFlightDive.pace(a, b, at, STEPS)
+		if not _paced.is_empty() and _go_under(track, into, out, sea, eye, clearance, climb, seconds) \
+				and _is_calm(track, seconds):
+			return track
+	return PackedVector2Array()
+
+
+## The ground it passes while it is under the water and just before and after.
+func way_under() -> PackedVector2Array:
+	var way := PackedVector2Array()
+	for i in range(floori(under.x * STEPS) - 8, ceili(under.y * STEPS) + 9, 2):
+		way.append(Vector2(points[i].x, points[i].z))
+	return way
+
+
+static func _nearest(track: PackedVector2Array, to: Vector2, from: int) -> int:
+	var best := from
+	for i in range(from, track.size()):
+		if track[i].distance_squared_to(to) < track[best].distance_squared_to(to):
+			best = i
+	return best
+
+
+## Whether the whole flight runs without a jolt.
+func _is_calm(track: PackedVector2Array, seconds: float) -> bool:
+	# A frame apart, as it is seen.
+	var frames := roundi(seconds * 60.0)
+	var last := Vector3.ZERO
+	var pace := Vector3.ZERO
+	for i in frames + 1:
+		var t := float(i) / frames
+		var g := _ground_at(track, t)
+		var at := Vector3(g.x, _height(t), g.y)
+		var now := (at - last) * 60.0
+		if i > 1 and (now - pace).length() * 60.0 > XoriaFlightDive.MOST_PULL:
+			return false
+		pace = now
+		last = at
+	return true
+
+
+## Follows the land over everything on it, and dips under the water from point
+## `into` of the track to point `out`. Whether the whole dip fits: clear of the
+## rafts and the sea floor, in and out through open water, and long enough.
+func _go_under(track: PackedVector2Array, into: int, out: int, sea: XoriaSeaRoom,
+		eye: float, clearance: float, climb: float, seconds: float) -> bool:
+	var n := STEPS + 1
+	var need := PackedFloat32Array()
+	var grounds := PackedFloat32Array()
+	need.resize(n)
+	grounds.resize(n)
+	_floors.resize(n)
+	_roofs.resize(n)
+	var lead := roundi(XoriaFlightDive.LEAD / SPACING)
+	for i in n:
+		var t := float(i) / STEPS
+		var g := _ground_at(track, t)
+		var k := roundi(along_at(t) * (track.size() - 1))
+		var near := k >= into - lead and k <= out + lead
+		if (k >= into and k <= out) or (near and sea.is_open(g.x, g.y)):
+			var here := sea.at(g.x, g.y)
+			if here.x > here.y:
+				return false
+			need[i] = XoriaSeaRoom.DEPTH
+			_floors[i] = here.x
+			# The sea's room keeps the drone well clear already.
+			_roofs[i] = here.y if here.y >= XoriaDroneRoom.SKY else here.y + _least_headroom
+		else:
+			_find_room(_terrain.room, g, 0.0, true, i, grounds)
+			# Just before and after it skims what it passes, to be down in time.
+			need[i] = _floors[i] + CLEAR_SPARE if near \
+				else maxf(_low, maxf(_floors[i] + clearance - XoriaDroneRoom.APART + CLEAR_SPARE, grounds[i] + eye))
+	_follow = _eased_over(need, climb, seconds / STEPS)
+	under = Vector2.ZERO
+	var deep := 0
+	for i in n:
+		var t := float(i) / STEPS
+		var y := _height(t)
+		if y < XoriaSeaRoom.SURFACE:
+			under = Vector2(t if under == Vector2.ZERO else under.x, t)
+		if y < XoriaFlightDive.WELL_UNDER:
+			deep += 1
+		if y < _floors[i] or y > _roofs[i] - _least_headroom + 0.001:
+			return false
+	return deep * seconds / STEPS >= XoriaFlightDive.LEAST_UNDER
+
+
+## Under water the drone looks along its way, a little down as it goes in and up
+## as it comes out.
+func _look_under_water() -> void:
+	var looks := _gaze.duplicate()
+	for i in _gaze.size():
+		var a := points[maxi(i - 2, 0)]
+		var b := points[mini(i + 2, STEPS)]
+		var flat := Vector2(b.x - a.x, b.z - a.z).length()
+		var slope := atan2(b.y - a.y, maxf(flat, 0.001))
+		looks[i] = lerpf(_gaze[i], deg_to_rad(XoriaFlightDive.LOOK) + slope * XoriaFlightDive.LOOKS_ALONG,
+			1.0 - smoothstep(XoriaSeaRoom.SURFACE, _low, points[i].y))
+	_gaze = looks
+	for pass_i in ROUND_PASSES:
+		_gaze = _box_blur(_gaze, roundi(SKY_ROUND / 3.0))
 
 
 ## How far up the drone can go before it meets what is over it, eased in before

@@ -172,12 +172,16 @@ func add_node(node: Node3D, board_inverse: Transform3D) -> void:
 		for s in mi.mesh.get_surface_count():
 			if _is_soft(mi, s, low):
 				continue
-			var arrays := mi.mesh.surface_get_arrays(s)
-			var corners: PackedVector3Array = xf * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-			var index := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array if arrays[Mesh.ARRAY_INDEX] != null \
-				else PackedInt32Array(range(corners.size()))
-			for i in range(0, index.size() - 2, 3):
-				add_triangle(corners[index[i]], corners[index[i + 1]], corners[index[i + 2]])
+			add_surface(mi, s, board_inverse)
+
+
+func add_surface(mi: MeshInstance3D, surface: int, board_inverse: Transform3D) -> void:
+	var arrays := mi.mesh.surface_get_arrays(surface)
+	var corners: PackedVector3Array = board_inverse * mi.global_transform * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var index := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array if arrays[Mesh.ARRAY_INDEX] != null \
+		else PackedInt32Array(range(corners.size()))
+	for i in range(0, index.size() - 2, 3):
+		add_triangle(corners[index[i]], corners[index[i + 1]], corners[index[i + 2]])
 
 
 static func _is_soft(mi: MeshInstance3D, surface: int, low: bool) -> bool:

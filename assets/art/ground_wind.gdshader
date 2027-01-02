@@ -11,6 +11,7 @@ uniform float cut = 0.0;
 varying vec3 world;
 
 #include "res://assets/art/painted_light.gdshaderinc"
+#include "res://game/world/under_water.gdshaderinc"
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -23,6 +24,7 @@ void fragment() {
 	float shiver = sin(TIME * 6.0 + world.x * 5.0 + world.z * 7.0) * 0.004 * green * max(gust, 0.0);
 	vec4 base = texture(albedo, UV + WIND_DIR.xz * shiver);
 	ALBEDO = base.rgb * (1.0 + gust * mix(0.06, 0.4, green));
+	ALBEDO = xoria_sea_floor(ALBEDO, world);
 	ROUGHNESS = 1.0;
 	if (cut > 0.0) {
 		ALPHA = base.a;
