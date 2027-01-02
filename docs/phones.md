@@ -109,6 +109,10 @@ From iPadOS 26 a window has its buttons in the top left corner, over the app, an
 
 To check on an iPad: open the app, turn on windowed apps in Settings, then make the window small, tall, wide and full screen again. The players' cards and Back should stay clear of the window's buttons, and nothing should be cut off.
 
+## App icon (iPhone, iPad and Mac)
+
+The app icon on iPhone, iPad and the Mac is a layered Liquid Glass icon (`addons/xoria_native/ios/Icon/AppIcon.icon`, written by `art/brand/make_logo.py`). `tools/ios/add_targets.rb` adds it to the Xcode project for the app and the App Clip, and `tools/ci/mac_icon.sh` compiles it into both Mac apps before they are signed. An unsigned Mac build, and macOS before 26, show the flat icon.
+
 ## Widgets (iPhone and iPad)
 
 Widgets are an app extension (`addons/xoria_native/ios/XoriaWidgets`, SwiftUI and WidgetKit, iOS 17 and later; the game itself still runs on iOS 15). Godot can't make an extension, so right after the iPhone export CI runs `tools/ios/add_targets.rb`, which copies the folder into the Xcode project, adds the `XoriaWidgets` target with the bundle ID `dev.omniship.xoria.widgets`, and embeds it in the app. The extension takes the app's team, version and build number. The game and its widgets share the App Group `group.dev.omniship.xoria`, where the game leaves what the widgets show.

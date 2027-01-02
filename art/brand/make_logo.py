@@ -7,6 +7,8 @@ SVGs need no font installed. Run from the repo root:
     python3 art/brand/make_logo.py
 """
 import io
+import json
+import math
 import os
 
 import cairosvg
@@ -17,6 +19,8 @@ from PIL import Image
 
 OUT = "assets/ui/logo"
 FONTS = "assets/ui/fonts"
+# The layered icon Xcode turns into the Liquid Glass app icon (issue #561).
+LAYERED = "addons/xoria_native/ios/Icon/AppIcon.icon"
 
 # Player colours: the bright pair is for dark grounds, the deeper pair for light ones,
 # so the marks keep enough contrast on cream.
@@ -144,6 +148,78 @@ def icon(simple=False):
     return svg(512, 512, "".join(b), "Xoria")
 
 
+def cross_outline(cx, cy, r, w):
+    """The cross as one filled outline with round ends, for Icon Composer, where a shape's own
+    edge catches the light: two crossed strokes would each get an edge."""
+    h, arm = w / 2, r * math.sqrt(2)
+    # An upright plus, clockwise from the left of its top arm, then turned by 45 degrees.
+    steps = [("M", -h, -arm), ("A", h, -arm), ("L", h, -h), ("L", arm, -h), ("A", arm, h), ("L", h, h),
+             ("L", h, arm), ("A", -h, arm), ("L", -h, h), ("L", -arm, h), ("A", -arm, -h), ("L", -h, -h)]
+    d, c = [], math.sqrt(0.5)
+    for op, x, y in steps:
+        px, py = cx + (x - y) * c, cy + (x + y) * c
+        d.append((f"A{h:.2f} {h:.2f} 0 0 1 " if op == "A" else op) + f"{px:.2f} {py:.2f}")
+    return "".join(d) + "Z"
+
+
+def ring_outline(cx, cy, r, w):
+    """The ring as one filled outline: the outer circle clockwise, the inner one back."""
+    out = []
+    for rad, sweep in ((r + w / 2, 1), (r - w / 2, 0)):
+        out.append(f"M{cx - rad:.2f} {cy:.2f}A{rad:.2f} {rad:.2f} 0 0 {sweep} {cx + rad:.2f} {cy:.2f}"
+                   f"A{rad:.2f} {rad:.2f} 0 0 {sweep} {cx - rad:.2f} {cy:.2f}Z")
+    return "".join(out)
+
+
+def icon_color(hex_color):
+    r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return f"srgb:{r:.5f},{g:.5f},{b:.5f},1.00000"
+
+
+def layered_icon():
+    """Icon Composer's file for the Apple app icon: the same marks in the same places as icon(), on
+    its 1024 canvas, with no rim, outline or shadow, which the system's glass adds itself.
+    Returns (icon.json, {layer file: svg})."""
+    def solid(color):
+        return {"solid": icon_color(color)}
+
+    def ground(top, bottom):
+        return {"linear-gradient": [icon_color(top), icon_color(bottom)],
+                "orientation": {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 1}}}
+
+    def layer(name, d, color, on_dark, mono):
+        # The clear and tinted looks keep only lightness, so the two marks get their own there.
+        files[f"{name}.svg"] = svg(1024, 1024, f'<path fill="{color}" d="{d}"/>', name)
+        return {"name": name, "image-name": f"{name}.svg", "glass": True,
+                "fill-specializations": [{"value": solid(color)},
+                                         {"appearance": "dark", "value": solid(on_dark)},
+                                         {"appearance": "tinted", "value": solid(mono)}]}
+
+    def group(name, one):
+        return {"name": name, "layers": [one], "specular": True,
+                "shadow": {"kind": "neutral", "opacity": 0.5},
+                "translucency": {"enabled": True, "value": 0.25}}
+
+    files = {}
+    # Front to back, as Icon Composer lists them.
+    groups = [group("Cross", layer("2-cross", cross_outline(412, 612, 212, 104), CROSS_DEEP, CROSS, "#ffffff")),
+              group("Ring", layer("1-ring", ring_outline(600, 424, 236, 128), RING_DEEP, RING, "#b4b4b4"))]
+    return {"fill-specializations": [{"value": ground("#fffaf2", "#f1e3cd")},
+                                     {"appearance": "dark", "value": ground("#2b2118", "#120e0a")}],
+            "groups": groups,
+            "supported-platforms": {"squares": "shared"}}, files
+
+
+def write_layered_icon():
+    os.makedirs(os.path.join(LAYERED, "Assets"), exist_ok=True)
+    manifest, files = layered_icon()
+    with open(os.path.join(LAYERED, "icon.json"), "w") as f:
+        f.write(json.dumps(manifest, indent=2) + "\n")
+    for name, text in files.items():
+        with open(os.path.join(LAYERED, "Assets", name), "w") as f:
+            f.write(text)
+
+
 def social():
     """GitHub social preview, 1280 x 640: the icon over the wordmark on the dark ground."""
     W, H = 1280, 640
@@ -197,6 +273,7 @@ def main():
     png(files["social-preview.svg"], 1280, os.path.join(OUT, "social-preview.png"), 640)
     for mode in ("light", "dark"):
         png(files[f"wordmark-on-{mode}.svg"], 1200, os.path.join(OUT, f"wordmark-on-{mode}.png"), 0)
+    write_layered_icon()
     print("wrote", sorted(os.listdir(OUT)))
 
 

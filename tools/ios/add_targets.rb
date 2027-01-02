@@ -13,6 +13,11 @@
 # product in the app (Embed Foundation Extensions, or Embed App Clips). The extension takes the app's team, version and build number,
 # so the two always match as Apple requires.
 #
+# It also gives the app and the App Clip the layered Liquid Glass icon
+# (addons/xoria_native/ios/Icon/AppIcon.icon, issue #561). Xcode uses it
+# instead of the flat icon of the same name in their asset catalogs, and makes
+# the older-style pictures for iOS 18 and earlier from it.
+#
 # Needs the xcodeproj gem (the library CocoaPods uses). Running it twice on
 # the same project changes nothing the second time.
 
@@ -62,6 +67,11 @@ EXTENSIONS = [
 ].freeze
 
 APP_TARGET = "Xoria"
+
+# The layered app icon, and the targets that wear it. Its name matches their
+# ASSETCATALOG_COMPILER_APPICON_NAME. The iMessage game keeps its sticker icon.
+LAYERED_ICON = File.join(NATIVE, "Icon", "AppIcon.icon")
+ICON_TARGETS = [APP_TARGET, "XoriaClip"].freeze
 
 def fail!(message)
   warn "add_targets: #{message}"
@@ -204,6 +214,28 @@ def add_extension(project, app, export_dir, ext)
   puts "add_targets: added #{ext[:name]} (#{ext[:bundle_id]}, iOS #{ext[:deployment_target]}+, #{swift.size} Swift files, #{catalogs.size} asset catalogs)"
 end
 
+def add_layered_icon(project, export_dir)
+  name = File.basename(LAYERED_ICON)
+  if project.files.any? { |f| f.path == name }
+    puts "add_targets: #{name} is already in the project"
+    return
+  end
+  fail!("no #{LAYERED_ICON}") unless File.file?(File.join(LAYERED_ICON, "icon.json"))
+  FileUtils.rm_rf(File.join(export_dir, name))
+  FileUtils.cp_r(LAYERED_ICON, export_dir)
+  ref = project.main_group.new_reference(name)
+  # A folder Xcode treats as one file, as when it is dragged into a project.
+  ref.last_known_file_type = "folder.iconcomposer.icon"
+  ICON_TARGETS.each do |target_name|
+    target = project.targets.find { |t| t.name == target_name } or fail!("no #{target_name} target for #{name}")
+    target.add_resources([ref])
+    target.build_configurations.each do |config|
+      config.build_settings["ASSETCATALOG_COMPILER_APPICON_NAME"] = File.basename(name, ".icon")
+    end
+  end
+  puts "add_targets: added #{name} to #{ICON_TARGETS.join(' and ')}"
+end
+
 export_dir = ARGV[0] or fail!("usage: ruby tools/ios/add_targets.rb <folder holding Xoria.xcodeproj>")
 project_path = File.join(export_dir, "Xoria.xcodeproj")
 fail!("no #{project_path}") unless File.directory?(project_path)
@@ -211,4 +243,5 @@ fail!("no #{project_path}") unless File.directory?(project_path)
 project = Xcodeproj::Project.open(project_path)
 app = project.targets.find { |t| t.name == APP_TARGET } or fail!("no #{APP_TARGET} target in #{project_path}")
 EXTENSIONS.each { |ext| add_extension(project, app, File.expand_path(export_dir), ext) }
+add_layered_icon(project, File.expand_path(export_dir))
 project.save
