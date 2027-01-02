@@ -22,6 +22,19 @@ func test_baked_heights_match_the_lands() -> void:
 	assert_lt(worst, 0.001, "baked heights are out of date: run tools/world/bake_terrain.gd")
 
 
+func test_the_baked_room_matches_the_lands() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	world.batch_props = false
+	add_child_autofree(world)
+	assert_not_null(world.room, "baked room is there")
+	var fresh := world.work_out_room()
+	assert_eq(fresh.gap_cells, world.room.gap_cells, "the gaps are out of date: run tools/world/bake_terrain.gd")
+	var worst := 0.0
+	for i in fresh.tops.size():
+		worst = maxf(worst, absf(fresh.tops[i] - world.room.tops[i]))
+	assert_lt(worst, 0.001, "the room is out of date: run tools/world/bake_terrain.gd")
+
+
 func test_a_world_without_a_baked_map_still_works_it_out() -> void:
 	var t := XoriaTerrainHeights.new()
 	assert_false(t.load_baked("res://no/such/file.res"))

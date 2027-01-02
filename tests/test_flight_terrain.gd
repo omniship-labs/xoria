@@ -113,7 +113,10 @@ func test_flight_steps_round_a_lone_pillar() -> void:
 	check_clear_way(path, t, 1.0)
 
 
+## Decision (2 Jan): over things, or through the gaps between them where there is
+## room, so this asks for the nearest solid thing and not the highest.
 func test_every_flight_between_lands_stays_clear_of_the_land() -> void:
+	var under := 0
 	for a in 9:
 		for b in 9:
 			if a == b:
@@ -123,13 +126,34 @@ func test_every_flight_between_lands_stays_clear_of_the_land() -> void:
 			var worst_mid := INF
 			for i in path.points.size():
 				var p := path.points[i]
-				var gap := p.y - world.terrain.highest_near(p.x, p.z, rig.drone_radius)
+				var gap := world.room.gap_round(p, rig.drone_radius)
 				worst = minf(worst, gap)
+				if world.room.at(p.x, p.z, p.y).y < XoriaDroneRoom.SKY:
+					under += 1
 				if path.along[i] > XoriaFlightPath.END_EASE and \
 						path.along[i] < path.length - XoriaFlightPath.END_EASE:
 					worst_mid = minf(worst_mid, gap)
 			assert_gt(worst, 0.25, "flight %d to %d stays over the land" % [a, b])
 			assert_gt(worst_mid, rig.drone_clearance, "and well clear of it on the way, %d to %d" % [a, b])
+	assert_gt(under, 0, "some go under branches and decks")
+
+
+## A way drawn along Blossom Hills' stream goes under its red bridge.
+func test_a_drawn_flight_goes_under_a_bridge() -> void:
+	var was := rig.routes
+	rig.routes = XoriaFlightRoutes.new()
+	rig.routes.set_route(6, 3, PackedVector2Array([Vector2(-13.94, 12.0), Vector2(-13.94, 10.0), Vector2(-13.94, 8.0)]))
+	var path := rig.flight_path(rig.land_pose(6), rig.land_pose(3))
+	var least := INF
+	var under := false
+	for p in path.points:
+		least = minf(least, world.room.gap_round(p, 0.0))
+		if Vector2(p.x, p.z).distance_to(Vector2(-13.94, 10.0)) < 0.3:
+			under = world.room.at(p.x, p.z, p.y).y < XoriaDroneRoom.SKY
+			gut.p("under %s at %s" % [world.room.at(p.x, p.z, p.y), p])
+	assert_true(under, "under it, not over it")
+	assert_gt(least, 0.0, "and touching nothing")
+	rig.routes = was
 
 
 func test_a_flight_over_the_land_still_arrives_on_the_play_view() -> void:

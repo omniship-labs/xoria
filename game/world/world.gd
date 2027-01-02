@@ -52,6 +52,8 @@ var _overlays: Array[ShaderMaterial] = []
 var prop_fade := XoriaPropFade.new()
 ## How tall the painted lands stand at each point, so the drone flies over them.
 var terrain := XoriaTerrainHeights.new()
+## The gaps between the lands' things the drone fits through.
+var room: XoriaDroneRoom
 ## The island's outer ring and cliffs, for Explore's drone.
 var rim: XoriaRimShape
 ## Off to work the heights out from the lands at launch, as the bake tool does.
@@ -252,6 +254,8 @@ func _ready() -> void:
 		_shade = load(XoriaLandShade.BAKED) as XoriaBakedShade
 	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
 		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
+	room = XoriaDroneRoom.load_baked()
+	terrain.room = room
 	_build_placeholder_lands()
 	# Now rather than at the first flight, where it would hold up a frame.
 	terrain.find_ways()
@@ -552,6 +556,20 @@ func _add_painted_land(land: int) -> void:
 	overlay.position = G.land_center(land) + Vector3(0, 0.07, 0)  # above its paths
 	lands.add_child(overlay)
 	_overlays.append(mat)
+
+
+## Works out where the drone has room from the art as it stands, for
+## tools/world/bake_terrain.gd to save. Needs the props unbatched. Slow: never
+## in the game.
+func work_out_room() -> XoriaDroneRoom:
+	var found := XoriaDroneRoom.new()
+	found.begin()
+	var board_inverse := board.global_transform.affine_inverse()
+	for land in lands.get_children():
+		if land is Node3D and land.name.begins_with("Land"):
+			found.add_node(land, board_inverse)
+	found.finish()
+	return found
 
 
 ## The board floats in the sky (key art, issue #26): no ground round it, just

@@ -314,7 +314,7 @@ place("bank_stones", banks.mesh("bank_stones"))
 def bridge(s, x, y):
     """Level treads of pale wood on a vermilion arch, with vermilion rails and dark caps on the
     end posts. The treads are level so the whole deck takes the same light."""
-    span, wide, rise, n = 1.66, 0.62, 0.24, 11
+    span, wide, rise, n = 1.66, 0.62, 0.48, 11  # high enough for the drone to glide under
     foot = min(base_height(x - span / 2, y), base_height(x + span / 2, y))
     arc = lambda t: (x - span / 2 + span * t, foot + 0.02 + rise * math.sin(math.pi * t))
     for k in range(n):

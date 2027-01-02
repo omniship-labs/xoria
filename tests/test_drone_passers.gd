@@ -57,6 +57,11 @@ func stand(who: int, at: Vector3) -> void:
 	villagers._shown[who] = at
 
 
+## The ground the drone flies over, also where it is under a tree or a bridge.
+func ground_under(at: Vector3) -> float:
+	return world.room.at(at.x, at.z, at.y).x - XoriaDroneRoom.APART
+
+
 ## Where the flight from land 3 to land 5 is lowest over the ground, and when.
 func lowest_spot() -> Vector3:
 	var path := rig.flight_path(rig.land_pose(3), rig.land_pose(5))
@@ -64,7 +69,7 @@ func lowest_spot() -> Vector3:
 	var spot := Vector3.ZERO
 	for i in range(80, 161):
 		var at := path.frame(i / 240.0).origin
-		var up := at.y - world.terrain.height_at(at.x, at.z)
+		var up := at.y - ground_under(at)
 		if up < least:
 			least = up
 			spot = at
@@ -108,7 +113,7 @@ func test_nobody_near_changes_nothing() -> void:
 func test_the_drone_rises_over_someone_in_the_way_of_a_flight() -> void:
 	alone(0)
 	var spot := lowest_spot()
-	var feet := Vector3(spot.x, world.terrain.height_at(spot.x, spot.z), spot.z)
+	var feet := Vector3(spot.x, ground_under(spot), spot.z)
 	stand(0, feet)
 	assert_gt(villagers.body(0).top, spot.y, "the plain way goes through them")
 	rig.view_land(3, true)
@@ -138,7 +143,7 @@ func hardest(heights: PackedFloat32Array) -> float:
 func test_the_drone_rises_over_someone_who_walks_into_a_flight() -> void:
 	alone(0)
 	var spot := lowest_spot()
-	var feet := Vector3(spot.x, world.terrain.height_at(spot.x, spot.z), spot.z)
+	var feet := Vector3(spot.x, ground_under(spot), spot.z)
 	rig.view_land(3, true)
 	rig.view_land(5)
 	var least := INF
@@ -197,7 +202,7 @@ func test_explore_makes_room_for_someone_who_walks_up_to_a_hovering_drone() -> v
 func test_a_skip_and_a_new_flight_start_from_where_the_drone_is() -> void:
 	alone(0)
 	var spot := lowest_spot()
-	stand(0, Vector3(spot.x, world.terrain.height_at(spot.x, spot.z), spot.z))
+	stand(0, Vector3(spot.x, ground_under(spot), spot.z))
 	rig.view_land(3, true)
 	rig.view_land(5)
 	while rig._flight_t < lowest_at:

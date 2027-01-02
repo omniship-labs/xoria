@@ -10,7 +10,8 @@ extends RefCounted
 ## drone is. Calm by design:
 ## - the drone is smaller than the people (24 Dec): the ground track winds from
 ##   one view's spot to the next between houses, trees and rocks
-##   (XoriaTerrainHeights.route), or runs smoothly through flight_route's
+##   (XoriaTerrainHeights.route), under bridges and branches where there is room
+##   (XoriaDroneRoom), or runs smoothly through flight_route's
 ##   waypoints, easing in and out and slower near the ground (travel);
 ## - the swoop and the climb are eased over the flight's time, not over the
 ##   ground, so a tall drop on a short hop (a phone's high play views, cliff
@@ -152,6 +153,15 @@ var _home := 0.0
 var dot_places := PackedFloat32Array()
 ## The land, only while the path is worked out.
 var _terrain: XoriaTerrainHeights
+## Between things: the lowest and highest the middle of the drone may be at each
+## step of the flight's time (empty: only over them).
+var _floors := PackedFloat32Array()
+var _roofs := PackedFloat32Array()
+var _headroom := HEADROOM
+var _least_headroom := LEAST_HEADROOM
+var _aside := ASIDE
+## How far it can rise above its way at each step, smoothly (empty: as it likes).
+var _spares := PackedFloat32Array()
 ## The gaze on the low part (radians) at each step of the flight's time.
 var _gaze := PackedFloat32Array()
 
@@ -201,10 +211,15 @@ static func build(from: Dictionary, to: Dictionary, route: PackedVector3Array,
 		path._set_pace(legs)
 		path._mark_reverse(legs)
 	if terrain:
-		path._follow = path._follow_land(track, terrain, path._low, eye, clearance, radius, climb, seconds)
+		if terrain.room:
+			path._go_through(track, route.is_empty(), eye, clearance, climb, seconds,
+				tweaks if tuned else PackedVector3Array())
+		else:
+			path._follow = path._follow_land(track, terrain, path._low, eye, clearance, radius, climb, seconds)
 	path._track_points = track
 	if tuned:
 		path._set_lift(tweaks, terrain, clearance, radius)
+	path._find_spares()
 	for i in STEPS + 1:
 		var g := path._ground_at(track, float(i) / STEPS)
 		path.points.append(Vector3(g.x, path._height(float(i) / STEPS), g.y))
@@ -415,6 +430,9 @@ func _set_lift(tweaks: PackedVector3Array, terrain: XoriaTerrainHeights,
 			var t := time_at(dot_places[i])
 			var g := _ground_at(_track_points, t)
 			var ground := terrain.height_at(g.x, g.y) if terrain else 0.0
+			var i_t := clampi(roundi(t * STEPS), 0, STEPS)
+			if not _roofs.is_empty() and _roofs[i_t] < XoriaDroneRoom.SKY:
+				ground = _floors[i_t] - XoriaDroneRoom.APART
 			keys.append(Vector2(dot_places[i], ground + tweaks[i].x - _height(t)))
 	if keys.is_empty():
 		return
@@ -426,7 +444,11 @@ func _set_lift(tweaks: PackedVector3Array, terrain: XoriaTerrainHeights,
 			var g := _ground_at(_track_points, t)
 			var auto := _height(t)
 			var floor_y := terrain.highest_near(g.x, g.y, radius) + clearance
+			if not _floors.is_empty():
+				floor_y = _floors[i] + clearance - XoriaDroneRoom.APART
 			add = maxf(add, minf(floor_y, auto) - auto)
+		if add > 0.0 and not _roofs.is_empty():
+			add = minf(add, maxf(_roofs[i] - _headroom - _height(t), 0.0))
 		lift.append(add)
 	_lift = lift
 
@@ -920,13 +942,20 @@ func _follow_land(track: PackedVector2Array, terrain: XoriaTerrainHeights, low: 
 		var g := _ground_at(track, float(i) / STEPS)
 		need[i] = maxf(low, maxf(terrain.highest_near(g.x, g.y, radius + LOOK_SPARE) + clearance + CLEAR_SPARE,
 			terrain.height_at(g.x, g.y) + eye))
+	return _eased_over(need, climb, step)
+
+
+## The heights asked for at each step, rising and sinking no faster than climb
+## and well rounded, never under them.
+static func _eased_over(need: PackedFloat32Array, climb: float, step: float) -> PackedFloat32Array:
+	var n := need.size()
 	for i in range(1, n):
 		need[i] = maxf(need[i], need[i - 1] - climb * step)
 	for i in range(n - 2, -1, -1):
 		need[i] = maxf(need[i], need[i + 1] - climb * step)
 	# Hold every height a little to either side first, so rounding never cuts
 	# a top off.
-	var half := maxi(1, roundi(ROUND_SECONDS / step / (2.0 * ROUND_PASSES)))
+	var half := _round_steps(step)
 	var reach := half * ROUND_PASSES
 	var held := need.duplicate()
 	for i in n:
@@ -937,6 +966,173 @@ func _follow_land(track: PackedVector2Array, terrain: XoriaTerrainHeights, low: 
 	for pass_i in ROUND_PASSES:
 		held = _box_blur(held, half)
 	return held
+
+
+static func _round_steps(step: float) -> int:
+	return maxi(1, roundi(ROUND_SECONDS / step / (2.0 * ROUND_PASSES)))
+
+
+## How high each step may be so that the drone is down in time for what it goes
+## under, and not up again before it is out (SKY where nothing is near).
+func _low_in_time(climb: float, step: float) -> PackedFloat32Array:
+	var n := _roofs.size()
+	var cap := PackedFloat32Array()
+	cap.resize(n)
+	cap.fill(XoriaDroneRoom.SKY)
+	var reach := _round_steps(step) * ROUND_PASSES * 2
+	for k in n:
+		if _roofs[k] < XoriaDroneRoom.SKY:
+			for i in range(maxi(k - reach, 0), mini(k + reach, n - 1) + 1):
+				cap[i] = minf(cap[i], _roofs[k] - _headroom)
+	for i in range(1, n):
+		cap[i] = minf(cap[i], cap[i - 1] + climb * step)
+	for i in range(n - 2, -1, -1):
+		cap[i] = minf(cap[i], cap[i + 1] + climb * step)
+	return cap
+
+
+## Under a bridge or a branch the drone keeps at least this far from what is over
+## it (at the very least the second), and looks this far to each side for what
+## stands there (metres).
+const HEADROOM := 0.3
+const LEAST_HEADROOM := 0.26
+const ASIDE := 0.3
+## A drawn route goes through whatever the drone fits through, however close
+## (the room keeps the drone's own size free already).
+const TIGHT := 0.05
+const TIGHT_ASIDE := 0.0
+const TIGHT_HEADROOM := 0.05
+const TIGHT_LEAST := 0.0
+## More room than this over it is as good as open sky (metres), and the steps it
+## takes to get used to less.
+const MOST_SPARE := 4.0
+const SPARE_EASE := 4
+## The times the way is worked out again, each time going over what it turned out
+## not to fit under.
+const TRIES := 8
+
+
+## Follows the land through the gaps between things: under a bridge or the
+## branches of a tree where the whole way in and out fits, else over them.
+func _go_through(track: PackedVector2Array, own: bool, eye: float, clearance: float,
+		climb: float, seconds: float, tweaks: PackedVector3Array) -> void:
+	var room := _terrain.room
+	if not own:
+		_headroom = TIGHT_HEADROOM
+		_least_headroom = TIGHT_LEAST
+		_aside = TIGHT_ASIDE
+	var n := STEPS + 1
+	var over := PackedByteArray()
+	over.resize(n)
+	_floors.resize(n)
+	_roofs.resize(n)
+	var grounds := PackedFloat32Array()
+	grounds.resize(n)
+	for i in n:
+		_find_room(room, _ground_at(track, float(i) / STEPS), XoriaDroneRoom.ROOMY if own else TIGHT, false, i, grounds)
+	# A height asked for that is more than there is room for means over it.
+	for k in tweaks.size():
+		var i := clampi(roundi(time_at(dot_places[k]) * STEPS), 0, STEPS)
+		if tweaks[k].x > XoriaFlightRoutes.AUTO and grounds[i] + tweaks[k].x > _roofs[i] - _least_headroom:
+			_over_it(i, over)
+	for tried in TRIES + 1:
+		var need := PackedFloat32Array()
+		need.resize(n)
+		for i in n:
+			if over[i] == 1 or (tried == TRIES and _roofs[i] < XoriaDroneRoom.SKY):
+				_find_room(room, _ground_at(track, float(i) / STEPS), 0.0, true, i, grounds)
+				over[i] = 0
+		var cap := _low_in_time(climb, seconds / STEPS)
+		for i in n:
+			var least := _floors[i] + clearance - XoriaDroneRoom.APART + CLEAR_SPARE
+			need[i] = minf(maxf(_low, maxf(least, grounds[i] + eye)), maxf(cap[i], least if own else _floors[i]))
+		_follow = _eased_over(need, climb, seconds / STEPS)
+		var fits := true
+		for i in n:
+			var y := _height(float(i) / STEPS)
+			if _roofs[i] < XoriaDroneRoom.SKY and over[i] == 0 and (y > _roofs[i] - _least_headroom or y < _floors[i]):
+				_over_it(i, over)
+				fits = false
+		if fits:
+			return
+
+
+## How far up the drone can go before it meets what is over it, eased in before
+## and out after, so rising less there is as soft as rising.
+func _find_spares() -> void:
+	if _roofs.is_empty() or Array(_roofs).min() >= XoriaDroneRoom.SKY:
+		return
+	var n := _roofs.size()
+	var spare := PackedFloat32Array()
+	spare.resize(n)
+	for i in n:
+		spare[i] = clampf(_roofs[i] - _least_headroom - _height(float(i) / STEPS), 0.0, MOST_SPARE)
+	var least := PackedFloat32Array()
+	least.resize(n)
+	for i in n:
+		least[i] = MOST_SPARE
+		for k in range(maxi(i - SPARE_EASE * 2, 0), mini(i + SPARE_EASE * 2, n - 1) + 1):
+			least[i] = minf(least[i], spare[k])
+	_spares = _box_blur(_box_blur(least, SPARE_EASE), SPARE_EASE)
+
+
+## How much of a lift at t there is room for under what is over the drone there.
+func room_for(lift: float, t: float) -> float:
+	if _spares.is_empty() or lift <= 0.0:
+		return lift
+	var at := clampf(t, 0.0, 1.0) * STEPS
+	var i := mini(int(at), STEPS - 1)
+	var spare := lerpf(_spares[i], _spares[i + 1], at - i)
+	return lift * spare / pow(pow(lift, 4.0) + pow(spare, 4.0), 0.25) if spare > 0.0 else 0.0
+
+
+## Marks the whole stretch under the thing over step i to be flown over.
+func _over_it(i: int, over: PackedByteArray) -> void:
+	var a := i
+	while a >= 0 and _roofs[a] < XoriaDroneRoom.SKY:
+		over[a] = 1
+		a -= 1
+	var b := i + 1
+	while b < over.size() and _roofs[b] < XoriaDroneRoom.SKY:
+		over[b] = 1
+		b += 1
+
+
+## The room at a spot and just round it, for step i: under what is over it if
+## that leaves `high`, or over everything.
+func _find_room(room: XoriaDroneRoom, g: Vector2, high: float, over: bool, i: int, grounds: PackedFloat32Array) -> void:
+	var here := Vector2(room.tops[XoriaDroneRoom.cell_of(g.x, g.y)], XoriaDroneRoom.SKY) if over \
+		else room.lowest(g.x, g.y, high)
+	grounds[i] = here.x - XoriaDroneRoom.APART
+	var low := here.x
+	var roof := here.y
+	var looks := 1 if _aside > 0.0 else 0
+	# The steps lie close together: near ones and far ones in turn miss nothing.
+	var apart := _aside if i % 2 == 0 else _aside * 0.5
+	for iz in range(-looks, looks + 1):
+		for ix in range(-looks, looks + 1):
+			var x := ix * apart
+			var z := iz * apart
+			var top: float = room.tops[XoriaDroneRoom.cell_of(g.x + x, g.y + z)]
+			if here.y >= XoriaDroneRoom.SKY and over:
+				low = maxf(low, top)
+				continue
+			var near := room.on_from(here, g.x + x, g.y + z, here.x + LOW_LOOK)
+			if near == XoriaDroneRoom.SHUT:
+				low = maxf(low, top)
+			else:
+				low = maxf(low, near.x)
+				roof = minf(roof, near.y)
+	if low > roof - _headroom:
+		# No room between what is beside it and what is over it.
+		_find_room(room, g, 0.0, true, i, grounds)
+		return
+	_floors[i] = low
+	_roofs[i] = roof
+
+
+## About how high over the ground the drone looks for the gap to go on in.
+const LOW_LOOK := 0.6
 
 
 static func _box_blur(v: PackedFloat32Array, half: int) -> PackedFloat32Array:

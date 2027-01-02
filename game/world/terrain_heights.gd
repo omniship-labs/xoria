@@ -25,6 +25,11 @@ var size := int(ceil(2.0 * half / CELL))
 var heights := PackedFloat32Array()
 ## Finds the ways between things (route), made when first asked for.
 var _ways: AStarGrid2D
+## The gaps between things, when flights may go under them (XoriaDroneRoom).
+var room: XoriaDroneRoom:
+	set(v):
+		room = v
+		_ways = null
 
 
 func _init() -> void:
@@ -154,10 +159,21 @@ func find_ways() -> void:
 	for z in size:
 		for x in size:
 			var spot := _ways.get_point_position(Vector2i(x, z))
-			var weight := 1.0 + WAY_CLIMB * maxf(highest_near(spot.x, spot.y, CELL) - WAY_FLAT, 0.0)
+			var weight := 1.0 + WAY_CLIMB * maxf(_way_height(x, z) - WAY_FLAT, 0.0)
 			if maxf(absf(spot.x), absf(spot.y)) > WAY_EDGE:
 				weight += WAY_RIM
 			_ways.set_point_weight_scale(Vector2i(x, z), weight)
+
+
+## How high a way has to go at a cell and those round it, under things where
+## there is room.
+func _way_height(x: int, z: int) -> float:
+	var over := room.passes if room and room.passes.size() == heights.size() else heights
+	var best := 0.0
+	for gz in range(maxi(z - 1, 0), mini(z + 1, size - 1) + 1):
+		for gx in range(maxi(x - 1, 0), mini(x + 1, size - 1) + 1):
+			best = maxf(best, over[gz * size + gx])
+	return best
 
 
 ## Takes the heights from a map baked ahead of time (tools/world/bake_terrain.gd),

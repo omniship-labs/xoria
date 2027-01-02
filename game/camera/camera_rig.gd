@@ -723,11 +723,20 @@ func skip_flight() -> void:
 		_end_flight_state()
 		set_pose(_to)
 		arrived.emit()
+	elif world and world.room and world.room.at(_drone_at().x, _drone_at().z, _drone_at().y).y < XoriaDroneRoom.SKY:
+		# Under a bridge or a tree the short way up goes through it.
+		_fade_to(_to, false)
 	elif not _skipping:
 		_skipping = true
 		_skip_t = 0.0
 		_skip_len = skip_seconds
 		_skip_from = _without_lift()
+
+
+## Where the camera is, in board space.
+func _drone_at() -> Vector3:
+	var at := camera.global_position
+	return world.board.global_transform.affine_inverse() * at if world else at
 
 
 func advance_flight(delta: float) -> void:
@@ -937,6 +946,9 @@ func _start_drift() -> void:
 ## Eases from wherever the camera drifted to into pose along a short curve,
 ## over drift_return_seconds, rising over anything in the way.
 func _ease_back(pose: Dictionary) -> void:
+	if free.under_cover():
+		_fade_to(pose)
+		return
 	_end_flight_state()
 	_to = pose
 	_flying = true
@@ -961,6 +973,7 @@ func start_free() -> void:
 	_set_fov(vfov, false)
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	free.terrain = world.terrain if world else null
+	free.room = world.room if world else null
 	free.rim = world.rim if world else null
 	free.ceiling = free_ceiling()
 	free.edge = G.HALF_BOARD + free_edge_margin
@@ -1100,9 +1113,7 @@ func free_ray(screen_pos: Vector2 = Vector2(-1, -1)) -> Vector3:
 func free_ground_distance(ray: Vector3) -> float:
 	if _beside_island():
 		return free.distance_to_island(ray, FREE_SKY_DISTANCE)
-	var ground := 0.0
-	if world:
-		ground = maxf(world.terrain.height_at(free.position.x, free.position.z), 0.0)
+	var ground := free.ground_below()
 	if ray.y > -0.05:
 		return FREE_SKY_DISTANCE
 	return minf((free.position.y - ground) / -ray.y, FREE_SKY_DISTANCE * 2.0)
@@ -1227,7 +1238,7 @@ func _apply_free() -> void:
 		return
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var basis := free.basis()
-	_lifted = 0.0 if walking else passers.lift(free.position, _free_pace)
+	_lifted = 0.0 if walking else minf(passers.lift(free.position, _free_pace), free.headroom())
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
 		board_xf * (free.position + Vector3.UP * _lifted))
 	# Close to the ground the small drone gets close to walls too: draw them
@@ -1235,6 +1246,9 @@ func _apply_free() -> void:
 	# Behind someone on foot it keeps only XoriaExploreWalk.LENS from walls,
 	# however high up they are.
 	var near := WALK_NEAR if walking else clampf(free.position.y * 0.1, 0.1, 0.3)
+	if near > 0.1 and not walking and world and world.room and not free.off_island() \
+			and world.room.gap_round(free.position, near) < near:
+		near = 0.1  # right beside a tree's crown or a tower, or under something
 	camera.near = near * board_xf.basis.get_scale().x
 	# Keep the pose in step, so a flight from here starts where the drone is.
 	_pose_land = -1
@@ -1278,6 +1292,8 @@ func _apply_flight(t: float) -> void:
 				xf.origin.y = floor_y
 	# On foot the camera ends up among people, right behind one of them.
 	_lifted = 0.0 if walking else passers.lift(xf.origin, _flight_pace(t))
+	if _path:
+		_lifted = _path.room_for(_lifted, t)
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * xf.basis,
 		board_xf * (xf.origin + Vector3.UP * _lifted))
 	# Low between things, near walls must not be cut open.
@@ -1442,11 +1458,12 @@ func _route_stretch(from: Dictionary, to: Dictionary) -> float:
 	return clampf(length / straight, 1.0, LONGEST_ROUTE)
 
 
-func _fade_to(pose: Dictionary) -> void:
+func _fade_to(pose: Dictionary, sets_off := true) -> void:
 	_end_flight_state()
 	_flying = true
 	_to = pose
-	flight_started.emit()
+	if sets_off:
+		flight_started.emit()
 	_fade = create_tween()
 	_fade.tween_property(fade_rect, "color:a", 1.0, fade_seconds)
 	_fade.tween_callback(func() -> void: set_pose(_to))

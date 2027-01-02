@@ -868,7 +868,11 @@ func _update_photo_focus() -> void:
 			_photo_dof = null
 		return
 	var xf := world.board.global_transform.affine_inverse() * cam.global_transform
-	var focus := XoriaPostEffects.focus_distance(xf.origin, -xf.basis.z, world.terrain.height_at)
+	var ground := world.terrain.height_at
+	if rig.free.under_cover():
+		# Under a tree or a bridge, what is over the camera is not the ground.
+		ground = func(x: float, z: float) -> float: return world.room.at(x, z, xf.origin.y).x - XoriaDroneRoom.APART
+	var focus := XoriaPostEffects.focus_distance(xf.origin, -xf.basis.z, ground)
 	if _photo_dof == null:
 		_photo_focus = focus
 		_photo_dof = XoriaPostEffects.photo_attributes(focus)
