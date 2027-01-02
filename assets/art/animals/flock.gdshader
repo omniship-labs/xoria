@@ -29,6 +29,11 @@ uniform float see_through = 0.0;
 uniform float tint_amount = 0.0;
 uniform vec3 water_tint : source_color = vec3(0.09, 0.33, 0.4);
 
+// The drone (its camera, in world space; w is 1 while there is one): nobody
+// flies or swims through it, they part round it and close up behind it.
+global uniform vec4 xoria_drone;
+const float GIVES_WAY = 0.5; // metres
+
 varying float spark;
 
 #include "res://assets/art/painted_light.gdshaderinc"
@@ -74,6 +79,11 @@ void vertex() {
 	// The loops run clockwise from above, so birds lean in to the right.
 	float lean = -banks;
 	p.xy = vec2(p.x * cos(lean) - p.y * sin(lean), p.x * sin(lean) + p.y * cos(lean));
+	vec3 off = (MODEL_MATRIX * vec4(at, 1.0)).xyz - xoria_drone.xyz;
+	float far = length(off);
+	// Further out the nearer they were: never nearer than GIVES_WAY.
+	float aside = (sqrt(far * far + GIVES_WAY * GIVES_WAY) - far) * (1.0 - smoothstep(1.0, 2.5, far)) * xoria_drone.w;
+	at += inverse(mat3(MODEL_MATRIX)) * (off / max(far, 1e-3)) * aside;
 	VERTEX = at + turned(p, heading);
 	NORMAL = turned(NORMAL, heading);
 	spark = glows * (0.5 + 0.5 * sin(t * 1.9 + who * 40.0));

@@ -136,12 +136,15 @@ func _process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
-	if world == null or rig == null or reduced_motion or delta <= 0.0:
+	if world == null or rig == null or delta <= 0.0:
+		return
+	# Falls and flocks part round the drone with reduced motion too.
+	RenderingServer.global_shader_parameter_set(&"xoria_drone",
+		Vector4(rig.camera.global_position.x, rig.camera.global_position.y, rig.camera.global_position.z, 1.0))
+	if reduced_motion:
 		return
 	_clock += delta
 	var eye := world.board.global_transform.affine_inverse() * rig.camera.global_transform
-	RenderingServer.global_shader_parameter_set(&"xoria_drone",
-		Vector4(rig.camera.global_position.x, rig.camera.global_position.y, rig.camera.global_position.z, 1.0))
 	if eye.origin.y > SEEN_FROM or eye.origin.y < UNDER:
 		_rest()
 		return
