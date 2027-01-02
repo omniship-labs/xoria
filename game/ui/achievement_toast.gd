@@ -9,7 +9,7 @@ extends Control
 ## Screen readers hear each one. Reduced motion: it appears and goes with no
 ## fade.
 
-## A toast has just come up.
+## A toast has just come up, or the turn of one that is only heard.
 signal shown(id: String)
 
 ## Seconds each toast stays.
@@ -19,6 +19,8 @@ const FADE := 0.25
 
 ## Achievement ids waiting their turn, oldest first.
 var queue: PackedStringArray = []
+## Those in the queue that are only heard: Apple's banner shows them.
+var _unseen: PackedStringArray = []
 ## The achievement on show, or "".
 var showing := ""
 var reduced_motion := false
@@ -86,11 +88,14 @@ func _place() -> void:
 		_dock.add_theme_constant_override("margin_top", int(top_px))
 
 
-## Shows an earned achievement, now or after the ones before it.
-func push(id: String) -> void:
+## Shows an earned achievement, now or after the ones before it. With seen
+## false it takes its turn, so its sound plays, but nothing is drawn.
+func push(id: String, seen := true) -> void:
 	if XoriaAchievements.info(id).is_empty():
 		return
 	queue.append(id)
+	if not seen:
+		_unseen.append(id)
 	if showing.is_empty():
 		_next()
 
@@ -102,19 +107,23 @@ func _next() -> void:
 		return
 	showing = queue[0]
 	queue.remove_at(0)
+	var heard_only := _unseen.find(showing)
+	if heard_only >= 0:
+		_unseen.remove_at(heard_only)
 	var info := XoriaAchievements.info(showing)
 	badge.id = showing
 	title_label.text = info.title
 	_panel.accessibility_name = "Achievement: %s" % info.title
 	_left = HOLD
 	modulate.a = 1.0 if reduced_motion else 0.0
-	visible = true
+	visible = heard_only < 0
 	shown.emit(showing)
 
 
 ## Takes the toasts away at once (leaving for the title, say).
 func clear() -> void:
 	queue.clear()
+	_unseen.clear()
 	_next()
 
 

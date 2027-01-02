@@ -64,6 +64,8 @@ var lobby: XoriaNearbyLobby
 ## Game Center, when this build has it (iPhone and iPad): signed in quietly.
 var game_center: XoriaGameCenter
 var game_center_reports: XoriaGameCenterReports
+## Says an achievement was earned: Apple's banner or the game's toast.
+var announcer: XoriaAchievementAnnouncer
 ## Google Play Games, when this build has it (from Google Play): signed in
 ## quietly.
 var play_games: XoriaPlayGames
@@ -136,7 +138,6 @@ func _ready() -> void:
 			apply_theme())
 	scoreboard = XoriaScoreboard.load_from(scoreboard_path)
 	achievements = XoriaAchievements.load_from(achievements_path)
-	achievements.unlocked.connect(screens.toast.push)
 	screens.toast.shown.connect(soundscape.achievement)
 	_setup_nearby()
 	_setup_still_world()
@@ -951,7 +952,7 @@ func start_game(first_seat: int, toggles: Dictionary = {}) -> void:
 func _enter_play() -> void:
 	finish_launch_glide()
 	# The chips take the top of the screen in play.
-	screens.toast.clear()
+	announcer.clear()
 	in_game = true
 	screens.in_game = true
 	screens.hide_all()
@@ -1214,7 +1215,7 @@ func rematch() -> void:
 			ask_friend(friend_id)
 		return
 	screens.hide_all()
-	screens.toast.clear()
+	announcer.clear()
 	rig.extra_bottom_px = 0.0
 	rig.extra_top_px = 0.0
 	computer.new_game()
@@ -1322,6 +1323,8 @@ func _setup_nearby() -> void:
 	game_center = XoriaGameCenter.create()
 	game_center.start()
 	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
+	announcer = XoriaAchievementAnnouncer.new(screens.toast, game_center)
+	achievements.unlocked.connect(announcer.announce)
 	play_games = XoriaPlayGames.create()
 	play_games.signed_in.connect(_offer_leaderboards)
 	play_games.start()

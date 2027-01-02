@@ -211,7 +211,7 @@ Before this does anything on a device, in App Store Connect enable Game Center f
 
 ### What Game Center gets (and what to create in App Store Connect)
 
-The game copies the player's own achievements and scores to Game Center once signed in (`net/game_center_reports.gd`). Create these in App Store Connect with exactly these ids.
+The game copies the player's own achievements and scores to Game Center once signed in (`net/game_center_reports.gd`). An unlock is announced once: Apple's banner for a signed-in player, with the game's sound but not its toast; the toast when signed out, or when Game Center answers that the report failed (`game/achievement_announcer.gd`). Create these in App Store Connect with exactly these ids.
 
 Achievements, prefix `dev.omniship.xoria.ach.`: `first_win`, `win_online`, `every_land`, `beat_beginner`, `beat_casual`, `beat_strong`, `beat_expert`, `beat_mirrow`, `clean_sweep`, `all_lands`, `no_land`, `ten_friends`, `full_tie`, `tie_expert`, `humble_pie` (hidden), and the ones from walking in Explore: `first_steps`, `wanderer`, `top_of_world`, `old_pine`, `every_tree`, `swim_lands`, `round_rim`. Titles and texts are in `core/achievements.gd`.
 
