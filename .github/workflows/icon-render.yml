@@ -7,27 +7,24 @@ permissions:
   contents: write
 jobs:
   render:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: bash tools/ci/mac_icon.sh compile out/mac
-      - name: Render
+      - if: matrix.os == 'xcode-27'
+        run: bash tools/ci/ios_xcode.sh use-newest
+      - env:
+          OS: ${{ matrix.os }}
         run: |
-          X=$(xcode-select -p)
-          T=$(find "$X/../Applications" -name ictool -type f | head -1); echo "$T"
-          "$T" --help || true
-          for r in Default Dark ClearLight ClearDark TintedLight TintedDark; do
-            "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file "out/iOS-$r.png" --platform iOS --rendition $r --width 512 --height 512 --scale 1 || echo "FAILED $r"
-          done
-          "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file out/iOS-small.png --platform iOS --rendition Default --width 60 --height 60 --scale 1 || true
-          "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file out/macOS-Default.png --platform macOS --rendition Default --width 512 --height 512 --scale 1 || true
-          "$T" variants/Sky.icon --export-image --output-file out/sky.png --platform iOS --rendition Default --width 512 --height 512 --scale 1
-          (cd out/mac && iconutil -c iconset AppIcon.icns -o ../iconset || true)
-          ls -R out
-      - name: Keep the pictures on this throwaway branch
-        run: |
-          rm -rf render; mkdir render; cp out/*.png render/; cp out/mac/* render/ 2>/dev/null || true; cp -r out/iconset render/ || true
-          rm -f render/Assets.car
+          T=$(find "$(xcode-select -p)/../Applications" -name ictool -type f | head -1)
+          mkdir -p "render/$OS"; echo "$T" > "render/$OS/tool.txt"
+          for v in on off flat; do for r in Default Dark; do
+            "$T" variants/$v.icon --export-image --output-file "render/$OS/$v-$r.png" --platform iOS --rendition $r --width 512 --height 512 --scale 1
+          done; done
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f render; git commit -qm "Rendered icon"; git push -q
+          git add -f render; git commit -qm "Rendered icon $OS"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 3; done; exit 1
