@@ -23,6 +23,7 @@ jobs:
           done
           "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file out/iOS-small.png --platform iOS --rendition Default --width 60 --height 60 --scale 1 || true
           "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file out/macOS-Default.png --platform macOS --rendition Default --width 512 --height 512 --scale 1 || true
+          "$T" variants/Sky.icon --export-image --output-file out/sky.png --platform iOS --rendition Default --width 512 --height 512 --scale 1
           (cd out/mac && iconutil -c iconset AppIcon.icns -o ../iconset || true)
           ls -R out
       - name: Keep the pictures on this throwaway branch
