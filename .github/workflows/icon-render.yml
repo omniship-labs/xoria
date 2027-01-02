@@ -2,8 +2,9 @@ name: Icon render (throwaway)
 on:
   push:
     branches: [claude/icon-render-561]
+    paths-ignore: [render/**]
 permissions:
-  contents: read
+  contents: write
 jobs:
   render:
     runs-on: xcode-27
@@ -24,6 +25,9 @@ jobs:
           "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file out/macOS-Default.png --platform macOS --rendition Default --width 512 --height 512 --scale 1 || true
           (cd out/mac && iconutil -c iconset AppIcon.icns -o ../iconset || true)
           ls -R out
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: always()
-        with: {name: icon-render, path: out, retention-days: 3}
+      - name: Keep the pictures on this throwaway branch
+        run: |
+          rm -rf render; mkdir render; cp out/*.png render/; cp out/mac/* render/ 2>/dev/null || true; cp -r out/iconset render/ || true
+          rm -f render/Assets.car
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f render; git commit -qm "Rendered icon"; git push -q
