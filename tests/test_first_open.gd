@@ -77,3 +77,35 @@ func test_names_are_cleaned_and_short() -> void:
 	for i in 20:
 		var n := XoriaPlayerNames.random(rng)
 		assert_lte(n.length(), XoriaPlayerNames.MAX_LENGTH, n)
+
+
+func test_a_signed_in_name_replaces_the_playful_one() -> void:
+	_main()
+	var screen: XoriaNameScreen = main.screens.first_open
+	main.game_center.signed_in.emit("  Alexandria the Great ")
+	assert_eq(screen.name_edit.text, "Alexandria the G", "cleaned and cut to fit")
+	assert_true(main.settings.needs_name(), "only a suggestion until Play")
+	screen.play_button.pressed.emit()
+	assert_eq(main.settings.player_name, "Alexandria the G")
+
+
+func test_a_late_sign_in_keeps_what_the_player_typed_or_shuffled_to() -> void:
+	_main()
+	var screen: XoriaNameScreen = main.screens.first_open
+	screen.name_edit.text = "Starry Kite"
+	screen.name_edit.text_changed.emit("Starry Kite")
+	main.game_center.signed_in.emit("Alex")
+	assert_eq(screen.name_edit.text, "Starry Kite")
+	var other: XoriaNameScreen = autofree(XoriaNameScreen.new())
+	other.shuffle()
+	var shuffled := other.name_edit.text
+	other.suggest("Alex")
+	assert_eq(other.name_edit.text, shuffled)
+
+
+func test_no_signed_in_name_keeps_the_playful_one() -> void:
+	_main()
+	var screen: XoriaNameScreen = main.screens.first_open
+	var before := screen.name_edit.text
+	main.game_center.signed_in.emit("")
+	assert_eq(screen.name_edit.text, before)

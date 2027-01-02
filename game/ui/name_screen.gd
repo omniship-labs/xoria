@@ -2,7 +2,8 @@ class_name XoriaNameScreen
 extends Control
 ## First open: what should friends call you? (UX spec, First open; canvas
 ## board "Phone: first open, your name"). A playful name is filled in; shuffle
-## gives another, or the player types their own. Play saves it.
+## gives another, or the player types their own. Play saves it. Someone signed
+## in to Game Center finds that name filled in instead.
 
 ## The player chose a name (already cleaned, never empty).
 signal chosen(player_name: String)
@@ -12,6 +13,8 @@ var shuffle_button: Button
 var play_button: Button
 var _title: Label
 var _panel: PanelContainer
+## The player typed or shuffled, so the name showing is theirs to keep.
+var _touched := false
 
 
 func _init() -> void:
@@ -35,7 +38,9 @@ func _init() -> void:
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.add_theme_font_size_override("font_size", 20)
 	name_edit.text = XoriaPlayerNames.random()
-	name_edit.text_changed.connect(func(_t: String) -> void: _refresh())
+	name_edit.text_changed.connect(func(_t: String) -> void:
+		_touched = true
+		_refresh())
 	name_edit.text_submitted.connect(func(_t: String) -> void: _choose())
 	row.add_child(name_edit)
 	shuffle_button = XoriaUI.icon_button(XoriaIcon.SHUFFLE, "Another name")
@@ -49,7 +54,18 @@ func _init() -> void:
 
 ## Another playful name, never the one showing.
 func shuffle() -> void:
+	_touched = true
 	name_edit.text = XoriaPlayerNames.random(null, name_edit.text)
+	_refresh()
+
+
+## Fills in a name the player already goes by, in place of the playful one.
+## Sign-in can finish late, so a name the player typed or shuffled to stays.
+func suggest(known_name: String) -> void:
+	var n := XoriaPlayerNames.clean(known_name)
+	if _touched or n.is_empty():
+		return
+	name_edit.text = n
 	_refresh()
 
 

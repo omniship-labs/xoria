@@ -1321,6 +1321,7 @@ func _setup_nearby() -> void:
 	lobby = XoriaNearbyLobby.new(transport, XoriaNearbyGames.load_from(nearby_games_path),
 		settings.player_id, settings.player_name)
 	game_center = XoriaGameCenter.create()
+	game_center.signed_in.connect(screens.first_open.suggest)
 	game_center.start()
 	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
 	announcer = XoriaAchievementAnnouncer.new(screens.toast, game_center)

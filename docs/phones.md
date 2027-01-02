@@ -203,7 +203,7 @@ These tools are part of the game, in every build. A change that adds something t
 
 ## Game Center (iPhone, iPad and Mac)
 
-The iPhone build and the Mac App Store build carry the GameCenterKit add-on (MIT), fetched by CI from its GitHub release v1.0.1 and checked against a pinned SHA-256 (`tools/ci/fetch_game_center.sh`). The iPhone export preset turns on the Game Center entitlement; for the Mac, `tools/ci/macos_app_store.sh` adds it when it signs the app. The game signs the player in quietly at launch; Apple shows its own sheet only if nobody is signed in on the device.
+The iPhone build and the Mac App Store build carry the GameCenterKit add-on (MIT), fetched by CI from its GitHub release v1.0.1 and checked against a pinned SHA-256 (`tools/ci/fetch_game_center.sh`). The iPhone export preset turns on the Game Center entitlement; for the Mac, `tools/ci/macos_app_store.sh` adds it when it signs the app. The game signs the player in quietly at launch; Apple shows its own sheet only if nobody is signed in on the device. The player's Game Center name is filled in on What should friends call you?, where they can change it before anyone sees it.
 
 The Mac shares the iPhone's achievements, leaderboards and challenges: they belong to the app, not to one platform. In App Store Connect, open the macOS version of Xoria and tick Game Center there too (the iPhone version has its own box). On the Mac the add-on has no leaderboard or achievements panel; the Game Center badge on the Achievements screen opens Apple's dashboard, as on the iPhone. The other desktop builds (the plain Mac download, Windows, Linux) have no Game Center.
 
