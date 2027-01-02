@@ -84,6 +84,12 @@ runs:
       shell: bash -e {0}
       run: bash tools/ci/build_bluetooth.sh mac "$(ls -d mac/*.app)/Contents/MacOS"
 
+    # The Liquid Glass icon: only a Mac can compile it, and it has to be in
+    # before signing.
+    - name: Add the layered icon
+      shell: bash -e {0}
+      run: bash tools/ci/mac_icon.sh add "$(ls -d mac/*.app)"
+
     - name: Set up the signing keychain
       if: steps.secrets.outputs.ready == 'true'
       env:
