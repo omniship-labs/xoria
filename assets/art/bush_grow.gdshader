@@ -9,6 +9,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
 #include "res://assets/art/wind.gdshaderinc"
+#include "res://assets/art/drone_touch.gdshaderinc"
 
 uniform sampler2D albedo : source_color, filter_linear_mipmap, repeat_enable;
 // 0 all sunk into the heath, 1 all grown.
@@ -36,6 +37,7 @@ void vertex() {
 	away.y = 0.0;
 	float reach = 1.0 - smoothstep(1.2, 2.6, length(away));
 	push += normalize(away + vec3(1e-4, 0.0, 0.0)) * xoria_mark_push.w * reach * h * 1.4;
+	push += drone_touch(world, min(h, 0.35));
 	VERTEX = foot + (out_of_foot + push) * g;
 }
 

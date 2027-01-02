@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
 #include "res://assets/art/wind.gdshaderinc"
+#include "res://assets/art/drone_touch.gdshaderinc"
 
 uniform sampler2D albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool textured = true;
@@ -39,6 +40,10 @@ void vertex() {
 	away.y = 0.0;
 	float reach = 1.0 - smoothstep(1.2, 2.6, length(away));
 	push += normalize(away + vec3(1e-4, 0.0, 0.0)) * xoria_mark_push.w * reach * bend * 1.4;
+	// The drone brushes low plants aside whole, and only the leaves of tall ones.
+	float gives = bend * min(top, 0.5) * (1.0 - smoothstep(1.5, 3.0, top));
+	gives += cut > 0.0 ? 0.16 * smoothstep(0.1, 0.5, VERTEX.y) * smoothstep(1.5, 3.0, top) : 0.0;
+	push += drone_touch(world, gives);
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * push;
 }
 
