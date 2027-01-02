@@ -961,6 +961,7 @@ func start_free() -> void:
 	_set_fov(vfov, false)
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	free.terrain = world.terrain if world else null
+	free.room = world.room if world else null
 	free.rim = world.rim if world else null
 	free.ceiling = free_ceiling()
 	free.edge = G.HALF_BOARD + free_edge_margin
@@ -1100,9 +1101,7 @@ func free_ray(screen_pos: Vector2 = Vector2(-1, -1)) -> Vector3:
 func free_ground_distance(ray: Vector3) -> float:
 	if _beside_island():
 		return free.distance_to_island(ray, FREE_SKY_DISTANCE)
-	var ground := 0.0
-	if world:
-		ground = maxf(world.terrain.height_at(free.position.x, free.position.z), 0.0)
+	var ground := free.ground_below()
 	if ray.y > -0.05:
 		return FREE_SKY_DISTANCE
 	return minf((free.position.y - ground) / -ray.y, FREE_SKY_DISTANCE * 2.0)
@@ -1227,7 +1226,7 @@ func _apply_free() -> void:
 		return
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var basis := free.basis()
-	_lifted = 0.0 if walking else passers.lift(free.position, _free_pace)
+	_lifted = 0.0 if walking else minf(passers.lift(free.position, _free_pace), free.headroom())
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
 		board_xf * (free.position + Vector3.UP * _lifted))
 	# Close to the ground the small drone gets close to walls too: draw them

@@ -2,7 +2,8 @@ extends SceneTree
 ## Works the terrain height map out from the painted lands and saves it to
 ## assets/art/terrain_heights.res, so the game loads it instead of walking
 ## every triangle at launch, and the island's outer shape (XoriaRimShape) to
-## assets/art/rim_shape.res. Run again whenever a land's art changes
+## assets/art/rim_shape.res, and the gaps the drone fits through (XoriaDroneRoom)
+## to assets/art/drone_room.res. Run again whenever a land's art changes
 ## (tests/test_terrain_bake.gd fails until you do):
 ##   godot --headless --path . -s tools/world/bake_terrain.gd
 
@@ -21,4 +22,6 @@ func _save(world: XoriaWorld) -> void:
 	var rim := world.work_out_rim()
 	err = maxi(err, ResourceSaver.save(rim, XoriaRimShape.BAKED, ResourceSaver.FLAG_COMPRESS))
 	print("wrote ", XoriaRimShape.BAKED, " ", error_string(err))
+	err = maxi(err, ResourceSaver.save(world.work_out_room(), XoriaDroneRoom.BAKED, ResourceSaver.FLAG_COMPRESS))
+	print("wrote ", XoriaDroneRoom.BAKED, " ", error_string(err))
 	quit(0 if err == OK else 1)
