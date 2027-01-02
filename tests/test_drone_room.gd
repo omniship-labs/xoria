@@ -134,7 +134,7 @@ func test_a_low_drone_lines_itself_up_with_a_bridge() -> void:
 		for aside: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
 			for turned: float in [-0.3, 0.0, 0.3]:
 				tries += 1
-				if highest_past(world, spot, aside, turned, 0.3) < 0.5:
+				if highest_past(world, spot, aside, turned, 0.3 if tries % 2 == 0 else 0.7) < 0.5:
 					under += 1
 		assert_gt(highest_past(world, spot, 0.0, 0.0, 1.2), 1.0, "higher up it goes over")
 	assert_gt(under, tries * 4 / 5, "%d of %d went under" % [under, tries])

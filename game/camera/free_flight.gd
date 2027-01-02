@@ -288,8 +288,9 @@ var _side := 1.0
 const LANE_ASIDE := 0.75
 const LANE_TURNS: Array[float] = [0.0, 12.0, -12.0, 24.0, -24.0]
 const LANE_PAST := 1.5
-## Only this close to the ground, so flying higher goes over as ever (metres).
-const LANE_LOW := 0.45
+## Only this close to the ground, about level with the arch of a low bridge:
+## flying higher goes over as ever (metres).
+const LANE_LOW := 0.75
 ## On the way through it stays lower than elsewhere, so it sinks in good time.
 const LANE_OVER := 0.05
 ## How many steps it waits before it looks for a way under again.
@@ -409,7 +410,8 @@ func _berth_ahead(fast: float) -> Vector2:
 	var reach := LOOKAHEAD * minf(fast, 1.0) + fast * LOOKAHEAD_TIME
 	var way := (Vector2(velocity.x, velocity.z) / fast).rotated(_bend)
 	var steps := ceili(reach / (XoriaDroneRoom.CELL * 2.0))
-	var y := position.y
+	# The way through a gap is the low one.
+	var y := position.y if _lane.is_empty() else minf(position.y, stretch.x + LANE_OVER)
 	for i in range(1, steps + 1):
 		var at := _lane_at(reach * i / steps) if not _lane.is_empty() else way * reach * (float(i) / steps)
 		y = clampf(y, keep.x, keep.y)
@@ -463,7 +465,8 @@ func _lane_at(s: float) -> Vector2:
 
 ## Looks for a way under what the drone would otherwise have to go over.
 func _find_lane(here: Vector2, way: Vector2, reach: float) -> void:
-	var start := Vector3(position.x, position.y, position.z)
+	# As if it were already down where the gap is.
+	var start := Vector3(position.x, minf(position.y, _here().x + LANE_OVER), position.z)
 	var blocked := _clear_for(start, here + way * reach).x
 	if blocked >= reach - 0.01:
 		return
