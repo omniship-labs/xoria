@@ -123,6 +123,36 @@ func test_the_lands_bridges_can_be_flown_under() -> void:
 		assert_lt(highest, 0.35, "not over it")
 
 
+## Low over the stream and roughly toward a bridge, from a little to either side and
+## at an angle too, it lines itself up and goes under; from higher up, over it.
+func test_a_low_drone_lines_itself_up_with_a_bridge() -> void:
+	var world: XoriaWorld = WORLD.instantiate()
+	add_child_autofree(world)
+	var under := 0
+	var tries := 0
+	for spot: Vector2 in [Vector2(-14.0, 10.0), Vector2(-14.3, 14.0)]:
+		for aside: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+			for turned: float in [-0.3, 0.0, 0.3]:
+				tries += 1
+				if highest_past(world, spot, aside, turned, 0.3) < 0.5:
+					under += 1
+		assert_gt(highest_past(world, spot, 0.0, 0.0, 1.2), 1.0, "higher up it goes over")
+	assert_gt(under, tries * 4 / 5, "%d of %d went under" % [under, tries])
+
+
+## Flies north past a bridge at `spot` from `aside` of it; how high it went there.
+func highest_past(world: XoriaWorld, spot: Vector2, aside: float, turned: float, height: float) -> float:
+	var f := drone_in(world.room, Vector3(spot.x + aside + turned * 1.6, height, spot.y + 1.6))
+	f.yaw = turned
+	var way := fly(f, 3.0)
+	assert_lt(f.position.z, spot.y - 0.5, "past it")
+	var highest := 0.0
+	for p in way:
+		if absf(p.z - spot.y) < 0.3:
+			highest = maxf(highest, p.y)
+	return highest
+
+
 ## Flying about at random all over, at every speed.
 func test_nothing_solid_is_ever_flown_into() -> void:
 	var world: XoriaWorld = WORLD.instantiate()

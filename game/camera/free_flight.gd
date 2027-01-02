@@ -282,6 +282,27 @@ const SLIDES := 0.45
 var _side := 1.0
 
 
+## Flying low at something with a gap under it just aside, such as a bridge over
+## a stream, the drone lines itself up with the gap: this far aside at most
+## (metres), turning this much at most (degrees), and looking this far past it.
+const LANE_ASIDE := 0.75
+const LANE_TURNS: Array[float] = [0.0, 12.0, -12.0, 24.0, -24.0]
+const LANE_PAST := 1.5
+## Only this close to the ground, so flying higher goes over as ever (metres).
+const LANE_LOW := 0.45
+## On the way through it stays lower than elsewhere, so it sinks in good time.
+const LANE_OVER := 0.05
+## How many steps it waits before it looks for a way under again.
+const LANE_WAIT := 6
+## How fast it bends into the way through (shares a second).
+const LANE_EASE := 9.0
+## The way through: in front of the gap, and past it. Empty when there is none.
+var _lane := PackedVector2Array()
+var _lane_wait := 0
+## How far off its own way it is flying to line up (radians).
+var _bend := 0.0
+
+
 func _in_room(p: Vector3) -> bool:
 	return room != null and p.y > 0.0 and maxf(absf(p.x), absf(p.z)) < XoriaTerrainHeights.EDGE - BODY
 
@@ -292,9 +313,9 @@ func _here() -> Vector2:
 
 
 ## The part of a free stretch the drone keeps to.
-static func _berth(stretch: Vector2) -> Vector2:
+func _berth(stretch: Vector2) -> Vector2:
 	var middle := (stretch.x + stretch.y) * 0.5
-	return Vector2(minf(stretch.x + OVER, middle), maxf(stretch.y - UNDER, middle))
+	return Vector2(minf(stretch.x + (OVER if _lane.is_empty() else LANE_OVER), middle), maxf(stretch.y - UNDER, middle))
 
 
 ## True while something is over the drone.
@@ -310,7 +331,7 @@ func headroom() -> float:
 ## The ground, or whatever else the drone is over.
 func ground_below() -> float:
 	if _in_room(position):
-		return maxf(_here().x - XoriaDroneRoom.LEVEL, 0.0)
+		return maxf(_here().x - XoriaDroneRoom.APART, 0.0)
 	return maxf(terrain.height_at(position.x, position.z), 0.0) if terrain else 0.0
 
 
@@ -318,6 +339,7 @@ func ground_below() -> float:
 ## what lies ahead, round what can't be gone over or under from here.
 func _fly_through(p: Vector3, delta: float) -> void:
 	var fast := Vector2(velocity.x, velocity.z).length()
+	_bend = lerpf(_bend, _lane_bend(fast), 1.0 - exp(-LANE_EASE * delta))
 	var keep := _berth_ahead(fast)
 	var climb := (MIN_CLIMB + fast) * delta
 	var y := p.y
@@ -329,7 +351,7 @@ func _fly_through(p: Vector3, delta: float) -> void:
 	var here := _here()
 	y = clampf(y, here.x, here.y)
 	# In short steps, so it can't pass through a post on the way.
-	var way := Vector2(p.x - position.x, p.z - position.z)
+	var way := Vector2(p.x - position.x, p.z - position.z).rotated(_bend)
 	var steps := maxi(1, ceili(way.length() / XoriaDroneRoom.CELL))
 	for i in steps:
 		if _step_to(way / steps, y):
@@ -337,7 +359,7 @@ func _fly_through(p: Vector3, delta: float) -> void:
 		# It is in front of something it will go over or under: get there first.
 		here = _here()
 		var ahead := room.on_from(here, position.x + way.x / steps, position.z + way.y / steps, y)
-		if ahead != XoriaDroneRoom.SHUT:
+		if ahead != XoriaDroneRoom.SHUT and _lane.is_empty():
 			var berth := _berth(ahead)
 			position.y = clampf(move_toward(position.y, clampf(position.y, berth.x, berth.y), climb), here.x, here.y)
 			return
@@ -351,6 +373,11 @@ func _fly_through(p: Vector3, delta: float) -> void:
 					break
 			if turned:
 				break
+		if not turned and not _lane.is_empty():
+			# It didn't fit after all: over it next.
+			_lane.clear()
+			_lane_wait = LANE_WAIT * 10
+			break
 		if not turned:
 			velocity.x = 0.0
 			velocity.z = 0.0
@@ -380,11 +407,11 @@ func _berth_ahead(fast: float) -> Vector2:
 	if fast < 0.05:
 		return keep
 	var reach := LOOKAHEAD * minf(fast, 1.0) + fast * LOOKAHEAD_TIME
-	var way := Vector2(velocity.x, velocity.z) / fast
+	var way := (Vector2(velocity.x, velocity.z) / fast).rotated(_bend)
 	var steps := ceili(reach / (XoriaDroneRoom.CELL * 2.0))
 	var y := position.y
 	for i in range(1, steps + 1):
-		var at := way * reach * (float(i) / steps)
+		var at := _lane_at(reach * i / steps) if not _lane.is_empty() else way * reach * (float(i) / steps)
 		y = clampf(y, keep.x, keep.y)
 		stretch = room.on_from(stretch, position.x + at.x, position.z + at.y, y)
 		if stretch == XoriaDroneRoom.SHUT:
@@ -394,6 +421,90 @@ func _berth_ahead(fast: float) -> Vector2:
 			break
 		keep = Vector2(maxf(keep.x, next.x), minf(keep.y, next.y))
 	return keep
+
+
+## How far off its own way the drone should fly to get through the gap ahead
+## (radians): none when there is nothing to line up with.
+func _lane_bend(fast: float) -> float:
+	if fast < 0.05 or velocity.y > 0.1:
+		_lane.clear()
+		return 0.0
+	var way := Vector2(velocity.x, velocity.z) / fast
+	var here := Vector2(position.x, position.z)
+	if _lane.is_empty():
+		_lane_wait -= 1
+		if _lane_wait > 0 or position.y - _here().x > LANE_LOW:
+			return 0.0
+		_lane_wait = LANE_WAIT
+		_find_lane(here, way, LOOKAHEAD * minf(fast, 1.0) + fast * LOOKAHEAD_TIME)
+	while not _lane.is_empty() and (_lane[0] - here).dot(way) < 0.06:
+		_lane.remove_at(0)
+	if _lane.is_empty():
+		return 0.0
+	var off := way.angle_to(_lane[0] - here)
+	if absf(off) > PI / 3.0:
+		_lane.clear()
+		return 0.0
+	return off
+
+
+## The spot s metres further along the way through, from where the drone is.
+func _lane_at(s: float) -> Vector2:
+	var from := Vector2(position.x, position.z)
+	var at := from
+	for stop in _lane:
+		var leg := at.distance_to(stop)
+		if s <= leg:
+			return at.move_toward(stop, s) - from
+		s -= leg
+		at = stop
+	return at - from
+
+
+## Looks for a way under what the drone would otherwise have to go over.
+func _find_lane(here: Vector2, way: Vector2, reach: float) -> void:
+	var start := Vector3(position.x, position.y, position.z)
+	var blocked := _clear_for(start, here + way * reach).x
+	if blocked >= reach - 0.01:
+		return
+	var side := way.orthogonal()
+	var before := maxf(blocked - 0.25, 0.1)
+	for k in int(LANE_ASIDE / XoriaDroneRoom.CELL) * 2 + 1:
+		var aside := (k + 1) / 2 * XoriaDroneRoom.CELL * (1.0 if k % 2 == 0 else -1.0)
+		var mouth := here + way * before + side * aside
+		var into := _clear_for(start, mouth)
+		if into.x < here.distance_to(mouth) - 0.01:
+			continue
+		for turn_by in LANE_TURNS:
+			var past := mouth + way.rotated(deg_to_rad(turn_by)) * LANE_PAST
+			var through := _clear_for(Vector3(mouth.x, into.y, mouth.y), past)
+			if through.x >= LANE_PAST - 0.01 and through.z > 0.0:
+				_lane = PackedVector2Array([mouth, past])
+				return
+
+
+## How far the drone gets straight from a spot to another staying about as low
+## as it is, how high it is there, and whether something was over it (over 0).
+func _clear_for(from: Vector3, to: Vector2) -> Vector3:
+	var a := Vector2(from.x, from.z)
+	var length := a.distance_to(to)
+	var stretch := room.at(from.x, from.z, from.y)
+	var y := from.y
+	var cover := 0.0
+	var steps := maxi(1, ceili(length / (XoriaDroneRoom.CELL * 0.8)))
+	for i in range(1, steps + 1):
+		var at := a.lerp(to, float(i) / steps)
+		stretch = room.on_from(stretch, at.x, at.y, y)
+		if stretch == XoriaDroneRoom.SHUT or stretch.x > from.y + LOW_RISE or stretch.x > y + STEP:
+			return Vector3(length * (i - 1) / steps, y, cover)
+		if stretch.y < XoriaDroneRoom.SKY:
+			cover = 1.0
+		y = clampf(y, stretch.x, stretch.y)
+	return Vector3(length, y, cover)
+
+
+## Rising more than this is going over something, not along the ground (metres).
+const LOW_RISE := 0.25
 
 
 ## Moves the drone straight to a point (a drag that holds the world, not a

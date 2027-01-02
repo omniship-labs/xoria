@@ -649,6 +649,13 @@ func _at_dot(i: int) -> Transform3D:
 	return _path.frame(_path.time_at(_place(i)))
 
 
+## The ground under the drone, also where it flies under a tree or a bridge.
+func _ground_below(at: Vector3) -> float:
+	if world.room and world.room.at(at.x, at.z, at.y).y < XoriaDroneRoom.SKY:
+		return world.room.at(at.x, at.z, at.y).x - XoriaDroneRoom.APART
+	return world.terrain.height_at(at.x, at.z)
+
+
 ## The cards and the picture, for what is chosen and where the timeline is.
 func _show_cards() -> void:
 	var ready := to >= 0 and not flying and _path != null \
@@ -682,7 +689,7 @@ func _show_cards() -> void:
 	if _dot_box.visible:
 		var xf := _at_dot(selected)
 		_dot_title.text = "Point %d of %d" % [selected + 1, dots.size()]
-		var now := [xf.origin.y - world.terrain.height_at(xf.origin.x, xf.origin.z),
+		var now := [xf.origin.y - _ground_below(xf.origin),
 			-rad_to_deg(asin(clampf(xf.basis.z.y, -1.0, 1.0)))]
 		for i in 2:
 			var own: bool = tune[selected][i] <= XoriaFlightRoutes.AUTO

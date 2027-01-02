@@ -255,6 +255,7 @@ func _ready() -> void:
 	if light_shadows and use_shadow_shapes and ResourceLoader.exists(XoriaShadowShapes.BAKED):
 		_shadow_shapes = load(XoriaShadowShapes.BAKED) as XoriaShadowShapes
 	room = XoriaDroneRoom.load_baked()
+	terrain.room = room
 	_build_placeholder_lands()
 	# Now rather than at the first flight, where it would hold up a frame.
 	terrain.find_ways()

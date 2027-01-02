@@ -275,7 +275,7 @@ func test_a_phone_glide_comes_down_too() -> void:
 			last_v = v
 			last = p
 			low = minf(low, p.y)
-			assert_gt(p.y - world.terrain.highest_near(p.x, p.z, rig.drone_radius),
+			assert_gt(world.room.gap_round(p, rig.drone_radius),
 				rig.drone_clearance, "clear of the land %s" % str(pair))
 		assert_lt(low, from.y * 0.6, "well down on the way %s" % str(pair))
 		assert_lt(worst, 90.0, "no jolts %s" % str(pair))

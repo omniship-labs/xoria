@@ -16,18 +16,22 @@ extends Resource
 const BAKED := "res://assets/art/drone_room.res"
 ## A cell's side, and the height of one level.
 const CELL := 0.125
-const LEVEL := 0.1
-## The lowest level starts here; two words of BITS levels each go up from it.
+const LEVEL := 0.05
+## The lowest level starts here; WORDS words of BITS levels each go up from it.
 ## Gaps are kept up to LID, and above it only the highest point counts.
 const BOTTOM := -0.6
 const BITS := 62
+const WORDS := 4
+const LEVELS := BITS * WORDS
 const FULL := (1 << BITS) - 1
-const LID := BOTTOM + LEVEL * BITS * 2
+const LID := BOTTOM + LEVEL * LEVELS
 const HALF := 24.0
 const SIZE := 384
 ## How far the middle of the drone keeps from anything beside it, in metres:
 ## enough that the camera never looks into it. It fits through a gap twice as wide.
 const BESIDE := 0.14
+## And from anything under or over it.
+const APART := 0.1
 ## Light, spray, loose grass and painted marks: the drone goes through them.
 const SOFT: Array[String] = ["rainbow", "surf", "land_signals", "land_curtain", "ground_mist",
 	"mist", "mist_spot", "mist_around", "light_shafts", "falling_water", "fall_spray", "meadow_sway", "koi"]
@@ -36,6 +40,9 @@ const SOFT_NAMES: Array[String] = ["glow", "aurora", "rainbow"]
 const LOW_PLANT := 0.6
 const PLANTS: Array[String] = ["land_sway", "jungle_sway", "bush_grow"]
 const SKY := 1000.0
+## A flight between lands goes under things that leave this much room, in metres:
+## enough to rise over someone who stands there (XoriaPassers).
+const ROOMY := 1.5
 const SHUT := Vector2(1.0, -1.0)
 
 ## The lowest the middle of the drone can be with open sky above it, by cell.
@@ -44,12 +51,14 @@ const SHUT := Vector2(1.0, -1.0)
 @export var gap_cells := PackedInt32Array()
 @export var gap_lows := PackedFloat32Array()
 @export var gap_highs := PackedFloat32Array()
+## The lowest ground that a flight between lands can use, for each cell of the
+## terrain heights (XoriaTerrainHeights): under whatever leaves it room enough.
+@export var passes := PackedFloat32Array()
 
 ## Where each cell's gaps start in the lists, for the cells that have any.
 var _gaps := {}
-## While it is being worked out: solid levels (two words a cell) and highest points.
-var _low_words := PackedInt64Array()
-var _high_words := PackedInt64Array()
+## While it is being worked out: solid levels (WORDS words a cell) and highest points.
+var _words := PackedInt64Array()
 var _peaks := PackedFloat32Array()
 
 
@@ -90,6 +99,18 @@ func at(x: float, z: float, y: float) -> Vector2:
 	return best
 
 
+## The lowest free stretch at a spot that is at least so high.
+func lowest(x: float, z: float, high: float) -> Vector2:
+	var cell := cell_of(x, z)
+	if _gaps.has(cell):
+		var i: int = _gaps[cell]
+		while i < gap_cells.size() and gap_cells[i] == cell:
+			if gap_highs[i] - gap_lows[i] >= high:
+				return Vector2(gap_lows[i], gap_highs[i])
+			i += 1
+	return Vector2(tops[cell], SKY)
+
+
 ## The stretch at a spot that the drone can go on into from the stretch `from`
 ## beside it: the one nearest to y of those that share some height with it.
 ## Nothing (x over y) if it has to go round.
@@ -111,6 +132,23 @@ func on_from(from: Vector2, x: float, z: float, y: float) -> Vector2:
 	return best
 
 
+## How far a drone at p is from what is solid under it, over it or right beside it
+## (within so many metres). Under 0 is inside something.
+func gap_round(p: Vector3, aside: float) -> float:
+	var here := at(p.x, p.z, p.y)
+	var low := here.x
+	var high := here.y
+	for i in 8:
+		var to := Vector2.RIGHT.rotated(TAU * i / 8.0) * aside
+		var near := on_from(here, p.x + to.x, p.z + to.y, p.y)
+		if near == SHUT:
+			return -1.0
+		low = maxf(low, near.x)
+		high = minf(high, near.y)
+	# So much all round is kept free already.
+	return minf(p.y - low, high - p.y) + APART
+
+
 static func _off(y: float, low: float, high: float) -> float:
 	return maxf(maxf(low - y, y - high), 0.0)
 
@@ -118,10 +156,8 @@ static func _off(y: float, low: float, high: float) -> float:
 # --- Working it out -------------------------------------------------------------
 
 func begin() -> void:
-	_low_words.resize(SIZE * SIZE)
-	_low_words.fill(0)
-	_high_words.resize(SIZE * SIZE)
-	_high_words.fill(0)
+	_words.resize(SIZE * SIZE * WORDS)
+	_words.fill(0)
 	_peaks.resize(SIZE * SIZE)
 	_peaks.fill(0.0)
 
@@ -205,14 +241,14 @@ static func _outside(p: Vector2, from: Vector2, to: Vector2, turn: float) -> boo
 
 func _fill(cell: int, low: float, high: float) -> void:
 	_peaks[cell] = maxf(_peaks[cell], high)
+	low -= APART
+	high += APART
 	if high < BOTTOM or low >= LID:
 		return
-	var i := clampi(floori((low - BOTTOM) / LEVEL), 0, BITS * 2 - 1)
-	var j := clampi(floori((high - BOTTOM) / LEVEL), 0, BITS * 2 - 1)
-	if i < BITS:
-		_low_words[cell] |= _run(i, mini(j, BITS - 1))
-	if j >= BITS:
-		_high_words[cell] |= _run(maxi(i, BITS) - BITS, j - BITS)
+	var i := clampi(floori((low - BOTTOM) / LEVEL), 0, LEVELS - 1)
+	var j := clampi(ceili((high - BOTTOM) / LEVEL) - 1, i, LEVELS - 1)
+	for word in range(i / BITS, j / BITS + 1):
+		_words[cell * WORDS + word] |= _run(maxi(i - word * BITS, 0), mini(j - word * BITS, BITS - 1))
 
 
 ## Bits i to j set.
@@ -220,8 +256,7 @@ static func _run(i: int, j: int) -> int:
 	return ((1 << (j - i + 1)) - 1) << i
 
 
-## Keeps the drone off what is over and under it too, fills the air in from the sky, and
-## keeps the gaps it reaches.
+## Fills the air in from the sky, and keeps the gaps it reaches.
 func finish() -> void:
 	tops.resize(SIZE * SIZE)
 	# Every free stretch: its cell and its first and last level; those of one
@@ -236,26 +271,23 @@ func finish() -> void:
 		for x in SIZE:
 			var cell := z * SIZE + x
 			starts[cell] = cells.size()
-			var low := _low_words[cell] | _run(0, roundi(-BOTTOM / LEVEL) - 2)  # not under the ground
-			var high := _high_words[cell]
+			_words[cell * WORDS] |= _run(0, roundi((APART - BOTTOM) / LEVEL) - 1)  # not under the ground
 			var peak := _peaks[cell]
-			var grown_low := (low | (low << 1) | (low >> 1) | ((high & 1) << (BITS - 1))) & FULL
-			var grown_high := (high | (high << 1) | (high >> 1) | ((low >> (BITS - 1)) & 1)) & FULL
 			var k := 0
-			while k < BITS * 2:
-				k = _next(grown_low, grown_high, k, false)
-				if k >= BITS * 2:
+			while k < LEVELS:
+				k = _next(cell, k, false)
+				if k >= LEVELS:
 					break
-				var end := _next(grown_low, grown_high, k, true)
+				var end := _next(cell, k, true)
 				cells.append(cell)
 				froms.append(k)
 				tos.append(end - 1)
 				k = end
-			if cells.size() > starts[cell] and tos[-1] == BITS * 2 - 1 and peak < LID:
+			if cells.size() > starts[cell] and tos[-1] == LEVELS - 1 and peak < LID:
 				tops[cell] = BOTTOM + froms[-1] * LEVEL
 				open.append(cells.size() - 1)
 			else:
-				tops[cell] = maxf(peak, LID) + LEVEL
+				tops[cell] = maxf(peak, LID) + APART
 	starts[SIZE * SIZE] = cells.size()
 	# The air from the sky runs sideways into every stretch it shares a level with.
 	var reached := PackedByteArray()
@@ -283,27 +315,35 @@ func finish() -> void:
 			gap_cells.append(cells[s])
 			gap_lows.append(low)
 			gap_highs.append(BOTTOM + (tos[s] + 1) * LEVEL)
-	_low_words.clear()
-	_high_words.clear()
+	_words.clear()
 	_peaks.clear()
 	_sort_gaps()
+	_find_passes()
+
+
+func _find_passes() -> void:
+	var size := int(HALF * 2.0 / XoriaTerrainHeights.CELL)
+	var each := roundi(XoriaTerrainHeights.CELL / CELL)
+	passes.resize(size * size)
+	passes.fill(0.0)
+	for z in SIZE:
+		for x in SIZE:
+			var low := lowest((x + 0.5) * CELL - HALF, (z + 0.5) * CELL - HALF, ROOMY).x - APART
+			var at := (z / each) * size + x / each
+			passes[at] = maxf(passes[at], low)
 
 
 ## The next level from k up that is solid (or free), or the lid.
-static func _next(low: int, high: int, k: int, solid: bool) -> int:
-	if not solid:
-		low = ~low & FULL
-		high = ~high & FULL
-	if k < BITS:
-		var left := (low >> k) << k
+func _next(cell: int, k: int, solid: bool) -> int:
+	while k < LEVELS:
+		var word := _words[cell * WORDS + k / BITS]
+		if not solid:
+			word = ~word & FULL
+		var left := (word >> (k % BITS)) << (k % BITS)
 		if left != 0:
-			return _lowest_bit(left)
-		k = BITS
-	if k < BITS * 2:
-		var left := (high >> (k - BITS)) << (k - BITS)
-		if left != 0:
-			return BITS + _lowest_bit(left)
-	return BITS * 2
+			return (k / BITS) * BITS + _lowest_bit(left)
+		k = (k / BITS + 1) * BITS
+	return LEVELS
 
 
 static func _lowest_bit(word: int) -> int:
