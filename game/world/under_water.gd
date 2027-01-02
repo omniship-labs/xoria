@@ -24,8 +24,7 @@ const HAZE := 0.97
 ## in the bay (sea_water.gdshader).
 const LEVEL := XoriaSeaRoom.SURFACE + 0.025
 const SWELL := 0.08
-## The tide may stand this much higher: it goes under that much early, or it
-## would see the empty sea from below for a frame.
+## The tide may stand this much higher, so it counts as under that much early.
 const EARLY := 0.03
 ## Past this the water's own colour closes it all off (metres).
 const CLOSED := 11.0
@@ -235,7 +234,7 @@ func advance(delta: float) -> void:
 	# What was thrown up falls down again after the drone has gone.
 	visible = near or _drops.emitting or under
 	var top := LEVEL + XoriaSwell.height(Vector2(at.x, at.z), world.fields.swell_time if world.fields else 0.0) * SWELL
-	if near and not under and _last != Vector3.INF and at.y < top + EARLY:
+	if near and not under and _last != Vector3.INF and _lowest_seen(at) < top + EARLY:
 		_go_under(at)
 	elif under and not (rig.is_dipping() and at.y < top + EARLY):
 		_come_up(at, near)
@@ -254,6 +253,17 @@ func advance(delta: float) -> void:
 	if under:
 		_look_round(at)
 	_muffled(delta)
+
+
+## The lowest point of what the camera sees nearest to it. Once that is under
+## water the view cuts through the surface, though the drone is still over it.
+func _lowest_seen(at: Vector3) -> float:
+	var camera := rig.camera
+	var view := world.board.global_transform.basis.inverse() * camera.global_basis
+	var corner := Vector2(0, camera.get_viewport().get_visible_rect().size.y)
+	var low := camera.project_local_ray_normal(corner)
+	low *= camera.near / maxf(-low.z, 0.001)
+	return at.y + minf((view * low).y, 0.0)
 
 
 func _go_under(at: Vector3) -> void:
