@@ -12,6 +12,7 @@ const Reports = preload("res://net/play_games_reports.gd")
 class FakePlugin:
 	extends RefCounted
 	signal userAuthenticated(ok: bool)
+	signal currentPlayerLoaded(json: String)
 	signal achievementUnlocked(unlocked: bool, id: String)
 	signal scoreSubmitted(ok: bool, id: String)
 	var calls := []
@@ -21,6 +22,9 @@ class FakePlugin:
 
 	func isAuthenticated() -> void:
 		calls.append("isAuthenticated")
+
+	func loadCurrentPlayer(force_reload: bool) -> void:
+		calls.append(["player", force_reload])
 
 	func unlockAchievement(id: String) -> void:
 		calls.append(["unlock", id])
@@ -235,3 +239,27 @@ func test_the_leaderboards_open_only_when_signed_in() -> void:
 	p.calls.clear()
 	g.show_leaderboards()
 	assert_eq(p.calls, ["showAllLeaderboards"])
+
+
+func test_the_name_is_asked_for_only_when_signed_in() -> void:
+	var p := FakePlugin.new()
+	var g := XoriaPlayGames.create(p)
+	watch_signals(g)
+	g.load_name()
+	assert_eq(p.calls, [])
+	g.start()
+	p.userAuthenticated.emit(true)
+	p.calls.clear()
+	g.load_name()
+	assert_eq(p.calls, [["player", false]])
+	p.currentPlayerLoaded.emit('{"displayName":"Zoë🌲","playerId":"a_1"}')
+	assert_signal_emitted_with_parameters(g, "name_loaded", ["Zoë🌲"])
+
+
+func test_an_answer_without_a_name_is_ignored() -> void:
+	var p := FakePlugin.new()
+	var g := XoriaPlayGames.create(p)
+	watch_signals(g)
+	for json: String in ["", "not json", "[]", "{}", '{"displayName":""}', '{"displayName":null}']:
+		p.currentPlayerLoaded.emit(json)
+	assert_signal_not_emitted(g, "name_loaded")

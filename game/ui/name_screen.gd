@@ -3,7 +3,7 @@ extends Control
 ## First open: what should friends call you? (UX spec, First open; canvas
 ## board "Phone: first open, your name"). A playful name is filled in; shuffle
 ## gives another, or the player types their own. Play saves it. Someone signed
-## in to Game Center finds that name filled in instead.
+## in to Game Center or Google Play Games finds that name filled in instead.
 
 ## The player chose a name (already cleaned, never empty).
 signal chosen(player_name: String)

@@ -109,3 +109,40 @@ func test_no_signed_in_name_keeps_the_playful_one() -> void:
 	var before := screen.name_edit.text
 	main.game_center.signed_in.emit("")
 	assert_eq(screen.name_edit.text, before)
+
+
+func test_the_play_games_name_is_suggested() -> void:
+	_main()
+	main.play_games.name_loaded.emit("Alex")
+	assert_eq(main.screens.first_open.name_edit.text, "Alex")
+
+
+func test_google_is_asked_for_a_name_only_while_there_is_none() -> void:
+	_main()
+	var plugin := FakePlayGames.new()
+	main.play_games = XoriaPlayGames.create(plugin)
+	main.play_games.start()
+	plugin.userAuthenticated.emit(true)
+	main._ask_play_games_name()
+	assert_eq(plugin.asked, 1)
+	main.settings.set_value("player_name", "Rosy Fern")
+	main._ask_play_games_name()
+	assert_eq(plugin.asked, 1)
+
+
+class FakePlayGames:
+	extends RefCounted
+	signal userAuthenticated(ok: bool)
+	signal currentPlayerLoaded(json: String)
+	signal achievementUnlocked(unlocked: bool, id: String)
+	signal scoreSubmitted(ok: bool, id: String)
+	var asked := 0
+
+	func initialize() -> void:
+		pass
+
+	func isAuthenticated() -> void:
+		pass
+
+	func loadCurrentPlayer(_force_reload: bool) -> void:
+		asked += 1

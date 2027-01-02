@@ -223,7 +223,7 @@ Challenges (Game Center, up to 20 per app, each tied to a leaderboard and approv
 
 The Google Play bundle carries the Google Play Games Services plugin (MIT), whose Android library CI fetches from its GitHub release v3.4.0 and checks against a pinned SHA-256 (`tools/ci/fetch_play_games.sh`). Our own export step (`addons/xoria_native/play_games_export.gd`) puts it in, with the game's id in the manifest, and `tools/ci/check_play_games.sh` checks that the finished bundle has both. The APK on the Releases page has no Google code in it, so it has no Google Play Games.
 
-Google's library signs in the player's Play Games profile by itself when the game opens; the game never opens a sign-in sheet. Once signed in, the game copies the player's achievements and scores across (`net/play_games_reports.gd`), including what was earned before. Google shows its own banner beside the game's. A button on the Achievements screen, there only for a signed-in player, opens Google's list of the leaderboards.
+Google's library signs in the player's Play Games profile by itself when the game opens; the game never opens a sign-in sheet. Until the player has a name in the game, it also asks Google for their Play Games name and fills it in on What should friends call you?, where they can change it before anyone sees it. Once signed in, the game copies the player's achievements and scores across (`net/play_games_reports.gd`), including what was earned before. Google shows its own banner beside the game's. A button on the Achievements screen, there only for a signed-in player, opens Google's list of the leaderboards.
 
 In Play Console, Grow users, Play Games Services, Setup and management:
 
