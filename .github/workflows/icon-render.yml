@@ -7,11 +7,10 @@ permissions:
   contents: write
 jobs:
   render:
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: bash tools/ci/ios_xcode.sh use-newest
       - run: bash tools/ci/mac_icon.sh compile out/mac
       - name: Render
         run: |
