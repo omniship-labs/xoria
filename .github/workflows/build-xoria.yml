@@ -391,6 +391,8 @@ jobs:
               || { echo "::error::The iMessage game isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
             grep -q "dev.omniship.xoria.Clip" build/ios/Xoria.xcodeproj/project.pbxproj \
               || { echo "::error::The App Clip isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
+            test -f build/ios/AppIcon.icon/icon.json && grep -q "folder.iconcomposer.icon" build/ios/Xoria.xcodeproj/project.pbxproj \
+              || { echo "::error::The layered app icon isn't in the Xcode project (tools/ios/add_targets.rb)"; exit 1; }
             # Xcode only compares these when it archives for TestFlight, which
             # pull requests don't do.
             python3 -c 'import plistlib, sys; a, c = (plistlib.load(open(p, "rb")).get("UIRequiredDeviceCapabilities", []) for p in sys.argv[1:]); sys.exit(a != c)' \
@@ -520,6 +522,10 @@ jobs:
 
       - name: Build for iPhone, unsigned
         run: bash tools/ci/ios_xcode.sh build-unsigned ios
+
+      # The Mac apps get this icon when they are signed, too.
+      - name: Compile the layered icon for the Mac app
+        run: bash tools/ci/mac_icon.sh compile "$RUNNER_TEMP/mac-icon"
 
       # Both Mac apps get this program when they are signed (mac-notarize and
       # testflight-mac). The second run is inside a sandbox like the App Store's.

@@ -1,0 +1,29 @@
+name: Icon render (throwaway)
+on:
+  push:
+    branches: [claude/icon-render-561]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tools/ci/ios_xcode.sh use-newest
+      - run: bash tools/ci/mac_icon.sh compile out/mac
+      - name: Render
+        run: |
+          X=$(xcode-select -p)
+          T=$(find "$X/../Applications" -name ictool -type f | head -1); echo "$T"
+          "$T" --help || true
+          for r in Default Dark ClearLight ClearDark TintedLight TintedDark; do
+            "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file "out/iOS-$r.png" --platform iOS --rendition $r --width 512 --height 512 --scale 1 || echo "FAILED $r"
+          done
+          "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file out/iOS-small.png --platform iOS --rendition Default --width 60 --height 60 --scale 1 || true
+          "$T" addons/xoria_native/ios/Icon/AppIcon.icon --export-image --output-file out/macOS-Default.png --platform macOS --rendition Default --width 512 --height 512 --scale 1 || true
+          (cd out/mac && iconutil -c iconset AppIcon.icns -o ../iconset || true)
+          ls -R out
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with: {name: icon-render, path: out, retention-days: 3}

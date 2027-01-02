@@ -57,7 +57,7 @@ while IFS= read -r f; do
     core/*|tests/ai/*|tools/ci/*|.github/workflows/build.yml|.github/workflows/tests.yml|project.godot) ai_changed=true ;;
   esac
   case "$f" in
-    export_presets.cfg|project.godot|addons/*|*.gdextension|ios/*|tools/ios/*|tools/ci/fetch_game_center.sh|tools/ci/ios_xcode.sh|assets/ui/logo/icon-ios*|\
+    export_presets.cfg|project.godot|addons/*|*.gdextension|ios/*|tools/ios/*|tools/ci/fetch_game_center.sh|tools/ci/ios_xcode.sh|tools/ci/mac_icon.sh|assets/ui/logo/icon-ios*|\
     .github/workflows/build.yml|.github/workflows/build-xoria.yml|.github/workflows/testflight.yml|.github/actions/testflight-iphone/*|docs/phones.md) ios_changed=true ;;
   esac
   case "$f" in
