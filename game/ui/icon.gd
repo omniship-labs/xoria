@@ -218,12 +218,20 @@ func _draw_glyph(c: Vector2, r: float) -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.98, -r * 0.12),
 				c + Vector2(r * 0.98, -r * 0.12), c + Vector2(0, r * 0.95)]), col)
 		SHUFFLE:
-			# Two arrows passing each other: another name.
-			for sgn in [-1.0, 1.0]:
-				var y: float = sgn * r * 0.45
-				var tip: Vector2 = c + Vector2(sgn * r, y)
-				_cap_line(c + Vector2(-sgn * r, y), tip, col, w)
-				_cap_line(tip, tip + Vector2(-sgn * r * 0.4, -r * 0.35), col, w)
+			# Two paths that cross, each ending in an arrow: another name.
+			for sgn: float in [-1.0, 1.0]:
+				var path := PackedVector2Array([c + Vector2(-r * 1.2, -sgn * r * 0.62)])
+				var from := c + Vector2(-r * 0.75, -sgn * r * 0.62)
+				var to := c + Vector2(r * 0.45, sgn * r * 0.62)
+				var bend := Vector2(r * 0.55, 0)
+				for i in 17:
+					path.append(from.bezier_interpolate(from + bend, to - bend, to, i / 16.0))
+				var tip := c + Vector2(r * 1.2, sgn * r * 0.62)
+				path.append(tip)
+				XoriaCrisp.polyline(self, path, col, w * 0.65)
+				XoriaCrisp.circle(self, path[0], w * 0.325, col)
+				for barb: float in [-1.0, 1.0]:
+					_cap_line(tip, tip + Vector2(-r * 0.38, barb * r * 0.38), col, w * 0.65)
 
 
 func _cap_line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
