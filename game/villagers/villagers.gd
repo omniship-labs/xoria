@@ -1454,6 +1454,18 @@ func standing_at(i: int) -> Vector3:
 	return _shown[i]
 
 
+## How far a cheering hop or raised arms take them over their own height, in metres.
+const HOPS := 0.25
+
+
+## The room someone takes up where they are drawn now, in board space.
+func body(i: int) -> XoriaPassers.Body:
+	var fig := figures[i]
+	var box := fig.mesh.get_aabb()
+	var half := maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
+	return XoriaPassers.Body.new(_shown[i], half * fig.tall, _shown[i].y + box.end.y * fig.tall + HOPS)
+
+
 ## Where whoever the player walks about as has got to, so that the others step
 ## round them, wave and come up to them.
 func borrowed_at(at: Vector3, heading: float) -> void:

@@ -902,6 +902,8 @@ func take_photo() -> void:
 ## animals.
 func _setup_villagers() -> void:
 	villagers.world = world
+	rig.passers.villagers = villagers
+	rig.passers.animals = animals
 	world.board.add_child(villagers)
 	villagers.memory_path = villagers_path
 	var crowd: bool = XoriaEase.look(easing.step, XoriaPhoneTier.is_phone()).crowd

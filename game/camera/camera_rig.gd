@@ -160,6 +160,13 @@ var _fade: Tween
 ## turns with add_free_look; the rig steps the drone and moves the camera.
 var free := XoriaFreeFlight.new()
 var free_move := Vector3.ZERO
+## The villagers and animals the drone rises over, on flights and in Explore.
+var passers := XoriaPassers.new()
+## How far over its own way the drone is for them now (board space, metres).
+var _lifted := 0.0
+## How fast the drone moves in Explore, by whatever moves it (metres a second).
+var _free_pace := Vector3.ZERO
+var _free_was := Vector3.INF
 var _free_look := Vector2.ZERO
 ## How far past the board's edge the drone may fly, in metres (Technical design,
 ## Camera: Default, to confirm): well out past the rim, so it can look back at
@@ -720,7 +727,7 @@ func skip_flight() -> void:
 		_skipping = true
 		_skip_t = 0.0
 		_skip_len = skip_seconds
-		_skip_from = camera.global_transform
+		_skip_from = _without_lift()
 
 
 func advance_flight(delta: float) -> void:
@@ -740,7 +747,8 @@ func advance_flight(delta: float) -> void:
 			var board_xf := world.board.global_transform
 			var p := board_xf.affine_inverse() * origin
 			p.y = maxf(p.y, world.terrain.highest_near(p.x, p.z, drone_radius) + drone_clearance)
-			origin = board_xf * p
+			_lifted = passers.lift(p, (board_xf.affine_inverse() * end.origin - p) / maxf(_skip_len, 0.1))
+			origin = board_xf * (p + Vector3.UP * _lifted)
 		camera.global_transform = Transform3D(
 			Basis(_skip_from.basis.get_rotation_quaternion().slerp(
 				end.basis.get_rotation_quaternion(), k)).scaled(_skip_from.basis.get_scale()),
@@ -935,7 +943,7 @@ func _ease_back(pose: Dictionary) -> void:
 	_skipping = true
 	_skip_t = 0.0
 	_skip_len = drift_return_seconds
-	_skip_from = camera.global_transform
+	_skip_from = _without_lift()
 	flight_started.emit()
 
 ## Opens Explore: glides (or fades, with reduced motion) to the start of free
@@ -958,7 +966,9 @@ func start_free() -> void:
 	free.edge = G.HALF_BOARD + free_edge_margin
 	free.centre = Vector2.ZERO
 	drifting = false
-	free.start_at(board_xf.affine_inverse() * camera.global_transform)
+	free.start_at(board_xf.affine_inverse() * _without_lift())
+	_free_pace = Vector3.ZERO
+	_free_was = Vector3.INF
 	free_move = Vector3.ZERO
 	_free_look = Vector2.ZERO
 	view = View.FREE
@@ -1039,7 +1049,26 @@ func advance_free(delta: float) -> void:
 	else:
 		stop_glide()
 		free.step(delta, free_move)
+	_measure_pace(delta)
 	_apply_free()
+
+
+## Drags, pinches and glides move the drone too, so its speed is taken from
+## where it has been, evened out over a moment.
+func _measure_pace(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	if _free_was != Vector3.INF:
+		_free_pace = _free_pace.lerp((free.position - _free_was) / delta, 1.0 - exp(-8.0 * delta))
+	_free_was = free.position
+
+
+## Where the camera would be with nobody in the way.
+func _without_lift() -> Transform3D:
+	var xf := camera.global_transform
+	var board_basis := world.board.global_basis if world else Basis.IDENTITY
+	xf.origin -= board_basis * Vector3.UP * _lifted
+	return xf
 
 
 # --- Explore's gestures, like a maps app -------------------------------------
@@ -1198,8 +1227,9 @@ func _apply_free() -> void:
 		return
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var basis := free.basis()
+	_lifted = 0.0 if walking else passers.lift(free.position, _free_pace)
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * basis,
-		board_xf * free.position)
+		board_xf * (free.position + Vector3.UP * _lifted))
 	# Close to the ground the small drone gets close to walls too: draw them
 	# from nearer, so none is cut open. Higher up, the usual depth precision.
 	# Behind someone on foot it keeps only XoriaExploreWalk.LENS from walls,
@@ -1246,8 +1276,10 @@ func _apply_flight(t: float) -> void:
 				+ terrain_clearance * 0.5
 			if xf.origin.y < floor_y:
 				xf.origin.y = floor_y
+	# On foot the camera ends up among people, right behind one of them.
+	_lifted = 0.0 if walking else passers.lift(xf.origin, _flight_pace(t))
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * xf.basis,
-		board_xf * xf.origin)
+		board_xf * (xf.origin + Vector3.UP * _lifted))
 	# Low between things, near walls must not be cut open.
 	if _level and _path:
 		var up := world.terrain.height_at(xf.origin.x, xf.origin.z) if world else 0.0
@@ -1255,6 +1287,16 @@ func _apply_flight(t: float) -> void:
 			* board_xf.basis.get_scale().x
 	target = xf.origin - xf.basis.z * 10.0
 	distance = 10.0
+
+
+## How fast the flight moves at time t (0 to 1), in metres a second.
+func _flight_pace(t: float) -> Vector3:
+	if not _level or _path == null:
+		return Vector3.ZERO
+	var step := 5.0 / XoriaFlightPath.STEPS  # the track is made of short straight pieces
+	var a := maxf(t - step, 0.0)
+	var b := minf(t + step, 1.0)
+	return (_path.frame(b).origin - _path.frame(a).origin) / ((b - a) * maxf(_flight_len, 0.001))
 
 
 ## How near the camera draws from, in metres, and when it flies low.
@@ -1420,6 +1462,7 @@ func _apply() -> void:
 	var board_xf := world.board.global_transform if world else Transform3D.IDENTITY
 	var s := board_xf.basis.get_scale().x
 	var pos := M.pose_position(target, distance, pitch, yaw)
+	_lifted = 0.0
 	camera.global_transform = Transform3D(board_xf.basis.orthonormalized() * M.pose_basis(pitch, yaw),
 		board_xf * pos)
 	# Keep near/far sensible if a headset build scales the board.

@@ -48,6 +48,8 @@ const COMPANY := 4.5
 const CHASE_SECONDS := Vector2(3.5, 6.0)
 ## How near a villager an animal comes, on top of its own length.
 const PAT_REACH := 0.34
+## How far over its own height a lifted head or a small hop takes an animal.
+const LIFTS := 0.1
 ## The still animals the lands' own art came with, which these take over from.
 const STILL_ONES: Array[String] = ["deer_*", "fox", "squirrel", "jay_*", "sheep*"]
 
@@ -501,6 +503,18 @@ func _call(kind: String, at: Vector3) -> void:
 
 func _shown(i: int) -> Vector3:
 	return figures[i].position
+
+
+## The room an animal takes up where it is drawn now, in board space. One that
+## jumps out of the water counts as high as it jumps, in or out of it.
+func body(i: int) -> XoriaPassers.Body:
+	var at := figures[i].position
+	var box := figures[i].mesh.get_aabb()
+	var half := maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
+	var top := at.y + box.end.y + LIFTS
+	if brains[i].kind.has("leaps"):
+		top = maxf(top, _heights[i] + float(brains[i].kind.leaps) + box.end.y)
+	return XoriaPassers.Body.new(at, half, top)
 
 
 ## The height an animal rests at: the ground, its perch, or the water.
