@@ -24,6 +24,9 @@ const HAZE := 0.97
 ## in the bay (sea_water.gdshader).
 const LEVEL := XoriaSeaRoom.SURFACE + 0.025
 const SWELL := 0.08
+## The tide may stand this much higher: it goes under that much early, or it
+## would see the empty sea from below for a frame.
+const EARLY := 0.03
 ## Past this the water's own colour closes it all off (metres).
 const CLOSED := 11.0
 ## The shafts: how many, and how far down they reach (metres).
@@ -232,9 +235,9 @@ func advance(delta: float) -> void:
 	# What was thrown up falls down again after the drone has gone.
 	visible = near or _drops.emitting or under
 	var top := LEVEL + XoriaSwell.height(Vector2(at.x, at.z), world.fields.swell_time if world.fields else 0.0) * SWELL
-	if near and not under and _last != Vector3.INF and at.y < top:
+	if near and not under and _last != Vector3.INF and at.y < top + EARLY:
 		_go_under(at)
-	elif under and not (rig.is_dipping() and at.y < top):
+	elif under and not (rig.is_dipping() and at.y < top + EARLY):
 		_come_up(at, near)
 	_last = at
 	if near or under:
