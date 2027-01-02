@@ -187,7 +187,7 @@ Decisions that stand, all by MJ. Anything replaced has been taken out of the tab
 | 30 Dec | Friends can play each other between any two of the platforms Xoria runs on, and close by without internet wherever the devices allow it: the same Wi-Fi first, Bluetooth where both have it. An invite link opens the installed app on Android as it does on iPhone and iPad, and on a computer its page offers to open the app |
 | 30 Dec | One exception to the row above: the Mac App Store build has no play over Wi-Fi. It no longer listens on the local network, so its sandbox drops the permission for incoming connections, which App Review questioned on 28 Dec. It reaches friends close by over Bluetooth, without internet, and everyone else through the relay by invite link or 6-letter code. Every other app keeps Wi-Fi as well |
 | 2 Jan | An unlocked achievement is announced once, not twice. Signed in to Game Center, the player sees Apple's banner, because the add-on can't turn it off; otherwise the game's own toast |
-| 2 Jan | The app icon on iPhone, iPad and the Mac is a layered Liquid Glass version of the two marks (issue #561), light cream by default and warm dark in dark mode, with its own clear and tinted looks. Other platforms and the favicon keep the flat one |
+| 2 Jan | The app icon on iPhone, iPad and the Mac is a layered Liquid Glass version of the two marks (issue #561), light cream by default and warm dark in dark mode, with its own clear and tinted looks. The marks keep sharp, solid edges, with no glass bevel. Other platforms and the favicon keep the flat one |
 
 ## Open questions
 
