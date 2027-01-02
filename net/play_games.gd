@@ -13,6 +13,8 @@ extends RefCounted
 
 ## Google Play Games knows who is playing.
 signal signed_in
+## The player's Play Games name, asked for with load_name().
+signal name_loaded(name: String)
 ## Nobody is signed in (no profile, no Play Games app, or the player said no).
 signal sign_in_failed
 ## Google answered a report. unlocked is false both when an achievement is
@@ -45,6 +47,7 @@ static func create(plugin: Object = null) -> XoriaPlayGames:
 		g._plugin = Engine.get_singleton(SINGLETON)
 	if g._plugin != null:
 		g._plugin.connect("userAuthenticated", g._on_authenticated)
+		g._plugin.connect("currentPlayerLoaded", g._on_player)
 		g._plugin.connect("achievementUnlocked", g._on_achievement)
 		g._plugin.connect("scoreSubmitted", g._on_score)
 	return g
@@ -66,6 +69,13 @@ func start() -> void:
 	_asked = true
 	_plugin.call("initialize")
 	_plugin.call("isAuthenticated")
+
+
+## Asks for the player's Play Games name; name_loaded brings it. Nothing comes
+## when Google can't say. Does nothing when not signed in.
+func load_name() -> void:
+	if _signed_in:
+		_plugin.call("loadCurrentPlayer", false)
 
 
 ## Unlocks an achievement by Google's id. Does nothing when not signed in.
@@ -102,6 +112,16 @@ func _on_authenticated(ok: bool) -> void:
 		signed_in.emit()
 	else:
 		sign_in_failed.emit()
+
+
+## The plugin sends the player as JSON, of which only the name is read.
+func _on_player(json: String) -> void:
+	var parser := JSON.new()
+	if parser.parse(json) != OK or not parser.data is Dictionary:
+		return
+	var shown: Variant = (parser.data as Dictionary).get("displayName")
+	if shown is String and not (shown as String).is_empty():
+		name_loaded.emit(shown)
 
 
 func _on_achievement(unlocked: bool, google_id: String) -> void:

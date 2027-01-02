@@ -1325,6 +1325,8 @@ func _setup_nearby() -> void:
 	game_center_reports = XoriaGameCenterReports.new(game_center, achievements)
 	play_games = XoriaPlayGames.create()
 	play_games.signed_in.connect(_offer_leaderboards)
+	play_games.signed_in.connect(_ask_play_games_name)
+	play_games.name_loaded.connect(screens.first_open.suggest)
 	play_games.start()
 	play_games_reports = XoriaPlayGamesReports.new(play_games, achievements)
 	widget_feed = XoriaWidgetFeed.new(native, achievements, lobby.games)
@@ -1394,6 +1396,12 @@ func _setup_nearby() -> void:
 		lobby.wake() # so a friend's move shows from the start
 	screens.friend_away.play_else_pressed.connect(show_title)
 	screens.friend_away.wait_pressed.connect(func() -> void: screens.hide_all())
+
+
+## Google is asked for the player's name only while the game has none to use.
+func _ask_play_games_name() -> void:
+	if settings.needs_name():
+		play_games.load_name()
 
 
 func _exit_tree() -> void:
